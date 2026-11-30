@@ -13,7 +13,7 @@ function drawS(R,pts,band){
  return s+'</svg>';
 }
 function pickSub(){pick('sub')} // gleiche Musterliste wie bei den anderen Modi
-function sub(key){
+function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedback, 30.11.2026)
  const P=PAT[key||'imp'],R=makeSubRound(P),N=R.pr.length-1,IM=PAT.imp;let DXs=(W-2*X0)/N;
  const stages=[{labels:P.labels,lo:0,hi:N,truth:R.mp,t:'Zähle zuerst die Hauptwellen.'}];
  Object.keys(R.sp).forEach(k=>{k=+k;const t=R.sp[k],five=t.length===5,nm=P.waves[k-1];
@@ -100,5 +100,7 @@ function sub(key){
   render('<p class="ok">'+done+'</p>'+w+(last?'<p class="mut">Runde geschafft: '+m.gain+' Punkte.</p>':'')+'<button class="p" id="nxt">'+(last?'Nächster Chart':'Weiter')+'</button>');
   $('#nxt').onclick=()=>{if(last)return sub(P.key);m.s++;m.sel=[];m.tt=(m.tt||0)+m.tips;m.tips=0;m.done=false;render();};
  };
+ fbReg({k:P.key,get:()=>({s:m.s,sel:m.sel.slice(),fixed:m.fixed}),set:a=>{m.s=a.s;m.sel=a.sel.slice();m.fixed=a.fixed;render()}, // Feedback (30.11.2026)
+  txt:()=>'Schritt '+(m.s+1)+': '+m.fixed.filter(q=>q.l!=='0').map(q=>q.l+' Kerze '+q.i).concat(m.sel.map((i,k)=>L0(stages[m.s].labels[k])+' Kerze '+i)).join(', ')});
  render();
 }

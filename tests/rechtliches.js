@@ -13,7 +13,7 @@ const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.sp
   s.writeHead(200, { 'Content-Type': require('./typ')(p), 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(s); });
 const DEV = [['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['PC', { viewport: { width: 1280, height: 900 } }]];
 // kleine Supabase-Attrappe: ein Kanal, keine Sitzung
-const FAKE = `window.CM_FAKE_SB={auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+const FAKE = `localStorage.setItem('waveChecker.guide','1');sessionStorage.setItem('waveChecker.intro','1');window.CM_FAKE_SB={auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
  rpc:async n=>({data:n==='channel_list'?[{id:'all-crypto',section:'all',label:'Crypto',min_rank:0,n:0}]:n==='post_list'?[]:null,error:null})};`;
 let bad = 0, checks = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m); } };
@@ -54,6 +54,8 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     ok(await page.locator('.rfuss').count() === 1 && await page.locator('.recht').count() === 0, 'Zurück führt nicht zur Startseite');
 
     // 3) Datenschutz: Nummerierung, kein Feedback-Abschnitt, Stand; mit Schalter Abschnitt 9
+    ok(await page.evaluate(() => APP_CFG.feedback === true), 'Schalter Feedback nicht aktiv');
+    await page.evaluate(() => { APP_CFG.feedback = false; });
     await tap('.rfuss a:has-text("Datenschutz")');
     let hs = await page.locator('.recht h2').allTextContents();
     ok(hs.length === 11 && hs.every((h, i) => h.startsWith((i + 1) + '. ')), 'Datenschutz-Nummern: ' + hs.join(' | '));
@@ -62,7 +64,7 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     await page.evaluate(() => { APP_CFG.feedback = true; recht('datenschutz'); });
     hs = await page.locator('.recht h2').allTextContents();
     ok(hs.length === 12 && hs[8] === '9. Feedback-Formular' && hs[11] === '12. Deine Rechte', 'mit Schalter: ' + hs.join(' | '));
-    await page.evaluate(() => { APP_CFG.feedback = false; });
+    await page.evaluate(() => { APP_CFG.feedback = true; });
     await tap('.recht button:has-text("← Zurück")');
 
     // 4) Lernbereich: Fußbereich am Ende, zurück an dieselbe Stelle

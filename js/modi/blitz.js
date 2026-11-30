@@ -27,7 +27,7 @@ function blitz(opt,lvl,saved){
  const m=saved?{...saved.m,forced:new Set(saved.m.forced)}:{i:0,dur:LV.start,row:0,ok:0,pts:0,times:[],minDur:LV.start,conf:{},forced:new Set()};
  const alive=()=>run===BZ&&$('#bz');
  const head=()=>'<div id="bz"><div class="bzhead"><span class="kick">'+esc(opt.name)+' · '+LV.name+' · Chart '+(m.i+1)+'/'+BZN+' · Anzeige '+String(m.dur).replace('.',',')+' s</span><button id="bzx">Abbrechen</button></div><div class="bar"><i style="width:'+(m.i/BZN*100)+'%"></i></div>';
- const show=()=>{resSave({t:'blitz',opt,lvl,q,m:{...m,forced:[...m.forced]}});const P=PAT[q[m.i]],R=makeRound(P,null);tutCtx('blitz',()=>{const o=resLoad();o&&o.t==='blitz'?resume():blitz(opt,lvl)},{P});
+ const show=()=>{resSave({t:'blitz',opt,lvl,q,m:{...m,forced:[...m.forced]}});fbRound('blitz',{k:q[m.i],lv:lvl});const P=PAT[q[m.i]],R=makeRound(P,null);fbReg({k:P.key});tutCtx('blitz',()=>{const o=resLoad();o&&o.t==='blitz'?resume():blitz(opt,lvl)},{P});
   // Antworten: die richtige, mindestens ein Verwechslungspartner (falls es einen gibt), Rest aus der Runde, sonst aus allen Mustern
   const all=Object.keys(PAT).filter(k=>!PAT[k].noRecog),opts=[P.key],add=k=>{if(k&&!opts.includes(k))opts.push(k)};
   add(pick(bzPartners(P.key).length?bzPartners(P.key):[null]));

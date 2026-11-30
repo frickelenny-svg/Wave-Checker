@@ -28,7 +28,7 @@ const dAtt=d=>d.solved?d.tries+1:d.tries; // Versuche insgesamt
 function daily(){
  const today=berlinDate(),o=dLoad();
  if(!o.day||o.day.date!==today)o.day={date:today,tries:0,tips:0,done:false};
- const {P,R}=dailyRound(today),no=dLabel(today);
+ const {P,R}=dailyRound(today),no=dLabel(today);fbRound('daily',{d:today,k:P.key},true); // Feedback: Tag und Muster genügen zum Nachbauen
  if(o.day.done)return dailyResult(o,P,R,no);
  const D={P,R,no,tries:o.day.tries,tips:o.day.tips,
   z:o.day.z,sel:o.day.sel,fb:o.day.fb,

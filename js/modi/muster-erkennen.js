@@ -25,6 +25,7 @@ function recognize(){
   '<p><button onclick="home()">Zurück</button></p></div>';
 }
 function recogNormal(k0){ // k0: festes Muster (Tutorial)
+ fbRound('recog',{}); // Startwert der Runde (Feedback, 30.11.2026)
  const keys=Object.keys(PAT).filter(k=>!PAT[k].noRecog),P=PAT[typeof k0==='string'&&PAT[k0]?k0:keys[Math.floor(Math.random()*keys.length)]],R=makeRound(P,null),m={sel:null};tutCtx('recog',recogNormal,{P,m});
  const render=(fb)=>{
   $('#view').innerHTML='<p class="kick">Muster erkennen · Normal</p><p class="task">Welches Muster zeigt dieser Chart? Schau dir die Teilbewegungen und die Lage der Wendepunkte an.</p><div class="chart">'+draw(R,[],!!fb,fb&&P.tri?R.piv:null)+'</div>'+(fb&&P.tri?'<p class="mut">Gestrichelt: die Trendlinien des Musters.</p>':'')+
@@ -38,6 +39,7 @@ function recogNormal(k0){ // k0: festes Muster (Tutorial)
     d:(same?'':'<p>'+(ok?diffMsg(P,Q):why)+'</p>')+'<p>'+P.recog+'</p>'+(same?'':'<p class="mut">Deine Wahl war: '+Q.recog+'</p>')});
    $('#nxt').onclick=recogNormal;};
  };
+ fbReg({k:P.key,get:()=>m.sel,set:a=>{m.sel=a;render()},txt:()=>m.sel?'gewählt: '+PAT[m.sel].title:''}); // Feedback (30.11.2026)
  render();
 }
 // Muster erkennen – Schwer: Chart selbst zählen. Erst die Zählweise wählen, dann Punkte setzen wie in „Chart durchzählen“.
@@ -59,6 +61,7 @@ function fitPts(Q,R,idx){
 const fitWhy=(Q,r,P)=>r.kind==='subs'?'Die Teilwellen passen nicht: Hier sind sie '+fmtSub(P.subs[0])+' aufgebaut, beim Muster „'+Q.title+'“ '+Q.subs.map(fmtSub).join(' oder ')+'.':
  r.kind==='struct'?'Die Richtung der Wellen passt nicht zum Muster „'+Q.title+'“.':'Verletzte Regel beim Muster „'+Q.title+'“: '+r.f.map(id=>'„'+mt(Q.rules[id].name)+'“ ('+tag(Q,id)+')').join(', ')+'.';
 function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Versuche, siehe Abschnitt 6), sonst zufällig; k0: festes Muster (Tutorial)
+ if(!D)fbRound('recog-schwer',{}); // Startwert der Runde (Feedback, 30.11.2026); Tagesaufgabe: daily()
  const keys=Object.keys(PAT).filter(k=>!PAT[k].noRecog),P=D?D.P:PAT[typeof k0==='string'&&PAT[k0]?k0:keys[Math.floor(Math.random()*keys.length)]],R=D?D.R:makeRound(P,null),
   m={z:D&&D.z!=null?D.z:null,sel:D&&D.sel?D.sel.slice():[],tips:D?D.tips:0,failed:D?D.tries>0:false,done:false};
  const Z=()=>ZW[m.z],pic=()=>draw({...R,P:{labels:Z()?Z().labels:[]}},m.sel,false,null);tutCtx(D?'daily':'recog-schwer',D?daily:()=>recogHard(),{R,m,P}); // nackter Chart, Beschriftung nur an gesetzten Punkten
@@ -123,5 +126,7 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
  // Erst am Ende verraten, welches Muster generiert wurde (sonst wäre die Bonusfrage vorweggenommen)
  const end=(html,bonusOk)=>{if(D)return D.finish({solved:true,bonus:bonusOk,tips:m.tips});
   render(html+'<p>Generiert wurde: <b>'+P.title+'</b>. '+P.recog+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>recogHard()};
+ fbReg({k:P.key,get:()=>({z:m.z,sel:m.sel.slice()}),set:a=>{m.z=a.z;m.sel=a.sel.slice();render()}, // Feedback (30.11.2026)
+  txt:()=>m.z==null?'':ZW[m.z].name+': '+m.sel.map((i,k)=>L0(ZW[m.z].labels[k])+' Kerze '+i).join(', ')});
  render(fb0);
 }

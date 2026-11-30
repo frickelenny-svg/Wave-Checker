@@ -1,7 +1,7 @@
 /* js/modi/durchzaehlen.js – Modus „Chart durchzählen“ (count).
    Aufgeteilt aus index.html am 26.11.2026 (Lenny). */
 // Modus 1: Chart durchzählen
-function count(P){
+function count(P){fbRound('count',{k:P.key}); // Startwert der Runde (Feedback, 30.11.2026)
  const R=makeRound(P,null),n=P.labels.length,m={sel:[],tips:0,failed:false,done:false};tutCtx('count',()=>count(P),{R,m,n}); // So geht's (18.11.2026)
  const render=fb=>keepView(m,()=>render0(fb)),render0=(fb)=>{ // keepView: kein Verrutschen beim Punktsetzen (26.11.2026)
   $('#view').innerHTML='<p class="kick">Chart durchzählen · '+P.title+'</p><p class="task">Tippe nacheinander die Punkte '+P.labels.map(L0).join(', ')+' auf den Chart. Gesetzte Punkte kannst du anfassen und verschieben. Nächster Punkt: <span class="nextpt">'+(m.sel.length<n?L0(P.labels[m.sel.length]):'fertig')+'</span></p><div class="chart">'+draw(R,m.sel,false,m.tl&&P.tri?m.sel:null)+'</div>'+(m.tl&&P.tri?'<p class="mut">Gestrichelt: Trendlinien durch '+(P.waves[0]==='A'?'A, C (bis E) und durch B, D.':'die Enden der Wellen 1, 3 (bis 5) und der Wellen 2, 4.')+'</p>':'')+'<div class="dock">'+
@@ -36,5 +36,6 @@ function count(P){
   render('<p class="bad">Noch nicht ganz.</p>'+lines.map(tipLine).join('')+(m.tips<3?'<button id="tip">Tipp anzeigen</button>':''));
   const t=$('#tip');if(t)t.onclick=()=>{m.tips++;tipUI(f)};
  };
+ fbReg({k:P.key,get:()=>m.sel.slice(),set:a=>{m.sel=a.slice(0,n);render()},txt:()=>m.sel.map((i,k)=>L0(P.labels[k])+' Kerze '+i).join(', ')});
  render();
 }

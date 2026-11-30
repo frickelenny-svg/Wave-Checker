@@ -23,6 +23,7 @@ function progn(arg,lvl){
  // „Eigenen Chart prüfen“ (20.11.2026, Lenny): arg = {img} → statt erzeugter Kerzen das zugeschnittene Bild. Zeit = Bildspalte (t = 0 … w-1),
  // Preis = Pixelhöhe von unten (p = h - Zeile - 0,5, immer linear). Keine Zukunftszone, keine Zeiteinheiten, keine Punkte oder Ränge.
  const IMG=arg&&typeof arg==='object'&&arg.img?arg.img:null;if(IMG&&!IMG.path)ocPath(IMG);
+ fbRound(IMG?'own':lvl==='schwer'?'progn-schwer':'progn',IMG?{}:{a:arg||null,l:lvl},!!IMG); // Startwert der Runde (Feedback, 30.11.2026)
  const pool=IMG?['imp']:arg?String(arg).split(','):Object.keys(PAT),key=pool[Math.floor(Math.random()*pool.length)],P=PAT[key],R=IMG?{o:[],h:[],l:[],c:[],pr:[0,IMG.h],N:IMG.w-1,mp:[0,IMG.w-1],piv:[],tree:{kids:null},T0:0}:pgData(P);
  const cuts=P.waves.length===5?[2,3,4]:[2],cut0=cuts[Math.floor(Math.random()*cuts.length)],c0=IMG?IMG.w-1:R.mp[cut0],N=R.N;
  // Zählung des sichtbaren Teils: lab = Beschriftung der Ebene 1, t/p = Hauptpunkte, vk = Unterteilung je Welle, wp[w] = Punkte der Welle w
@@ -1008,5 +1009,11 @@ function progn(arg,lvl){
    (bF?'<p class="ok">Bonus +5: Keine Warnsignale, alle gezeichneten Wellen liegen in den Faustregel-Bereichen.</p>':'')+(bC?'<p class="ok">Bonus +5: Zählweise aller Wellen beim ersten Versuch passend.</p>':'')+
    h.html+plan(Q,v)+(m.lines.length?'<p class="mut">Gestrichelte Linien: Grenzen aus den harten Regeln des Musters „'+Q.title+'“.</p>':''));
  };
+ // Feedback (30.11.2026): Zeiteinheit und Punkte lesen bzw. wiederherstellen (?chart=)
+ const fbPts=()=>FR?FR.pts.map(({cm0,...q})=>q):m.pts.map(q=>({...q}));
+ fbReg({k:P.key,dir:IMG?null:R.c[R.mp[1]]>R.c[R.mp[0]]?'aufwärts':'abwärts',get:()=>({tf,...(FR?{f:{pts:fbPts(),cm:JSON.stringify(FR.cm),cn:FR.cn,n:FR.n,ac:FR.ac,i:FR.i,z:FR.z}}:{ch:{...m.ch},pts:fbPts()})}),
+  set:a=>{if(a.tf&&!IMG)PGS.setTf(a.tf);if(FR&&a.f){frLoad({...a.f,path:null});frRender()}else if(!FR&&a.pts){m.ch={...a.ch};m.pts=a.pts.map(q=>({...q}));render()}},
+  txt:()=>FR?[...new Set(FR.pts.map(q=>q.c))].map(c=>{const L=FR.pts.filter(q=>q.c===c);return 'Zählung '+c+' ('+L[0].z+'): '+L.map(q=>frSeq(q.z)[q.i]+' t'+Math.round(q.t*10)/10+' p'+(Math.round(q.p*100)/100)).join(', ')}).join('; ')
+   :Object.keys(m.ch).map(k=>'Welle '+P.labels[k]+': '+m.ch[k]).join(', ')+(m.pts.length?'; Prognose: '+m.pts.map(q=>'t'+Math.round(q.x*10)/10+' p'+Math.round(q.p*100)/100).join(', '):'')});
  render();
 }

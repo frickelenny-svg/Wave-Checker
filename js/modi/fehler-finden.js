@@ -88,6 +88,7 @@ function findSub(key,lvl){
  const hard=(lvl||FLV())==='schwer';
  if(hard&&!FFJ){$('#view').innerHTML='<p class="kick">Fehler finden · Schwer</p><p class="mut">Lädt …</p>';
   return ffLoad().then(ok=>ok?findSub(key,'schwer'):($('#view').innerHTML='<div class="card"><p class="bad">Die Begriffsliste für „Schwer“ konnte nicht geladen werden.</p><p>Prüfe die Internetverbindung oder spiele „Leicht“.</p><p><button class="p" id="ffl">Leicht spielen</button><button onclick="home()">Zurück</button></p></div>',$('#ffl').onclick=()=>findSub(key,'leicht')))}
+ fbRound(hard?'find-schwer':'find',{k:key,l:hard?'schwer':'leicht'}); // Startwert der Runde (Feedback, 30.11.2026)
  const P=PAT[key],IM=PAT.imp,sub5=['IMP-1','IMP-2','IMP-3'],imp=key==='imp';
  const SR={}; // alle möglichen Regeln: Hauptebene unter der Regel-ID, Teilstruktur mit Präfix „s:“
  P.viol.forEach(id=>SR[id]=P.rules[id]);
@@ -181,5 +182,6 @@ function findSub(key,lvl){
   $('#ffn').onclick=()=>{mark('daneben');st.streak=0;stats();done(ask+'<p class="mut">Keine Punkte. Schau dir die Regel oben noch einmal an.</p>'+nx)};
  }
  window.FFS={id,wv,inv,hard,P,R,o,tries};tutCtx(hard?'find-schwer':'find',()=>findSub(key,lvl)); // Testzugriff (tests/fehler-schwer-ui.js): gesuchte Regel und Welle der laufenden Runde
+ fbReg({k:key,get:()=>({w:m.w,r:m.r}),set:a=>{m.w=a.w;m.r=a.r;render()},txt:()=>m.w?'Welle '+m.w+' gewählt'+(m.r?', Regel '+m.r:''):''}); // Feedback (30.11.2026): Freitext wird nicht mitgeschickt
  render();
 }

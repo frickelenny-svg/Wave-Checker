@@ -3,5 +3,5 @@
 const APP_CFG={
  // Feedback-Formular (Tally). Erst auf true setzen, wenn der Feedback-Knopf aktiv ist: Dann zeigt die Datenschutzerklärung
  // den Abschnitt „Feedback-Formular“ (js/ui/rechtliches.js), vorher fehlt er und die Abschnitte danach rücken auf.
- feedback:false
+ feedback:true // seit 30.11.2026 aktiv (Knopf „Feedback“, js/ui/feedback.js)
 };

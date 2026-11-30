@@ -166,6 +166,12 @@ die Füllung des Labels).
 - Fußbereich (`.rfuss`): klein (0,85 rem), mittig, Links in `--muted` unterstrichen (Hover `--accent-text`), je 44 px hoch für Touch; unter allen
   anderen Inhalten der Startseite, am Ende des Lernbereichs und der Chat-Liste. Hinweise in der Community als `.cmsmall` mit Links im Satz.
 
+## Feedback (seit 30.11.2026)
+- Knopf „Feedback“ als erste Pille rechts in der Kopfzeile (`#fbk`, Sprechblase als Strich-Icon in `--accent`, Text), 40 px hoch, auf jedem Bildschirm.
+- Fenster (`.fbo`): Navy 45 % über der Seite, weiße bzw. `--surface`-Karte bis 640 px breit und 760 px hoch, Ecken 24 px; oben „Feedback“ (Bricolage 800)
+  und Pille „✕ Schließen“ (44 px), darunter ein Satz in 12 px `--muted`, was mitgeschickt wird, mit Link „Datenschutz“; darunter das Formular auf Weiß.
+  Unter 700 px Breite Vollbild ohne Ecken (Safe Areas beachtet). Seite dahinter scrollt nicht.
+
 ## Tutorial „So geht's“ (seit 18.11.2026)
 - Knopf „So geht's“ mit „?“-Icon (Strich-Icon, Kreis mit Fragezeichen) oben rechts im Spielbildschirm jedes Modus, auf Höhe der
   Modus-Zeile (`.kick`), rund (Pille), Rand und Schrift `--accent`, mindestens 40 px hoch (`.tutbtn`). Blitz: in der Kopfzeile links
