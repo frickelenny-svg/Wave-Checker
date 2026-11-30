@@ -107,7 +107,7 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 - Links: Startseite und Spielmodi-Ordner `startFuss()` (Impressum · Datenschutz · Feedback, seit 30.11.2026), Fußbereich `rechtFuss()` im Lernbereich und in der Chat-Liste (mit Community-Regeln, solange `CM_ON`);
   Anmelde-Blatt „Mit der Anmeldung akzeptierst du die Community-Regeln und die Datenschutzerklärung.“, unter „Chart teilen“ und „Kommentieren“ (`CM_RL`).
 - Abschnitt „Feedback-Formular“ (Tally) nur mit `APP_CFG.feedback` (`js/konfig.js`); die Nummern danach rücken sonst auf. Beim Aktivieren von Tally auf `true`.
-- Beim Laden nur der eigene Server (Ausnahme seit 30.11.2026: „Neu in der Community“ auf der Startseite, siehe oben): Schriften aus `fonts/` (DM Sans 400/500/700, Bricolage Grotesque 600/700/800, nur Latin; neue Schnitte als woff2
+- Beim Laden nur der eigene Server (Ausnahme seit 30.11.2026: „Neu in der Community“ auf der Startseite, siehe oben; in der Datenschutzerklärung im Abschnitt Community erwähnt): Schriften aus `fonts/` (DM Sans 400/500/700, Bricolage Grotesque 600/700/800, nur Latin; neue Schnitte als woff2
   dazulegen und in `@font-face` eintragen), kein Google Fonts, kein CDN. supabase-js liegt im Projekt; Supabase und Turnstile erst in der Community,
   Turnstile sogar erst beim Gast-Schreiben (`cmCaptcha`). Keine Analyse- oder Tracking-Tools einbauen; jeder neue externe Dienst gehört in die
   Datenschutzerklärung.
