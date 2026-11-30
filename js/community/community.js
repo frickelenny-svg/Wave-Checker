@@ -9,7 +9,7 @@ let CMS={v:'list',ch:null,chans:null,posts:null,more:false,p:null,me:null,admin:
 const CM_RL='Es gelten die '+rechtA('community-regeln')+' und die '+rechtA('datenschutz')+'.';
 let CM_DRAFT=null; // geteilte Zählung {blob, url, state, text}
 
-function community(go){CMS.err='';if(!CMS.listen){CMS.listen=true;cmSb().then(sb=>sb.auth.onAuthStateChange(ev=>{
+function community(go){CMS.err='';pathMark('community');if(!CMS.listen){CMS.listen=true;cmSb().then(sb=>sb.auth.onAuthStateChange(ev=>{
   // nach dem E-Mail-Link (bzw. Abmelden) Profil neu laden; nicht mitten im Absenden
   if((ev==='SIGNED_IN'||ev==='SIGNED_OUT')&&!CMS.busy&&$('#view .cmw'))cmLoadMe().then(()=>{if(CMS.me&&!CMS.me.anon&&!CMS.me.name)CMS.sheet={t:'acct'};cmRender()},()=>{})})).catch(()=>{})}
  if(go==='create'){CMS.v='create';cmRender();Promise.all([cmLoadMe().catch(()=>null),CMS.chans?null:cmRpc('channel_list').then(c=>CMS.chans=c)]).then(cmRender,e=>{CMS.err=cmErrText(e);cmRender()});return}

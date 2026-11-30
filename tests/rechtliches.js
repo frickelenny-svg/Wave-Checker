@@ -40,8 +40,8 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     ok(await page.evaluate(() => document.fonts.check('800 20px "Bricolage Grotesque"') && document.fonts.check('400 15px "DM Sans"')), 'Schriften nicht verfügbar');
     const fam = await page.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '') + ' ' + f.weight));
     ok(fam.includes('DM Sans 400') && fam.some(f => f.startsWith('Bricolage Grotesque')), 'geladene Schriften: ' + fam.join(', '));
-    ok(await page.locator('.rfuss a').count() === 2, 'Fußbereich Startseite: nicht genau Impressum + Datenschutz');
-    ok(!(await page.locator('.rfuss a', { hasText: 'Community-Regeln' }).count()), 'Community-Regeln sichtbar, obwohl Community versteckt');
+    ok(await page.locator('.rfuss a').count() === 3, 'Fußbereich Startseite: nicht Impressum, Datenschutz, Community-Regeln');
+    ok(await page.locator('.rfuss a', { hasText: 'Community-Regeln' }).count() === 1, 'Community-Regeln fehlen im Fußbereich (Community freigeschaltet)');
 
     // 2) Impressum, zurück
     await tap('.rfuss a:has-text("Impressum")');

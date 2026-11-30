@@ -13,6 +13,7 @@ const GUIDE=[
  {t:'Subwellen zählen',x:'Zähle in längeren Charts die Hauptwellen und ihre Subwellen.'},
  {t:'Blitz-Erkennen',x:'Charts blitzen nur kurz auf. Erkenne das Muster so schnell du kannst.'},
  {t:'Wie geht es weiter?',x:'Der Chart bricht ab. Zeichne nach den Regeln, wie es weitergeht.'},
+ {t:'Community',x:'Teile deine Zählungen, stell Fragen und sprich mit anderen darüber. Lesen geht ohne Anmeldung.'}, // 30.11.2026
  {t:'Eigenen Chart prüfen',x:'Lade einen Screenshot deines Charts hoch, zähle ihn selbst und lass die Zählung nach dem Regelwerk prüfen. Das Bild bleibt auf deinem Gerät.'}];
 const GKEY='waveChecker.guide';let G=null;
 const guideSeen=()=>{try{return !!localStorage.getItem(GKEY)}catch(_){return false}};

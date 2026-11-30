@@ -14,8 +14,9 @@ const CM_CFG={
  authCaptcha:false, // true nur, wenn zusätzlich Supabase Auth → Attack Protection → Captcha eingeschaltet ist (Token auch bei der Anmeldung)
  // supabase-js 2.115.0 (UMD) liegt im Projekt, keine Verbindung zu einem CDN (30.11.2026); lädt erst beim Öffnen der Community
  sbjs:'js/community/supabase-js.js'};
-// Versteckt bis zum Start: nur mit ?community=1 erreichbar (keine Insel im Hauptmenü)
-const CM_ON=/[?&]community=1(&|#|$)/.test(location.search);
+// Freigeschaltet am 30.11.2026 (Lenny), Schalter APP_CFG.community in js/konfig.js: Insel im Hauptmenü und Station am Handy-Pfad. false = wieder verstecken (Insel, Station, Teilen-Knopf,
+// Link „Community-Regeln“ im Fußbereich weg). ?community=1 öffnet die Community direkt (Ziel des Anmelde-Links aus der E-Mail).
+const CM_ON=APP_CFG.community,CM_DIRECT=/[?&]community=1(&|#|$)/.test(location.search);
 const CM_LIM={guest:{post:5,comment:30},acct:{post:20,comment:100}}; // Tageslimits, gleich wie in schema.sql
 const CM_MAXIMG=200*1024; // Bilder werden vorher auf höchstens 200 KB verkleinert (Bucket erlaubt 256 KB)
 // Links (Gäste): dieselbe Regel wie has_link() in schema.sql

@@ -112,7 +112,7 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
   („Stand“ der Datenschutzerklärung) beim Veröffentlichen einer Textänderung anpassen. `recht(k)` merkt die Ansicht (wie `peek`), „← Zurück“
   (`rechtBack`) setzt sie samt Scrollposition wieder ein (Lernbereich: Kapitelleiste, Community: neu zeichnen, falls inzwischen geladen).
   Direkt: `#impressum`, `#datenschutz`, `#community-regeln`.
-- Links: Fußbereich `rechtFuss()` auf Startseite (Desktop und Handy-Pfad), im Lernbereich und in der Chat-Liste (Community-Regeln nur bei `CM_ON`);
+- Links: Fußbereich `rechtFuss()` auf Startseite (Desktop und Handy-Pfad), im Lernbereich und in der Chat-Liste (Community-Regeln, solange `CM_ON`);
   Anmelde-Blatt „Mit der Anmeldung akzeptierst du die Community-Regeln und die Datenschutzerklärung.“, unter „Chart teilen“ und „Kommentieren“ (`CM_RL`).
 - Abschnitt „Feedback-Formular“ (Tally) nur mit `APP_CFG.feedback` (`js/konfig.js`); die Nummern danach rücken sonst auf. Beim Aktivieren von Tally auf `true`.
 - Beim Laden nur der eigene Server: Schriften aus `fonts/` (DM Sans 400/500/700, Bricolage Grotesque 600/700/800, nur Latin; neue Schnitte als woff2
@@ -146,8 +146,10 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 
 ## Community (Chats, seit 30.11.2026, versteckt bis zum Start)
 **Übersicht zum Weiterarbeiten (Aufbau, Rechte, Einrichtung in Supabase, E-Mail-Versand, Turnstile, Freischalten, Tests): [docs/community.md](docs/community.md).**
-- Nur über `?community=1` erreichbar (`CM_ON`), keine Insel und keine Station, bis Lenny „freischalten“ sagt (Impressum, Datenschutz und Community-Regeln seit 30.11.2026 da, siehe „Rechtliches“). Beim Freischalten erscheint der Link
-  „Community-Regeln“ im Fußbereich automatisch, wenn `CM_ON` wahr ist.
+- **Freigeschaltet am 30.11.2026** (Lenny, nach Prüfung: Turnstile live, Admin bestätigt, Keep-alive aktiv, Melden/Ausblenden). Schalter
+  `APP_CFG.community` in `js/konfig.js` (`CM_ON`; false = Insel, Station, Teilen-Knopf und Link „Community-Regeln“ wieder weg). Insel „Community“
+  links unter „Meine Ränge“ (`isl('users',…)`), Station als letzte am Handy-Pfad (Welle 5 hat dafür 21 Kerzen), Schritt im Wegführer, `pathMark('community')`.
+  `?community=1` öffnet die Community weiter direkt (`CM_DIRECT`, Ziel des Anmelde-Links aus der E-Mail). Kein Tutorial „So geht's“.
 - Backend Supabase (Frankfurt), Publishable Key in `CM_CFG`; ein Secret Key steht nirgends im Code. supabase-js (`js/community/supabase-js.js`, vom eigenen Server) lädt erst beim Öffnen der Community.
 - RLS überall an, nur Lese-Regeln; geschrieben wird ausschließlich über die Funktionen in `supabase/schema.sql` (prüfen Anmeldung, Sperre, Rang,
   Limits, Links). Neue Regeln dort, nicht nur im Browser. `schema.sql` ist mehrfach ausführbar; Änderungen erneut im SQL Editor ausführen lassen.

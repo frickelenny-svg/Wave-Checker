@@ -121,9 +121,11 @@ Prüfen: `?community=1` öffnen, als Gast einen Kommentar schreiben. Supabase �
 Fehlerbilder: „Die Community ist gerade nicht erreichbar“ = Secret fehlt (`config`); „Der Bot-Schutz hat nicht geklappt“ = Token ungültig, falscher
 Secret Key oder Hostname fehlt in Cloudflare; „Keine Verbindung“ = Funktion nicht deployt oder heißt anders.
 
-## Freischalten (Impressum, Datenschutz, Community-Regeln seit 30.11.2026 da: `js/ui/rechtliches.js`)
-- `CM_ON` in `js/community/daten.js` auf `true` setzen (oder die Bedingung entfernen), Insel im Hauptmenü (`isl(...)` in `js/ui/startseite.js`) und
-  Station am Handy-Pfad (`STN`) ergänzen, Schritt im Wegführer, Tutorial „So geht's“ falls gewünscht.
+## Freigeschaltet (30.11.2026)
+- Schalter `APP_CFG.community` in `js/konfig.js` (= `CM_ON`). Insel im Hauptmenü (`js/ui/startseite.js`, links unter „Meine Ränge“), Station am
+  Handy-Pfad (`STN` id `community`, letzte Station), Schritt im Wegführer. `?community=1` öffnet direkt (Anmelde-Link). Vorher geprüft: Turnstile live
+  (Funktion eingerichtet, `guest_post_create` für Gäste gesperrt, Gast-Beitrag über Turnstile), Admin (Knopf „Moderation“), Keep-alive-Workflow aktiv,
+  Melden/Ausblenden (`report_create` live, Tests mit dem echten Schema).
 - Datenschutz: Supabase (Region Frankfurt) speichert Beiträge, Spitznamen, E-Mail-Adressen (Konten), zufällige Gast-IDs und Meldungen;
   Bilder liegen öffentlich lesbar im Bucket `community`. supabase-js kommt vom eigenen Server (seit 30.11.2026), erst beim Öffnen der Community.
 - **Cloudflare Turnstile (für die Datenschutzerklärung, seit 01.12.2026):** Bot-Schutz von Cloudflare, Inc. Eingesetzt nur, wenn ein Gast (ohne Konto)

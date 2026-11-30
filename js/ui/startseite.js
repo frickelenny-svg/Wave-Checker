@@ -16,12 +16,13 @@ const STN=[ // w: Welle, f: Lage innerhalb der Welle (0 bis 1)
  {w:3,f:.63,id:'recog',t:'Muster erkennen',d:'Normal oder schwer',ic:'eye',act:'recognize()'},
  {w:3,f:.88,id:'sub',t:'Subwellen zählen',d:'Haupt- und Subwellen',ic:'layers',act:'pickSub()'},
  {w:4,f:.5,wn:'Tempo',id:'blitz',t:'Blitz-Erkennen',d:'Muster in Sekunden',ic:'bolt',act:'pathBlitz()'},
- {w:5,f:.2,wn:'Meistern',id:'progn',t:'Wie geht es weiter?',d:'Fehlende Wellen planen',ic:'trend',act:'progn()'},
- {w:5,f:.56,id:'own',t:'Eigenen Chart prüfen',d:'Deine Zählung nach dem Regelwerk',ic:'image',act:'ownChart()'}, // 20.11.2026
- {w:5,f:.9,id:'ranks',t:'Meine Ränge',d:'',ic:'medal',act:'ranksOpen()',gold:true}]; // 23.11.2026: erst neue Rangaufstiege, dann Ränge
+ {w:5,f:.1,wn:'Meistern',id:'progn',t:'Wie geht es weiter?',d:'Fehlende Wellen planen',ic:'trend',act:'progn()'},
+ {w:5,f:.37,id:'own',t:'Eigenen Chart prüfen',d:'Deine Zählung nach dem Regelwerk',ic:'image',act:'ownChart()'}, // 20.11.2026
+ {w:5,f:.64,id:'ranks',t:'Meine Ränge',d:'',ic:'medal',act:'ranksOpen()',gold:true}, // 23.11.2026: erst neue Rangaufstiege, dann Ränge
+ {w:5,f:.93,id:'community',t:'Community',d:'Zählungen teilen und besprechen',ic:'users',act:'community()',cm:true}].filter(s=>!s.cm||APP_CFG.community); // Community seit 30.11.2026 (CM_ON aus daten.js ist hier beim Laden noch nicht da)
 // Der Pfad-Chart: Hauptpunkte eines regelkonformen Impulses (Welle 2 bleibt über dem Start, Welle 3 ist die längste,
 // Welle 4 bleibt über dem Ende von Welle 1, Welle 3 ≥ 123,6 % von Welle 1, Welle 5 ≥ 38,2 %) und Kerzen je Welle.
-const WPV=[0,1,.45,2.6,1.9,3.3],WPN=[12,8,26,10,16],WPS=13;
+const WPV=[0,1,.45,2.6,1.9,3.3],WPN=[12,8,26,10,21],WPS=13; // Welle 5 seit 30.11.2026 mit 21 statt 16 Kerzen (vier Stationen inkl. Community)
 function wpCandles(){ // feste Kerzen (gleicher Chart bei jedem Öffnen): Subwellen 5-teilig bzw. 3-teilig, dazu kleine Zacken
  let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647,c=[];let prev=0;
  WPN.forEach((n,w)=>{const a=WPV[w],b=WPV[w+1],fr=w%2?[.62,.36,1]:[.38,.2,.8,.58,1],m=fr.length,piv=fr.map(f=>a+(b-a)*f);
@@ -71,7 +72,7 @@ function home(){if(isPath())return pathHome();
    '<p class="mut rec">Du kannst alles frei wählen. Empfehlung für dein Level: <b>'+STUFENNAME[recStage()]+'</b>.</p><p class="hreset"><button class="lnk" onclick="guideStart()">Einführung erneut ansehen</button></p><p id="rs" class="hreset">'+RSBTN+'</p></div>'+
   '<div class="hl">'+isl('book','Elliott-Wellen lernen','Das Regelwerk mit Beispielcharts','learn()')+
    isl('quiz','Quiz','Kapitel abfragen in kurzen Runden','quizMenu()')+
-   rnIsl()+blitzIsl('mob')+'</div>'+
+   rnIsl()+(CM_ON?isl('users','Community','Zählungen teilen und besprechen','community()'):'')+blitzIsl('mob')+'</div>'+ // Community seit 30.11.2026
   '<div class="hrr">'+isl('count','Chart durchzählen','Wellenpunkte setzen und prüfen','pick(\'count\')')+
    isl('search','Fehler finden','Ein Regelverstoß steckt in der Zählung','pick(\'find\')')+
    isl('eye','Muster erkennen','Normal per Auswahl oder schwer selbst zählen','recognize()')+

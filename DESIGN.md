@@ -130,6 +130,8 @@ die Füllung des Labels).
 - Seit 30.11.2026 im Ergebnis zusätzlich „In Community teilen“ (nur solange die Community über `?community=1` läuft).
 
 ## Community (seit 30.11.2026, nach dem Prototyp „Community · Prototyp“ auf dem Design-Canvas)
+- Einstieg (freigeschaltet 30.11.2026): Insel „Community“ links unter „Meine Ränge“ (Icon zwei Personen, Strich-Icon, Text „Zählungen teilen und
+  besprechen“), am Handy letzte Station am Pfad in Welle 5 (nach „Meine Ränge“).
 - Kopfzeile wie überall (← Hauptmenü). Darunter links klein „Community“ (`.kick`) bzw. Zurück-Pille („← Chats“, „← # Crypto“, „← Abbrechen“),
   rechts die Pille mit dem eigenen Stand: „Als Gast · Anmelden“ bzw. „Name · Level 38 · Gold“ (öffnet das Anmelde- bzw. Konto-Blatt).
 - Chat-Liste: Überschrift „Chats“ (Bricolage 800), ein Satz in `--muted`, dann eine weiße Karte (Ecken 20 px) als schlichte Liste wie Discord.

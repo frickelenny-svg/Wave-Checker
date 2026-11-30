@@ -119,11 +119,11 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok((await txt('.cmcm:nth-of-type(2) .cmby')).includes('Gold') || (await page.locator('.cmcm .badge.r3').count()) === 1, 'Rang-Abzeichen Gold bei Ben');
       ok((await page.$$('.cmup')).length === 0, 'Gast sieht Upranken');
       await noScroll('Beitrag'); await shot('3-beitrag');
-      // Hauptmenü ohne Community
+      // Hauptmenü mit Community (freigeschaltet 30.11.2026): Insel am PC/iPad bzw. Station am Handy-Pfad öffnet die Chat-Liste, mit echtem Tipp
       await page.evaluate(() => home()); await page.waitForTimeout(300);
-      ok(!(await page.evaluate(() => (()=>{const v=document.querySelector('#view').cloneNode(true);v.querySelectorAll('.rfuss').forEach(e=>e.remove());return /Community|Chats/.test(v.textContent)})() /* Fußbereich-Link „Community-Regeln“ (nur mit ?community=1) zählt nicht */)), 'Community im Hauptmenü sichtbar');
-      await page.goto('http://localhost:' + PORT + '/'); await page.waitForTimeout(400);
-      ok(!(await page.$('.cmw')) && !(await page.evaluate(() => /Community/.test(document.body.innerText))), 'ohne ?community=1 erreichbar');
+      const ci = page.locator('.home .isl:has(b:text-is("Community")):visible, .wph .stn[data-t="Community"]').first();
+      ok(await ci.count() === 1, 'Community nicht im Hauptmenü');
+      if (await ci.count()) { await ci.scrollIntoViewIfNeeded(); if (opt.hasTouch) await ci.tap(); else await ci.click(); await page.waitForSelector('.cmchats', { timeout: 8000 }).catch(() => {}); ok(!!(await page.$('.cmchats')), 'Insel bzw. Station öffnet die Community nicht'); }
 
       // ---- 2) Gast postet Text, Link wird abgelehnt
       await page.goto('http://localhost:' + PORT + '/?community=1'); await page.waitForSelector('.cmchats'); await idle();
