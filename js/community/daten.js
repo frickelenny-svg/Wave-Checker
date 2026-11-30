@@ -7,7 +7,11 @@ const CM_CFG={
  url:'https://yepybpgsnlxfeaqidkqj.supabase.co',
  key:'sb_publishable_vG_sRRJgG3a8d3celZC9OQ_IUJ4yOKy', // öffentlicher Schlüssel (darf im Browser stehen; Schutz über RLS)
  bucket:'community',
- turnstile:'', // Cloudflare-Turnstile Site-Key (Schritt 2). Leer = kein Bot-Schutz. Secret-Key gehört nur ins Supabase-Dashboard.
+ // Cloudflare Turnstile (01.12.2026), Modus „Managed“: Site-Key (öffentlich). Gast-Beiträge und -Kommentare gehen mit dem Token an die
+ // Edge Function gast-schreiben (supabase/functions/), die es mit dem Secret TURNSTILE_SECRET prüft. Leer = Gäste schreiben direkt (alte Datenbank).
+ turnstile:'0x4AAAAAAGZfZIlKMzY-5E9W',
+ fn:'gast-schreiben',
+ authCaptcha:false, // true nur, wenn zusätzlich Supabase Auth → Attack Protection → Captcha eingeschaltet ist (Token auch bei der Anmeldung)
  sbjs:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.js'};
 // Versteckt bis zum Start: nur mit ?community=1 erreichbar (keine Insel im Hauptmenü)
 const CM_ON=/[?&]community=1(&|#|$)/.test(location.search);
@@ -41,6 +45,7 @@ function cmErrText(e,me){const m=String(e&&(e.message||e.error_description||e)||
   bad_image:'Das Bild ließ sich nicht zuordnen. Bitte lade es noch einmal hoch.',no_channel:'Diesen Chat gibt es nicht.',target_banned:'Dieses Mitglied ist gesperrt.'};
  for(const k in T)if(m.includes(k))return T[k];
  if(/anonymous sign-ins are disabled/i.test(m))return 'Gastbeiträge sind gerade nicht möglich. Melde dich per E-Mail-Link an.';
+ if(/not_guest|config/.test(m))return 'Die Community ist gerade nicht erreichbar. Versuch es später noch einmal.';
  if(/captcha/i.test(m))return 'Der Bot-Schutz hat nicht geklappt. Lade die Seite neu und versuch es noch einmal.';
  if(/rate limit|too many/i.test(m))return 'Zu viele Versuche in kurzer Zeit. Warte bitte etwas.';
  if(/maximum allowed size|payload too large|413/i.test(m))return 'Das Bild ist zu groß.';
@@ -52,21 +57,36 @@ async function cmRpc(name,args){const sb=await cmSb();let r;try{r=await sb.rpc(n
 
 async function cmSession(){const sb=await cmSb();try{const r=await sb.auth.getSession();return r.data&&r.data.session||null}catch(_){return null}}
 
-// Bot-Schutz (Cloudflare Turnstile), zweiter Schritt: Site-Key in CM_CFG.turnstile eintragen, Secret-Key im Supabase-Dashboard
-// (Authentication → Attack Protection → Captcha). Dann braucht Supabase bei jeder Gast- und E-Mail-Anmeldung ein Token.
+// Bot-Schutz Cloudflare Turnstile (Modus „Managed“, appearance interaction-only): Das Feld bleibt unsichtbar und erscheint nur bei Verdacht
+// im Platzhalter #cmtsl über dem Knopf (sonst unten mittig). Liefert ein frisches Token (gilt einmal, 5 Minuten). Das Skript von Cloudflare
+// lädt erst hier, also nur, wenn ein Gast etwas abschickt.
 function cmCaptcha(){if(!CM_CFG.turnstile)return Promise.resolve(undefined);
- const run=()=>new Promise((res,rej)=>{let box=$('#cmts');if(!box){box=document.createElement('div');box.id='cmts';box.className='cmts';document.body.appendChild(box)}
-  box.innerHTML='';window.turnstile.render(box,{sitekey:CM_CFG.turnstile,callback:t=>{res(t);setTimeout(()=>box.innerHTML='',400)},'error-callback':()=>rej(new Error('captcha')),language:'de'})});
+ const run=()=>new Promise((res,rej)=>{let box=$('#cmtsl');if(!box){box=$('#cmts');if(!box){box=document.createElement('div');box.id='cmts';box.className='cmts';document.body.appendChild(box)}}
+  box.innerHTML='';const el=document.createElement('div');box.appendChild(el);let id=null,done=false;
+  const end=(f,v)=>{if(done)return;done=true;clearTimeout(tm);try{window.turnstile.remove(id)}catch(_){}el.remove();f(v)};
+  const tm=setTimeout(()=>end(rej,new Error('captcha')),120000);
+  try{id=window.turnstile.render(el,{sitekey:CM_CFG.turnstile,appearance:'interaction-only',language:'de',
+   callback:t=>end(res,t),'error-callback':()=>end(rej,new Error('captcha')),'expired-callback':()=>end(rej,new Error('captcha')),
+   'before-interactive-callback':()=>box.scrollIntoView({block:'center'})})}catch(e){end(rej,new Error('captcha'))}});
  if(window.turnstile)return run();
  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-  s.onload=()=>run().then(res,rej);s.onerror=()=>rej(new Error('captcha'));document.head.appendChild(s)})}
+  s.onload=()=>run().then(res,rej);s.onerror=()=>{s.remove();rej(new Error('captcha'))};document.head.appendChild(s)})}
 
 // Angemeldet sein (Gast: anonyme Anmeldung = zufällige Geräte-ID, gespeichert im Browser)
-async function cmAuth(){const s=await cmSession();if(s)return s;const sb=await cmSb(),tk=await cmCaptcha();
+async function cmAuth(){const s=await cmSession();if(s)return s;const sb=await cmSb(),tk=CM_CFG.authCaptcha?await cmCaptcha():undefined;
  const r=await sb.auth.signInAnonymously(tk?{options:{captchaToken:tk}}:undefined);if(r.error)throw new Error(r.error.message);return r.data.session}
 
+// Beitrag (post_create) bzw. Kommentar (comment_create) schreiben. Gäste: über die Edge Function mit Turnstile-Token, Konten direkt.
+async function cmWrite(what,args){const s=await cmAuth();
+ if(!(s.user&&s.user.is_anonymous)||!CM_CFG.turnstile)return cmRpc(what+'_create',args);
+ const tk=await cmCaptcha(),sb=await cmSb();let r;
+ try{r=await sb.functions.invoke(CM_CFG.fn,{body:{action:what,args,token:tk}})}catch(e){throw new Error('network')}
+ if(r.error){let m=r.error.message||'error';try{const j=await r.error.context.json();if(j&&j.error)m=j.error}catch(_){}
+  if(/failed to send|fetch/i.test(m))m='network';throw new Error(m)}
+ if(r.data&&r.data.error)throw new Error(r.data.error);return r.data.id}
+
 // Anmelde-Link per E-Mail (ohne Passwort). Zurück kommt man auf ?community=1.
-async function cmMailLink(email){const sb=await cmSb(),tk=await cmCaptcha();
+async function cmMailLink(email){const sb=await cmSb(),tk=CM_CFG.authCaptcha?await cmCaptcha():undefined;
  const r=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname+'?community=1',shouldCreateUser:true,captchaToken:tk}});
  if(r.error)throw new Error(r.error.message)}
 

@@ -33,7 +33,11 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
   __uid:()=>{const s=get();return s&&s.user.id},
   rpc:async(n,a)=>{const s=get();return window.__cmRpc(s&&s.user.id,n,a||{})},
   storage:{from:()=>({upload:async(p,blob)=>{const s=get();const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(blob)});return window.__cmUp(s&&s.user.id,p,b64,blob.size,blob.type)},
-   remove:async ps=>{const s=get();return window.__cmRm(s&&s.user.id,ps)},getPublicUrl:p=>({data:{publicUrl:'https://fake.storage/'+p}})})}}})();`;
+   remove:async ps=>{const s=get();return window.__cmRm(s&&s.user.id,ps)},getPublicUrl:p=>({data:{publicUrl:'https://fake.storage/'+p}})})},
+  functions:{invoke:async(n,o)=>{const s=get();const r=await window.__cmFn(n,s&&s.user.id,o&&o.body);
+   return r.status===200?{data:r.body,error:null}:{data:null,error:{message:'Edge Function returned a non-2xx status code',context:{json:async()=>r.body}}}}}};
+ // Turnstile-Attrappe: liefert window.__tsToken (Standard „gut“ = gültig), zählt die Abfragen
+ window.__tsN=0;window.turnstile={render:(el,o)=>{window.__tsN++;setTimeout(()=>o.callback(window.__tsToken||'gut'),30);return 'w'+window.__tsN},remove:()=>{}}})();`;
 
 (async () => {
   const t0 = Date.now();
@@ -50,8 +54,8 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
     const adm = await byMail('lenny@x.de'); await D.rpc(adm, 'profile_set_name', { p_name: 'Lenny' }); await q1('update public.profiles set is_admin = true where id = $1', [adm]);
     const gx = await D.user(true), gy = await D.user(true);
     IMG.set(gx + '/seed.jpg', { buf: PNG1, type: 'image/png' }); await q1("insert into storage.objects (bucket_id, name) values ('community', $1)", [gx + '/seed.jpg']);
-    const seed = await D.rpc(gx, 'post_create', { p_channel: 'all-crypto', p_name: 'WaveHunter', p_title: 'Welle 4 schon fertig?', p_body: 'Hab Welle 4 als Flat gezählt.', p_kind: 'image', p_image: gx + '/seed.jpg' });
-    await D.rpc(gy, 'comment_create', { p_post: seed, p_name: 'Lisa_EW', p_body: 'Für ein Dreieck ist mir B zu tief.' });
+    const seed = await D.grpc(gx, 'post', { p_channel: 'all-crypto', p_name: 'WaveHunter', p_title: 'Welle 4 schon fertig?', p_body: 'Hab Welle 4 als Flat gezählt.', p_kind: 'image', p_image: gx + '/seed.jpg' });
+    await D.grpc(gy, 'comment', { p_post: seed, p_name: 'Lisa_EW', p_body: 'Für ein Dreieck ist mir B zu tief.' });
     await D.rpc(ben, 'comment_create', { p_post: seed, p_name: '', p_body: 'Alternation zu Welle 2 passt.' });
     const goldPost = await D.rpc(ben, 'post_create', { p_channel: 'gold-aktien', p_name: '', p_title: 'DAX Leading Diagonale?', p_body: 'Was meint ihr?', p_kind: 'text' });
 
@@ -68,6 +72,19 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
     await page.exposeFunction('__cmRm', async (uid, ps) => { for (const p of ps) { const r = await D.as(uid || null, tx => tx.query('delete from storage.objects where name = $1 returning id', [p])); if (r.rows.length) IMG.delete(p); } return { data: [], error: null }; });
     await page.route('https://fake.storage/**', r => { const p = r.request().url().slice('https://fake.storage/'.length), f = IMG.get(p);
       return f ? r.fulfill({ status: 200, contentType: f.type, body: f.buf }) : r.fulfill({ status: 404, body: '' }); });
+    // Edge Function gast-schreiben (echter Code aus supabase/functions/) mit nachgebautem fetch: Supabase Auth, Cloudflare, PostgREST
+    const FN = await import(require('url').pathToFileURL(path.join(ROOT, 'supabase/functions/gast-schreiben/index.ts')).href);
+    const ENV = { SUPABASE_URL: 'https://fake.supabase', TURNSTILE_SECRET: 'test-secret', SUPABASE_SERVICE_ROLE_KEY: 'svc' };
+    const J = (st, b) => new Response(JSON.stringify(b), { status: st, headers: { 'Content-Type': 'application/json' } });
+    const ffetch = async (u, init = {}) => { const h = init.headers || {};
+      if (u === 'https://fake.supabase/auth/v1/user') { const id = String(h.Authorization || '').replace('Bearer fake.', ''); const r = id && (await q1('select id, is_anonymous from auth.users where id::text = $1', [id]))[0]; return r ? J(200, r) : J(401, { msg: 'invalid JWT' }); }
+      if (u === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') { const p = new URLSearchParams(String(init.body)); return J(200, { success: p.get('secret') === 'test-secret' && p.get('response') === 'gut' }); }
+      const m = u.match(/^https:\/\/fake\.supabase\/rest\/v1\/rpc\/(\w+)$/); if (m) { if (h.apikey !== 'svc') return J(401, { message: 'no key' });
+        try { return J(200, plain(await D.rpc('service', m[1], JSON.parse(init.body)))); } catch (e) { return J(400, { message: e.message }); } }
+      return J(404, {}); };
+    await page.exposeFunction('__cmFn', async (n, uid, body) => { if (n !== 'gast-schreiben') return { status: 404, body: {} };
+      const r = await FN.handle(new Request('https://fake.supabase/functions/v1/' + n, { method: 'POST', headers: { Authorization: 'Bearer fake.' + (uid || ''), 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }), k => ENV[k], ffetch);
+      return { status: r.status, body: await r.json() }; });
     await page.addInitScript(FAKE);
     await page.addInitScript(() => { if (!sessionStorage.getItem('cmt')) { sessionStorage.setItem('cmt', '1'); localStorage.clear(); localStorage.setItem('waveChecker.guide', '1');
       localStorage.setItem('waveChecker.progress', JSON.stringify({ pts: 450, streak: 0 })); } sessionStorage.setItem('waveChecker.intro', '1'); }); // Level 10 = Bronze
@@ -125,6 +142,22 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok((await page.$$('.cmcm')).length === 1, 'Kommentar fehlt');
       await tap('.cmcm button.cmtx.dn'); await idle(); await page.waitForTimeout(300);
       ok((await page.$$('.cmcm')).length === 0, 'eigener Kommentar nicht gelöscht');
+      // Turnstile: Gast-Schreiben nur mit gültigem Token
+      ok(await page.evaluate(() => window.__tsN) >= 2, 'kein Turnstile-Token für Gast-Beitrag und -Kommentar geholt');
+      const nC = async () => +(await q1('select count(*) n from public.comments'))[0].n, c0 = await nC();
+      await page.evaluate(() => window.__tsToken = 'falsch');
+      await fill('#cmcbody', 'Mit falschem Token'); await tap('#cmsend'); await page.waitForSelector('.cmerr');
+      ok((await txt('.cmerr')).includes('Bot-Schutz') && await nC() === c0, 'falsches Token nicht abgelehnt: ' + await txt('.cmerr'));
+      await page.evaluate(() => window.__tsToken = 'gut');
+      const raw = await page.evaluate(async () => { const a = { p_channel: 'all-aktien', p_name: 'Bot', p_title: 'Bot-Beitrag', p_body: 'x', p_kind: 'text' };
+        const f = await CM_FAKE_SB.functions.invoke('gast-schreiben', { body: { action: 'post', args: a, token: '' } });
+        const d = await CM_FAKE_SB.rpc('post_create', a);
+        return [f.error && (await f.error.context.json()).error, d.error && d.error.message]; });
+      ok(raw[0] === 'captcha' && raw[1] === 'need_captcha', 'ohne Token nicht abgelehnt: ' + raw.join());
+      ok(!(await q1("select id from public.posts where title = 'Bot-Beitrag'")).length, 'Bot-Beitrag gespeichert');
+      await fill('#cmcbody', 'Mit gültigem Token'); await tap('#cmsend'); await idle(); await page.waitForTimeout(200);
+      ok(await nC() === c0 + 1 && (await page.$$('.cmcm')).length === 1, 'gültiges Token: Kommentar fehlt');
+      await tap('.cmcm button.cmtx.dn'); await idle(); await page.waitForTimeout(300);
       // Bildbeitrag: großes Bild wird verkleinert
       await tap('.cmtop .pill'); await idle(); await tap('#cmnew'); await page.waitForSelector('.cmkinds');
       await page.evaluate(async () => { const cv = document.createElement('canvas'); cv.width = 2400; cv.height = 1600; const g = cv.getContext('2d'), d = g.createImageData(2400, 1600);
@@ -141,7 +174,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       await tap('.cmart button.cmtx.dn'); await page.waitForSelector('.cmposts,.cmempty'); await idle();
       ok(await nPosts('all-aktien') === 1 && ![...IMG.keys()].some(p => p.startsWith(g + '/')), 'Bildbeitrag samt Bild nicht gelöscht');
       // ---- 3) Tageslimit (5 Beiträge; der gelöschte zählt mit)
-      for (let i = 0; i < 3; i++) await D.rpc(g, 'post_create', { p_channel: 'all-aktien', p_name: 'Gast_Test', p_title: 'Füller ' + i, p_body: 'x', p_kind: 'text' });
+      for (let i = 0; i < 3; i++) await D.grpc(g, 'post', { p_channel: 'all-aktien', p_name: 'Gast_Test', p_title: 'Füller ' + i, p_body: 'x', p_kind: 'text' });
       await tap('#cmnew'); await tap('.cmkind[data-kind="text"]'); await fill('#cmtitle', 'Sechster Beitrag'); await fill('#cmbody', 'zu viel');
       await tap('#cmpub'); await page.waitForSelector('.cmerr'); ok((await txt('.cmerr')).includes('Grenze von 5 Beiträgen'), 'Tageslimit-Meldung: ' + await txt('.cmerr'));
       ok(await nPosts('all-aktien') === 4, 'sechster Beitrag gespeichert');
@@ -163,6 +196,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       await tap('#cmnew'); ok(!(await page.$('.cmkinds')), 'Bronze kommt in Gold+ zum Schreiben');
       await page.evaluate(() => cmFeed('all-crypto')); await idle(); await tap('.cmpost'); await idle();
       ok(!(await page.$('#cmcname')), 'Konto wird nach Namen gefragt');
+      const ts0 = await page.evaluate(() => window.__tsN);
       await fill('#cmcbody', 'Ich sehe es als Expanded Flat.'); await tap('#cmsend'); await idle(); await page.waitForTimeout(200);
       ok((await page.$$('.cmcm')).length === 3 && (await page.locator('.cmcm').last().textContent()).includes('Lowi'), 'Kommentar von Lowi');
       ok((await page.$$('.cmup')).length === 0, 'Bronze sieht Upranken bei Gold');
@@ -176,6 +210,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok((await page.$$('.cmup')).length === 0, 'Upranken über den eigenen Rang möglich');
       ok((await q1('select to_rank from public.uprank_log where target_id = $1 order by id', [low])).map(r => r.to_rank).join() === '2,3', 'Upranks nicht protokolliert');
       await page.evaluate(() => CM_FAKE_SB.__login('low@x.de')); await page.waitForTimeout(400); await page.evaluate(() => cmFeed('gold-crypto')); await idle();
+      ok(await page.evaluate(() => window.__tsN) === ts0, 'Konto braucht Turnstile');
       ok((await txt('#cmnew')).includes('Chart teilen'), 'Lowi (Gold per Uprank) darf nicht posten');
       await tap('#cmnew'); await tap('.cmkind[data-kind="text"]');
       ok(!(await page.$('#cmname')), 'Konto sieht Namensfeld');

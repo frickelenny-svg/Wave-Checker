@@ -11,7 +11,10 @@ async function makeDb() {
   await db.exec(fs.readFileSync(path.join(ROOT, 'supabase', 'schema.sql'), 'utf8'));
   // als Rolle mit Claims ausführen (uid null = ohne Anmeldung)
   const as = (uid, fn) => db.transaction(async tx => {
-    if (uid) {
+    if (uid === 'service') { // Service-Rolle (Edge Function)
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: 'service_role' })]);
+      await tx.exec('set local role service_role');
+    } else if (uid) {
       const u = (await tx.query('select is_anonymous from auth.users where id = $1', [uid])).rows[0];
       await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: 'authenticated', is_anonymous: !!(u && u.is_anonymous) })]);
       await tx.exec('set local role authenticated');
@@ -28,6 +31,8 @@ async function makeDb() {
     return r.rows[0].r;
   });
   const user = async (anon, email) => (await db.query('insert into auth.users (email, is_anonymous) values ($1, $2) returning id', [email || null, !!anon])).rows[0].id;
-  return { db, as, rpc, user };
+  // Gast schreibt wie über die Edge Function gast-schreiben (nach geprüftem Turnstile-Token): grpc(uid, 'post' | 'comment', args)
+  const grpc = (uid, k, args) => rpc('service', 'guest_' + k + '_create', { p_uid: uid, ...args });
+  return { db, as, rpc, grpc, user };
 }
 module.exports = { makeDb };

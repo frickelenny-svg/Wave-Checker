@@ -86,6 +86,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Community: Supabase-Verbindung, Gast-Anmeldung, Bilder, Fehlertexte (`CM_CFG`, `CM_ON`, `cmSb`, `cmRpc`, `cmAuth`, `cmShrink`, `CM_LINK`) | `js/community/daten.js` |
 | Community: Oberfläche (`community`, `cmList`, `cmFeed`, `cmPost`, `cmPublish`, `cmAdmin`, `cmSheet`, `cmShareCount`) | `js/community/community.js` |
 | Community: Datenbank, Regeln (RLS), Funktionen, Storage | `supabase/schema.sql` |
+| Community: Edge Function Gast-Schreiben mit Turnstile-Prüfung | `supabase/functions/gast-schreiben/index.ts` |
 | Start der App, Menü-Knopf um die Modus-Funktionen, `TUTS` | `js/start.js` |
 
 `js/modi/prognose.js` ist eine einzige Funktion `progn` (rund 920 Zeilen), weil alle Teile denselben Zustand teilen (Ansicht, Punkte, Bild);
@@ -110,6 +111,9 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
   Limits, Links). Neue Regeln dort, nicht nur im Browser. `schema.sql` ist mehrfach ausführbar; Änderungen erneut im SQL Editor ausführen lassen.
 - Gäste = anonyme Supabase-Anmeldung (Geräte-ID), Konten = E-Mail-Link. Rang aus dem App-Level (Bronze 5, Silber 20, Gold 35, Platin 55),
   Upranken bis zum eigenen Rang, Gold+ = `min_rank` 3. Admin = `profiles.is_admin` (nur per SQL).
+- Turnstile (seit 01.12.2026): Gäste schreiben nur über die Edge Function `supabase/functions/gast-schreiben/index.ts` (prüft das Token mit dem
+  Secret `TURNSTILE_SECRET`, dann `guest_post_create`/`guest_comment_create` als Service-Rolle); direkt kommt `need_captcha`. Konten ohne Token.
+  Änderungen an der Funktion muss Lenny im Supabase-Dashboard neu deployen.
 - Tests: `node tests/community-db.js` (PGlite, ohne Browser) und `node tests/community.js` (Playwright, Handy/iPad/PC; Supabase-Attrappe auf
   derselben PGlite-Datenbank). Brauchen `npm i @electric-sql/pglite` im `NODE_PATH`. Nach Änderungen an `schema.sql` oder `js/community/` laufen lassen.
 

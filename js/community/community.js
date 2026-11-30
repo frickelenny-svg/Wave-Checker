@@ -80,8 +80,8 @@ function cmPostHtml(){const p=CMS.p,m=CMS.me;if(!p)return '<div class="cmtop"><b
  if(p.hidden&&!adm)return h;
  if(can&&!(m&&m.banned)){const guest=!m||m.anon;
   h+='<div class="card cmcomp"><label class="cmlab" for="cmcbody">Dein Kommentar</label><textarea id="cmcbody" rows="3" maxlength="1000" placeholder="Was meinst du zur Zählung?">'+esc(CMS.form.cbody||'')+'</textarea>'+
-   (guest?'<label class="cmlab" for="cmcname">Dein Name</label><input id="cmcname" maxlength="24" autocomplete="nickname" value="'+esc(cmNick())+'"><p class="mut cmsmall">Ohne Anmeldung. Links sind nicht erlaubt. Löschen kannst du ihn von diesem Gerät aus.</p>':'')+
-   '<button class="p" id="cmsend"'+(CMS.busy?' disabled':'')+'>Kommentieren</button></div>'}
+   (guest?'<label class="cmlab" for="cmcname">Dein Name</label><input id="cmcname" maxlength="24" autocomplete="nickname" value="'+esc(cmNick())+'"><p class="mut cmsmall">Ohne Anmeldung. Links sind nicht erlaubt. Löschen kannst du ihn von diesem Gerät aus. Schutz vor Bots: Cloudflare Turnstile.</p>':'')+
+   '<div id="cmtsl" class="cmtsl"></div><button class="p" id="cmsend"'+(CMS.busy?' disabled':'')+'>Kommentieren</button></div>'}
  else h+='<div class="card cmcomp"><p class="mut">'+(m&&m.banned?'Dieses Gerät bzw. Konto ist gesperrt.':'Kommentieren in Gold+: Mitglieder ab Rang Gold.')+'</p>'+(!m||m.anon?'<button onclick="cmSheet(\'acct\')">Anmelden</button>':'')+'</div>';
  return h}
 
@@ -101,8 +101,8 @@ function cmCreateHtml(){const f=CMS.form,m=CMS.me,guest=!m||m.anon,C=(CMS.chans|
   (guest?'<label class="cmlab" for="cmname">Dein Name</label><input id="cmname" maxlength="24" autocomplete="nickname" value="'+esc(f.name||cmNick())+'">':'')+
   '<label class="cmlab" for="cmtitle">Titel</label><input id="cmtitle" maxlength="120" placeholder="z. B. BTC: Welle 4 fertig?" value="'+esc(f.title)+'">'+
   '<label class="cmlab" for="cmbody">Text'+(f.kind==='text'?'':' (optional)')+'</label><textarea id="cmbody" rows="4" maxlength="4000" placeholder="Was willst du wissen?">'+esc(f.body)+'</textarea>'+
-  '<p class="mut cmsmall">'+(guest?'Keine Anmeldung nötig. Links sind in Gastbeiträgen nicht erlaubt. Deine Beiträge kannst du von diesem Gerät aus wieder löschen. Höchstens '+CM_LIM.guest.post+' Beiträge am Tag.':'Du postest als '+esc(m.name||'')+'.')+' Bitte keine Anlageversprechen.</p>'+
-  '<div class="dock cmdock"><button class="p cmpostbtn" id="cmpub"'+(CMS.busy?' disabled':'')+'>'+(CMS.busy?'Wird veröffentlicht …':'Veröffentlichen')+'</button></div>'}
+  '<p class="mut cmsmall">'+(guest?'Keine Anmeldung nötig. Links sind in Gastbeiträgen nicht erlaubt. Deine Beiträge kannst du von diesem Gerät aus wieder löschen. Höchstens '+CM_LIM.guest.post+' Beiträge am Tag. Schutz vor Bots: Cloudflare Turnstile.':'Du postest als '+esc(m.name||'')+'.')+' Bitte keine Anlageversprechen.</p>'+
+  '<div id="cmtsl" class="cmtsl"></div><div class="dock cmdock"><button class="p cmpostbtn" id="cmpub"'+(CMS.busy?' disabled':'')+'>'+(CMS.busy?'Wird veröffentlicht …':'Veröffentlichen')+'</button></div>'}
 
 function cmAdminHtml(){const A=CMS.admin;
  let h='<div class="cmtop"><button class="pill" onclick="cmList()">← Chats</button>'+cmMeBtn()+'</div><h1 class="cmh1">Moderation</h1>'+
@@ -184,7 +184,7 @@ async function cmPublish(){if(CMS.busy)return;cmKeep();const f=CMS.form,m=CMS.me
  CMS.busy=true;CMS.err='';cmRender();let path=null;
  try{await cmAuth();if(!CMS.me)await cmLoadMe();if(guest)cmNickSave(name);
   if(f.kind!=='text'){const b=f.kind==='image'?CMS.img.blob:(await cmShrink(CM_DRAFT.blob)).blob;path=await cmUpload(b)}
-  const id=await cmRpc('post_create',{p_channel:f.ch,p_name:name,p_title:f.title.trim(),p_body:f.body.trim(),p_kind:f.kind,p_image:path,
+  const id=await cmWrite('post',{p_channel:f.ch,p_name:name,p_title:f.title.trim(),p_body:f.body.trim(),p_kind:f.kind,p_image:path,
    p_check_state:f.kind==='count'?CM_DRAFT.state:null,p_check_text:f.kind==='count'?CM_DRAFT.text:null});
   if(f.kind==='count'){URL.revokeObjectURL(CM_DRAFT.url);CM_DRAFT=null}if(CMS.img){URL.revokeObjectURL(CMS.img.url);CMS.img=null}
   CMS.form={kind:'count',title:'',body:'',name:'',ch:null};CMS.busy=false;CMS.ch=f.ch;CMS.chans=null;toast('Beitrag veröffentlicht');cmPost(id)}
@@ -196,7 +196,7 @@ async function cmComment(){if(CMS.busy)return;const t=$('#cmcbody'),n=$('#cmcnam
  if(guest&&(name.length<2||name.length>24))return fail('Gib einen Namen mit 2 bis 24 Zeichen ein.');
  if(guest&&(CM_LINK.test(body)||CM_LINK.test(name)))return fail('Links sind in Gastbeiträgen nicht erlaubt.');
  CMS.busy=true;CMS.form.cbody=t.value;
- try{await cmAuth();if(!CMS.me)await cmLoadMe();if(guest)cmNickSave(name);await cmRpc('comment_create',{p_post:CMS.p.id,p_name:name,p_body:body});
+ try{await cmAuth();if(!CMS.me)await cmLoadMe();if(guest)cmNickSave(name);await cmWrite('comment',{p_post:CMS.p.id,p_name:name,p_body:body});
   CMS.busy=false;CMS.form.cbody='';await cmPost(CMS.p.id,true)}
  catch(e){try{await cmLoadMe()}catch(_){}fail(cmErrText(e,CMS.me))}}
 

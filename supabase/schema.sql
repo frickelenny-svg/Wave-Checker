@@ -182,11 +182,11 @@ language sql immutable as $$
   select coalesce(t, '') ~* '(https?:|www\.|[a-z0-9-]\.(com|de|net|org|io|ly|me|co|info|xyz|app|gg|to|ru|cn|tk|eu|at|ch|uk|us|biz|link|site|online|shop|club|top|live|pro|vip|cc|tv|ai|bit)([^a-z0-9]|$))'
 $$;
 
--- Eigenes Profil holen (und beim ersten Mal anlegen); Gast/Konto aus auth.users
-create or replace function public._me() returns public.profiles
+-- Profil holen (und beim ersten Mal anlegen); Gast/Konto aus auth.users. _me() = eigenes Profil,
+-- _profile(u) = Profil eines Gasts für die Edge Function gast-schreiben (nach geprüftem Turnstile-Token, 01.12.2026)
+create or replace function public._profile(u uuid) returns public.profiles
 language plpgsql security definer set search_path = public as $$
 declare
-  u uuid := auth.uid();
   a boolean;
   r public.profiles;
 begin
@@ -198,6 +198,9 @@ begin
   select * into r from public.profiles where id = u;
   return r;
 end $$;
+
+create or replace function public._me() returns public.profiles
+language sql security definer set search_path = public as $$ select public._profile(auth.uid()) $$;
 
 -- Tageslimit zählen (Fehler bricht alles ab, der Zähler steigt dann auch nicht)
 create or replace function public._count(u uuid, what text, maxn int) returns void
@@ -305,10 +308,13 @@ end $$;
 -- Schreiben
 -- Limits je Tag: Gäste 5 Beiträge / 30 Kommentare, Konten 20 / 100 (hier und in js/community/daten.js, CM_LIM)
 -- =====================================================================================================================
-create or replace function public.post_create(p_channel text, p_name text, p_title text, p_body text, p_kind text,
-  p_image text default null, p_check_state text default null, p_check_text text default null) returns bigint
+-- Turnstile (01.12.2026): Gäste schreiben nur über die Edge Function gast-schreiben. Sie prüft das Turnstile-Token mit dem
+-- Secret TURNSTILE_SECRET und ruft dann guest_post_create bzw. guest_comment_create (nur für service_role). Direkt über die API
+-- (post_create/comment_create) bekommen Gäste den Fehler need_captcha. Konten brauchen kein Token.
+create or replace function public._post_create(me public.profiles, p_channel text, p_name text, p_title text, p_body text, p_kind text,
+  p_image text, p_check_state text, p_check_text text) returns bigint
 language plpgsql security definer set search_path = public as $$
-declare me public.profiles := public._me(); n text; nid bigint;
+declare n text; nid bigint;
 begin
   perform public._may_write(me, p_channel);
   n := public._name(me, p_name);
@@ -325,9 +331,9 @@ begin
   return nid;
 end $$;
 
-create or replace function public.comment_create(p_post bigint, p_name text, p_body text) returns bigint
+create or replace function public._comment_create(me public.profiles, p_post bigint, p_name text, p_body text) returns bigint
 language plpgsql security definer set search_path = public as $$
-declare me public.profiles := public._me(); n text; ch text; nid bigint;
+declare n text; ch text; nid bigint;
 begin
   select p.channel_id into ch from public.posts p where p.id = p_post and (not p.hidden or public.is_admin());
   if not found then raise exception 'no_post'; end if;
@@ -339,6 +345,40 @@ begin
   insert into public.comments (post_id, author_id, author_name, body) values (p_post, me.id, n, btrim(p_body))
   returning comments.id into nid;
   return nid;
+end $$;
+
+create or replace function public.post_create(p_channel text, p_name text, p_title text, p_body text, p_kind text,
+  p_image text default null, p_check_state text default null, p_check_text text default null) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me();
+begin
+  if me.is_anon then raise exception 'need_captcha'; end if;
+  return public._post_create(me, p_channel, p_name, p_title, p_body, p_kind, p_image, p_check_state, p_check_text);
+end $$;
+
+create or replace function public.comment_create(p_post bigint, p_name text, p_body text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me();
+begin
+  if me.is_anon then raise exception 'need_captcha'; end if;
+  return public._comment_create(me, p_post, p_name, p_body);
+end $$;
+
+create or replace function public.guest_post_create(p_uid uuid, p_channel text, p_name text, p_title text, p_body text, p_kind text,
+  p_image text default null, p_check_state text default null, p_check_text text default null) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._profile(p_uid);
+begin
+  if not me.is_anon then raise exception 'not_guest'; end if;
+  return public._post_create(me, p_channel, p_name, p_title, p_body, p_kind, p_image, p_check_state, p_check_text);
+end $$;
+
+create or replace function public.guest_comment_create(p_uid uuid, p_post bigint, p_name text, p_body text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._profile(p_uid);
+begin
+  if not me.is_anon then raise exception 'not_guest'; end if;
+  return public._comment_create(me, p_post, p_name, p_body);
 end $$;
 
 -- Löschen: eigene Inhalte (Gäste: vom selben Gerät) oder Admin. Gibt den Bildpfad zurück (Datei löscht der Browser).
@@ -524,7 +564,9 @@ language sql stable as $$ select count(*)::int from public.channels $$;
 -- =====================================================================================================================
 -- Rechte auf Funktionen: interne Helfer nur intern, öffentliche für alle
 -- =====================================================================================================================
-revoke all on function public._me(), public._count(uuid, text, int), public._may_write(public.profiles, text),
+revoke all on function public._me(), public._profile(uuid),
+  public._post_create(public.profiles, text, text, text, text, text, text, text, text), public._comment_create(public.profiles, bigint, text, text),
+  public.guest_post_create(uuid, text, text, text, text, text, text, text, text), public.guest_comment_create(uuid, bigint, text, text), public._count(uuid, text, int), public._may_write(public.profiles, text),
   public._name(public.profiles, text), public._post_json(public.posts, public.profiles), public._admin(), public._user_json(uuid)
   from public, anon, authenticated;
 grant execute on function public.channel_list(), public.post_list(text, bigint, int), public.post_get(bigint), public.community_me(),
@@ -534,6 +576,10 @@ grant execute on function public.channel_list(), public.post_list(text, bigint, 
   public.admin_release(text, bigint), public.admin_ban(uuid, boolean), public.admin_rank(uuid, boolean), public.ping(),
   public.is_admin(), public.rank_of_level(int), public.eff_rank(public.profiles), public.has_link(text)
   to anon, authenticated;
+
+-- nur die Edge Function (Service-Rolle) darf für Gäste schreiben
+grant execute on function public.guest_post_create(uuid, text, text, text, text, text, text, text, text),
+  public.guest_comment_create(uuid, bigint, text, text) to service_role;
 
 -- =====================================================================================================================
 -- Bilder: Storage-Bucket „community“ (öffentlich lesbar, höchstens 256 KB, nur JPEG/WebP/PNG)

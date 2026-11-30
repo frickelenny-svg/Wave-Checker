@@ -2,7 +2,8 @@
 -- Wie bei Supabase: Rollen anon/authenticated, auth.users mit is_anonymous, auth.uid() aus request.jwt.claims, Storage-Tabellen.
 create role anon nologin;
 create role authenticated nologin;
-grant usage on schema public to anon, authenticated;
+create role service_role nologin bypassrls; -- Edge Functions mit Service-Schlüssel
+grant usage on schema public to anon, authenticated, service_role;
 
 create schema auth;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text, is_anonymous boolean not null default false);
@@ -12,7 +13,7 @@ $$;
 create function auth.jwt() returns jsonb language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb)
 $$;
-grant usage on schema auth to anon, authenticated;
+grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
 
 create schema storage;

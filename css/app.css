@@ -401,3 +401,4 @@ button.cmreason{width:100%;min-height:48px;margin:0 0 8px;border:2px solid var(-
 .cmchip{padding:3px 9px;border-radius:999px;background:var(--warn-bg);color:var(--warn-text);font-size:12px;font-weight:700}
 .cmts{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:60}
 body:has(.cmdock) #toast{bottom:calc(92px + env(safe-area-inset-bottom))}body:has(.cmw) #toast.show{pointer-events:none} /* Community: Meldung über der Leiste unten, Tipps gehen durch sie hindurch */
+.cmtsl:not(:empty){display:flex;justify-content:center;margin:10px 0} /* Turnstile, nur bei Verdacht sichtbar (01.12.2026) */

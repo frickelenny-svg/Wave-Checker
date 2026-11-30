@@ -89,34 +89,59 @@ kann auch für die App selbst dienen (Vercel → Domains).
 Ohne eigene Domain: Brevo (300 Mails am Tag kostenlos) erlaubt eine einzelne Absender-Adresse ohne Domain; Mails von einer Gmail-Adresse landen dann
 aber oft im Spam. Mit Domain ist Resend die bessere Wahl.
 
-## Bot-Schutz Cloudflare Turnstile (Schritt 2)
-Eingehängt über die Captcha-Funktion von Supabase Auth, also ohne eigenen Server:
-1. Cloudflare → Turnstile → Add widget → Domain `elliott-wellen-checker.vercel.app` (und `localhost` zum Testen), Modus „Managed“ bzw. „Invisible“.
-2. Site-Key in `js/community/daten.js` bei `CM_CFG.turnstile` eintragen.
-3. Secret-Key nur im Supabase-Dashboard: Authentication → Attack Protection → „Enable Captcha protection“ → Provider Turnstile → Secret eintragen → Save.
-Danach verlangt Supabase bei jeder Gast-Anmeldung und jedem E-Mail-Link ein Token; `cmCaptcha()` holt es (Widget unten mittig, `.cmts`).
-Wichtig: Schritt 2 und 3 zusammen veröffentlichen, sonst klappen Gast-Anmeldungen nicht.
+## Bot-Schutz Cloudflare Turnstile (seit 01.12.2026)
+Gast-Beiträge und Gast-Kommentare werden nur gespeichert, wenn ein gültiges Turnstile-Token dabei ist. Konten brauchen keins.
+- Browser (`cmWrite` in `js/community/daten.js`): Gast schickt ab → `cmCaptcha()` lädt Turnstile (Site-Key `CM_CFG.turnstile`, Modus „Managed“,
+  `appearance: interaction-only`: unsichtbar, nur bei Verdacht erscheint das Feld über dem Knopf, `#cmtsl`) → Token und Inhalt gehen an die
+  Edge Function `gast-schreiben`.
+- Edge Function (`supabase/functions/gast-schreiben/index.ts`): bestimmt den Gast aus seinem Supabase-Token, prüft das Token bei Cloudflare
+  (`siteverify` mit dem Secret `TURNSTILE_SECRET`) und ruft erst dann `guest_post_create` bzw. `guest_comment_create` als Service-Rolle auf.
+- Datenbank: Diese beiden Funktionen darf nur die Service-Rolle ausführen. Ruft ein Gast `post_create`/`comment_create` direkt über die API auf,
+  kommt `need_captcha`. Limits, Links, Rang und Sperre prüft weiter die Datenbank.
+- `CM_CFG.authCaptcha` bleibt `false`. Nur wenn zusätzlich Supabase Auth → Attack Protection → Captcha eingeschaltet wird, auf `true` setzen
+  (dann auch ein Token bei Gast-Anmeldung und E-Mail-Link).
+
+Einrichtung (einmalig, in dieser Reihenfolge):
+1. Cloudflare → Turnstile → das Widget mit dem Site-Key `0x4AAAAAAGZfZIlKMzY-5E9W` → Hostnames: `elliott-wellen-checker.vercel.app` (für lokale Tests
+   zusätzlich `localhost`), Widget Mode „Managed“.
+2. Supabase → Edge Functions → Secrets (bzw. Project Settings → Edge Functions → Secrets) → Add new secret: Name `TURNSTILE_SECRET`,
+   Value = Secret Key aus Cloudflare (Turnstile → Widget → Settings) → Save. Nirgends sonst eintragen.
+3. Supabase → Edge Functions → Deploy a new function → Via Editor → Name `gast-schreiben` → Inhalt von `supabase/functions/gast-schreiben/index.ts`
+   einfügen → Deploy. Danach in der Funktion unter Details bzw. Settings „Verify JWT with legacy secret“ / „Enforce JWT verification“ **ausschalten**
+   (die Funktion prüft den Gast selbst) → Save. `SUPABASE_URL` und der Service-Schlüssel sind in Edge Functions automatisch vorhanden.
+4. Supabase → SQL Editor → `supabase/schema.sql` erneut ausführen (ab jetzt schreiben Gäste nur noch über die Funktion).
+Prüfen: `?community=1` öffnen, als Gast einen Kommentar schreiben. Supabase → Edge Functions → gast-schreiben → Logs zeigt den Aufruf.
+Fehlerbilder: „Die Community ist gerade nicht erreichbar“ = Secret fehlt (`config`); „Der Bot-Schutz hat nicht geklappt“ = Token ungültig, falscher
+Secret Key oder Hostname fehlt in Cloudflare; „Keine Verbindung“ = Funktion nicht deployt oder heißt anders.
 
 ## Freischalten (wenn Impressum und Datenschutz da sind)
 - `CM_ON` in `js/community/daten.js` auf `true` setzen (oder die Bedingung entfernen), Insel im Hauptmenü (`isl(...)` in `js/ui/startseite.js`) und
   Station am Handy-Pfad (`STN`) ergänzen, Schritt im Wegführer, Tutorial „So geht's“ falls gewünscht.
 - Datenschutz: Supabase (Region Frankfurt) speichert Beiträge, Spitznamen, E-Mail-Adressen (Konten), zufällige Gast-IDs und Meldungen;
-  Bilder liegen öffentlich lesbar im Bucket `community`. Turnstile (Cloudflare) und jsDelivr (supabase-js) werden erst beim Öffnen der Community geladen.
+  Bilder liegen öffentlich lesbar im Bucket `community`. jsDelivr (supabase-js) wird erst beim Öffnen der Community geladen.
+- **Cloudflare Turnstile (für die Datenschutzerklärung, seit 01.12.2026):** Bot-Schutz von Cloudflare, Inc. Eingesetzt nur, wenn ein Gast (ohne Konto)
+  in der Community einen Beitrag oder Kommentar abschickt; erst dann lädt der Browser das Skript von `challenges.cloudflare.com`. Cloudflare verarbeitet
+  dabei u. a. IP-Adresse, Browser- und Geräteangaben (z. B. User-Agent, Sprache) und Verhaltenssignale, um Bots zu erkennen. Das Ergebnis-Token geht an
+  unsere Edge Function, die es zusammen mit der IP-Adresse bei Cloudflare prüft. Zweck: Schutz vor Spam und automatisierten Beiträgen (berechtigtes
+  Interesse). Angemeldete Mitglieder und reine Leser sind nicht betroffen. Anbieter: Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA;
+  Übermittlung in die USA (Zertifizierung nach dem EU-US Data Privacy Framework vor dem Freischalten prüfen); Datenschutz: https://www.cloudflare.com/privacypolicy/
 
 ## Tests
 - `node tests/community-db.js` (ohne Browser, rund 2 s): `supabase/schema.sql` in PGlite (Postgres im Node-Prozess) mit Supabase-Nachbau
-  (`tests/community/supabase-stub.sql`, `tests/community/pg.js`), 94 Prüfungen: Lesen ohne Anmeldung, Gast postet/löscht, Links, Limits,
+  (`tests/community/supabase-stub.sql`, `tests/community/pg.js`), 98 Prüfungen: Gäste schreiben nur über die Service-Rolle (direkt `need_captcha`), Lesen ohne Anmeldung, Gast postet/löscht, Links, Limits,
   direkte Tabellenzugriffe verboten, Namen, Level, Gold+ blockt, Upranken bis zum eigenen Rang mit Protokoll, Melden/Ausblenden, Admin
   (Liste, Freigeben, Löschen, Sperren, Rang zurücksetzen und aufheben, Protokoll), Storage-Regeln.
 - `node tests/community.js` (Playwright, Handy/iPad/PC, rund 100 s; `NUR=PC`, `SHOTS=Ordner` für Bildschirmfotos): supabase-js wird durch eine
   Attrappe ersetzt, die jeden Aufruf an dieselbe PGlite-Datenbank weitergibt (echte Regeln, RLS). Echte Tipps: Lesen ohne Anmeldung, keine Insel,
   Gast postet Text und Bild (≤ 200 KB), Link abgelehnt, Kommentar und Löschen, Tageslimit, Gold+ für Gast und Bronze gesperrt, E-Mail-Link mit
   Rückweg, Name, Level übernommen, Upranken bis Gold, dann Gold-Beitrag, Melden von drei Geräten blendet aus, Moderation (Rang zurücksetzen,
-  Freigeben, Gerät sperren, Löschen samt Bild, Protokoll), geteilte Zählung mit Prüfergebnis, Kontrast hell/dunkel, keine Scrollleiste, keine Konsolenfehler.
+  Freigeben, Gerät sperren, Löschen samt Bild, Protokoll), geteilte Zählung mit Prüfergebnis, Kontrast hell/dunkel, keine Scrollleiste, keine Konsolenfehler. Turnstile: Die Edge Function läuft mit ihrem echten Code
+  (`supabase/functions/gast-schreiben/index.ts`, Node streicht die Typen) gegen nachgebautes fetch (Auth, Cloudflare, PostgREST): gültiges Token speichert,
+  falsches bzw. fehlendes Token und direkter Aufruf von `post_create` werden abgelehnt, Konten holen kein Token.
 - Beide brauchen `npm i @electric-sql/pglite` (der UI-Test zusätzlich Playwright) im Ordner von `NODE_PATH`.
 - Nach dem Einspielen des Schemas einmal live prüfen: `?community=1` öffnen, Chat-Liste erscheint, als Gast posten und löschen.
 
 ## Offen
-- Turnstile (Keys folgen), eigener E-Mail-Versand (Domain), Google-Login.
+- Eigener E-Mail-Versand (Domain), Google-Login. Turnstile live erst prüfbar, wenn Funktion und Secret eingerichtet sind.
 - Kein Live-Update: neue Beiträge erscheinen nach dem nächsten Öffnen des Chats (Supabase Realtime wäre möglich).
 - „In Community teilen“ im Ergebnis von „Eigenen Chart prüfen“ ist im UI-Test nur über `cmShareCount` geprüft, nicht über den ganzen Zählablauf.
