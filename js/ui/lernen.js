@@ -82,7 +82,7 @@ async function showLearn(kap){pathMark('learn');const v=$('#view');
  if(!LEARN)return; // inzwischen woandershin gewechselt
  const {html,toc,title}=mdToHtml(md),back='<button onclick="learnBack()">'+(PEEK?'← Zurück zum Quiz':'← Zurück')+'</button>';
  v.innerHTML='<div class="learn">'+back+(PEEK?'':'<button class="p" onclick="quizMenu()">Quiz</button><button onclick="ranksOpen(true)">Meine Ränge</button>')+title+'<nav class="toc" aria-label="Kapitel">'+
-  toc.map((t,j)=>{const k=t.replace(/\s*\(.*?\)/g,'').replace(/:.*$/,''); /* Handy: Kurzname ohne Klammern (Lenny, 26.10.2026) */return '<a href="#lk-'+(j+1)+'" data-j="'+(j+1)+'">'+(k===t?inl(t):'<span class="tl">'+inl(t)+'</span><span class="ts">'+inl(k)+'</span>')+'</a>'}).join('')+'</nav>'+html+'<p>'+back+'</p></div>';
+  toc.map((t,j)=>{const k=t.replace(/\s*\(.*?\)/g,'').replace(/:.*$/,''); /* Handy: Kurzname ohne Klammern (Lenny, 26.10.2026) */return '<a href="#lk-'+(j+1)+'" data-j="'+(j+1)+'">'+(k===t?inl(t):'<span class="tl">'+inl(t)+'</span><span class="ts">'+inl(k)+'</span>')+'</a>'}).join('')+'</nav>'+html+'<p>'+back+'</p>'+rechtFuss()+'</div>';
  tocWatch(v); // aktiver Reiter folgt dem Kapitel, das man gerade liest
  v.querySelectorAll('[data-j]').forEach(a=>a.onclick=e=>{e.preventDefault();$('#lk-'+a.dataset.j).scrollIntoView({behavior:'smooth'})});
  v.querySelectorAll('.learn figure img').forEach(im=>im.onclick=()=>zoom(im));

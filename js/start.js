@@ -10,4 +10,5 @@ window.TUTS=()=>TUT&&{key:TUT.ctx.key,i:TUT.i,id:TUT.c&&TUT.c.s.id,act:!!(TUT.c&
 tutLoad();
 stats();home();rankCheck(); // bisherige Quiz-Daten zählen mit
 if(CM_ON)community(); // Community: versteckt bis zum Start, nur über ?community=1 (js/community/, 30.11.2026)
+if(RECHT[location.hash.slice(1)])recht(location.hash.slice(1)); // #impressum, #datenschutz, #community-regeln (30.11.2026)
 if(location.hash==='#fehlertexte')fehlerTexte(); // versteckte Übersicht der nicht erkannten Antworten (Fehler finden Schwer)

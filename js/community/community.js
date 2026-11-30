@@ -5,6 +5,8 @@
    Neu am 30.11.2026 (Lenny). Daten: js/community/daten.js, Regeln: supabase/schema.sql, Übersicht: docs/community.md */
 let CMS={v:'list',ch:null,chans:null,posts:null,more:false,p:null,me:null,admin:null,sheet:null,busy:false,err:'',
  form:{kind:'count',title:'',body:'',name:'',ch:null},img:null,rep:null,listen:false};
+// Links unter „Chart teilen“ und „Kommentieren“ (30.11.2026)
+const CM_RL='Es gelten die '+rechtA('community-regeln')+' und die '+rechtA('datenschutz')+'.';
 let CM_DRAFT=null; // geteilte Zählung {blob, url, state, text}
 
 function community(go){CMS.err='';if(!CMS.listen){CMS.listen=true;cmSb().then(sb=>sb.auth.onAuthStateChange(ev=>{
@@ -28,7 +30,8 @@ function cmChk(s,big){if(!s)return '';const t=s==='ok'?'✓ Regelkonform geprüf
  return '<span class="cmchk c-'+s+'">'+t+'</span>'}
 
 // ---------------------------------------------------------------- Zeichnen
-function cmRender(){const v=$('#view');if(!v)return;
+function cmRender(){const v=$('#view');if(!v)return;if($('#view .recht')){CMS.stale=true;return} // Rechtliches offen: nach „← Zurück“ neu zeichnen (rechtBack)
+ CMS.stale=false;
  const h=CMS.v==='feed'?cmFeedHtml():CMS.v==='post'?cmPostHtml():CMS.v==='create'?cmCreateHtml():CMS.v==='admin'?cmAdminHtml():cmListHtml();
  v.innerHTML='<div class="cmw">'+h+'</div>'+cmSheetHtml();cmBind()}
 const cmErrBox=()=>CMS.err?'<p class="cmerr" role="alert">'+esc(CMS.err)+'</p>':'';
@@ -44,7 +47,7 @@ function cmListHtml(){const C=CMS.chans;
   h+='<section class="cmsec cms-'+s+'"><h2 class="cmsh"><i></i>'+CM_SECT[s].t+' <span>'+CM_SECT[s].h+'</span></h2>'+
    L.map(c=>'<button class="cmch'+(c.n?' has':'')+'" data-ch="'+c.id+'" onclick="cmFeed(\''+c.id+'\')"><span class="cmchn"><span class="cmhash">#</span>'+esc(c.label)+'</span>'+
     '<span class="cmchc">'+(c.n?'<span aria-label="'+c.n+' Beiträge">'+c.n+'</span>':'')+(cmCan(c)?'':cmLock)+'</span></button>').join('')+'</section>'});
- return h+'</div>'}
+ return h+'</div>'+rechtFuss()}
 
 function cmPostCard(p){const img=p.image?'<img class="cmthumb" src="'+esc(cmImg(p.image))+'" alt="" loading="lazy">':'';
  return '<button class="cmpost" data-post="'+p.id+'" onclick="cmPost('+p.id+')"><span class="cmby"><span><b>'+esc(p.author)+'</b> '+cmBadge(p.rank,p.author_anon)+'</span><span class="mut">'+cmAgo(p.created_at)+'</span></span>'+
@@ -81,7 +84,7 @@ function cmPostHtml(){const p=CMS.p,m=CMS.me;if(!p)return '<div class="cmtop"><b
  if(can&&!(m&&m.banned)){const guest=!m||m.anon;
   h+='<div class="card cmcomp"><label class="cmlab" for="cmcbody">Dein Kommentar</label><textarea id="cmcbody" rows="3" maxlength="1000" placeholder="Was meinst du zur Zählung?">'+esc(CMS.form.cbody||'')+'</textarea>'+
    (guest?'<label class="cmlab" for="cmcname">Dein Name</label><input id="cmcname" maxlength="24" autocomplete="nickname" value="'+esc(cmNick())+'"><p class="mut cmsmall">Ohne Anmeldung. Links sind nicht erlaubt. Löschen kannst du ihn von diesem Gerät aus. Schutz vor Bots: Cloudflare Turnstile.</p>':'')+
-   '<div id="cmtsl" class="cmtsl"></div><button class="p" id="cmsend"'+(CMS.busy?' disabled':'')+'>Kommentieren</button></div>'}
+   '<p class="mut cmsmall">'+CM_RL+'</p><div id="cmtsl" class="cmtsl"></div><button class="p" id="cmsend"'+(CMS.busy?' disabled':'')+'>Kommentieren</button></div>'}
  else h+='<div class="card cmcomp"><p class="mut">'+(m&&m.banned?'Dieses Gerät bzw. Konto ist gesperrt.':'Kommentieren in Gold+: Mitglieder ab Rang Gold.')+'</p>'+(!m||m.anon?'<button onclick="cmSheet(\'acct\')">Anmelden</button>':'')+'</div>';
  return h}
 
@@ -101,7 +104,7 @@ function cmCreateHtml(){const f=CMS.form,m=CMS.me,guest=!m||m.anon,C=(CMS.chans|
   (guest?'<label class="cmlab" for="cmname">Dein Name</label><input id="cmname" maxlength="24" autocomplete="nickname" value="'+esc(f.name||cmNick())+'">':'')+
   '<label class="cmlab" for="cmtitle">Titel</label><input id="cmtitle" maxlength="120" placeholder="z. B. BTC: Welle 4 fertig?" value="'+esc(f.title)+'">'+
   '<label class="cmlab" for="cmbody">Text'+(f.kind==='text'?'':' (optional)')+'</label><textarea id="cmbody" rows="4" maxlength="4000" placeholder="Was willst du wissen?">'+esc(f.body)+'</textarea>'+
-  '<p class="mut cmsmall">'+(guest?'Keine Anmeldung nötig. Links sind in Gastbeiträgen nicht erlaubt. Deine Beiträge kannst du von diesem Gerät aus wieder löschen. Höchstens '+CM_LIM.guest.post+' Beiträge am Tag. Schutz vor Bots: Cloudflare Turnstile.':'Du postest als '+esc(m.name||'')+'.')+' Bitte keine Anlageversprechen.</p>'+
+  '<p class="mut cmsmall">'+(guest?'Keine Anmeldung nötig. Links sind in Gastbeiträgen nicht erlaubt. Deine Beiträge kannst du von diesem Gerät aus wieder löschen. Höchstens '+CM_LIM.guest.post+' Beiträge am Tag. Schutz vor Bots: Cloudflare Turnstile.':'Du postest als '+esc(m.name||'')+'.')+' Bitte keine Anlageversprechen.</p><p class="mut cmsmall">'+CM_RL+'</p>'+
   '<div id="cmtsl" class="cmtsl"></div><div class="dock cmdock"><button class="p cmpostbtn" id="cmpub"'+(CMS.busy?' disabled':'')+'>'+(CMS.busy?'Wird veröffentlicht …':'Veröffentlichen')+'</button></div>'}
 
 function cmAdminHtml(){const A=CMS.admin;
@@ -130,7 +133,7 @@ function cmSheetHtml(){const S=CMS.sheet;if(!S)return '';const m=CMS.me;let h=''
  else if(S.t==='acct')h='<h2>Anmelden</h2><p class="mut">Für Gold+ und Upranken. Dein Level aus der App wird ins Konto übernommen. Kein Passwort nötig.</p>'+
   (S.sent?'<p class="cmok" role="status">Schau in dein Postfach: Wir haben dir einen Anmelde-Link an '+esc(S.sent)+' geschickt.</p>':
   '<label class="cmlab" for="cmmail">E-Mail-Adresse</label><input id="cmmail" type="email" autocomplete="email" inputmode="email">'+
-  '<button class="p" id="cmmailgo">Anmelde-Link per E-Mail</button>')+'<button class="cmtx" onclick="cmSheet()">'+(S.sent?'Schließen':'Später')+'</button>';
+  '<button class="p" id="cmmailgo">Anmelde-Link per E-Mail</button><p class="mut cmsmall">Mit der Anmeldung akzeptierst du die '+rechtA('community-regeln')+' und die '+rechtA('datenschutz')+'.</p>')+'<button class="cmtx" onclick="cmSheet()">'+(S.sent?'Schließen':'Später')+'</button>';
  else if(S.t==='report')h='<h2>'+(S.o.type==='post'?'Beitrag':'Kommentar')+' melden</h2><p class="mut">Nach mehreren Meldungen wird er ausgeblendet, bis er geprüft ist.</p>'+
   '<div role="radiogroup" aria-label="Grund">'+CM_REASONS.map(r=>'<button role="radio" aria-checked="'+(S.o.reason===r[0])+'" class="cmreason'+(S.o.reason===r[0]?' on':'')+'" data-r="'+r[0]+'">'+r[1]+'</button>').join('')+'</div>'+
   (S.o.reason==='sonstiges'?'<label class="cmlab" for="cmnote">Was ist los? (optional)</label><input id="cmnote" maxlength="300">':'')+

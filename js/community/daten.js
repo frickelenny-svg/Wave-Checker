@@ -12,7 +12,8 @@ const CM_CFG={
  turnstile:'0x4AAAAAAGZfZIlKMzY-5E9W',
  fn:'gast-schreiben',
  authCaptcha:false, // true nur, wenn zusätzlich Supabase Auth → Attack Protection → Captcha eingeschaltet ist (Token auch bei der Anmeldung)
- sbjs:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.js'};
+ // supabase-js 2.115.0 (UMD) liegt im Projekt, keine Verbindung zu einem CDN (30.11.2026); lädt erst beim Öffnen der Community
+ sbjs:'js/community/supabase-js.js'};
 // Versteckt bis zum Start: nur mit ?community=1 erreichbar (keine Insel im Hauptmenü)
 const CM_ON=/[?&]community=1(&|#|$)/.test(location.search);
 const CM_LIM={guest:{post:5,comment:30},acct:{post:20,comment:100}}; // Tageslimits, gleich wie in schema.sql

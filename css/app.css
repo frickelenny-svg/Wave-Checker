@@ -1,5 +1,12 @@
 /* css/app.css – alle Styles der App (vorher in index.html). Design-Tokens (Farben als CSS-Variablen, hell/dunkel) stehen
    ganz oben in :root; Regeln dazu in DESIGN.md. */
+/* Schriften selbst ausgeliefert (30.11.2026, Lenny): nur die genutzten Schnitte, Zeichensatz Latin (inkl. Umlaute, „“ – …); Lizenz fonts/OFL-*.txt */
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/dm-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/dm-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/dm-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/bricolage-grotesque-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/bricolage-grotesque-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:800;font-display:swap;src:url(../fonts/bricolage-grotesque-latin-800-normal.woff2) format("woff2")}
 /* ===== Design laut DESIGN.md (Palette K „Blau & Weiß hell“). Farben NUR hier ändern. ===== */
 :root{
  --bg:#EAF1FF;--surface:#FFFFFF;--text:#0B1B3A;--muted:#44557A;--accent:#1E5EFF;--accent-dark:#1238C9;--accent-text:#1E5EFF;--surface-hover:#F3F7FF;--daily-hover:#1238C9;
@@ -402,3 +409,10 @@ button.cmreason{width:100%;min-height:48px;margin:0 0 8px;border:2px solid var(-
 .cmts{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:60}
 body:has(.cmdock) #toast{bottom:calc(92px + env(safe-area-inset-bottom))}body:has(.cmw) #toast.show{pointer-events:none} /* Community: Meldung über der Leiste unten, Tipps gehen durch sie hindurch */
 .cmtsl:not(:empty){display:flex;justify-content:center;margin:10px 0} /* Turnstile, nur bei Verdacht sichtbar (01.12.2026) */
+
+/* Rechtliches (30.11.2026, Lenny): Impressum, Datenschutz, Community-Regeln (js/ui/rechtliches.js), Fußbereich .rfuss. DESIGN.md „Rechtliches“ */
+.recht{max-width:760px;margin:0 auto;overflow-wrap:anywhere}.recht h1{font-size:1.65rem;line-height:1.15;margin:10px 0 6px}
+.recht h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:700;font-size:1.05rem;line-height:1.3;margin:20px 0 4px}.recht p{margin:0 0 8px}.recht ol{margin:6px 0 0;padding-left:22px}.recht li{margin:0 0 6px}
+.recht a,.rlink{color:var(--accent-text);text-decoration:underline;text-underline-offset:3px}
+.rfuss{grid-column:1/-1;position:relative;z-index:1;margin:18px 0 6px;text-align:center;font-size:.85rem}.rfuss nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px}
+.rfuss a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}.rfuss a:hover{color:var(--accent-text)}

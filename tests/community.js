@@ -121,7 +121,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       await noScroll('Beitrag'); await shot('3-beitrag');
       // Hauptmenü ohne Community
       await page.evaluate(() => home()); await page.waitForTimeout(300);
-      ok(!(await page.evaluate(() => /Community|Chats/.test(document.querySelector('#view').innerText))), 'Community im Hauptmenü sichtbar');
+      ok(!(await page.evaluate(() => (()=>{const v=document.querySelector('#view').cloneNode(true);v.querySelectorAll('.rfuss').forEach(e=>e.remove());return /Community|Chats/.test(v.textContent)})() /* Fußbereich-Link „Community-Regeln“ (nur mit ?community=1) zählt nicht */)), 'Community im Hauptmenü sichtbar');
       await page.goto('http://localhost:' + PORT + '/'); await page.waitForTimeout(400);
       ok(!(await page.$('.cmw')) && !(await page.evaluate(() => /Community/.test(document.body.innerText))), 'ohne ?community=1 erreichbar');
 

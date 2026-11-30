@@ -35,7 +35,7 @@ function pathHome(){
  const done=pLoad(),cur=STN.findIndex(s=>!done[s.id]);
  $('#view').innerHTML='<section class="wph"><h1>Dein Impuls zum Elliott-Profi</h1><p class="lead2">Fünf Wellen, vom ersten Kapitel bis zum Meister. Folge dem Chart nach unten.</p>'+
   dailyCard()+resumeCard()+'<div class="wp" id="wp"></div>'+
-  '<p class="hreset"><button class="lnk" onclick="guideStart()">Einführung erneut ansehen</button></p><p id="rs" class="hreset">'+RSBTN+'</p></section>';
+  '<p class="hreset"><button class="lnk" onclick="guideStart()">Einführung erneut ansehen</button></p><p id="rs" class="hreset">'+RSBTN+'</p>'+rechtFuss()+'</section>';
  wpDraw(cur,done);intro();
  if(guideSeen()&&cur>0)setTimeout(()=>{const e=$('.stn.cur');if(e)e.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'})},250); // „Hier weitermachen“ ins Bild holen
 }
@@ -78,6 +78,6 @@ function home(){if(isPath())return pathHome();
    isl('layers','Subwellen zählen','Erst Hauptwellen, dann Subwellen','pickSub()')+'</div>'+
   '<div class="hb">'+isl('trend','Wie geht es weiter?','Plane die fehlenden Wellen nach den Regeln',null,
     '<span class="sb"><button class="p" onclick="progn()">Starten</button></span>')+isl('image','Eigenen Chart prüfen','Screenshot hochladen, selbst zählen, nach dem Regelwerk prüfen','ownChart()')+blitzIsl('desk')+'</div>'+
-  '</section>';
+  '</section>'+rechtFuss(); // Impressum, Datenschutz (30.11.2026)
  intro();rnPop();
 }

@@ -16,7 +16,7 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
 | Start mit `?community=1` | `js/start.js` |
 | Tägliche Abfrage gegen die Inaktivitäts-Pause | `.github/workflows/supabase-ping.yml` |
 
-- supabase-js (2.115.0, jsDelivr) wird erst geladen, wenn die Community geöffnet wird. Der übrige Teil der App bleibt ohne Server.
+- supabase-js (2.115.0, seit 30.11.2026 im Projekt als `js/community/supabase-js.js`, kein CDN mehr) wird erst geladen, wenn die Community geöffnet wird. Der übrige Teil der App bleibt ohne Server.
 - **Alles Schreiben läuft über Datenbank-Funktionen** (`post_create`, `comment_create`, `post_delete`, `comment_delete`, `report_create`,
   `profile_set_name`, `sync_level`, `uprank`, `admin_*`). RLS ist auf jeder Tabelle an, es gibt nur Lese-Regeln; direkte Schreibzugriffe über
   die API sind für alle verboten. Gelesen wird über `channel_list`, `post_list`, `post_get`, `community_me` (Hidden-Regeln gelten auch dort).
@@ -121,11 +121,11 @@ Prüfen: `?community=1` öffnen, als Gast einen Kommentar schreiben. Supabase �
 Fehlerbilder: „Die Community ist gerade nicht erreichbar“ = Secret fehlt (`config`); „Der Bot-Schutz hat nicht geklappt“ = Token ungültig, falscher
 Secret Key oder Hostname fehlt in Cloudflare; „Keine Verbindung“ = Funktion nicht deployt oder heißt anders.
 
-## Freischalten (wenn Impressum und Datenschutz da sind)
+## Freischalten (Impressum, Datenschutz, Community-Regeln seit 30.11.2026 da: `js/ui/rechtliches.js`)
 - `CM_ON` in `js/community/daten.js` auf `true` setzen (oder die Bedingung entfernen), Insel im Hauptmenü (`isl(...)` in `js/ui/startseite.js`) und
   Station am Handy-Pfad (`STN`) ergänzen, Schritt im Wegführer, Tutorial „So geht's“ falls gewünscht.
 - Datenschutz: Supabase (Region Frankfurt) speichert Beiträge, Spitznamen, E-Mail-Adressen (Konten), zufällige Gast-IDs und Meldungen;
-  Bilder liegen öffentlich lesbar im Bucket `community`. jsDelivr (supabase-js) wird erst beim Öffnen der Community geladen.
+  Bilder liegen öffentlich lesbar im Bucket `community`. supabase-js kommt vom eigenen Server (seit 30.11.2026), erst beim Öffnen der Community.
 - **Cloudflare Turnstile (für die Datenschutzerklärung, seit 01.12.2026):** Bot-Schutz von Cloudflare, Inc. Eingesetzt nur, wenn ein Gast (ohne Konto)
   in der Community einen Beitrag oder Kommentar abschickt; erst dann lädt der Browser das Skript von `challenges.cloudflare.com`. Cloudflare verarbeitet
   dabei u. a. IP-Adresse, Browser- und Geräteangaben (z. B. User-Agent, Sprache) und Verhaltenssignale, um Bots zu erkennen. Das Ergebnis-Token geht an
@@ -156,6 +156,6 @@ Secret Key oder Hostname fehlt in Cloudflare; „Keine Verbindung“ = Funktion 
 - Nach dem Einspielen des Schemas einmal live prüfen: `?community=1` öffnen, Chat-Liste erscheint, als Gast posten und löschen.
 
 ## Offen
-- Impressum und Datenschutzerklärung (dann freischalten), später eigene Domain mit Resend statt Gmail, Google-Login. Turnstile live erst prüfbar, wenn Funktion und Secret eingerichtet sind.
+- Freischalten, wenn Lenny es sagt (Impressum, Datenschutzerklärung, Community-Regeln stehen seit 30.11.2026). Später eigene Domain mit Resend statt Gmail, Google-Login. Turnstile live erst prüfbar, wenn Funktion und Secret eingerichtet sind.
 - Kein Live-Update: neue Beiträge erscheinen nach dem nächsten Öffnen des Chats (Supabase Realtime wäre möglich).
 - „In Community teilen“ im Ergebnis von „Eigenen Chart prüfen“ ist im UI-Test nur über `cmShareCount` geprüft, nicht über den ganzen Zählablauf.

@@ -21,6 +21,9 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Bereich | Datei |
 |---|---|
 | Gerüst (Kopfzeile, `#view`), Design sofort setzen, Liste der Skripte | `index.html` |
+| Schalter der App (`APP_CFG`, z. B. `feedback` für Tally), erstes Skript | `js/konfig.js` |
+| Schriften (woff2, Latin, OFL-Lizenz), `@font-face` oben in `css/app.css` | `fonts/` |
+| Impressum, Datenschutz, Community-Regeln (`RECHT`, `recht`, `rechtBack`, `rechtFuss`, `rechtA`) | `js/ui/rechtliches.js` |
 | Alle Styles, Design-Tokens (CSS-Variablen hell/dunkel in `:root`) | `css/app.css` |
 | Regeln Impuls, Zigzag + Grundlagen (`L`, `FLIP`, `mt`, `pct`, `PAT`) | `js/regeln/impuls-zigzag.js` |
 | Regeln Flats / Dreiecke / Diagonalen / komplexe Korrekturen | `js/regeln/flat.js`, `dreieck.js`, `diagonale.js`, `kombination.js` |
@@ -103,10 +106,26 @@ localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `wa
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
 
+## Rechtliches und Datensparsamkeit (seit 30.11.2026, Lenny)
+- Seiten Impressum, Datenschutzerklärung, Community-Regeln: Texte 1:1 von Lenny in `RECHT` (`js/ui/rechtliches.js`), nur dort ändern; `RECHT_STAND`
+  („Stand“ der Datenschutzerklärung) beim Veröffentlichen einer Textänderung anpassen. `recht(k)` merkt die Ansicht (wie `peek`), „← Zurück“
+  (`rechtBack`) setzt sie samt Scrollposition wieder ein (Lernbereich: Kapitelleiste, Community: neu zeichnen, falls inzwischen geladen).
+  Direkt: `#impressum`, `#datenschutz`, `#community-regeln`.
+- Links: Fußbereich `rechtFuss()` auf Startseite (Desktop und Handy-Pfad), im Lernbereich und in der Chat-Liste (Community-Regeln nur bei `CM_ON`);
+  Anmelde-Blatt „Mit der Anmeldung akzeptierst du die Community-Regeln und die Datenschutzerklärung.“, unter „Chart teilen“ und „Kommentieren“ (`CM_RL`).
+- Abschnitt „Feedback-Formular“ (Tally) nur mit `APP_CFG.feedback` (`js/konfig.js`); die Nummern danach rücken sonst auf. Beim Aktivieren von Tally auf `true`.
+- Beim Laden nur der eigene Server: Schriften aus `fonts/` (DM Sans 400/500/700, Bricolage Grotesque 600/700/800, nur Latin; neue Schnitte als woff2
+  dazulegen und in `@font-face` eintragen), kein Google Fonts, kein CDN. supabase-js liegt im Projekt; Supabase und Turnstile erst in der Community,
+  Turnstile sogar erst beim Gast-Schreiben (`cmCaptcha`). Keine Analyse- oder Tracking-Tools einbauen; jeder neue externe Dienst gehört in die
+  Datenschutzerklärung.
+- Test: `node tests/rechtliches.js` (Playwright, Handy/PC, rund 10 s): Links und Zurück überall, Texte, Nummern mit/ohne Feedback, Netzwerk ohne
+  fremde Hosts, Schriften lokal, Turnstile nur beim Gast-Schreiben. Nach Änderungen an Seiten, Fußbereich, Schriften oder externen Skripten laufen lassen.
+
 ## Community (Chats, seit 30.11.2026, versteckt bis zum Start)
 **Übersicht zum Weiterarbeiten (Aufbau, Rechte, Einrichtung in Supabase, E-Mail-Versand, Turnstile, Freischalten, Tests): [docs/community.md](docs/community.md).**
-- Nur über `?community=1` erreichbar (`CM_ON`), keine Insel und keine Station, bis Lenny „freischalten“ sagt (Impressum und Datenschutz fehlen noch).
-- Backend Supabase (Frankfurt), Publishable Key in `CM_CFG`; ein Secret Key steht nirgends im Code. supabase-js lädt erst beim Öffnen der Community.
+- Nur über `?community=1` erreichbar (`CM_ON`), keine Insel und keine Station, bis Lenny „freischalten“ sagt (Impressum, Datenschutz und Community-Regeln seit 30.11.2026 da, siehe „Rechtliches“). Beim Freischalten erscheint der Link
+  „Community-Regeln“ im Fußbereich automatisch, wenn `CM_ON` wahr ist.
+- Backend Supabase (Frankfurt), Publishable Key in `CM_CFG`; ein Secret Key steht nirgends im Code. supabase-js (`js/community/supabase-js.js`, vom eigenen Server) lädt erst beim Öffnen der Community.
 - RLS überall an, nur Lese-Regeln; geschrieben wird ausschließlich über die Funktionen in `supabase/schema.sql` (prüfen Anmeldung, Sperre, Rang,
   Limits, Links). Neue Regeln dort, nicht nur im Browser. `schema.sql` ist mehrfach ausführbar; Änderungen erneut im SQL Editor ausführen lassen.
 - Gäste = anonyme Supabase-Anmeldung (Geräte-ID), Konten = E-Mail-Link. Rang aus dem App-Level (Bronze 5, Silber 20, Gold 35, Platin 55),

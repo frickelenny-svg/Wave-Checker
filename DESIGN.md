@@ -159,6 +159,13 @@ die Füllung des Labels).
   Abzeichen und Gerät/Konto, Knöpfe Freigeben, Löschen (rot), Gerät bzw. Konto sperren, Rang zurücksetzen, Ansehen.
 - Meldungen (`#toast`) stehen in der Community über der Leiste unten und lassen Tipps durch.
 
+## Rechtliches (seit 30.11.2026)
+- Impressum, Datenschutzerklärung, Community-Regeln als eine Karte (`.card.recht`, höchstens 760 px breit): oben „← Zurück“, Titel `h1`
+  (Bricolage), Abschnitte `h2` Bricolage 700 1,05 rem (Datenschutz nummeriert), Fließtext wie überall, Links `--accent-text` unterstrichen.
+  Darunter der Fußbereich mit den jeweils anderen Seiten.
+- Fußbereich (`.rfuss`): klein (0,85 rem), mittig, Links in `--muted` unterstrichen (Hover `--accent-text`), je 44 px hoch für Touch; unter allen
+  anderen Inhalten der Startseite, am Ende des Lernbereichs und der Chat-Liste. Hinweise in der Community als `.cmsmall` mit Links im Satz.
+
 ## Tutorial „So geht's“ (seit 18.11.2026)
 - Knopf „So geht's“ mit „?“-Icon (Strich-Icon, Kreis mit Fragezeichen) oben rechts im Spielbildschirm jedes Modus, auf Höhe der
   Modus-Zeile (`.kick`), rund (Pille), Rand und Schrift `--accent`, mindestens 40 px hoch (`.tutbtn`). Blitz: in der Kopfzeile links
