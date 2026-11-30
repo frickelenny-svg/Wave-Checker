@@ -335,3 +335,69 @@ body.tut-on .tutbtn{visibility:hidden}
 @keyframes ocblink{to{opacity:.4}}@media(prefers-reduced-motion:reduce){.pgwb.blink{animation:none;opacity:.32}}
 .ocfd{display:flex;align-items:center;gap:10px;margin:8px 2px 0;font-size:14px}.ocfd input{flex:1;max-width:260px;min-height:32px;accent-color:var(--accent)}.ocnote{font-size:13px;margin:8px 2px}
 .pglg{font-size:13px;color:var(--muted);margin:6px 2px 0}.pglg .c1{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:1.4px solid var(--text);border-radius:50%;font-weight:800;font-size:11px;color:var(--text)}
+/* Community (30.11.2026, DESIGN.md „Community“): Chat-Liste wie Discord, Bereiche mit Trennlinie in Bereichsfarbe, Beiträge als Karten */
+.cmw,.cmsheet{--cms:var(--accent);--cmt:var(--accent-text);--okt:color-mix(in srgb,var(--ok) 75%,var(--text));--badt:color-mix(in srgb,var(--bad) 85%,var(--text))} /* Text in Grün/Rot mit Kontrast ≥ 4,5:1 auch auf getönter Fläche */
+.cmtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}.cmtop .kick{margin:0}.cmtop .pill{margin:0}
+.cmme{font-weight:700;font-size:.8rem;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;line-height:28px}
+.cmh1{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:1.65rem;line-height:1.15;margin:2px 0 4px;overflow-wrap:anywhere}
+.cmsub{margin:0 0 12px}.cmsmall{font-size:12px;margin:6px 0}.cmload,.cmempty{margin:18px 4px}
+.cmchats{padding:4px 8px 10px;display:flex;flex-direction:column;gap:14px}
+.cmsec{display:flex;flex-direction:column;padding-top:12px;border-top:2px solid var(--cms)}.cmsec:first-child{border-top-color:transparent}
+.cms-lernen,.cmk-lernen{--cms:var(--ok);--cmt:var(--okt)}.cms-all,.cmk-all{--cms:var(--accent);--cmt:var(--accent-text)}.cms-gold,.cmk-gold{--cms:var(--r3);--cmt:var(--r3t)}
+.cmk-lernen,.cmk-all,.cmk-gold{color:var(--cmt)}
+.cmsh{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0;padding:0 0 4px 4px;font:700 12px/1.4 "DM Sans",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cmt)}
+.cmsh i{width:8px;height:8px;border-radius:50%;background:var(--cms)}.cmsh span{font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
+button.cmch{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;margin:0;padding:0 10px 0 22px;border:0;border-radius:10px;background:transparent;color:var(--muted);text-align:left;font-size:15px}
+button.cmch.has{color:var(--text);font-weight:700}.cmchn{display:flex;align-items:center;gap:8px}.cmhash{font-size:18px;color:var(--muted);font-weight:500}
+.cmchc{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.cmlock{width:16px;height:16px;flex:none}
+@media(hover:hover){button.cmch:not(:disabled):hover{background:var(--accent-soft);color:var(--text);border-color:transparent}}
+button.cmch:not(:disabled):active{background:var(--accent-soft);color:var(--text);border-color:transparent}
+.cmadm{margin:0 0 12px}
+.cminfo{margin:4px 0 12px;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line-soft);font-size:13px;color:var(--muted)}
+.cmposts{display:flex;flex-direction:column;gap:12px}
+button.cmpost{display:flex;flex-direction:column;gap:10px;width:100%;margin:0;padding:14px;border:1px solid var(--line-soft);border-radius:20px;background:var(--surface);color:var(--text);text-align:left;font-weight:400}
+@media(hover:hover){button.cmpost:not(:disabled):hover{background:var(--surface-hover);color:var(--text);border-color:var(--accent)}}
+button.cmpost:not(:disabled):active{background:var(--surface-hover);color:var(--text);border-color:var(--accent)}
+.cmby{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0;font-size:13px;color:var(--muted)}.cmby b{color:var(--text)}
+.cmby .badge,.cmguest{font-size:.72rem;padding:1px 8px 1px 6px;border-width:1.5px}.cmby .badge svg{width:13px;height:13px}.cmguest{padding:1px 8px;border-color:var(--line)}
+.cmthumb{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:14px;background:var(--surface-hover)}
+.cmtitle{display:block;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:700;font-size:17px;line-height:1.25;overflow-wrap:anywhere;margin:0}
+.cmexc{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.cmmeta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px}
+.cmchk{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--chip);color:var(--muted)}
+.cmchk svg{width:14px;height:14px}.cmchk.c-ok{background:color-mix(in srgb,var(--ok) 14%,var(--surface));color:var(--okt)}.cmchk.c-warn{background:var(--warn-bg);color:var(--warn-text)}
+.cmchk.c-bad{background:color-mix(in srgb,var(--bad) 12%,var(--surface));color:var(--badt)}.cmchk.hid{background:var(--warn-bg);color:var(--warn-text);margin:0}
+.cmmore{width:100%;margin:12px 0}
+.cmart{display:flex;flex-direction:column;gap:10px}.cmpt{font-size:1.4rem;margin:0}.cmbody{margin:0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.cmimgw{display:flex;flex-direction:column;gap:4px}.cmimgw .mut{font-size:11px}
+.cmimg{display:block;width:100%;height:auto;max-height:70vh;max-height:70svh;object-fit:contain;border-radius:16px;border:1px solid var(--line-soft);background:#FFFFFF;cursor:zoom-in}
+.cmcheck{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:16px;border:1px solid var(--line-soft);font-size:14px}.cmcheck p{margin:0}
+.cmcheck.c-ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}.cmcheck.c-warn{border-color:var(--warn-line)}.cmcheck.c-bad{border-color:color-mix(in srgb,var(--bad) 45%,transparent)}.cmcheck .cmchk{align-self:flex-start}
+.cmacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.cmacts button{margin:0}
+button.cmup{min-height:36px;padding:0 12px;border-radius:999px;color:var(--accent-text);font-size:13px;font-weight:700}
+button.cmtx{min-height:36px;padding:0 8px;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:700}button.cmtx.dn,button.cmdn{color:var(--bad)}
+button.cmdn.p{background:var(--bad);border-color:var(--bad);color:#fff}
+.cmcmh{margin:18px 2px 8px;font:700 12px/1.4 "DM Sans",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cmcm{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;padding:12px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line-soft)}
+.cmcomp{margin-top:14px}.cmcomp button{margin:10px 0 0}
+.cmlab{display:block;margin:12px 0 4px;font-size:13px;font-weight:700}
+.cmw input:not([type=file]),.cmw select,.cmw textarea,.cmsheet input{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:16px}
+.cmw textarea{resize:vertical;line-height:1.45}.cmw input:focus,.cmw select:focus,.cmw textarea:focus,.cmsheet input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.cmkinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 10px}@media(max-width:480px){.cmkinds{grid-template-columns:1fr}}
+button.cmkind{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0;padding:10px 12px;min-height:64px;border:2px solid var(--line-soft);border-radius:16px;text-align:left;font-size:15px}
+button.cmkind span{font-size:12px;color:var(--muted);font-weight:400}button.cmkind.on{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+.cmprev{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0 0 6px}.cmprev img{max-width:100%;max-height:260px;border-radius:14px;border:1px solid var(--line-soft)}
+.cmprev.empty{align-items:center;justify-content:center;text-align:center;min-height:130px;padding:14px;border:2px dashed var(--line);border-radius:18px;color:var(--muted);font-size:14px;background:var(--surface)}
+.cmprev.empty p{margin:0 0 6px}.cmdrop{cursor:pointer}.cmdrop svg{width:28px;height:28px;stroke:var(--accent-text)}.cmdrop:hover{border-color:var(--accent)}
+.cmrepick{color:var(--accent-text);text-decoration:underline;cursor:pointer}
+.cmerr{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--warn-text);font-size:14px;font-weight:700}
+.cmok{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ok) 14%,var(--surface));color:var(--okt);font-weight:700}
+.cmsheet{position:fixed;inset:0;z-index:40;background:rgba(11,27,58,.45);display:flex;align-items:flex-end;justify-content:center}
+.cmsh-in{width:100%;max-width:560px;box-sizing:border-box;max-height:90vh;max-height:90svh;overflow:auto;padding:20px 16px calc(24px + env(safe-area-inset-bottom));background:var(--surface);border-radius:24px 24px 0 0;display:flex;flex-direction:column;gap:8px}
+.cmsh-in h2{margin:0;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:1.25rem}.cmsh-in p{margin:0}.cmsh-in button{margin:0}.cmsh-in .cmlab{margin:6px 0 0}
+button.cmreason{width:100%;min-height:48px;margin:0 0 8px;border:2px solid var(--line-soft);border-radius:14px;text-align:left}button.cmreason.on{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+.cmrow{display:flex;gap:8px}.cmrow button{flex:1}
+.cmad{display:flex;flex-direction:column;gap:8px}.cmad .cmthumb{max-height:160px}.cmwhy{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.cmchip{padding:3px 9px;border-radius:999px;background:var(--warn-bg);color:var(--warn-text);font-size:12px;font-weight:700}
+.cmts{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:60}
+body:has(.cmdock) #toast{bottom:calc(92px + env(safe-area-inset-bottom))}body:has(.cmw) #toast.show{pointer-events:none} /* Community: Meldung über der Leiste unten, Tipps gehen durch sie hindurch */

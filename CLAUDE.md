@@ -83,6 +83,9 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | „Wie geht es weiter?“ und Zählen/Prüfen in „Eigenen Chart prüfen“ (`progn`) | `js/modi/prognose.js` |
 | „Eigenen Chart prüfen“: Hochladen, Zuschneiden (`ownChart`, `ocSuggest`, `ocCrop`) | `js/modi/eigener-chart.js` |
 | „Eigenen Chart prüfen“: Bilderkennung (`ocKerzen`, `ocPath`, `ocSure`) | `js/modi/eigener-chart-erkennung.js` |
+| Community: Supabase-Verbindung, Gast-Anmeldung, Bilder, Fehlertexte (`CM_CFG`, `CM_ON`, `cmSb`, `cmRpc`, `cmAuth`, `cmShrink`, `CM_LINK`) | `js/community/daten.js` |
+| Community: Oberfläche (`community`, `cmList`, `cmFeed`, `cmPost`, `cmPublish`, `cmAdmin`, `cmSheet`, `cmShareCount`) | `js/community/community.js` |
+| Community: Datenbank, Regeln (RLS), Funktionen, Storage | `supabase/schema.sql` |
 | Start der App, Menü-Knopf um die Modus-Funktionen, `TUTS` | `js/start.js` |
 
 `js/modi/prognose.js` ist eine einzige Funktion `progn` (rund 920 Zeilen), weil alle Teile denselben Zustand teilen (Ansicht, Punkte, Bild);
@@ -94,10 +97,21 @@ Oberfläche (`frRender`, `toolBar`, `tipUI`, `verify`). Mit `grep -n "const name
 localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `waveChecker.progress`, `.resume`, `.path`, `.daily`, `.ranks`,
 `.rankNew` (`js/speicher.js`), `.quiz` (`js/modi/quiz.js`), `.blitz…` (`js/modi/blitz.js`), `.findLvl`, `.fehlerTexte` (`js/modi/fehler-finden.js`),
 `.guide`, `.intro` (`js/ui/wegfuehrer.js`), `.tutSeen` (`js/ui/tutorial.js`), `.pgTools`, `.ocFade` (`js/modi/prognose.js`, `eigener-chart.js`),
-`.theme` (`index.html`, `js/ui/kopfzeile.js`).
+`.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID; `js/community/daten.js`).
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
+
+## Community (Chats, seit 30.11.2026, versteckt bis zum Start)
+**Übersicht zum Weiterarbeiten (Aufbau, Rechte, Einrichtung in Supabase, E-Mail-Versand, Turnstile, Freischalten, Tests): [docs/community.md](docs/community.md).**
+- Nur über `?community=1` erreichbar (`CM_ON`), keine Insel und keine Station, bis Lenny „freischalten“ sagt (Impressum und Datenschutz fehlen noch).
+- Backend Supabase (Frankfurt), Publishable Key in `CM_CFG`; ein Secret Key steht nirgends im Code. supabase-js lädt erst beim Öffnen der Community.
+- RLS überall an, nur Lese-Regeln; geschrieben wird ausschließlich über die Funktionen in `supabase/schema.sql` (prüfen Anmeldung, Sperre, Rang,
+  Limits, Links). Neue Regeln dort, nicht nur im Browser. `schema.sql` ist mehrfach ausführbar; Änderungen erneut im SQL Editor ausführen lassen.
+- Gäste = anonyme Supabase-Anmeldung (Geräte-ID), Konten = E-Mail-Link. Rang aus dem App-Level (Bronze 5, Silber 20, Gold 35, Platin 55),
+  Upranken bis zum eigenen Rang, Gold+ = `min_rank` 3. Admin = `profiles.is_admin` (nur per SQL).
+- Tests: `node tests/community-db.js` (PGlite, ohne Browser) und `node tests/community.js` (Playwright, Handy/iPad/PC; Supabase-Attrappe auf
+  derselben PGlite-Datenbank). Brauchen `npm i @electric-sql/pglite` im `NODE_PATH`. Nach Änderungen an `schema.sql` oder `js/community/` laufen lassen.
 
 ## Arbeitsweise
 - Texte in der App auf Deutsch, Anrede „du“. Kommentare im Code ebenfalls Deutsch, mit Datum und „Lenny“ bei Umbauten.

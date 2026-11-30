@@ -1,0 +1,97 @@
+/* js/community/daten.js – Community (Chats): Verbindung zu Supabase. Einstellungen (CM_CFG), Laden von supabase-js erst beim Öffnen,
+   Aufrufe der Datenbank-Funktionen (cmRpc, Fehlertexte cmErrText), Gast-Anmeldung (cmAuth), Bot-Schutz-Haken (cmCaptcha, Turnstile),
+   Bilder verkleinern und hochladen (cmShrink, cmUpload), Links erkennen (CM_LINK), Zeit- und Rang-Anzeige.
+   Die Regeln selbst stehen in supabase/schema.sql (Row Level Security); hier wird nur vorab geprüft, damit die Meldung schneller kommt.
+   Neu am 30.11.2026 (Lenny). Übersicht: docs/community.md */
+const CM_CFG={
+ url:'https://yepybpgsnlxfeaqidkqj.supabase.co',
+ key:'sb_publishable_vG_sRRJgG3a8d3celZC9OQ_IUJ4yOKy', // öffentlicher Schlüssel (darf im Browser stehen; Schutz über RLS)
+ bucket:'community',
+ turnstile:'', // Cloudflare-Turnstile Site-Key (Schritt 2). Leer = kein Bot-Schutz. Secret-Key gehört nur ins Supabase-Dashboard.
+ sbjs:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.js'};
+// Versteckt bis zum Start: nur mit ?community=1 erreichbar (keine Insel im Hauptmenü)
+const CM_ON=/[?&]community=1(&|#|$)/.test(location.search);
+const CM_LIM={guest:{post:5,comment:30},acct:{post:20,comment:100}}; // Tageslimits, gleich wie in schema.sql
+const CM_MAXIMG=200*1024; // Bilder werden vorher auf höchstens 200 KB verkleinert (Bucket erlaubt 256 KB)
+// Links (Gäste): dieselbe Regel wie has_link() in schema.sql
+const CM_LINK=/(https?:|www\.|[a-z0-9-]\.(com|de|net|org|io|ly|me|co|info|xyz|app|gg|to|ru|cn|tk|eu|at|ch|uk|us|biz|link|site|online|shop|club|top|live|pro|vip|cc|tv|ai|bit)([^a-z0-9]|$))/i;
+const CM_REASONS=[['spam','Spam oder Werbung'],['beleidigend','Beleidigend'],['anlage','Falsche Anlageversprechen'],['sonstiges','Sonstiges']];
+const CM_SECT={lernen:{t:'Elliott-Wellen lernen',h:'Fragen zu den Regeln, für alle'},all:{t:'Allgemein',h:'offen für alle'},
+ gold:{t:'Gold+',h:'posten ab Rang Gold oder per Uprank'}};
+const CM_NICK='waveChecker.commNick',CM_AUTHKEY='waveChecker.commAuth'; // Spitzname der Gäste; Anmeldung (Supabase-Sitzung, auch die zufällige Gast-ID)
+
+let CMSB=null,CMSBP=null;
+// supabase-js erst laden, wenn die Community geöffnet wird (Tests setzen window.CM_FAKE_SB)
+function cmSb(){if(CMSB)return Promise.resolve(CMSB);if(window.CM_FAKE_SB)return Promise.resolve(CMSB=window.CM_FAKE_SB);
+ return CMSBP||(CMSBP=new Promise((res,rej)=>{const s=document.createElement('script');s.src=CM_CFG.sbjs;s.async=true;
+  s.onload=()=>{try{CMSB=window.supabase.createClient(CM_CFG.url,CM_CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:CM_AUTHKEY}});res(CMSB)}catch(e){CMSBP=null;rej(e)}};
+  s.onerror=()=>{CMSBP=null;s.remove();rej(new Error('network'))};document.head.appendChild(s)}))}
+
+// Fehler der Datenbank (Code aus raise exception) bzw. von Supabase in einen Satz für die Oberfläche
+function cmErrText(e,me){const m=String(e&&(e.message||e.error_description||e)||''),acct=me&&!me.anon,L=acct?CM_LIM.acct:CM_LIM.guest;
+ const T={not_signed_in:'Bitte melde dich zuerst an.',banned:'Dieses Gerät bzw. Konto ist für die Community gesperrt.',
+  need_account:'Hier posten nur angemeldete Mitglieder ab Rang Gold.',need_rank:'Hier posten erst Mitglieder ab Rang Gold. Ein Mitglied ab Gold kann dich upranken.',
+  need_name:'Wähle zuerst deinen Namen.',bad_name:'Der Name muss 2 bis 24 Zeichen lang sein.',no_links:'Links sind in Gastbeiträgen nicht erlaubt.',
+  limit_post:'Für heute hast du die Grenze von '+L.post+' Beiträgen erreicht. Morgen geht es weiter.',
+  limit_comment:'Für heute hast du die Grenze von '+L.comment+' Kommentaren erreicht. Morgen geht es weiter.',
+  name_taken:'Diesen Namen hat schon jemand. Wähle bitte einen anderen.',rank_too_low:'Du kannst andere nur bis zu deinem eigenen Rang upranken.',
+  target_capped:'Der Rang dieses Mitglieds wurde von der Moderation zurückgesetzt.',target_not_account:'Gäste kann man nicht upranken.',
+  own_content:'Eigene Beiträge kannst du nicht melden.',no_post:'Diesen Beitrag gibt es nicht mehr.',no_comment:'Diesen Kommentar gibt es nicht mehr.',
+  not_allowed:'Das darfst du nicht.',not_admin:'Nur für die Moderation.',need_body:'Schreib noch einen Text.',need_image:'Wähle noch ein Bild.',
+  bad_image:'Das Bild ließ sich nicht zuordnen. Bitte lade es noch einmal hoch.',no_channel:'Diesen Chat gibt es nicht.',target_banned:'Dieses Mitglied ist gesperrt.'};
+ for(const k in T)if(m.includes(k))return T[k];
+ if(/anonymous sign-ins are disabled/i.test(m))return 'Gastbeiträge sind gerade nicht möglich. Melde dich per E-Mail-Link an.';
+ if(/captcha/i.test(m))return 'Der Bot-Schutz hat nicht geklappt. Lade die Seite neu und versuch es noch einmal.';
+ if(/rate limit|too many/i.test(m))return 'Zu viele Versuche in kurzer Zeit. Warte bitte etwas.';
+ if(/maximum allowed size|payload too large|413/i.test(m))return 'Das Bild ist zu groß.';
+ if(/network|failed to fetch|load failed|networkerror/i.test(m))return 'Keine Verbindung zur Community. Prüf dein Internet und versuch es noch einmal.';
+ return 'Das hat nicht geklappt. Versuch es bitte noch einmal.'}
+
+async function cmRpc(name,args){const sb=await cmSb();let r;try{r=await sb.rpc(name,args||{})}catch(e){throw new Error('network')}
+ if(r.error)throw new Error(r.error.message||'error');return r.data}
+
+async function cmSession(){const sb=await cmSb();try{const r=await sb.auth.getSession();return r.data&&r.data.session||null}catch(_){return null}}
+
+// Bot-Schutz (Cloudflare Turnstile), zweiter Schritt: Site-Key in CM_CFG.turnstile eintragen, Secret-Key im Supabase-Dashboard
+// (Authentication → Attack Protection → Captcha). Dann braucht Supabase bei jeder Gast- und E-Mail-Anmeldung ein Token.
+function cmCaptcha(){if(!CM_CFG.turnstile)return Promise.resolve(undefined);
+ const run=()=>new Promise((res,rej)=>{let box=$('#cmts');if(!box){box=document.createElement('div');box.id='cmts';box.className='cmts';document.body.appendChild(box)}
+  box.innerHTML='';window.turnstile.render(box,{sitekey:CM_CFG.turnstile,callback:t=>{res(t);setTimeout(()=>box.innerHTML='',400)},'error-callback':()=>rej(new Error('captcha')),language:'de'})});
+ if(window.turnstile)return run();
+ return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  s.onload=()=>run().then(res,rej);s.onerror=()=>rej(new Error('captcha'));document.head.appendChild(s)})}
+
+// Angemeldet sein (Gast: anonyme Anmeldung = zufällige Geräte-ID, gespeichert im Browser)
+async function cmAuth(){const s=await cmSession();if(s)return s;const sb=await cmSb(),tk=await cmCaptcha();
+ const r=await sb.auth.signInAnonymously(tk?{options:{captchaToken:tk}}:undefined);if(r.error)throw new Error(r.error.message);return r.data.session}
+
+// Anmelde-Link per E-Mail (ohne Passwort). Zurück kommt man auf ?community=1.
+async function cmMailLink(email){const sb=await cmSb(),tk=await cmCaptcha();
+ const r=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname+'?community=1',shouldCreateUser:true,captchaToken:tk}});
+ if(r.error)throw new Error(r.error.message)}
+
+// Bild verkleinern: lange Seite höchstens 1600 px, JPEG, Qualität bzw. Größe sinken, bis es unter 200 KB ist
+async function cmShrink(file,max=CM_MAXIMG){let bm;try{bm=await createImageBitmap(file)}catch(_){bm=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('bild'));im.src=URL.createObjectURL(file)})}
+ const w0=bm.width,h0=bm.height;let s=Math.min(1,1600/Math.max(w0,h0));
+ for(let k=0;k<12;k++){const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w0*s));cv.height=Math.max(1,Math.round(h0*s));
+  const g=cv.getContext('2d');g.fillStyle='#FFFFFF';g.fillRect(0,0,cv.width,cv.height);g.drawImage(bm,0,0,cv.width,cv.height);
+  for(const q of[.85,.72,.6]){const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));if(b&&b.size<=max)return{blob:b,w:cv.width,h:cv.height}}
+  s*=.8}
+ throw new Error('bild')}
+
+async function cmUpload(blob){const s=await cmAuth(),sb=await cmSb(),p=s.user.id+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+'.jpg';
+ const r=await sb.storage.from(CM_CFG.bucket).upload(p,blob,{contentType:'image/jpeg',upsert:false,cacheControl:'31536000'});
+ if(r.error)throw new Error(r.error.message);return p}
+async function cmUnload(p){if(!p)return;try{const sb=await cmSb();await sb.storage.from(CM_CFG.bucket).remove([p])}catch(_){}}
+const cmImg=p=>CMSB&&p?CMSB.storage.from(CM_CFG.bucket).getPublicUrl(p).data.publicUrl:'';
+
+// Anzeige
+const cmLevel=()=>Math.floor(st.pts/50)+1; // Level der App (wie stats())
+const cmRankOf=l=>l>=55?4:l>=35?3:l>=20?2:l>=5?1:0; // wie rank_of_level() in schema.sql
+const cmBadge=(rk,anon)=>anon?'<span class="badge cmguest">Gast</span>':rk?'<span class="badge r'+rk+'">'+ICON.medal+RNAME[rk]+'</span>':'';
+function cmAgo(ts){const d=(Date.now()-new Date(ts).getTime())/1000;if(d<60)return 'gerade eben';if(d<3600)return 'vor '+Math.floor(d/60)+' Min.';
+ if(d<86400)return 'vor '+Math.floor(d/3600)+' Std.';if(d<172800)return 'gestern';if(d<7*86400)return 'vor '+Math.floor(d/86400)+' Tagen';
+ return new Date(ts).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'})}
+const cmTxt=s=>esc(String(s||'')).replace(/\n/g,'<br>');
+const cmNick=()=>{try{return localStorage.getItem(CM_NICK)||''}catch(_){return ''}};
+const cmNickSave=n=>{try{localStorage.setItem(CM_NICK,n)}catch(_){}};

@@ -127,6 +127,37 @@ die Füllung des Labels).
   „Teilen“ (nur Handy/iPad), „Zählung ändern“, „Neues Bild“.
 - Bild-Export (PNG, 2- bis 3-fach): Bild mit Labels und Linien, darunter Trennlinie, Fazit fett in `--ok` bzw. `--bad` mit ✓/✗,
   bis 6 Zeilen Details (14 px), Hinweis 11 px `--muted`, rechts unten „Wave Checker“ (12 px fett, `--accent-text`).
+- Seit 30.11.2026 im Ergebnis zusätzlich „In Community teilen“ (nur solange die Community über `?community=1` läuft).
+
+## Community (seit 30.11.2026, nach dem Prototyp „Community · Prototyp“ auf dem Design-Canvas)
+- Kopfzeile wie überall (← Hauptmenü). Darunter links klein „Community“ (`.kick`) bzw. Zurück-Pille („← Chats“, „← # Crypto“, „← Abbrechen“),
+  rechts die Pille mit dem eigenen Stand: „Als Gast · Anmelden“ bzw. „Name · Level 38 · Gold“ (öffnet das Anmelde- bzw. Konto-Blatt).
+- Chat-Liste: Überschrift „Chats“ (Bricolage 800), ein Satz in `--muted`, dann eine weiße Karte (Ecken 20 px) als schlichte Liste wie Discord.
+  Je Bereich: oben 2 px Trennlinie in Bereichsfarbe (der erste ohne), Punkt 8 px und Name in Großbuchstaben (12 px fett) in Bereichsfarbe, daneben
+  ein kurzer Hinweis in `--muted`. Kanäle als Zeilen 44 px hoch: „#“ in `--muted`, Name; mit Beiträgen fett in `--text`, rechts die Anzahl,
+  Schloss-Icon (Strich-Icon 16 px), wo man selbst nicht posten darf. Hover bzw. Tippen: `--accent-soft`.
+- Bereichsfarben: Elliott-Wellen lernen `--ok` (Text gemischt mit `--text`, `--okt`, Kontrast ≥ 4,5:1), Allgemein `--accent`/`--accent-text`,
+  Gold+ `--r3`/`--r3t` (Rangfarbe Gold). Farbe ist nie das einzige Merkmal (Name steht immer dabei).
+- Chat: Bereich als `.kick` in Bereichsfarbe, „# Crypto“ als Überschrift, Kasten mit den Rechten („Offen für alle, auch ohne Anmeldung.“).
+  Beiträge als Karten (Rand `--line-soft`, Ecken 20 px): Name, Rang-Abzeichen (`.badge r1–r4` mit Medaille wie bei „Meine Ränge“, Gäste „Gast“
+  grau), Zeit („vor 2 Std.“), Bild (bis 220 px hoch, Ecken 14 px), Titel (Bricolage 17 px), bei reinen Texten ein Auszug, Prüf-Abzeichen und
+  Anzahl Kommentare. Unten fest die Leiste (`.dock`) mit dem Hauptknopf „+ Chart teilen“ („+ Frage stellen“ in Fragen & Antworten,
+  „Anmelden, um hier zu posten“ für Gäste in Gold+, „Posten ab Gold (Level 35)“ bei zu niedrigem Rang).
+- Prüf-Abzeichen (`.cmchk`, Pille 12 px fett): „✓ Regelkonform geprüft“ grün getönt, „Subwellen prüfen“ mit Warn-Icon in `--warn-bg`/`--warn-text`,
+  „✗ Verstößt gegen eine Regel“ rot getönt, „Ausgeblendet, wird geprüft“ in Warnfarben. Im Beitrag ein Kasten mit Abzeichen, Prüftext und dem
+  Hinweis „… nach dem Regelwerk geprüft, keine Kursprognose oder Anlageempfehlung.“
+- Beitrag: Name, Abzeichen, Zeit; Titel 1,4 rem; Bild in voller Breite (weißer Grund, antippen vergrößert, Hinweis 11 px); Text; Aktionen als
+  Textknöpfe: „↑ Upranken“ (Pille mit Rand, `--accent-text`, nur wenn möglich), „Löschen“ (`--bad`), „Melden“ (`--muted`). Kommentare als
+  eigene Karten (Ecken 16 px), Überschrift „3 Kommentare“ klein in Großbuchstaben. Das Schreibfeld steht als Karte unter den Kommentaren
+  (nicht fest am unteren Rand wie im Prototyp, damit die Bildschirmtastatur am Handy nichts verdeckt).
+- Schreiben: Chat-Auswahl, drei Karten für die Art (Geprüfte Zählung, Bild, Nur Text; gewählt: Rand `--accent`, Fläche `--accent-soft`),
+  Vorschau bzw. gestrichelte Ablagefläche, Felder mit Beschriftung darüber (16 px Schrift gegen das Zoomen in Safari), Hinweis für Gäste
+  („Keine Anmeldung nötig. Links sind in Gastbeiträgen nicht erlaubt …“), unten fest „Veröffentlichen“.
+- Blätter von unten (Anmelden/Konto, Melden): Navy 45 % über der Seite, weiße Fläche mit Ecken 24 px oben, höchstens 560 px breit; Gründe als
+  große Auswahlknöpfe (48 px), „Melden“ rot gefüllt (`--bad`). Fehler und Hinweise als Kasten in Warnfarben (`.cmerr`), Erfolg grün getönt (`.cmok`).
+- Moderation: je Inhalt eine Karte mit Art, Chat, Text/Bild, Gründen als Chips (Warnfarben, „Spam oder Werbung · 2“), Notizen, Autor mit
+  Abzeichen und Gerät/Konto, Knöpfe Freigeben, Löschen (rot), Gerät bzw. Konto sperren, Rang zurücksetzen, Ansehen.
+- Meldungen (`#toast`) stehen in der Community über der Leiste unten und lassen Tipps durch.
 
 ## Tutorial „So geht's“ (seit 18.11.2026)
 - Knopf „So geht's“ mit „?“-Icon (Strich-Icon, Kreis mit Fragezeichen) oben rechts im Spielbildschirm jedes Modus, auf Höhe der
