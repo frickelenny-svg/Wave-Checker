@@ -47,6 +47,11 @@ function cmErrText(e,me){const m=String(e&&(e.message||e.error_description||e)||
  if(/anonymous sign-ins are disabled/i.test(m))return 'Gastbeiträge sind gerade nicht möglich. Melde dich per E-Mail-Link an.';
  if(/not_guest|config/.test(m))return 'Die Community ist gerade nicht erreichbar. Versuch es später noch einmal.';
  if(/captcha/i.test(m))return 'Der Bot-Schutz hat nicht geklappt. Tippe noch einmal auf den Knopf. Klappt es wieder nicht: Werbe- bzw. Tracking-Blocker für diese Seite ausschalten oder einen anderen Browser nehmen.';
+ // Anmelde-Link (01.12.2026, Lenny: Schul-E-Mail zeigte nur „Das hat nicht geklappt“): Fehler von Supabase Auth genauer benennen
+ if(/error sending|sending (confirmation|magic link)/i.test(m))return 'Die Anmelde-Mail ließ sich gerade nicht verschicken. Versuch es später noch einmal.';
+ if(/only request this after|after \d+ seconds/i.test(m))return 'Ein Anmelde-Link ist schon unterwegs. Schau in dein Postfach (auch Spam) oder warte eine Minute.';
+ if(/email.*(invalid|format)|validate email/i.test(m))return 'Diese E-Mail-Adresse wird nicht angenommen. Prüf die Schreibweise.';
+ if(/signups? not allowed|signup.*disabled/i.test(m))return 'Neue Konten sind gerade nicht möglich.';
  if(/rate limit|too many/i.test(m))return 'Zu viele Versuche in kurzer Zeit. Warte bitte etwas.';
  if(/maximum allowed size|payload too large|413/i.test(m))return 'Das Bild ist zu groß.';
  if(/network|failed to fetch|load failed|networkerror/i.test(m))return 'Keine Verbindung zur Community. Prüf dein Internet und versuch es noch einmal.';
