@@ -46,7 +46,7 @@ function cmErrText(e,me){const m=String(e&&(e.message||e.error_description||e)||
  for(const k in T)if(m.includes(k))return T[k];
  if(/anonymous sign-ins are disabled/i.test(m))return 'Gastbeiträge sind gerade nicht möglich. Melde dich per E-Mail-Link an.';
  if(/not_guest|config/.test(m))return 'Die Community ist gerade nicht erreichbar. Versuch es später noch einmal.';
- if(/captcha/i.test(m))return 'Der Bot-Schutz hat nicht geklappt. Lade die Seite neu und versuch es noch einmal.';
+ if(/captcha/i.test(m))return 'Der Bot-Schutz hat nicht geklappt. Tippe noch einmal auf den Knopf. Klappt es wieder nicht: Werbe- bzw. Tracking-Blocker für diese Seite ausschalten oder einen anderen Browser nehmen.';
  if(/rate limit|too many/i.test(m))return 'Zu viele Versuche in kurzer Zeit. Warte bitte etwas.';
  if(/maximum allowed size|payload too large|413/i.test(m))return 'Das Bild ist zu groß.';
  if(/network|failed to fetch|load failed|networkerror/i.test(m))return 'Keine Verbindung zur Community. Prüf dein Internet und versuch es noch einmal.';
@@ -62,11 +62,16 @@ async function cmSession(){const sb=await cmSb();try{const r=await sb.auth.getSe
 // lädt erst hier, also nur, wenn ein Gast etwas abschickt.
 function cmCaptcha(){if(!CM_CFG.turnstile)return Promise.resolve(undefined);
  const run=()=>new Promise((res,rej)=>{let box=$('#cmtsl');if(!box){box=$('#cmts');if(!box){box=document.createElement('div');box.id='cmts';box.className='cmts';document.body.appendChild(box)}}
-  box.innerHTML='';const el=document.createElement('div');box.appendChild(el);let id=null,done=false;
+  box.innerHTML='';const el=document.createElement('div');box.appendChild(el);let id=null,done=false,errs=0;
   const end=(f,v)=>{if(done)return;done=true;clearTimeout(tm);try{window.turnstile.remove(id)}catch(_){}el.remove();f(v)};
   const tm=setTimeout(()=>end(rej,new Error('captcha')),120000);
-  try{id=window.turnstile.render(el,{sitekey:CM_CFG.turnstile,appearance:'interaction-only',language:'de',
-   callback:t=>end(res,t),'error-callback':()=>end(rej,new Error('captcha')),'expired-callback':()=>end(rej,new Error('captcha')),
+  // Fehler (z. B. 600010, Prüfung fehlgeschlagen): bis zu zweimal neu versuchen, selbst gesteuert (retry: never), erst dann aufgeben.
+  // Vorher (01.12.2026) gab die App beim ersten Fehler auf, und Turnstiles eigene Wiederholung fand das entfernte Feld nicht mehr.
+  try{id=window.turnstile.render(el,{sitekey:CM_CFG.turnstile,appearance:'interaction-only',language:'de',retry:'never',
+   callback:t=>end(res,t),
+   'error-callback':c=>{if(++errs<=2)setTimeout(()=>{if(!done)try{window.turnstile.reset(id)}catch(_){end(rej,new Error('captcha'))}},1500);
+    else end(rej,new Error('captcha '+c));return true},
+   'expired-callback':()=>end(rej,new Error('captcha')),'timeout-callback':()=>end(rej,new Error('captcha')),
    'before-interactive-callback':()=>box.scrollIntoView({block:'center'})})}catch(e){end(rej,new Error('captcha'))}});
  if(window.turnstile)return run();
  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';

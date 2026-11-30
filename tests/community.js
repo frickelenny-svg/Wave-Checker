@@ -37,7 +37,9 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
   functions:{invoke:async(n,o)=>{const s=get();const r=await window.__cmFn(n,s&&s.user.id,o&&o.body);
    return r.status===200?{data:r.body,error:null}:{data:null,error:{message:'Edge Function returned a non-2xx status code',context:{json:async()=>r.body}}}}}};
  // Turnstile-Attrappe: liefert window.__tsToken (Standard „gut“ = gültig), zählt die Abfragen
- window.__tsN=0;window.turnstile={render:(el,o)=>{window.__tsN++;setTimeout(()=>o.callback(window.__tsToken||'gut'),30);return 'w'+window.__tsN},remove:()=>{}}})();`;
+ // „fehler1“: erste Prüfung scheitert (wie Cloudflare 600010), nach reset gültig; „fehler“: scheitert immer
+ window.__tsN=0;const W={};const go=(o,first)=>setTimeout(()=>{const t=window.__tsToken||'gut';if(t==='fehler'||(t==='fehler1'&&first))o['error-callback']('600010');else o.callback(t==='fehler1'?'gut':t)},30);
+ window.turnstile={render:(el,o)=>{window.__tsN++;const id='w'+window.__tsN;W[id]=o;go(o,true);return id},reset:id=>{if(!W[id])throw new Error('Nothing to reset');go(W[id],false)},remove:id=>{delete W[id]}}})();`;
 
 (async () => {
   const t0 = Date.now();
@@ -148,6 +150,14 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       await page.evaluate(() => window.__tsToken = 'falsch');
       await fill('#cmcbody', 'Mit falschem Token'); await tap('#cmsend'); await page.waitForSelector('.cmerr');
       ok((await txt('.cmerr')).includes('Bot-Schutz') && await nC() === c0, 'falsches Token nicht abgelehnt: ' + await txt('.cmerr'));
+      // Turnstile-Fehler: einmal (wird wiederholt, klappt) bzw. immer (Meldung, nichts gesendet)
+      await page.evaluate(() => window.__tsToken = 'fehler'); await fill('#cmcbody', 'Turnstile scheitert'); await tap('#cmsend');
+      await page.waitForFunction(() => document.querySelector('.cmerr') && !CMS.busy, null, { timeout: 15000 }).catch(() => {});
+      ok((await txt('.cmerr')).includes('Bot-Schutz') && await nC() === c0, 'Turnstile-Fehler nicht gemeldet');
+      await page.evaluate(() => window.__tsToken = 'fehler1'); await fill('#cmcbody', 'Nach Wiederholung'); await tap('#cmsend');
+      await page.waitForFunction(n => document.querySelectorAll('.cmcm').length === n && !CMS.busy, 1, { timeout: 15000 }).catch(() => {});
+      ok(await nC() === c0 + 1, 'nach einmaligem Turnstile-Fehler nicht gespeichert');
+      await tap('.cmcm button.cmtx.dn'); await idle(); await page.waitForTimeout(300);
       await page.evaluate(() => window.__tsToken = 'gut');
       const raw = await page.evaluate(async () => { const a = { p_channel: 'all-aktien', p_name: 'Bot', p_title: 'Bot-Beitrag', p_body: 'x', p_kind: 'text' };
         const f = await CM_FAKE_SB.functions.invoke('gast-schreiben', { body: { action: 'post', args: a, token: '' } });
