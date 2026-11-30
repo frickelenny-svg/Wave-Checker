@@ -71,10 +71,17 @@ und `check_text`) oder nur Text. Kommentare darunter.
    `https://elliott-wellen-checker.vercel.app/**` hinzufügen (für lokale Tests zusätzlich `http://localhost:*/**`).
 4. **Admin:** In der App `?community=1` öffnen, oben „Als Gast · Anmelden“ → E-Mail-Link → Namen wählen. Dann im SQL Editor (eigene Adresse):
    `update public.profiles set is_admin = true where id = (select id from auth.users where email = 'DEINE@EMAIL.DE');`
-5. **E-Mail-Versand:** siehe nächster Abschnitt. Ohne eigenen Versand kommen Anmelde-Links nur an Adressen aus deinem Supabase-Team an.
+5. **E-Mail-Versand:** siehe nächster Abschnitt (erledigt, Gmail-SMTP). Ohne eigenen Versand kommen Anmelde-Links nur an Adressen aus deinem Supabase-Team an.
 6. **Wach halten:** GitHub → Actions → „Supabase wach halten“ → Run workflow (einmal von Hand testen). Läuft dann täglich 06:17 UTC.
 
 ## E-Mail-Versand
+**Stand 01.12.2026: eingerichtet über Gmail-SMTP** (Lenny). Supabase → Authentication → Emails → SMTP Settings mit der Gmail-Adresse als Absender
+und einem Google-**App-Passwort** (Host `smtp.gmail.com`, Port 465), Rate Limit 30 Mails pro Stunde. Lenny ist Admin (`profiles.is_admin`).
+- Gmail erlaubt rund 500 Mails am Tag; 30 pro Stunde bleiben darunter.
+- Wird das Passwort des Google-Kontos geändert oder das App-Passwort gelöscht, kommen keine Anmelde-Links mehr: neues App-Passwort erzeugen
+  (Google-Konto → Sicherheit → App-Passwörter) und in Supabase eintragen.
+- Bei vielen Nutzern später auf eine eigene Domain mit Resend umsteigen (unten), dann auch die Datenschutz-Notiz anpassen.
+
 Der eingebaute Versand von Supabase ist nur zum Ausprobieren: sehr wenige Mails pro Stunde und nur an Mitglieder des eigenen Supabase-Teams.
 Für echte Nutzer braucht die Community einen eigenen SMTP-Versand. Empfehlung: **Resend** (kostenlos 3.000 Mails im Monat, 100 am Tag).
 Resend braucht eine **eigene Domain** (unter `vercel.app` kann man keine DNS-Einträge setzen); eine `.de`-Domain kostet wenige Euro im Jahr und
@@ -125,6 +132,13 @@ Secret Key oder Hostname fehlt in Cloudflare; „Keine Verbindung“ = Funktion 
   unsere Edge Function, die es zusammen mit der IP-Adresse bei Cloudflare prüft. Zweck: Schutz vor Spam und automatisierten Beiträgen (berechtigtes
   Interesse). Angemeldete Mitglieder und reine Leser sind nicht betroffen. Anbieter: Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA;
   Übermittlung in die USA (Zertifizierung nach dem EU-US Data Privacy Framework vor dem Freischalten prüfen); Datenschutz: https://www.cloudflare.com/privacypolicy/
+- **E-Mail-Versand über Google/Gmail (für die Datenschutzerklärung, seit 01.12.2026):** Wer sich per E-Mail-Link anmeldet, bekommt die Mail über den
+  SMTP-Server von Gmail (Supabase übergibt sie an Google). Google verarbeitet dabei E-Mail-Adresse, Inhalt der Mail (Anmelde-Link), Zeitpunkt und
+  technische Versanddaten; die Mail liegt zudem im Ordner „Gesendet“ des Gmail-Kontos. Zweck: Anmeldung ohne Passwort (Vertragserfüllung bzw.
+  Einwilligung durch die Anforderung des Links). Gäste und reine Leser sind nicht betroffen. Anbieter in der EU: Google Ireland Limited, Gordon House,
+  Barrow Street, Dublin 4, Irland; Übermittlung in die USA möglich (Google LLC, EU-US Data Privacy Framework); Datenschutz: https://policies.google.com/privacy
+  Hinweis: Ein privates Gmail-Konto ist für geschäftliche Zwecke nicht vorgesehen und es gibt dafür keinen Auftragsverarbeitungsvertrag; bei einem
+  gewerblichen Angebot besser Google Workspace (mit AV-Vertrag) oder einen Mail-Dienst wie Resend nutzen.
 
 ## Tests
 - `node tests/community-db.js` (ohne Browser, rund 2 s): `supabase/schema.sql` in PGlite (Postgres im Node-Prozess) mit Supabase-Nachbau
@@ -142,6 +156,6 @@ Secret Key oder Hostname fehlt in Cloudflare; „Keine Verbindung“ = Funktion 
 - Nach dem Einspielen des Schemas einmal live prüfen: `?community=1` öffnen, Chat-Liste erscheint, als Gast posten und löschen.
 
 ## Offen
-- Eigener E-Mail-Versand (Domain), Google-Login. Turnstile live erst prüfbar, wenn Funktion und Secret eingerichtet sind.
+- Impressum und Datenschutzerklärung (dann freischalten), später eigene Domain mit Resend statt Gmail, Google-Login. Turnstile live erst prüfbar, wenn Funktion und Secret eingerichtet sind.
 - Kein Live-Update: neue Beiträge erscheinen nach dem nächsten Öffnen des Chats (Supabase Realtime wäre möglich).
 - „In Community teilen“ im Ergebnis von „Eigenen Chart prüfen“ ist im UI-Test nur über `cmShareCount` geprüft, nicht über den ganzen Zählablauf.
