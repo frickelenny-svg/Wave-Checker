@@ -109,9 +109,11 @@ const inter = (a, b) => a && b && a.x < b.x + b.width - 1 && b.x < a.x + a.width
     page.on('request', r => { if (r.method() === 'POST' && /tally\.so/.test(r.url())) posts.push(r.postData() || ''); });
     await page.goto(EB + '/'); await page.evaluate(() => count(PAT.imp)); await page.waitForTimeout(300);
     await page.locator('#fbk').click(); const fr = page.frameLocator('.fbo iframe');
-    await fr.locator('textarea, input[type=text]').first().waitFor({ timeout: 20000 });
-    await fr.locator('textarea, input[type=text]').first().fill('Testeintrag: automatischer Test des Feedback-Knopfs (Claude), bitte löschen.');
-    await fr.locator('button[type=submit], button:has-text("Submit"), button:has-text("Absenden"), button:has-text("Senden")').first().click();
+    // erst tippen, wenn Tally fertig geladen ist (Tally.FormLoaded), und wie ein Mensch tippen: sonst schickt der Klick das rohe Formular ab und es lädt neu
+    await page.evaluate(() => new Promise(r => { const f = e => { if (e.origin === 'https://tally.so' && /FormLoaded/.test(String(e.data))) { removeEventListener('message', f); r(); } }; addEventListener('message', f); setTimeout(r, 20000); }));
+    await page.waitForTimeout(1500); await fr.locator('textarea').first().click();
+    await fr.locator('textarea').first().pressSequentially('Testeintrag: automatischer Test des Feedback-Knopfs (Claude), bitte löschen.');
+    await fr.locator('button[type=submit]').first().click();
     for (let i = 0; i < 40 && !(await page.evaluate(() => FBO && FBO.sent)); i++) await page.waitForTimeout(250);
     ok(await page.evaluate(() => FBO && FBO.sent), 'Tally meldet kein Absenden');
     const d = await page.evaluate(() => FBO.data), body = posts.join('\n');
