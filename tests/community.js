@@ -121,7 +121,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       await noScroll('Beitrag'); await shot('3-beitrag');
       // Hauptmenü mit Community (freigeschaltet 30.11.2026): Insel am PC/iPad bzw. Station am Handy-Pfad öffnet die Chat-Liste, mit echtem Tipp
       await page.evaluate(() => home()); await page.waitForTimeout(300);
-      const ci = page.locator('.home .isl:has(b:text-is("Community")):visible, .wph .stn[data-t="Community"]').first();
+      const ci = page.locator('.home .icm:visible, #tabs [data-tab="community"]:visible').first(); // seit 30.11.2026: Insel am PC/iPad, Tab-Leiste am Handy
       ok(await ci.count() === 1, 'Community nicht im Hauptmenü');
       if (await ci.count()) { await ci.scrollIntoViewIfNeeded(); if (opt.hasTouch) await ci.tap(); else await ci.click(); await page.waitForSelector('.cmchats', { timeout: 8000 }).catch(() => {}); ok(!!(await page.$('.cmchats')), 'Insel bzw. Station öffnet die Community nicht'); }
 

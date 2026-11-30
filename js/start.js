@@ -5,10 +5,14 @@
 ['pick','recognize','pickSub','daily','ranks','ranksOpen','dailyCal','progn','blitz','blitzKap','pathBlitz','ownChart','community'].forEach(n=>{const f=window[n];window[n]=function(){$('#menu').hidden=false;window.scrollTo(0,0);return f.apply(this,arguments)}});
 {const h0=home;window.home=function(){TUTCTX=null;$('#menu').hidden=true;window.scrollTo(0,0);return h0()}}
 {const h1=window.home;window.home=function(){LEARN=PEEK=null;$('#tolearn').hidden=true;return h1.apply(this,arguments)}} // Hauptmenü verlässt Lernseite und „Jetzt üben“ endgültig
+// Tab-Leiste (30.11.2026): welcher Bereich gerade offen ist (js/ui/startseite.js, NAVTAB/tabSync)
+Object.entries({home:'start',daily:'start',dailyCal:'start',learn:'learn',showLearn:'learn',quizMenu:'learn',quizStart:'learn',peek:'learn',
+ modes:'modes',pick:'modes',recognize:'modes',pickSub:'modes',pathBlitz:'modes',progn:'modes',blitz:'modes',community:'community',ownChart:'own'})
+ .forEach(([n,t])=>{const f=window[n];window[n]=function(){NAVTAB=t;const r=f.apply(this,arguments);tabSync();return r}});
 window.TUTS=()=>TUT&&{key:TUT.ctx.key,i:TUT.i,id:TUT.c&&TUT.c.s.id,act:!!(TUT.c&&TUT.c.act),seen:!!(TUT.c&&TUT.c.seen),done:!!(TUT.c&&TUT.c.done),ids:TUT.ids.slice(),
  hand:TUT.c&&TUT.c.seen&&TUT.c.d.hand?tutPt(TUT.c.d.hand):null,steps:TUT.L.map(s=>s.id)}; // Testzugriff (tests/tutorial.js)
 tutLoad();
-stats();home();rankCheck(); // bisherige Quiz-Daten zählen mit
+tabInit();stats();home();rankCheck(); // bisherige Quiz-Daten zählen mit
 if(CM_ON&&CM_DIRECT)community(); // ?community=1 öffnet die Community direkt (Anmelde-Link aus der E-Mail); seit 30.11.2026 freigeschaltet, Insel im Hauptmenü
 {const c=new URLSearchParams(location.search).get('chart');if(c)fbLoad(c)} // Entwickler-Adresse ?chart=<Code> aus dem Feedback (30.11.2026, CLAUDE.md)
 if(RECHT[location.hash.slice(1)])recht(location.hash.slice(1)); // #impressum, #datenschutz, #community-regeln (30.11.2026)

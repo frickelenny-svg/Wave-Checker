@@ -30,7 +30,10 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     const tap = async sel => { const el = page.locator(sel).first(); await el.scrollIntoViewIfNeeded(); await el.waitFor({ state: 'visible' });
       if (touch) await el.tap(); else await el.click(); await page.waitForTimeout(150); };
-    const foreign = () => req.filter(u => !u.startsWith(BASE) && !/^(data|blob):/.test(u));
+    // seit 30.11.2026 holt die Startseite „Neu in der Community“ per REST von Supabase (channel_list, post_list), sonst nichts Fremdes
+    const SBOK = /^https:\/\/yepybpgsnlxfeaqidkqj\.supabase\.co\/rest\/v1\/rpc\/(channel_list|post_list)$/;
+    await page.route(SBOK, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    const foreign = () => req.filter(u => !u.startsWith(BASE) && !/^(data|blob):/.test(u) && !SBOK.test(u));
 
     // 1) Startseite: nur eigener Server, Schriften lokal
     await page.goto(BASE + '/'); await page.waitForLoadState('networkidle'); await page.evaluate(() => document.fonts.ready);
@@ -40,8 +43,8 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     ok(await page.evaluate(() => document.fonts.check('800 20px "Bricolage Grotesque"') && document.fonts.check('400 15px "DM Sans"')), 'Schriften nicht verfügbar');
     const fam = await page.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '') + ' ' + f.weight));
     ok(fam.includes('DM Sans 400') && fam.some(f => f.startsWith('Bricolage Grotesque')), 'geladene Schriften: ' + fam.join(', '));
-    ok(await page.locator('.rfuss a').count() === 3, 'Fußbereich Startseite: nicht Impressum, Datenschutz, Community-Regeln');
-    ok(await page.locator('.rfuss a', { hasText: 'Community-Regeln' }).count() === 1, 'Community-Regeln fehlen im Fußbereich (Community freigeschaltet)');
+    ok((await page.locator('.rfuss a').allTextContents()).join(',') === 'Impressum,Datenschutz,Feedback', 'Fußbereich Startseite: nicht Impressum, Datenschutz, Feedback');
+    // seit 30.11.2026 auf der Startseite: Impressum · Datenschutz · Feedback; Community-Regeln stehen im Lernbereich und in der Community
 
     // 2) Impressum, zurück
     await tap('.rfuss a:has-text("Impressum")');
@@ -68,7 +71,7 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     await tap('.recht button:has-text("← Zurück")');
 
     // 4) Lernbereich: Fußbereich am Ende, zurück an dieselbe Stelle
-    await tap('#learn'); await page.locator('.learn .rfuss').waitFor();
+    await page.evaluate(() => learn()); await page.locator('.learn .rfuss').waitFor();
     await page.locator('.learn .rfuss').scrollIntoViewIfNeeded(); const y0 = await page.evaluate(() => scrollY);
     await tap('.learn .rfuss a:has-text("Impressum")');
     ok(await page.locator('.recht h1').textContent() === 'Impressum', 'Impressum aus Lernbereich öffnet nicht');

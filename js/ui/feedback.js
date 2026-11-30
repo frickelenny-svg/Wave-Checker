@@ -21,7 +21,7 @@ const FBN={count:'Chart durchzählen',find:'Fehler finden · Leicht','find-schwe
  'progn-schwer':'Wie geht es weiter? · Schwer',quiz:'Quiz',own:'Eigenen Chart prüfen'};
 // Läuft gerade ein Spielbildschirm? (Spielbildschirme haben „So geht's“, „Eigenen Chart prüfen“ den Chart #pgc)
 const fbOnGame=()=>!!(FB&&($('#view .tutbtn')||FB.m==='own'&&$('#view #pgc')));
-function fbScreen(){if($('#view .wph,#view .home'))return 'Startseite';if($('#view .learn'))return 'Lernbereich';if($('#view .cmw'))return 'Community';
+function fbScreen(){if($('#view .hstart,#view .home'))return 'Startseite';if($('#view .smo'))return 'Spielmodi';if($('#view .learn'))return 'Lernbereich';if($('#view .cmw'))return 'Community';
  if($('#view .recht'))return 'Rechtliches: '+$('#view .recht h1').textContent;
  const h=$('#view .kick,#view h2,#view h1');return h?'Sonstiges: '+h.textContent.trim().slice(0,80):'Sonstiges'}
 const fbB64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');

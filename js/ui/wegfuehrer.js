@@ -2,28 +2,24 @@
    Aufgeteilt aus index.html am 26.11.2026 (Lenny). */
 // ---- Wegführer (Guide) beim allerersten Besuch: dunkelt die Seite ab, hebt ein Modul hervor, Sprechblase daneben.
 // Kommt ein neues Modul dazu, bekommt es hier ebenfalls einen Schritt (t = Titel der Insel, s = CSS-Selektor).
+// Seit 30.11.2026 (neue Startseite): Ziele über data-g (Inseln am PC, Karten und Tab-Leiste am Handy, Rang-Symbol in der Kopfzeile).
 const GUIDE=[
- {t:'Elliott-Wellen lernen',x:'Hier findest du das komplette Regelwerk mit Beispielcharts. Lies es zuerst, dann fällt dir alles andere leichter.'},
- {t:'Quiz',x:'Teste dein Wissen in kurzen Runden. Hakt es irgendwo, schicken wir dich zum passenden Kapitel.'},
- {t:'Meine Ränge',x:'Sammle für jede Musterart Ränge von Bronze bis Platin.'},
  {s:'#view .daily',x:'Jeden Tag ein neuer Chart, für alle derselbe. Löse ihn und teile dein Ergebnis.'},
- {t:'Chart durchzählen',x:'Wähle ein Muster, setze die Wellenpunkte und lass deine Zählung prüfen.'},
- {t:'Fehler finden',x:'In diesem Count steckt ein Regelbruch. Finde die Welle und die Regel.'},
- {t:'Muster erkennen',x:'Welches Muster zeigt der Chart? Auf Schwer zählst du ihn zusätzlich selbst.'},
- {t:'Subwellen zählen',x:'Zähle in längeren Charts die Hauptwellen und ihre Subwellen.'},
- {t:'Blitz-Erkennen',x:'Charts blitzen nur kurz auf. Erkenne das Muster so schnell du kannst.'},
- {t:'Wie geht es weiter?',x:'Der Chart bricht ab. Zeichne nach den Regeln, wie es weitergeht.'},
- {t:'Community',x:'Teile deine Zählungen, stell Fragen und sprich mit anderen darüber. Lesen geht ohne Anmeldung.'}, // 30.11.2026
- {t:'Eigenen Chart prüfen',x:'Lade einen Screenshot deines Charts hoch, zähle ihn selbst und lass die Zählung nach dem Regelwerk prüfen. Das Bild bleibt auf deinem Gerät.'}];
+ {g:'own',x:'Lade einen Screenshot deines Charts hoch, zähle ihn selbst und lass die Zählung nach dem Regelwerk prüfen. Das Bild bleibt auf deinem Gerät.'},
+ {g:'learn',x:'Hier findest du das komplette Regelwerk mit Beispielcharts und das Quiz. Lies es zuerst, dann fällt dir alles andere leichter.'},
+ {g:'modes',x:'Sechs Spielmodi zum Üben: Charts durchzählen, Fehler finden, Muster erkennen, Subwellen, Prognose und Blitz.'},
+ {g:'community',x:'Teile deine Zählungen, stell Fragen und sprich mit anderen darüber. Lesen geht ohne Anmeldung.'},
+ {s:'#rkb',x:'Dein Rang und dein Level. Antippen zeigt Punkte, Serie und deine Ränge je Modus.'}];
 const GKEY='waveChecker.guide';let G=null;
 const guideSeen=()=>{try{return !!localStorage.getItem(GKEY)}catch(_){return false}};
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const guideTarget=st=>st.s?$(st.s):$('.wph')?[...document.querySelectorAll('.wph .stn')].find(e=>e.dataset.t===st.t):[...document.querySelectorAll('.home .isl')].find(e=>e.offsetParent&&(e.querySelector('b')||{}).textContent===st.t);
-function guideStart(){if(G||!($('.home')||$('.wph')))return;
+const gVis=e=>!!e&&e.getClientRects().length>0; // auch feste Elemente (Tab-Leiste)
+const guideTarget=st=>st.s?$(st.s):[...document.querySelectorAll('[data-g="'+st.g+'"],[data-g="tab-'+st.g+'"]')].find(gVis);
+function guideStart(){if(G||!($('.home')||$('.hstart')))return;
  const ov=document.createElement('div');ov.className='gd';
  ov.innerHTML='<div class="gd-catch"></div><div class="gd-spot"></div><div class="gd-bub" role="dialog" aria-modal="true" aria-labelledby="gdTxt"><span class="gd-arr"></span>'+
   '<p id="gdTxt"></p><div class="gd-row"><span class="gd-n"></span><button class="gd-skip">Überspringen</button><button class="p gd-next">Weiter</button></div></div>';
- document.body.appendChild(ov);G={i:0,ov,L:$('.wph')?[GUIDE.find(g=>g.s)].concat(STN.map(s=>GUIDE.find(g=>g.t===s.t)).filter(Boolean)):GUIDE}; // Handy-Pfad: Reihenfolge wie die Stationen
+ document.body.appendChild(ov);G={i:0,ov,L:GUIDE};
  ov.querySelector('.gd-next').onclick=guideNext;ov.querySelector('.gd-skip').onclick=guideEnd;
  G.key=e=>{if(e.key==='Escape'){e.preventDefault();guideEnd()}else if(e.key==='Enter'){e.preventDefault();guideNext()}}; // Enter = Weiter, Esc = Überspringen
  G.pos=()=>guidePlace();document.addEventListener('keydown',G.key);addEventListener('resize',G.pos);addEventListener('scroll',G.pos,{passive:true});
@@ -55,9 +51,9 @@ function guidePlace(){if(!G||!G.el)return;
 let INTRO=false;
 function intro(){let first=!INTRO;INTRO=true;
  try{first=!sessionStorage.getItem('waveChecker.intro');sessionStorage.setItem('waveChecker.intro','1')}catch(_){}
- if(!guideSeen())setTimeout(()=>{if(($('.home')||$('.wph'))&&!G)guideStart()},first&&!calm()?1700:300); // Guide startet nach dem Einflug
+ if(!guideSeen())setTimeout(()=>{if(($('.home')||$('.hstart'))&&!G)guideStart()},first&&!calm()?1700:300); // Guide startet nach dem Einflug
  if(!first)return;
- const wp=$('#wp');if(wp){wp.classList.add('grow');setTimeout(()=>wp.classList.remove('grow'),2400);return} // Handy: der Pfad-Chart wächst von oben nach unten
+ const h0=$('.home');if(!h0)return; // Handy: kein Einflug
  const h=$('.home'),mn=document.querySelector('main'),vis=s=>[...h.querySelectorAll(s)].filter(e=>e.offsetParent);
  const L=vis('.hl .isl'),R=vis('.hrr .isl');let n=0; // abwechselnd links und rechts, dann unten
  for(let i=0;i<Math.max(L.length,R.length);i++)[L[i],R[i]].forEach(e=>e&&e.style.setProperty('--i',n++));

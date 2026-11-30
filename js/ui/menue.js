@@ -16,7 +16,7 @@ function pick(mode){
   (mode==='find'?'<p><b>Schwierigkeit</b></p><p class="fflv">'+[['leicht','Leicht'],['schwer','Schwer']].map(([k,l])=>'<button data-fl="'+k+'" class="'+(fl===k?'on':'')+'" aria-pressed="'+(fl===k)+'">'+l+'</button>').join('')+'</p><p class="mut">'+(fl==='schwer'?'Du wählst die Welle und beschreibst in eigenen Worten, was falsch ist.':'Du wählst die Welle und die verletzte Regel aus einer Liste.')+'</p>':'')+
   '<p><b>Muster wählen</b></p>'+
   STUFEN.map(([n,t,items])=>'<p class="mut" style="margin:10px 0 0">'+t+(n===rec?' · <b>Empfohlen</b>':'')+'</p>'+items.map(([k,l])=>'<button class="p" onclick="go(\''+mode+'\',\''+k+'\')">'+l+'</button>').join('')).join('')+
-  '<p><button onclick="home()">Zurück</button></p></div>';
+  '<p><button onclick="modes()">← Spielmodi</button></p></div>';
  document.querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('waveChecker.findLvl',b.dataset.fl)}catch(e){}pick('find')});
 }
 function go(mode,key){mode==='count'?count(PAT[key]):mode==='sub'?sub(key):SUBOK.includes(key)?findSub(key,FLV()):find(PAT[key])}

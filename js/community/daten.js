@@ -33,6 +33,21 @@ function cmSb(){if(CMSB)return Promise.resolve(CMSB);if(window.CM_FAKE_SB)return
   s.onload=()=>{try{CMSB=window.supabase.createClient(CM_CFG.url,CM_CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:CM_AUTHKEY}});res(CMSB)}catch(e){CMSBP=null;rej(e)}};
   s.onerror=()=>{CMSBP=null;s.remove();rej(new Error('network'))};document.head.appendChild(s)}))}
 
+// ---- Startseite (30.11.2026): neuester Beitrag und neue Beiträge seit dem letzten Besuch der Chat-Liste. Ohne supabase-js: zwei kleine Abfragen
+// per REST (channel_list, post_list mit 1 Beitrag), höchstens einmal pro Minute. Gesehen = Anzahl je Kanal (localStorage waveChecker.commSeen).
+const CM_SEEN='waveChecker.commSeen';let CMTZ=null;
+async function cmRest(fn,args){if(window.CM_FAKE_SB){const r=await window.CM_FAKE_SB.rpc(fn,args||{});if(r.error)throw new Error(r.error.message||'error');return r.data}
+ const r=await fetch(CM_CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CM_CFG.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+ if(!r.ok)throw new Error('network');return r.json()}
+const cmSeenLoad=()=>{try{return JSON.parse(localStorage.getItem(CM_SEEN))}catch(_){return null}};
+function cmSeenSave(ch){try{const n={};(ch||[]).forEach(c=>n[c.id]=c.n||0);localStorage.setItem(CM_SEEN,JSON.stringify({n}))}catch(_){}}
+// beim allerersten Mal: Stand merken, nichts als neu zählen
+function cmNewCount(ch){const s=cmSeenLoad();if(!s||!s.n){cmSeenSave(ch);return 0}return(ch||[]).reduce((a,c)=>a+Math.max(0,(c.n||0)-(s.n[c.id]||0)),0)}
+function cmTeaser(){if(CMTZ&&Date.now()-CMTZ.t<6e4)return CMTZ.p;
+ const p=(async()=>{const ch=await cmRest('channel_list'),last=(ch||[]).filter(c=>c.last).sort((a,b)=>a.last<b.last?1:-1)[0];
+  const post=last?((await cmRest('post_list',{p_channel:last.id,p_limit:1}))||[])[0]||null:null;return{ch:ch||[],post,chan:last}})();
+ CMTZ={t:Date.now(),p};p.catch(()=>{CMTZ=null});return p}
+
 // Fehler der Datenbank (Code aus raise exception) bzw. von Supabase in einen Satz für die Oberfläche
 function cmErrText(e,me){const m=String(e&&(e.message||e.error_description||e)||''),acct=me&&!me.anon,L=acct?CM_LIM.acct:CM_LIM.guest;
  const T={not_signed_in:'Bitte melde dich zuerst an.',banned:'Dieses Gerät bzw. Konto ist für die Community gesperrt.',

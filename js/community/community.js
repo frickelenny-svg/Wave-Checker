@@ -155,7 +155,7 @@ function cmBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
 function cmKeep(){const g=id=>{const e=$(id);return e?e.value:null},f=CMS.form,t=g('#cmtitle'),b=g('#cmbody'),n=g('#cmname');if(t!==null)f.title=t;if(b!==null)f.body=b;if(n!==null)f.name=n}
 
 async function cmList(){CMS.v='list';CMS.err='';cmRender();window.scrollTo(0,0);
- try{const[c]=await Promise.all([cmRpc('channel_list'),cmLoadMe().catch(()=>null)]);CMS.chans=c}catch(e){CMS.err=cmErrText(e)}cmRender()}
+ try{const[c]=await Promise.all([cmRpc('channel_list'),cmLoadMe().catch(()=>null)]);CMS.chans=c;cmSeenSave(c);CMNEU=0;tabDot()}catch(e){CMS.err=cmErrText(e)}cmRender()} // gesehen: kein roter Punkt mehr (30.11.2026)
 async function cmFeed(id){CMS.v='feed';CMS.ch=id;CMS.posts=null;CMS.err='';cmRender();window.scrollTo(0,0);
  try{const[L]=await Promise.all([cmRpc('post_list',{p_channel:id}),CMS.chans?null:cmRpc('channel_list').then(c=>CMS.chans=c),CMS.me?null:cmLoadMe().catch(()=>null)]);
   if(CMS.ch!==id)return;CMS.posts=L;CMS.more=L.length>=30}catch(e){CMS.err=cmErrText(e)}cmRender()}

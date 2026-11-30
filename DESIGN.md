@@ -9,11 +9,11 @@ Neu angelegt am 13.11.2026. Der Code verweist an einigen Stellen auf „DESIGN.m
 - Icons: Strich-Icons (SVG, `stroke="currentColor"`, Strichstärke 2, runde Enden), keine Füllflächen, keine Emojis in Bedienelementen.
 
 ## Benachrichtigungs-Abzeichen (seit 23.11.2026)
-- Kleiner roter Kreis mit weißer Zahl (`.nbdg`), klebt oben rechts an der Insel bzw. Station (9 px bzw. 6 px über den Rand),
+- Kleiner roter Kreis mit weißer Zahl (`.nbdg`), klebt oben rechts am Rang-Symbol in der Kopfzeile (7 px über den Rand; bis 30.11.2026 Insel bzw. Station),
   mindestens 24 × 24 px, Schrift 12 px fett, Ring 2 px in `--surface` gegen den Hintergrund. Ab 10: „9+“.
 - Rot gibt es nur hier: `--notify` = #D93036 (gewünscht war #E5484D, das mit Weiß nur 3,9:1 erreicht; #D93036 hat 4,74:1).
 - Beim Erscheinen bzw. wenn die Zahl steigt einmal kurz aufploppen (0,5 s, leicht überschießend), sobald es im Bild ist; danach ruhig.
-- Derzeit nur für neue Rangaufstiege an „Meine Ränge“.
+- Für neue Rangaufstiege (Kapitel und Modi) am Rang-Symbol. Neue Community-Beiträge: roter Punkt am Reiter bzw. Pille „x neu“ (`--notify`).
 
 ## Aufstiegs-Ansicht (seit 23.11.2026)
 - Eine Karte je neuem Rang, mittig, höchstens 520 px breit: oben klein „Rangaufstieg 1 von 3“ (Großbuchstaben, `--accent-text`),
@@ -88,7 +88,7 @@ die Füllung des Labels).
 - Erster Besuch: ein Satz Hinweis über dem Chart mit „OK“-Knopf (`.pgmh`), danach nie wieder.
 
 ## Eigenen Chart prüfen (seit 20.11.2026)
-- Insel unten neben „Wie geht es weiter?“, Icon Bild (Rahmen, Sonne, Berg als Strich-Icon). Handy: Station in Welle 5.
+- Aushängeschild der Startseite (seit 30.11.2026, siehe „Startseite“): PC dunkle Insel unten links, Handy große Karte; Icon Rahmen mit Kurs (`ICON.scan`).
 - Hochladen: große Ablagefläche (`.ocdrop`, gestrichelter Rand `--line`, beim Darüberziehen `--accent`), darunter klein
   „Das Bild bleibt auf deinem Gerät“ und der Hinweistext (13 px, `--muted`).
 - Zuschneiden: Bild auf Fläche wie der Chart, außerhalb des Rahmens Navy 55 % abgedunkelt, Rahmen 2 px `--accent`, weiße Eck-Griffe.
@@ -130,8 +130,7 @@ die Füllung des Labels).
 - Seit 30.11.2026 im Ergebnis zusätzlich „In Community teilen“ (nur solange die Community über `?community=1` läuft).
 
 ## Community (seit 30.11.2026, nach dem Prototyp „Community · Prototyp“ auf dem Design-Canvas)
-- Einstieg (freigeschaltet 30.11.2026): Insel „Community“ links unter „Meine Ränge“ (Icon zwei Personen, Strich-Icon, Text „Zählungen teilen und
-  besprechen“), am Handy letzte Station am Pfad in Welle 5 (nach „Meine Ränge“).
+- Einstieg: Insel unten rechts (PC/iPad) bzw. Reiter in der Tab-Leiste (Handy), siehe „Startseite“.
 - Kopfzeile wie überall (← Hauptmenü). Darunter links klein „Community“ (`.kick`) bzw. Zurück-Pille („← Chats“, „← # Crypto“, „← Abbrechen“),
   rechts die Pille mit dem eigenen Stand: „Als Gast · Anmelden“ bzw. „Name · Level 38 · Gold“ (öffnet das Anmelde- bzw. Konto-Blatt).
 - Chat-Liste: Überschrift „Chats“ (Bricolage 800), ein Satz in `--muted`, dann eine weiße Karte (Ecken 20 px) als schlichte Liste wie Discord.
@@ -168,8 +167,42 @@ die Füllung des Labels).
 - Fußbereich (`.rfuss`): klein (0,85 rem), mittig, Links in `--muted` unterstrichen (Hover `--accent-text`), je 44 px hoch für Touch; unter allen
   anderen Inhalten der Startseite, am Ende des Lernbereichs und der Chat-Liste. Hinweise in der Community als `.cmsmall` mit Links im Satz.
 
+## Startseite (neu seit 30.11.2026, Vorlagen „StartC“ und „DesktopNeu“ auf dem Design-Canvas)
+- Handy (unter 700 px): „Hallo! Was steht heute an?“ (Bricolage 800, 28 px); Tagesaufgabe als blaue Zeile (Ecken 16 px, „Tagesaufgabe #40“ 11 px
+  Großbuchstaben, „Ein Chart. Drei Versuche.“, weißer Knopf „Lösen“); Karte „Eigenen Chart prüfen“ (Rand 2 px `--accent`, Ecken 22 px, blaues Icon-Feld
+  40 px, Mini-Vorschau 70 px mit Kurslinie und Pille „✓ Regelkonform“); „NEU IN DER COMMUNITY“ (12 px Großbuchstaben `--muted`) mit Karte des neuesten
+  Beitrags (Name, Rang in Rangfarbe, „# Kanal“, Titel Bricolage 15 px); darunter Einführung/Fortschritt und der Fußbereich.
+- PC/iPad: Inseln an den Rändern wie bisher (`.isl`, Hintergrund-Chart), aber nur noch vier: links „Elliott-Wellen lernen“ („Regelwerk, Beispielcharts und
+  Quiz“), rechts „Spielmodi“ mit sechs Etiketten (Pillen `--accent-soft`, 12 px), unten links „Eigenen Chart prüfen“ dunkel (#0B1B3A, Kicker
+  „KOSTENLOS · OHNE KI“ #9DB8FF, Knopf „Chart hochladen“ blau, blasse Kurslinie), unten rechts Community (Rand 2 px `--accent`, Icon-Feld 48 px blau,
+  Pille „x neu“ in `--notify`, Vorschau des neuesten Beitrags auf `--bg`). Mitte: Kicker „ELLIOTT-WELLEN TRAINIEREN“, Leitsatz „Lies den Markt wie
+  ein Profi.“, Tagesaufgabe. Ab 1200 px stehen die unteren Inseln an den Rändern, der Fußbereich unten mittig dazwischen.
+- Fußbereich der Startseite und des Ordners: Impressum · Datenschutz · Feedback (`--accent-text`, unterstrichen, 44 px hoch); am Handy über der Tab-Leiste.
+
+## Tab-Leiste (Handy, seit 30.11.2026)
+- Fest unten, weiße Fläche (`--surface`), oben 1 px `--line-soft`, vier gleich breite Reiter Start · Lernen · Spielmodi · Community, je Strich-Icon
+  24 px über der Beschriftung (12 px, 700), mindestens 52 px hoch. Aktiv: `--accent-text` und `aria-current="page"`, sonst `--muted`.
+- Roter Punkt (10 px, `--notify`, Ring in `--surface`) am Reiter Community bei neuen Beiträgen.
+- Nur auf Übersichtsseiten (Start, Lernbereich mit Quiz-Menü, Spielmodi und ihre Auswahlseiten, Chat-Liste und Beitrag); in Spielrunden, im Quiz, bei
+  Chats mit Leiste unten und in „Eigenen Chart prüfen“ ausgeblendet, damit die Aktionsleiste unten Platz hat. `main` bekommt dann unten 88 px Abstand.
+
+## Rang-Symbol und Rang-Blatt (seit 30.11.2026, Vorlage „RangStats“)
+- Kopfzeile rechts, statt der Pillen Level/Punkte/Serie: Pille (Rand 1,5 px in Rangfarbe `--r1…--r4`, Schrift `--r1t…--r4t`, ohne Rang `--line`/`--muted`)
+  mit Medaille im getönten Kreis (32 px, Rangfarbe 16 % auf `--surface`) und „Lv 51“, am PC davor der Rangname („Gold · Lv 51“). Rotes Abzeichen oben rechts.
+  Am Handy wird der Knopf „Feedback“ daneben zum reinen Icon (40 px), damit die Kopfzeile eine Zeile bleibt; der Name „Wave Checker“ weicht dem „← Hauptmenü“.
+- Rang-Blatt von unten wie die Blätter der Community: Medaille 64 px, „DEIN RANG“ (12 px Großbuchstaben in Rangfarbe), Rangname (Bricolage 800),
+  Schließen (✕, 44 px); Balken 8 px in Rangfarbe „Level 51 · Platin ab Level 55“; drei Kacheln Level/Punkte/Serie (`--bg`, Ecken 16 px, Zahl Bricolage
+  22 px); „RÄNGE JE MODUS“ als Zeilen mit Rang-Abzeichen (`.badge r1–r4`); Knopf „Alle Ränge ansehen“ (48 px).
+
+## Spielmodi-Ordner (seit 30.11.2026, Vorlage „Spielmodi“)
+- „← Start“ (Pille), „Spielmodi“ (Bricolage 800, 26 px), „Übe die Regeln in kurzen Runden.“; Kacheln im Raster (Handy 2, ab 700 px 3 Spalten),
+  weiß, Rand `--line-soft`, Ecken 20 px, mindestens 128 px hoch: oben Icon (24 px, `--accent-text`) und rechts der Rang des Modus (Medaille 14 px und
+  Name 11 px in Rangfarbe, ohne Rang „ohne Rang“ in `--muted`), unten Titel (Bricolage 700, 15 px) und ein kurzer Satz (12 px `--muted`).
+- Lernbereich: Reiter „Regelwerk · Quiz“ als Segment-Schalter (`.ltabs`, Pille `--chip`, aktiver Reiter weiß mit `--accent-text`).
+
 ## Feedback (seit 30.11.2026)
-- Knopf „Feedback“ als erste Pille rechts in der Kopfzeile (`#fbk`, Sprechblase als Strich-Icon in `--accent`, Text), 40 px hoch, auf jedem Bildschirm.
+- Knopf „Feedback“ als erste Pille rechts in der Kopfzeile (`#fbk`, Sprechblase als Strich-Icon in `--accent`, Text; am Handy nur Icon), 40 px hoch, auf jedem
+  Bildschirm. Zusätzlich „Feedback“ im Fußbereich der Startseite.
 - Fenster (`.fbo`): Navy 45 % über der Seite, weiße bzw. `--surface`-Karte bis 640 px breit und 760 px hoch, Ecken 24 px; oben „Feedback“ (Bricolage 800)
   und Pille „✕ Schließen“ (44 px), darunter ein Satz in 12 px `--muted`, was mitgeschickt wird, mit Link „Datenschutz“; darunter das Formular auf Weiß.
   Unter 700 px Breite Vollbild ohne Ecken (Safe Areas beachtet). Seite dahinter scrollt nicht.

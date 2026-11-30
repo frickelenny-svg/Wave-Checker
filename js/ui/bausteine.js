@@ -50,6 +50,8 @@ const ICON={
  reset:ico('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>'),
  chat:ico('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14.5h4"/>'), // Feedback (30.11.2026)
  x:ico('<path d="M6 6l12 12M18 6L6 18"/>'),
+ scan:ico('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><polyline points="7,15 10,11 12,13 16,8"/>'), // Eigenen Chart prüfen (30.11.2026)
+ pad:ico('<rect x="3" y="6" width="18" height="12" rx="4"/><path d="M8 10v4M6 12h4"/><circle cx="15.5" cy="11" r=".8"/><circle cx="17.5" cy="13" r=".8"/>'), // Spielmodi
  users:ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.5a6.5 6.5 0 0 1 3 5.5"/>'), // Community (30.11.2026)
  bulb:ico('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>')};
 const tipLine=t=>t.startsWith('Tipp')?'<p class="tip">'+ICON.bulb+'<span>'+t+'</span></p>':'<p>'+t+'</p>'; // Tipps mit Glühbirne
@@ -64,7 +66,8 @@ new MutationObserver(()=>{const n=$('#view #nxt'),d=$('#view .dock');
  lockTap(n);lockTap($('#view #qn'));
  const f=$('#view #fb'),h=f&&!f.hidden?f.innerHTML:'';if(h!==lastFb){lastFb=h;if(h&&f.querySelector('.ok,.bad'))f.scrollIntoView({block:'nearest'})}}).observe(document.getElementById('view'),{childList:true,subtree:true});
 function stats(){if(TUT)return;saveProgress(); // Tutorial: Anzeige bleibt (Punkte zählen dort nicht)
-const lv=Math.floor(st.pts/50)+1;$('#lv').textContent=lv;$('#pt').textContent=st.pts;$('#sr').textContent=st.streak;$('#pb').style.width=(st.pts%50)*2+'%';}
+rkBtn(); // Rang-Symbol in der Kopfzeile (30.11.2026); Level, Punkte, Serie stehen im Rang-Blatt
+ const p=$('#pt'),r=$('#sr'),l=$('#rklv');if(p)p.textContent=st.pts;if(r)r.textContent=st.streak;if(l)l.textContent=lvNow();}
 // Startseite (DESIGN.md, Abschnitt 4 und 5): Modi als Inseln an den Bildschirmrändern, in der Mitte Leitsatz und Tagesaufgabe,
 // dahinter der impulsive Hintergrund-Chart. Links Lernen, Quiz, Ränge (Handy: auch Blitz), rechts die Übungsmodi, unten die Prognose
 // (Desktop: auch Blitz). Neue Modi bekommen ebenfalls eine Insel.

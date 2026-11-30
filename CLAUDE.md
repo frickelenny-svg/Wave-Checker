@@ -34,46 +34,14 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Kursdaten „Wie geht es weiter?“ (`PGK`, `PGSUB`, `PGTF`, `pgData`, `pgFr`, `PGLINE`) | `js/generator/prognose-kurs.js` |
 | Kleiner Chart der Übungsmodi (`draw`, `chartSize`, `startDrag`, `ordHint`, `labX`) | `js/chart/zeichnen.js` |
 | Punkte setzen/ziehen im kleinen Chart (`bindPoints`) | `js/chart/punkte.js` |
-| Spielstand, localStorage: Punkte/Serie, Fortsetzen, Pfad, Tagesaufgabe-Speicher, Ränge (`exSolved`, `rankCheck`, `rnPush`) | `js/speicher.js` |
-| Bausteine: `# Wave-Checker
-
-Lern-App für Elliott-Wellen (Deutsch). Statische Seite ohne Build-Schritt und ohne Framework: `index.html` (nur Gerüst), `css/app.css`,
-`js/…` (seit 26.11.2026 aufgeteilt, vorher alles in `index.html`). Veröffentlicht wird über `main` (Vercel, https://elliott-wellen-checker.vercel.app,
-ohne Einstellungen). Gestaltungsregeln: `DESIGN.md`. Lerninhalte: `lernen/` (Regelwerk-Lernversion + Abbildungen), Quiz: `quiz/`, Tutorial-Texte: `tutorials.json`.
-
-**Lies nur die Dateien, die für die Aufgabe nötig sind.** Die Übersicht unten sagt, wo was liegt; `grep` nach dem Funktionsnamen findet den Rest.
-
-## Wo liegt was (seit 26.11.2026)
-Alle Skripte sind normale Skripte (`<script src>`, kein `type="module"`, kein import/export), geladen in fester Reihenfolge am Ende von
-`index.html`. Sie teilen sich einen gemeinsamen globalen Bereich wie früher der eine Skriptblock: Funktionen, `const` und `let` einer Datei
-sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` auf, Tests lesen `PGS`, `TUTS` usw. direkt.
-- **Ladereihenfolge beachten:** Code, der beim Laden sofort läuft (z. B. `PAT.fr=flatPat(…)`, `const X=f()`), darf nur Dinge aus *früheren*
-  Dateien bzw. weiter oben in derselben Datei nutzen. Was erst bei Bedienung läuft (Funktionsrümpfe), darf alles nutzen. `js/start.js` ist
-  immer das letzte Skript (legt den Hauptmenü-Knopf um die Modus-Funktionen und startet die App).
-- **Neue Datei:** in `index.html` an passender Stelle vor `js/start.js` eintragen. Neuer Spielmodus mit eigenem Menü-Einstieg: Funktionsname
-  in die Liste in `js/start.js`, falls der Knopf „← Hauptmenü“ erscheinen soll.
-- **Namen sind global:** Ein neuer Name auf oberster Ebene darf in keiner anderen Datei schon vorkommen (sonst Fehler beim Laden).
-- Kopfkommentar jeder Datei sagt, wofür sie da ist.
-
-| Bereich | Datei |
-|---|---|
-| Gerüst (Kopfzeile, `#view`), Design sofort setzen, Liste der Skripte | `index.html` |
-| Alle Styles, Design-Tokens (CSS-Variablen hell/dunkel in `:root`) | `css/app.css` |
-| Regeln Impuls, Zigzag + Grundlagen (`L`, `FLIP`, `mt`, `pct`, `PAT`) | `js/regeln/impuls-zigzag.js` |
-| Regeln Flats / Dreiecke / Diagonalen / komplexe Korrekturen | `js/regeln/flat.js`, `dreieck.js`, `diagonale.js`, `kombination.js` |
-| Prüffunktionen `check`, `hardFails`, `warns`, `norm`, `tag` | `js/regeln/pruefen.js` |
-| Chart-Generator (`genImp` … `genCx`, `makeRound`, `partF`, `PAT.*.recog/subs/ctx`) | `js/generator/muster.js` |
-| Runden mit Subwellen (`makeSubRound`, `pickAlt`) | `js/generator/subwellen.js` |
-| Kursdaten „Wie geht es weiter?“ (`PGK`, `PGSUB`, `PGTF`, `pgData`, `pgFr`, `PGLINE`) | `js/generator/prognose-kurs.js` |
-| Kleiner Chart der Übungsmodi (`draw`, `chartSize`, `startDrag`, `ordHint`, `labX`) | `js/chart/zeichnen.js` |
-| Punkte setzen/ziehen im kleinen Chart (`bindPoints`) | `js/chart/punkte.js` |
-| Spielstand, localStorage: Punkte/Serie, Fortsetzen, Pfad, Tagesaufgabe-Speicher, Ränge (`exSolved`, `rankCheck`, `rnPush`) | `js/speicher.js` |
-, `keepView`/`taskMin` (Seite bleibt stehen), Icons (`ico`, `ICON`), `stufe`, `lvlNote`, `stats`, `isl`, `toast`, Weiter-Knopf in die Leiste | `js/ui/bausteine.js` |
-| Startseite, Handy-Pfad, Fortsetzen-Karte (`home`, `STN`, `wpDraw`, `resume`) | `js/ui/startseite.js` |
+| Spielstand, localStorage: Punkte/Serie, Fortsetzen, Pfad, Tagesaufgabe-Speicher, Ränge je Kapitel und je Modus (`exSolved`, `rankCheck`, `rnPush`, `MONAME`, `moRank`), Level-Rang (`lvNow`, `lvRank`, `LVR`) | `js/speicher.js` |
+| Bausteine: `$`, `keepView`/`taskMin` (Seite bleibt stehen), Icons (`ico`, `ICON`), `stufe`, `lvlNote`, `stats`, `isl`, `toast`, Weiter-Knopf in die Leiste | `js/ui/bausteine.js` |
+| Startseite Handy/PC, Tab-Leiste, Community-Vorschau, Fußbereich, Fortsetzen-Karte (`home`, `phoneStart`, `deskStart`, `NAVTAB`, `tabSync`, `startFuss`, `resume`) | `js/ui/startseite.js` |
+| Spielmodi-Ordner (`modes`, `MODI`, `moGo`) | `js/ui/spielmodi.js` |
 | Wegführer, Intro, Hintergrund-Chart, Fortschritt zurücksetzen | `js/ui/wegfuehrer.js` |
 | Musterwahl nach Stufen (`pick`, `go`, `STUFEN`) | `js/ui/menue.js` |
-| Kopfzeile: hell/dunkel (`themeBtn`), Knöpfe Lernen | `js/ui/kopfzeile.js` |
-| Ränge anzeigen (`ranks`, `ranksOpen`, `rankUp`, `rnBadge`, `rnPop`) | `js/ui/raenge.js` |
+| Kopfzeile: hell/dunkel (`themeBtn`), „Zurück zum Regelwerk“ | `js/ui/kopfzeile.js` |
+| Ränge anzeigen: Rang-Symbol und Rang-Blatt (`rkBtn`, `rkOpen`, `rankSheet`), `ranks`, `ranksOpen`, `rankUp`, `rnBadge`, `rnPop` | `js/ui/raenge.js` |
 | Lernbereich (`learn`, `showLearn`, `mdToHtml`, `peek`, Bild-Zoom) | `js/ui/lernen.js` |
 | Kurz-Tutorials (`TUTDEF`, `tutCtx`, `tutStart`, `tutTick`, `tutEnd`) | `js/ui/tutorial.js` |
 | „Chart durchzählen“ (`count`) | `js/modi/durchzaehlen.js` |
@@ -102,20 +70,44 @@ Oberfläche (`frRender`, `toolBar`, `tipUI`, `verify`). Mit `grep -n "const name
 localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `waveChecker.progress`, `.resume`, `.path`, `.daily`, `.ranks`,
 `.rankNew` (`js/speicher.js`), `.quiz` (`js/modi/quiz.js`), `.blitz…` (`js/modi/blitz.js`), `.findLvl`, `.fehlerTexte` (`js/modi/fehler-finden.js`),
 `.guide`, `.intro` (`js/ui/wegfuehrer.js`), `.tutSeen` (`js/ui/tutorial.js`), `.pgTools`, `.ocFade` (`js/modi/prognose.js`, `eigener-chart.js`),
-`.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID; `js/community/daten.js`).
+`.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (Beiträge je Kanal beim letzten Besuch; `js/community/daten.js`).
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
+
+## Startseite und Navigation (seit 30.11.2026, Lenny; Vorlagen „StartC“, „DesktopNeu“, „Spielmodi“, „RangStats“ auf dem Design-Canvas)
+- Bereiche: Start, Lernen (Regelwerk und Quiz als Reiter `lernTabs`, das Quiz hat keine eigene Insel mehr), Spielmodi (Ordner `modes()`: Chart durchzählen,
+  Fehler finden, Muster erkennen, Subwellen zählen, Wie geht es weiter?, Blitz-Erkennen), dazu als Aushängeschilder „Eigenen Chart prüfen“ und Community.
+  Die Auswahlseiten der Modi (`pick`, `recognize`, `pathBlitz`) führen mit „← Spielmodi“ zurück. „Meine Ränge“ nur noch über das Rang-Blatt.
+- Handy (unter 700 px, `isPath`): `phoneStart` (Begrüßung, Tagesaufgabe kompakt `dailyMini`, Karte „Eigenen Chart prüfen“, „Neu in der Community“,
+  Fußbereich) und die Tab-Leiste `#tabs` (Start · Lernen · Spielmodi · Community). Sichtbar nur auf Übersichtsseiten: `NAVTAB` setzt `js/start.js`
+  beim Aufruf der Bereichs-Funktionen, `tabSync` (MutationObserver auf `#view`) blendet sie in Spielrunden aus (`.tutbtn`, `#pgc`, `.dock`, `#bz`,
+  `.rku`). Neuer Bereich: Eintrag in der Liste in `js/start.js`. Kopfzeile hat feste Höhe (das Rang-Symbol springt nicht).
+- PC/iPad: `deskStart` mit Inseln Lernen (links), Spielmodi mit sechs Etiketten (rechts), „Eigenen Chart prüfen“ (unten links, dunkel), Community
+  (unten rechts, „x neu“, neuester Beitrag), Mitte Leitsatz „Lies den Markt wie ein Profi.“ und Tagesaufgabe, Hintergrund-Chart.
+- Community-Vorschau (`cmTeaser`, `js/community/daten.js`): zwei kleine REST-Abfragen an Supabase (`channel_list`, `post_list` mit 1 Beitrag), ohne
+  supabase-js, höchstens einmal pro Minute; nicht erreichbar → Abschnitt bleibt verborgen. „Neu“ = Beiträge je Kanal seit dem letzten Öffnen der
+  Chat-Liste (`waveChecker.commSeen`, erster Start zählt nichts als neu); roter Punkt am Reiter, „x neu“ an der Insel. **Damit kontaktiert die Startseite
+  beim Laden Supabase** (vorher nur die Community).
+- Rang-Symbol `#rkb` (überall, statt Level/Punkte/Serie): Medaille in der Farbe des Level-Rangs (`lvRank`: Bronze ab Level 5, Silber 20, Gold 35,
+  Platin 55, wie die Community), „Lv 51“, am PC dazu der Rangname, rotes Abzeichen für neue Aufstiege. Rang-Blatt `rankSheet`: Rang, Balken bis zum
+  nächsten Rang, Level/Punkte/Serie, Ränge je Modus, „Alle Ränge ansehen“ (`ranks()`, dort auch „Ränge je Spielmodus“).
+- Ränge je Modus (`MONAME`, `MOMAP`, `MOREQ`, `moRank`): `exSolved` zählt die gelöste Runde zusätzlich für den laufenden Modus (`FB.m` aus
+  `js/ui/feedback.js`, nicht in der Übungsrunde), gespeichert in `waveChecker.ranks` (`mo`, `mr`). Bronze 10, Silber 30, Gold 60 (10 ohne Tipp),
+  Platin 120 (30 ohne Tipp), gezählt ab dem 30.11.2026. Aufstiege kommen als Karte (`rnPush('mo:count', …)`).
+- Test: `node tests/navigation.js` (Playwright, Handy/iPad/PC, rund 40 s): Startseiten, Tab-Leiste (Reiter, ≥ 44 px, aktiv, roter Punkt), Vorschau
+  ohne Verbindung, Ordner mit echten Tipps (jeder Modus erreichbar, Rang je Modus), Tab-Leiste in zehn Spielrunden aus, Lernen-Reiter, Rang-Symbol und
+  Rang-Blatt, Aufstiegs-Abzeichen, kein Layout-Springen, Direkt-Adressen. Nach Änderungen an Startseite, Kopfzeile oder Navigation laufen lassen.
 
 ## Rechtliches und Datensparsamkeit (seit 30.11.2026, Lenny)
 - Seiten Impressum, Datenschutzerklärung, Community-Regeln: Texte 1:1 von Lenny in `RECHT` (`js/ui/rechtliches.js`), nur dort ändern; `RECHT_STAND`
   („Stand“ der Datenschutzerklärung) beim Veröffentlichen einer Textänderung anpassen. `recht(k)` merkt die Ansicht (wie `peek`), „← Zurück“
   (`rechtBack`) setzt sie samt Scrollposition wieder ein (Lernbereich: Kapitelleiste, Community: neu zeichnen, falls inzwischen geladen).
   Direkt: `#impressum`, `#datenschutz`, `#community-regeln`.
-- Links: Fußbereich `rechtFuss()` auf Startseite (Desktop und Handy-Pfad), im Lernbereich und in der Chat-Liste (Community-Regeln, solange `CM_ON`);
+- Links: Startseite und Spielmodi-Ordner `startFuss()` (Impressum · Datenschutz · Feedback, seit 30.11.2026), Fußbereich `rechtFuss()` im Lernbereich und in der Chat-Liste (mit Community-Regeln, solange `CM_ON`);
   Anmelde-Blatt „Mit der Anmeldung akzeptierst du die Community-Regeln und die Datenschutzerklärung.“, unter „Chart teilen“ und „Kommentieren“ (`CM_RL`).
 - Abschnitt „Feedback-Formular“ (Tally) nur mit `APP_CFG.feedback` (`js/konfig.js`); die Nummern danach rücken sonst auf. Beim Aktivieren von Tally auf `true`.
-- Beim Laden nur der eigene Server: Schriften aus `fonts/` (DM Sans 400/500/700, Bricolage Grotesque 600/700/800, nur Latin; neue Schnitte als woff2
+- Beim Laden nur der eigene Server (Ausnahme seit 30.11.2026: „Neu in der Community“ auf der Startseite, siehe oben): Schriften aus `fonts/` (DM Sans 400/500/700, Bricolage Grotesque 600/700/800, nur Latin; neue Schnitte als woff2
   dazulegen und in `@font-face` eintragen), kein Google Fonts, kein CDN. supabase-js liegt im Projekt; Supabase und Turnstile erst in der Community,
   Turnstile sogar erst beim Gast-Schreiben (`cmCaptcha`). Keine Analyse- oder Tracking-Tools einbauen; jeder neue externe Dienst gehört in die
   Datenschutzerklärung.
@@ -147,8 +139,8 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 ## Community (Chats, seit 30.11.2026, freigeschaltet am 30.11.2026)
 **Übersicht zum Weiterarbeiten (Aufbau, Rechte, Einrichtung in Supabase, E-Mail-Versand, Turnstile, Freischalten, Tests): [docs/community.md](docs/community.md).**
 - **Freigeschaltet am 30.11.2026** (Lenny, nach Prüfung: Turnstile live, Admin bestätigt, Keep-alive aktiv, Melden/Ausblenden). Schalter
-  `APP_CFG.community` in `js/konfig.js` (`CM_ON`; false = Insel, Station, Teilen-Knopf und Link „Community-Regeln“ wieder weg). Insel „Community“
-  links unter „Meine Ränge“ (`isl('users',…)`), Station als letzte am Handy-Pfad (Welle 5 hat dafür 21 Kerzen), Schritt im Wegführer, `pathMark('community')`.
+  `APP_CFG.community` in `js/konfig.js` (`CM_ON`; false = Insel, Reiter, Teilen-Knopf und Link „Community-Regeln“ wieder weg). Seit der neuen Startseite
+  (30.11.2026): Insel unten rechts am PC/iPad, Reiter „Community“ in der Tab-Leiste am Handy, Schritt im Wegführer, `pathMark('community')`.
   `?community=1` öffnet die Community weiter direkt (`CM_DIRECT`, Ziel des Anmelde-Links aus der E-Mail). Kein Tutorial „So geht's“.
 - Backend Supabase (Frankfurt), Publishable Key in `CM_CFG`; ein Secret Key steht nirgends im Code. supabase-js (`js/community/supabase-js.js`, vom eigenen Server) lädt erst beim Öffnen der Community.
 - RLS überall an, nur Lese-Regeln; geschrieben wird ausschließlich über die Funktionen in `supabase/schema.sql` (prüfen Anmeldung, Sperre, Rang,
@@ -247,8 +239,7 @@ Gilt für „Chart durchzählen“, „Muster erkennen – Schwer“, Tagesaufga
 ## „Eigenen Chart prüfen“ (seit 20.11.2026, Funktionen `ownChart`, `ocCrop`, `progn({img})`)
 Kein Spielmodus: keine Punkte, keine Serie, keine Ränge, kein Tutorial. Ohne KI und ohne Server, Grundlage nur das Regelwerk.
 **Übersicht zum Weiterarbeiten (Ablauf, Erkennung, probierte Ansätze, Testbilder, offene Probleme): [docs/eigener-chart.md](docs/eigener-chart.md).**
-- Insel unten im Hauptmenü (neben „Wie geht es weiter?“), Station am Handy-Pfad zwischen Prognose und Rängen (`STN` id `own`),
-  Schritt im Wegführer. Hinweistext `OCNOTE` („prüft deine Zählung nach dem Regelwerk … keine Kursprognose oder Anlageempfehlung“)
+- Seit 30.11.2026 Aushängeschild der Startseite: am PC/iPad dunkle Insel unten links, am Handy große Karte mit Mini-Vorschau; Schritt im Wegführer. Hinweistext `OCNOTE` („prüft deine Zählung nach dem Regelwerk … keine Kursprognose oder Anlageempfehlung“)
   auf Hochladen, Zählen und Ergebnis.
 - Hochladen: Dateifeld bzw. Ziehen (PNG/JPG), Bild bleibt im Browser (Blob-URL, Canvas). Darunter der Tipp „Beste Ergebnisse: In TradingView vorher
   alle Zeichnungen ausblenden (Augen-Symbol links) …“ (`.octip`, seit 25.11.2026). Zuschneiden (`ocCrop`): Rahmen ziehen,
@@ -506,9 +497,9 @@ Kein Spielmodus: keine Punkte, keine Serie, keine Ränge, kein Tutorial. Ohne KI
 - `rankCheck` merkt jeden Rangaufstieg (neu oder verbessert, auch Elliott-Meister als `c:'m'`) in `localStorage`
   `waveChecker.rankNew` = `{l:[{c,f,t}], pop}` (`rnPush`). Steigt eine Kategorie erneut, bevor man hinschaut, wird ihr Eintrag
   erweitert (Bronze → Gold statt zwei Karten). Reihenfolge der Karten = Reihenfolge der Aufstiege.
-- Abzeichen (`rnBadge`, rot, Zahl, ab 10 „9+“) an der Insel „Meine Ränge“ (`rnIsl`) und an der Station am Handy-Pfad, Zahl auch im
+- Abzeichen (`rnBadge`, rot, Zahl, ab 10 „9+“) seit 30.11.2026 am Rang-Symbol in der Kopfzeile (`#rkb`, vorher Insel „Meine Ränge“ bzw. Station), Zahl auch im
   `aria-label`. Ploppt einmal auf, sobald es ins Bild kommt (`rnPop`, IntersectionObserver; `pop` = schon aufgeploppte Anzahl).
-- Insel, Station und „Meine Ränge“ im Lernbereich rufen `ranksOpen()`: mit neuen Aufstiegen erst `rankUp(i)` (eine Karte je Aufstieg,
+- Rang-Symbol (`rkOpen`): mit neuen Aufstiegen `ranksOpen()`, sonst das Rang-Blatt. `ranksOpen()`: mit neuen Aufstiegen erst `rankUp(i)` (eine Karte je Aufstieg,
   Wischen bzw. Weiter/Zurück), sonst direkt `ranks()`. Sobald die letzte Karte zu sehen ist, gelten alle als gesehen (Liste leer);
   „Alle Ränge ansehen“ → `ranks(fromLearn, hl)` mit kurz hervorgehobenen Karten (`.rkhl`).
 - Test: `node tests/rangaufstieg.js [Runden]` (Playwright, Handy/iPad/PC): Aufstieg echt über `exSolved`, Abzeichen sichtbar oben

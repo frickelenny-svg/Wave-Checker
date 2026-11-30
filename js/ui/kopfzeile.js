@@ -7,6 +7,5 @@ function themeBtn(){const d=isDark(),b=$('#theme');
  b.setAttribute('aria-label',d?'Zu hellem Design wechseln':'Zu dunklem Design wechseln');b.title=b.getAttribute('aria-label');}
 $('#theme').onclick=()=>{const t=isDark()?'light':'dark',h=document.documentElement;h.classList.add('notr');h.dataset.theme=t;setTimeout(()=>h.classList.remove('notr'),50);try{localStorage.setItem('waveChecker.theme',t)}catch(_){}themeBtn()};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeBtn);themeBtn();
-$('#learn').onclick=()=>learn();
 // „← Zurück zum Regelwerk“: nur sichtbar, wenn man über „Jetzt üben“ in „Chart durchzählen“ gekommen ist
 $('#tolearn').onclick=()=>learn($('#tolearn').dataset.kap);

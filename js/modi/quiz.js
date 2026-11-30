@@ -16,7 +16,7 @@ async function qReady(){PEEK=null;closeZoom();if(!LEARN)enterLearn();$('#tolearn
  catch(_){$('#view').innerHTML='<div class="card"><p class="bad">Das Quiz konnte nicht geladen werden.</p><button onclick="showLearn()">← Zum Regelwerk</button></div>';return false}}
 async function quizMenu(){if(!await qReady())return;
  const c=qLoad().cats||{},cats=[...new Set(QZ.map(q=>q.kategorie))];
- $('#view').innerHTML='<div class="card"><h2>Quiz zum Regelwerk</h2><p class="mut">Runden mit 5 Fragen. Wähle ein Kapitel oder „Gemischt“.</p>'+
+ $('#view').innerHTML=lernTabs('quiz')+'<div class="card qmenu"><h2>Quiz zum Regelwerk</h2><p class="mut">Runden mit 5 Fragen. Wähle ein Kapitel oder „Gemischt“.</p>'+
   cats.map(k=>{const s=c[k];return '<p><button class="p" data-qc="'+esc(k)+'">'+esc(k)+'</button> <span class="mut">'+(s&&s.answered?s.correct+' von '+s.answered+' richtig':'noch nicht gespielt')+'</span></p>'}).join('')+
   '<p><button class="p" data-qc="">Gemischt</button></p><p><button onclick="showLearn()">← Zum Regelwerk</button></p></div>';
  document.querySelectorAll('[data-qc]').forEach(b=>{b.onclick=()=>quizStart(b.dataset.qc||null);lockTap(b)});}

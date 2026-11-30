@@ -26,10 +26,10 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     const fail = m => { bad++; console.log('  FEHLER ' + name + ': ' + m); }, ok = (c, m) => { checks++; if (!c) fail(m); };
     page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     await page.goto('http://localhost:' + PORT + '/'); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('waveChecker.guide', '1'); sessionStorage.setItem('waveChecker.intro', '1'); localStorage.setItem('waveChecker.path', JSON.stringify({ learn: 1 })); });
-    const reload = async () => { await page.reload(); await page.waitForFunction(() => document.querySelector('.home,.wph')); await page.waitForTimeout(300); };
+    const reload = async () => { await page.reload(); await page.waitForFunction(() => document.querySelector('.home,.hstart')); await page.waitForTimeout(300); };
     await reload();
     const path_ = await page.evaluate(() => isPath()); ok(path_ === (name === 'Handy'), 'falsche Startseite (Pfad: ' + path_ + ')');
-    const SEL = path_ ? '.stn.gold' : '.isl[onclick="ranksOpen()"]';
+    const SEL = '#rkb'; // seit 30.11.2026: Rang-Symbol in der Kopfzeile (vorher Insel bzw. Station „Meine Ränge“)
     const tap = async (x, y) => { if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); };
     const tapSel = async sel => { const b = await page.evaluate(s => { const e = document.querySelector(s); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); if (!b) return fail('nicht gefunden: ' + sel); await page.waitForTimeout(150); await tap(b[0], b[1]); await page.waitForTimeout(350); };
     const home = async () => { await page.evaluate(() => home()); await page.waitForTimeout(300); };
@@ -49,7 +49,8 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
 
     // 1) Ohne neue Ränge
     let B = await bdg(); ok(B.el && B.txt === undefined, 'Abzeichen ohne neuen Rang');
-    await tapSel(SEL); ok(await page.evaluate(() => !document.querySelector('#rku') && /Meine Ränge/.test(document.querySelector('#view h2').textContent)), 'ohne neue Ränge nicht direkt die Ränge-Seite');
+    await tapSel(SEL); ok(await page.evaluate(() => !document.querySelector('#rku') && !!document.querySelector('.rks .rkall')), 'ohne neue Ränge nicht das Rang-Blatt');
+    await tapSel('.rks .rkall'); ok(await page.evaluate(() => !document.querySelector('.rks') && /Meine Ränge/.test(document.querySelector('#view h2').textContent)), '„Alle Ränge ansehen“ führt nicht zur Ränge-Seite');
     // 2) Ein Rangaufstieg über echte gelöste Übungen (10 Impulse = Bronze)
     await page.evaluate(() => { for (let i = 0; i < 10; i++) exSolved('imp', 0); });
     ok(await page.evaluate(() => /Neuer Rang: Bronze in Impulsen/.test(document.querySelector('#toast').textContent)), 'keine Rang-Meldung');
@@ -96,7 +97,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
   { const ctx = await browser.newContext({ viewport: { width: 1366, height: 800 }, reducedMotion: 'reduce' }), page = await ctx.newPage();
     await page.goto('http://localhost:' + PORT + '/'); await page.evaluate(() => { localStorage.setItem('waveChecker.guide', '1'); sessionStorage.setItem('waveChecker.intro', '1');
       localStorage.setItem('waveChecker.rankNew', JSON.stringify({ l: [{ c: 'Impuls', f: 1, t: 2 }], pop: 0 })); }); await page.reload(); await page.waitForTimeout(500);
-    const a = await page.evaluate(() => { const b = document.querySelector('.isl .nbdg'); const r = [getComputedStyle(b).animationName]; ranksOpen(); r.push(getComputedStyle(document.querySelector('.rkm')).animationName, getComputedStyle(document.querySelector('.rku .bar i')).animationName); return r; });
+    const a = await page.evaluate(() => { const b = document.querySelector('#rkb .nbdg'); const r = [getComputedStyle(b).animationName]; ranksOpen(); r.push(getComputedStyle(document.querySelector('.rkm')).animationName, getComputedStyle(document.querySelector('.rku .bar i')).animationName); return r; });
     checks++; if (a.some(x => x !== 'none')) { bad++; console.log('  FEHLER reduzierte Bewegung: ' + a.join(',')); }
     await ctx.close(); }
   await browser.close(); server.close();

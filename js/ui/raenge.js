@@ -1,15 +1,33 @@
-/* js/ui/raenge.js – Ränge anzeigen: Abzeichen für neue Aufstiege (rnBadge, rnIsl, rnPop), Aufstiegs-Ansicht (rankUp), Seite „Meine Ränge“
+/* js/ui/raenge.js – Ränge anzeigen: Abzeichen für neue Aufstiege (rnBadge, rnPop; Rang-Symbol rkBtn, Rang-Blatt rankSheet seit 30.11.2026), Aufstiegs-Ansicht (rankUp), Seite „Meine Ränge“
    (ranks, ranksOpen). Berechnung und Speicher: js/speicher.js.
    Aufgeteilt aus index.html am 26.11.2026 (Lenny). */
 const rnLabel=()=>{const n=rnCount();return n===1?'1 neuer Rangaufstieg':n+' neue Rangaufstiege'};
 const rnBadge=()=>{const n=rnCount();return n?'<span class="nbdg" aria-hidden="true">'+(n>9?'9+':n)+'</span>':''};
-// Insel „Meine Ränge“ im Hauptmenü (PC/iPad), mit Abzeichen
-function rnIsl(){const nb=rnBadge(),s=isl('medal','Meine Ränge','Bronze bis Platin je Kapitel','ranksOpen()',nb);
- return nb?s.replace('aria-label="Meine Ränge: ','aria-label="Meine Ränge, '+rnLabel()+': '):s}
+// ---- Rang-Symbol in der Kopfzeile (30.11.2026, Lenny; DESIGN.md „Rang-Symbol“): Medaille in der Farbe des Level-Rangs, „Lv 12“ (PC dazu der Rangname),
+// rotes Abzeichen für neue Aufstiege. Antippen: mit neuen Aufstiegen erst die Aufstiegs-Ansicht, sonst das Rang-Blatt (rankSheet).
+const rkBadge=(lv,t)=>'<span class="badge r'+lv+'">'+(lv?ICON.medal:'')+(t||RNAME[lv])+'</span>';
+function rkBtn(){const b=$('#rkb');if(!b)return;const l=lvNow(),r=lvRank(l),n=rnCount();
+ b.className='pill rkb r'+r;b.innerHTML='<span class="rkm0">'+ICON.medal+'</span><span class="rkn">'+(r?RNAME[r]+' · ':'')+'</span>Lv <b id="lv">'+l+'</b>'+rnBadge();
+ b.setAttribute('aria-label',(r?'Rang '+RNAME[r]:'Noch kein Rang')+', Level '+l+(n?', '+rnLabel():'')+'. Rang und Statistik anzeigen');}
+function rkOpen(){rankCheck(true);if(rnCount()){rkClose();$('#menu').hidden=false;return rankUp(0)}rankSheet()}
+let RKS=null; // offenes Rang-Blatt
+function rankSheet(){if(RKS)return;const l=lvNow(),r=lvRank(l),nx=r<4?LVR[r+1]:null,lo=LVR[r]||1,pr=nx?Math.max(0,Math.min(1,(st.pts/50+1-lo)/(nx-lo))):1,y=window.scrollY;
+ const o=document.createElement('div');o.className='cmsheet rks';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','rksh');o.tabIndex=-1;
+ o.innerHTML='<div class="cmsh-in"><div class="rkhd"><span class="rkbig r'+r+'">'+ICON.medal+'</span><span><span class="rkkick r'+r+'">Dein Rang</span><h2 id="rksh">'+RNAME[r]+'</h2></span>'+
+  '<button class="rkx" aria-label="Schließen">'+ICON.x+'</button></div>'+
+  '<div class="rkpr"><span><span>Level '+l+'</span><span>'+(nx?RNAME[r+1]+' ab Level '+nx:'Höchster Rang')+'</span></span><span class="rkbar" role="progressbar" aria-label="Fortschritt bis zum nächsten Rang" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(pr*100)+'"><i class="r'+r+'" style="width:'+Math.round(pr*100)+'%"></i></span></div>'+
+  '<div class="rkst"><div><b id="rklv">'+l+'</b><span>Level</span></div><div><b id="pt">'+st.pts+'</b><span>Punkte</span></div><div><b id="sr">'+st.streak+'</b><span>Serie</span></div></div>'+
+  '<p class="rkh">Ränge je Modus</p><div class="rkml">'+Object.keys(MONAME).map(id=>'<span><span>'+MONAME[id]+'</span>'+rkBadge(moRank(id))+'</span>').join('')+'</div>'+
+  '<button class="rkall">Alle Ränge ansehen</button></div>';
+ const close=()=>rkClose();o.querySelector('.rkx').onclick=close;o.onclick=e=>{if(e.target===o)close()};
+ o.querySelector('.rkall').onclick=()=>{rkClose();$('#menu').hidden=false;ranks()};
+ const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}};addEventListener('keydown',key,true);
+ RKS={o,key,y,btn:document.activeElement};document.documentElement.classList.add('fbo-on');document.body.appendChild(o);o.focus({preventScroll:true});}
+function rkClose(){if(!RKS)return;const k=RKS;RKS=null;removeEventListener('keydown',k.key,true);k.o.remove();document.documentElement.classList.remove('fbo-on');window.scrollTo(0,k.y);if(k.btn&&k.btn.focus)k.btn.focus({preventScroll:true})}
 // Abzeichen ploppt einmal auf, wenn es erscheint (bzw. die Zahl steigt) und ins Bild kommt; danach ruhig
 function rnPop(){const o=rnLoad(),n=o.l.length;if(n<=(o.pop||0)){if(o.pop>n){o.pop=n;rnSave(o)}return}
- const b=document.querySelector('.isl .nbdg,.stn .nbdg');if(!b)return;
- const go=()=>{b.classList.add('pop');const p=rnLoad();p.pop=p.l.length;rnSave(p)};
+ const b=document.querySelector('#rkb .nbdg');if(!b)return;
+ const go=()=>{const p=rnLoad();p.pop=p.l.length;rnSave(p);const n=document.querySelector('#rkb .nbdg');if(n)n.classList.add('pop')}; // rnSave zeichnet das Rang-Symbol neu: Klasse erst danach setzen
  if(!window.IntersectionObserver)return go();
  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();setTimeout(go,calm()?0:200)}});io.observe(b);}
 // Insel bzw. Station: mit neuen Aufstiegen erst die Aufstiegs-Ansicht, sonst direkt die Ränge-Seite
@@ -17,11 +35,11 @@ function ranksOpen(fromLearn){rankCheck(true);return rnCount()?rankUp(0,fromLear
 const RIM={'Grundbegriffe & Fibonacci':'bei Grundbegriffen & Fibonacci','Impuls':'im Impuls','Zigzag':'im Zigzag','Flats':'bei Flats','Dreiecke':'bei Dreiecken','Diagonalen':'bei Diagonalen','Komplexe Korrekturen':'bei komplexen Korrekturen'};
 function rankUp(i,fromLearn){const L=rnLoad().l;if(!L.length)return ranks(fromLearn);i=Math.max(0,Math.min(L.length-1,i||0));
  if(fromLearn){PEEK=null;if(!LEARN)enterLearn();$('#tolearn').hidden=true;$('#menu').hidden=false}
- const e=L[i],m=e.c==='m',col=lv=>lv?'var(--r'+lv+')':'var(--muted)',bd=(lv,t)=>'<span class="badge r'+lv+'">'+(lv?ICON.medal:'')+(t||RNAME[lv])+'</span>';
+ const e=L[i],m=e.c==='m',mo=e.c.startsWith('mo:')&&MONAME[e.c.slice(3)],col=lv=>lv?'var(--r'+lv+')':'var(--muted)',bd=(lv,t)=>'<span class="badge r'+lv+'">'+(lv?ICON.medal:'')+(t||RNAME[lv])+'</span>';
  const last=i===L.length-1;
- const txt=m?'Elliott-Meister! Alle Kategorien mindestens Gold.':RNAME[e.t]+' '+RIM[e.c]+'! '+(e.t<4?'Nächstes Ziel: '+RNAME[e.t+1]:'Höchster Rang erreicht.');
+ const txt=m?'Elliott-Meister! Alle Kategorien mindestens Gold.':RNAME[e.t]+' '+(mo?'in „'+mo+'“':RIM[e.c])+'! '+(e.t<4?'Nächstes Ziel: '+RNAME[e.t+1]:'Höchster Rang erreicht.');
  $('#view').innerHTML='<section class="rku" id="rku"><div class="card" role="group" aria-roledescription="Karte" aria-label="Rangaufstieg '+(i+1)+' von '+L.length+'">'+
-  '<p class="kat">'+(L.length>1?'Rangaufstieg '+(i+1)+' von '+L.length:'Rangaufstieg')+'</p><h2>'+(m?'Gesamtrang':esc(e.c))+'</h2>'+
+  '<p class="kat">'+(L.length>1?'Rangaufstieg '+(i+1)+' von '+L.length:'Rangaufstieg')+'</p><h2>'+(m?'Gesamtrang':mo?esc(mo):esc(e.c))+'</h2>'+
   '<div class="rkm" style="--a:'+col(e.f)+';--b:'+col(e.t)+'">'+ICON.medal+'</div>'+
   '<p class="rkft">'+(m?'':bd(e.f)+ico('<path d="M5 12h14M13 6l6 6-6 6"/>').replace('<svg','<svg class="ar"'))+bd(e.t,m?'Elliott-Meister':'')+'</p>'+
   '<div class="bar"><i></i></div><p class="rkt" aria-live="polite">'+txt+'</p>'+
@@ -60,6 +78,10 @@ pathMark('ranks');rankCheck();const o=rLoad(),ex=o.ex||{},qc=qLoad().cats||{};
     (nx?'<div class="bar"><i style="width:'+Math.round(prog*100)+'%"></i></div><p>Bis '+RNAME[lv+1]+': '+open.join(nx.or?' oder ':' und ')+'.</p>':'<p class="ok">Höchster Rang erreicht.</p>')+
     '<p>'+(lv<4?'<button class="p" data-earn="'+i+'">Rang verdienen</button>':'')+(lv?'<button data-share="'+i+'">Rang teilen</button>':'')+'</p>'+
     (lv<4?'<div id="earn-'+i+'" hidden>'+earnOpts(c,lv)+'</div>':'')+'</div>'}).join('')+
+  '<h2 class="rkmh">Ränge je Spielmodus</h2><p class="mut">Gelöste Runden je Modus, gezählt ab dem 30.11.2026. Bronze 10, Silber 30, Gold 60 (davon 10 ohne Tipp), Platin 120 (davon 30 ohne Tipp).</p>'+
+  Object.keys(MONAME).map(id=>{const lv=moRank(id),x=(o.mo||{})[id]||{solved:0,noTip:0},q=lv<4?MOREQ[lv+1]:null,pr=q?Math.min(1,(Math.min(1,x.solved/q.n)+(q.t?Math.min(1,x.noTip/q.t):1))/2):1;
+   return '<div class="card'+(hl.includes('mo:'+id)?' rkhl':'')+'"><h2>'+MONAME[id]+' '+badge(lv)+'</h2><p class="mut">'+x.solved+' gelöst, '+x.noTip+' ohne Tipp</p>'+
+    (q?'<div class="bar"><i style="width:'+Math.round(pr*100)+'%"></i></div><p>Bis '+RNAME[lv+1]+': '+q.n+' gelöste Runden'+(q.t?', davon '+q.t+' ohne Tipp':'')+'.</p>':'<p class="ok">Höchster Rang erreicht.</p>')+'</div>'}).join('')+
   '<p id="shareMsg" class="mut"></p>'+(fromLearn?'<p><button onclick="showLearn()">← Zum Regelwerk</button></p>':'');
  // „Rang verdienen“ klappt die passenden Übungen der Kategorie auf
  document.querySelectorAll('[data-earn]').forEach(b=>b.onclick=()=>{const d=$('#earn-'+b.dataset.earn);d.hidden=!d.hidden});

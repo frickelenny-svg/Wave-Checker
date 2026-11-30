@@ -147,7 +147,7 @@ svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:n
 :root{--notify:#D93036}
 .nbdg{position:absolute;top:-9px;right:-9px;z-index:4;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--notify);color:#fff;
  font:700 12px/24px "DM Sans",system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--surface);pointer-events:none;letter-spacing:0}
-.stn .nbdg{top:-6px;right:-6px}
+
 .nbdg.pop{animation:nbpop .5s cubic-bezier(.34,1.56,.64,1)}
 @keyframes nbpop{0%{transform:scale(0)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 /* Aufstiegs-Ansicht: eine Karte je neuem Rang, Abzeichen wechselt die Farbe, Balken füllt sich */
@@ -260,26 +260,7 @@ body.tut-on .tutbtn{visibility:hidden}
  .isl{padding:16px 20px}.isl b{font-size:20px}.isl .d{font-size:14px}.isl .ico svg{width:28px;height:28px}
  .hl,.hrr{gap:18px;padding-top:24px}.mob{display:none!important}.desk{display:flex!important}
 }
-/* ---- Startseite Handy: Wellen-Pfad (DESIGN.md Abschnitt 10). Gekippter Kerzenchart, Zeit nach unten, steigender Kurs nach rechts */
-.wph{padding:0 0 24px}.wph h1{font-size:28px;line-height:1.15;margin:6px 0 6px;text-wrap:balance}.wph .lead2{color:var(--muted);margin:0 0 14px}
-.wph .daily{padding:14px 16px;margin:0 0 12px}.wph .daily h2{font-size:1.1rem}.wph .daily p{margin:4px 0}
-.wp{position:relative;margin:18px 0 8px}.wp svg.wc{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
-.wp .cd.up rect{fill:var(--accent)}.wp .cd.dn rect{fill:var(--surface);stroke:var(--accent);stroke-width:1.2}.wp .cd line{stroke:var(--accent);stroke-width:1.2}
-.wp .cd.late{opacity:.3}.wp .grid line{stroke:var(--line-soft);stroke-width:1;opacity:.55}
-.wp .wl circle{fill:var(--surface);stroke:var(--accent);stroke-width:1.5}.wp .wl text{font:700 12px "DM Sans",system-ui,sans-serif;fill:var(--accent-text);text-anchor:middle;dominant-baseline:central}
-.wp .wl.late{opacity:.3}
-.stn{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;padding:0;min-height:0;display:flex;align-items:center;justify-content:center;
- background:var(--surface);color:var(--accent);border:2px solid var(--accent);z-index:2}
-.stn svg{width:26px;height:26px}.stn.done{background:var(--accent);color:#fff}
-.stn.cur{width:76px;height:76px;margin:-38px 0 0 -38px;box-shadow:0 0 0 8px var(--accent-soft),var(--shadow)}.stn.cur svg{width:34px;height:34px}
-.stn.gold{border-color:var(--r3);color:var(--r3t)}.stn.gold.done{background:var(--r3);color:#fff}
-.stl{position:absolute;z-index:3;transform:translateY(-50%);background:var(--bg);border-radius:10px;padding:2px 6px;line-height:1.25;text-align:left;cursor:pointer}
-.stl.lft{text-align:right}.stl small{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-text)}
-.stl b{display:block;font-size:15px}.stl span{display:block;font-size:13px;color:var(--muted)}.stl.gold b,.stl.gold span{color:var(--r3t)}
-.stl .here{display:inline-block;white-space:nowrap;margin-top:3px;font-size:12px;font-weight:700;background:var(--accent);color:#fff;border-radius:999px;padding:2px 9px}
-.wph .hreset{text-align:center;margin:0}
-.wp.grow .cd,.wp.grow .wl{animation:show .25s ease-out var(--d) backwards}.wp.grow .stn,.wp.grow .stl{animation:fadeUp .35s ease-out var(--d) backwards}
-@media(prefers-reduced-motion:reduce){.wp.grow .cd,.wp.grow .wl,.wp.grow .stn,.wp.grow .stl{animation:none}}
+/* Handy-Wellen-Pfad (.wph, .wp, .stn) entfernt am 30.11.2026: neue Startseite und Tab-Leiste unten */
 /* „Wie geht es weiter?“: großer, seitlich verschiebbarer Chart (DESIGN.md Abschnitt 11) */
 .chart.pgc{position:relative;user-select:none;-webkit-user-select:none}.pgc .lab{font-size:13px}
 @media(max-width:600px){.chart.pgc{margin-left:-12px;margin-right:-12px;border-radius:16px}}
@@ -428,3 +409,98 @@ html.fbo-on,html.fbo-on body{overflow:hidden}
 .fbo-note{margin:0;padding:0 20px 8px;font-size:12px;color:var(--muted)}.fbo-note a{color:var(--accent-text);text-decoration:underline;text-underline-offset:3px}
 .fbo iframe{flex:1;width:100%;border:0;background:#fff;border-top:1px solid var(--line-soft)}
 @media(max-width:699px){.fbo{padding:0}.fbo-in{max-width:none;height:100%;border-radius:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}}
+
+/* ===== Neue Startseite und Navigation (30.11.2026, Lenny; DESIGN.md „Startseite“, „Tab-Leiste“, „Rang-Symbol“, „Spielmodi-Ordner“) ===== */
+/* Rang-Symbol in der Kopfzeile: Medaille in der Farbe des Level-Rangs */
+.rkb{position:relative;padding:4px 12px 4px 5px;font-weight:700;gap:6px;border-width:1.5px}
+.rkb .rkm0{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--chip)}
+.rkb .rkm0 svg{width:20px;height:20px;stroke:var(--muted)}.rkb b{font-weight:700}
+.rkb.r1{border-color:var(--r1);color:var(--r1t)}.rkb.r2{border-color:var(--r2);color:var(--r2t)}.rkb.r3{border-color:var(--r3);color:var(--r3t)}.rkb.r4{border-color:var(--r4);color:var(--r4t)}
+.rkb.r1 .rkm0{background:color-mix(in srgb,var(--r1) 16%,var(--surface))}.rkb.r2 .rkm0{background:color-mix(in srgb,var(--r2) 16%,var(--surface))}
+.rkb.r3 .rkm0{background:color-mix(in srgb,var(--r3) 16%,var(--surface))}.rkb.r4 .rkm0{background:color-mix(in srgb,var(--r4) 16%,var(--surface))}
+.rkb.r1 .rkm0 svg{stroke:var(--r1)}.rkb.r2 .rkm0 svg{stroke:var(--r2)}.rkb.r3 .rkm0 svg{stroke:var(--r3)}.rkb.r4 .rkm0 svg{stroke:var(--r4)}
+.rkb .nbdg{top:-7px;right:-7px}
+@media(max-width:699px){.rkb .rkn{display:none}#fbk .fbt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#fbk{width:40px;padding:0;justify-content:center}}
+/* Rang-Blatt (von unten, wie die Blätter der Community) */
+.rks .cmsh-in{gap:14px}.rkhd{display:flex;align-items:center;gap:14px}.rkhd>span:nth-child(2){flex:1}
+.rkbig{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--line);background:var(--chip);flex:none}.rkbig svg{width:36px;height:36px;stroke:var(--muted)}
+.rkbig.r1{border-color:var(--r1);background:color-mix(in srgb,var(--r1) 16%,var(--surface))}.rkbig.r1 svg{stroke:var(--r1)}
+.rkbig.r2{border-color:var(--r2);background:color-mix(in srgb,var(--r2) 16%,var(--surface))}.rkbig.r2 svg{stroke:var(--r2)}
+.rkbig.r3{border-color:var(--r3);background:color-mix(in srgb,var(--r3) 16%,var(--surface))}.rkbig.r3 svg{stroke:var(--r3)}
+.rkbig.r4{border-color:var(--r4);background:color-mix(in srgb,var(--r4) 16%,var(--surface))}.rkbig.r4 svg{stroke:var(--r4)}
+.rkkick{display:block;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rkkick.r1{color:var(--r1t)}.rkkick.r2{color:var(--r2t)}.rkkick.r3{color:var(--r3t)}.rkkick.r4{color:var(--r4t)}
+.rks .cmsh-in h2{font-size:1.6rem}
+.rkx{width:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;align-self:flex-start;flex:none}.rkx svg{width:20px;height:20px}
+.rkpr{display:flex;flex-direction:column;gap:6px}.rkpr>span:first-child{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.rkbar{display:block;height:8px;border-radius:999px;background:var(--chip);overflow:hidden}.rkbar i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.rkbar i.r1{background:var(--r1)}.rkbar i.r2{background:var(--r2)}.rkbar i.r3{background:var(--r3)}.rkbar i.r4{background:var(--r4)}
+.rkst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rkst div{padding:12px;border-radius:16px;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:2px}
+.rkst b{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:22px;font-weight:800}.rkst span{font-size:12px;color:var(--muted)}
+.rkh{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rkml{display:flex;flex-direction:column;gap:6px}.rkml>span{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:12px;border:1px solid var(--line-soft);font-size:14px}
+.rkall{min-height:48px;border-radius:14px;font-weight:700}
+.rkmh{margin-top:24px}
+/* Reiter im Lernbereich: Regelwerk · Quiz */
+.ltabs{display:inline-flex;gap:4px;padding:4px;margin:4px 0 10px;border-radius:999px;background:var(--chip)}
+.ltabs button{margin:0;min-height:40px;padding:6px 18px;border:0;border-radius:999px;background:transparent;font-weight:700;color:var(--muted)}
+.ltabs button.on{background:var(--surface);color:var(--accent-text);box-shadow:0 1px 4px rgba(11,27,58,.12);cursor:default}
+/* Tab-Leiste am Handy */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line-soft);box-shadow:0 -6px 20px rgba(30,60,140,.06)}
+.tabbar button{position:relative;margin:0;min-height:52px;padding:4px 2px;border:0;border-radius:12px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:12px;font-weight:700}
+.tabbar button svg{width:24px;height:24px}.tabbar button.on{color:var(--accent-text)}.tabbar button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tabbar .tdot{position:absolute;top:6px;left:calc(50% + 8px);width:10px;height:10px;border-radius:50%;background:var(--notify);box-shadow:0 0 0 2px var(--surface)}
+body.tabs-on main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}body.tabs-on #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.tabbar{display:none!important}}
+/* Handy-Start */
+.hstart{display:flex;flex-direction:column;gap:12px;padding-bottom:8px}
+.hstart h1{margin:4px 0 0;font-size:28px;line-height:1.08;font-weight:800}
+.hstart .rsm,.hstart .hreset{margin:0}
+.dmini{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:16px;background:var(--accent);color:#fff}
+.dmt{display:flex;flex-direction:column;gap:1px}.dk{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.dk2{font-size:12px}
+.dmt b{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:16px;font-weight:700}
+.dmini button{margin:0;min-height:44px;padding:8px 14px;border:0;border-radius:12px;background:#fff;color:#1E5EFF;font-weight:700;flex:none}
+.ownc{margin:0;padding:16px;border:2px solid var(--accent);border-radius:22px;background:var(--surface);color:var(--text);text-align:left;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow)}
+.ownh{display:flex;align-items:center;gap:10px}.ownh b{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:20px}
+.ownic{width:40px;height:40px;border-radius:12px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}.ownic svg{width:22px;height:22px;stroke:#fff}
+.ownpv{position:relative;display:block;height:70px;border-radius:12px;background:var(--bg);overflow:hidden}.ownpv svg{position:absolute;inset:0;width:100%;height:100%}
+.ownok{position:absolute;right:10px;bottom:8px;padding:4px 8px;border-radius:999px;background:color-mix(in srgb,var(--ok) 14%,var(--surface));color:color-mix(in srgb,var(--ok) 75%,var(--text));font-size:11px;font-weight:700}
+.ownc .mut{font-size:13px}
+.hsec{margin:4px 0 6px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.cmzc{width:100%;margin:0;padding:12px 14px;border:1px solid var(--line-soft);border-radius:18px;background:var(--surface);color:var(--text);text-align:left;display:flex;flex-direction:column;gap:4px}
+.cmzby{font-size:12px;color:var(--muted)}.cmzby b{color:var(--text)}.cmzt{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:700;font-size:15px;line-height:1.25}
+.cmzr{font-weight:700}.cmzr.r1{color:var(--r1t)}.cmzr.r2{color:var(--r2t)}.cmzr.r3{color:var(--r3t)}.cmzr.r4{color:var(--r4t)}.cmzg{font-weight:700}
+.sfuss nav a{color:var(--accent-text)}
+/* PC/iPad: Inseln (Vorlage „DesktopNeu“) */
+.hkick{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--accent-text)}
+.hnew .lead{text-wrap:balance}
+.hnew .isl.ismo{gap:12px}.ismh{display:flex;align-items:center;gap:14px}.ismh>span:last-child{display:flex;flex-direction:column;gap:2px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{padding:5px 10px;border-radius:999px;background:var(--accent-soft);font-size:12px;color:var(--text)}
+.hb .isl.iown{overflow:hidden;background:#0B1B3A;color:#fff;border-color:#0B1B3A;gap:10px}
+.hb .iown b{font-size:24px;font-weight:800;position:relative}.hb .iown .d{color:#C9D8FF;position:relative;max-width:300px}
+.iownk{position:relative;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#9DB8FF}.iownk svg{width:18px;height:18px;stroke:#9DB8FF}
+.iownb{position:relative;padding:10px 18px;border-radius:12px;background:#1E5EFF;color:#fff;font-weight:700;font-size:15px}
+.iownc{position:absolute;right:-10px;bottom:0;width:220px;height:110px;color:#6F97FF;opacity:.35;pointer-events:none}
+.hb .isl.icm{border:2px solid var(--accent);border-bottom:0;gap:10px}
+.icmh{display:flex;align-items:center;gap:12px;width:100%}.icmh b{font-size:24px;font-weight:800}
+.icmi{width:48px;height:48px;border-radius:16px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}.icmi svg{width:26px;height:26px;stroke:#fff}
+.cmnb{margin-left:auto;padding:4px 10px;border-radius:999px;background:var(--notify);color:#fff;font-size:13px;font-weight:700}
+.cmpv{display:flex;flex-direction:column;gap:2px;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:14px;background:var(--bg);font-size:14px}
+@media(hover:hover){.hb .isl.iown:hover{background:#12264f;border-color:#12264f}.hb .isl.iown:hover b{color:#fff}}
+.hb .isl.iown:focus-visible,.hb .isl.iown:focus-within{background:#12264f}
+/* Spielmodi-Ordner */
+.smo{display:flex;flex-direction:column;gap:4px}.smo h1{margin:10px 0 0;font-size:26px;font-weight:800}.smo>.mut{margin:0 0 10px}
+.smback{align-self:flex-start;min-height:40px}
+.smgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:700px){.smgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+.mot{margin:0;min-height:128px;padding:14px;border:1px solid var(--line-soft);border-radius:20px;background:var(--surface);color:var(--text);text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+@media(hover:hover){.mot:hover{border-color:var(--accent);background:var(--surface-hover)}}
+.motop{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%}.motop .ico svg{width:24px;height:24px;stroke:var(--accent-text)}
+.morank{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--muted)}.morank svg{width:14px;height:14px}
+.morank.r1{color:var(--r1t)}.morank.r1 svg{stroke:var(--r1)}.morank.r2{color:var(--r2t)}.morank.r2 svg{stroke:var(--r2)}.morank.r3{color:var(--r3t)}.morank.r3 svg{stroke:var(--r3)}.morank.r4{color:var(--r4t)}.morank.r4 svg{stroke:var(--r4)}
+.motx{display:flex;flex-direction:column;gap:2px}.motx b{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:700;font-size:15px;line-height:1.15}.motx span{font-size:12px;color:var(--muted)}
+.cmpv .cmzby b,.cmpv .cmzby{font-size:13px}.cmpv .cmzt{font-size:15px}
+@media(max-width:699px){header{flex-wrap:nowrap}.hl0,.hr{flex-wrap:nowrap;min-width:0}.hr{gap:4px}#theme{width:40px}.logo{white-space:nowrap}
+ .hl0:has(#menu:not([hidden])) #home,.hl0:has(#tolearn:not([hidden])) #home{display:none}.hl0 .pill{white-space:nowrap}}
+@media(min-width:1200px){.hnew{padding-bottom:0}.hnew .hb{justify-content:space-between;padding:18px 6% 0}.hnew~.sfuss{position:relative;margin-top:-58px;height:58px;display:flex;align-items:center;justify-content:center;pointer-events:none}.hnew~.sfuss nav{pointer-events:auto}}
+header{min-height:48px} /* feste Höhe: das Rang-Symbol steht in allen Bereichen an derselben Stelle (30.11.2026) */

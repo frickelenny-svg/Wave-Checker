@@ -39,7 +39,10 @@ const rLoad=()=>{try{return JSON.parse(localStorage.getItem(RKEY))||{}}catch(_){
 const rSave=o=>{try{localStorage.setItem(RKEY,JSON.stringify(o))}catch(_){}};
 // Eine richtig abgeschlossene Runde (alle Spielmodi), zugeordnet nach dem Muster des Charts
 function exSolved(key,tips,hard){const cat=RCAT[key];if(!cat)return;const o=rLoad();o.ex=o.ex||{};
- const e=o.ex[cat]=o.ex[cat]||{solved:0,noTip:0,hard:0};e.solved++;if(!tips)e.noTip++;if(hard)e.hard++;rSave(o);rankCheck();}
+ const e=o.ex[cat]=o.ex[cat]||{solved:0,noTip:0,hard:0};e.solved++;if(!tips)e.noTip++;if(hard)e.hard++;
+ const mo=typeof FB!=='undefined'&&FB&&!FB.tut&&MOMAP[FB.m]; // Rang je Spielmodus (30.11.2026): laufender Modus aus js/ui/feedback.js
+ if(mo){o.mo=o.mo||{};const x=o.mo[mo]=o.mo[mo]||{solved:0,noTip:0};x.solved++;if(!tips)x.noTip++}
+ rSave(o);rankCheck();}
 // Anforderungen des nächsten Rangs als Liste {have, need, txt}; or=true: eine davon reicht (Bronze)
 function rNeeds(cat,lv){const q=(qLoad().cats||{})[cat]||{},e=(rLoad().ex||{})[cat]||{solved:0,noTip:0,hard:0},l=q.last||[],
  rate=l.length?l.reduce((a,b)=>a+b,0)/l.length:0,qc=q.correct||0,pct=x=>Math.round(x*100)+' %',R=(have,need,txt)=>({have,need,txt});
@@ -50,18 +53,28 @@ function rNeeds(cat,lv){const q=(qLoad().cats||{})[cat]||{},e=(rLoad().ex||{})[c
  if(lv===3)a.push(R(e.noTip,10,'noch '+(10-e.noTip)+' Übungen ohne Tipp'));
  if(lv===4)a.push(R(e.hard,20,'noch '+(20-e.hard)+' Übungen in „Muster erkennen – Schwer“ oder der Tagesaufgabe'));
  return{list:a};}
+// ---- Ränge je Spielmodus (30.11.2026, Lenny): gezählt ab dem 30.11.2026 in rLoad().mo {Modus:{solved,noTip}}, erreicht in rLoad().mr {Modus:1..4}.
+// Bronze 10, Silber 30, Gold 60 (davon 10 ohne Tipp), Platin 120 gelöste Runden (davon 30 ohne Tipp). Anzeige: Spielmodi-Ordner, Rang-Blatt, „Meine Ränge“.
+const MONAME={count:'Chart durchzählen',find:'Fehler finden',recog:'Muster erkennen',sub:'Subwellen zählen',progn:'Wie geht es weiter?',blitz:'Blitz-Erkennen'};
+const MOMAP={count:'count',find:'find','find-schwer':'find',recog:'recog','recog-schwer':'recog',daily:'recog',sub:'sub',progn:'progn','progn-schwer':'progn',blitz:'blitz'};
+const MOREQ=[null,{n:10,t:0},{n:30,t:0},{n:60,t:10},{n:120,t:30}];
+const moCalc=id=>{const x=(rLoad().mo||{})[id]||{solved:0,noTip:0};let lv=0;while(lv<4&&x.solved>=MOREQ[lv+1].n&&x.noTip>=MOREQ[lv+1].t)lv++;return lv};
+const moRank=id=>Math.max((rLoad().mr||{})[id]||0,moCalc(id));
+// Rang aus dem Level (wie die Community, rank_of_level in supabase/schema.sql): Bronze ab 5, Silber ab 20, Gold ab 35, Platin ab 55
+const LVR=[1,5,20,35,55],lvNow=()=>Math.floor(st.pts/50)+1,lvRank=l=>l>=55?4:l>=35?3:l>=20?2:l>=5?1:0;
 const rMet=x=>x.or?x.list.some(r=>r.have>=r.need):x.list.every(r=>r.have>=r.need);
 function rCalc(cat){let lv=0;while(lv<4&&rMet(rNeeds(cat,lv+1)))lv++;return lv}
 // Neue Ränge speichern und einblenden; quiet: ohne Einblendung
 function rankCheck(quiet){const o=rLoad();o.rank=o.rank||{};const msgs=[];
  RCATS.forEach(c=>{const old=o.rank[c]||0,lv=Math.max(old,rCalc(c));if(lv>old){o.rank[c]=lv;rnPush(c,old,lv);msgs.push('Neuer Rang: '+RNAME[lv]+' '+RIN[c]+'!')}});
  if(!o.master&&RCATS.every(c=>(o.rank[c]||0)>=3)){o.master=true;rnPush('m',0,4);msgs.push('Neuer Gesamtrang: Elliott-Meister!')}
+ o.mr=o.mr||{};Object.keys(MONAME).forEach(id=>{const old=o.mr[id]||0,lv=Math.max(old,moCalc(id));if(lv>old){o.mr[id]=lv;rnPush('mo:'+id,old,lv);msgs.push('Neuer Rang: '+RNAME[lv]+' in „'+MONAME[id]+'“!')}});
  rSave(o);if(msgs.length&&!quiet)toast(msgs.join('<br>'));}
 // ---- Neue Rangaufstiege (23.11.2026, Lenny): Abzeichen an der Ränge-Insel bzw. Station, Aufstiegs-Ansicht vor der Ränge-Seite.
 // localStorage waveChecker.rankNew = {l:[{c:Kategorie oder 'm' (Elliott-Meister), f:alter Rang, t:neuer Rang}], pop:Anzahl, die schon aufgeploppt ist}.
 // Steigt eine Kategorie erneut, bevor man hingeschaut hat, wird ihr Eintrag erweitert (Bronze → Gold statt zwei Karten).
 const RNKEY='waveChecker.rankNew';
 const rnLoad=()=>{try{const o=JSON.parse(localStorage.getItem(RNKEY));if(o&&Array.isArray(o.l))return o}catch(_){}return{l:[],pop:0}};
-const rnSave=o=>{try{localStorage.setItem(RNKEY,JSON.stringify(o))}catch(_){}};
+const rnSave=o=>{try{localStorage.setItem(RNKEY,JSON.stringify(o))}catch(_){}if(typeof rkBtn==='function')rkBtn()}; // Abzeichen am Rang-Symbol sofort aktualisieren
 function rnPush(c,f,t){const o=rnLoad(),e=o.l.find(x=>x.c===c);if(e)e.t=Math.max(e.t,t);else o.l.push({c,f,t});rnSave(o)}
 const rnCount=()=>rnLoad().l.length;

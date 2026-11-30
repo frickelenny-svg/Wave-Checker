@@ -81,7 +81,7 @@ async function showLearn(kap){pathMark('learn');const v=$('#view');
  catch(_){if(LEARN)v.innerHTML='<div class="card"><p class="bad">Die Lernseite konnte nicht geladen werden.</p><button class="p" onclick="learnBack()">← Zurück</button></div>';return}
  if(!LEARN)return; // inzwischen woandershin gewechselt
  const {html,toc,title}=mdToHtml(md),back='<button onclick="learnBack()">'+(PEEK?'← Zurück zum Quiz':'← Zurück')+'</button>';
- v.innerHTML='<div class="learn">'+back+(PEEK?'':'<button class="p" onclick="quizMenu()">Quiz</button><button onclick="ranksOpen(true)">Meine Ränge</button>')+title+'<nav class="toc" aria-label="Kapitel">'+
+ v.innerHTML='<div class="learn">'+back+(PEEK?'':lernTabs('regel'))+title+'<nav class="toc" aria-label="Kapitel">'+
   toc.map((t,j)=>{const k=t.replace(/\s*\(.*?\)/g,'').replace(/:.*$/,''); /* Handy: Kurzname ohne Klammern (Lenny, 26.10.2026) */return '<a href="#lk-'+(j+1)+'" data-j="'+(j+1)+'">'+(k===t?inl(t):'<span class="tl">'+inl(t)+'</span><span class="ts">'+inl(k)+'</span>')+'</a>'}).join('')+'</nav>'+html+'<p>'+back+'</p>'+rechtFuss()+'</div>';
  tocWatch(v); // aktiver Reiter folgt dem Kapitel, das man gerade liest
  v.querySelectorAll('[data-j]').forEach(a=>a.onclick=e=>{e.preventDefault();$('#lk-'+a.dataset.j).scrollIntoView({behavior:'smooth'})});
@@ -100,6 +100,8 @@ function jumpTo(kap){let el=kap&&document.getElementById(kap);
 // Aus dem Quiz kurz im Regelwerk nachlesen: Quiz-Ansicht aufheben, „← Zurück zum Quiz“ setzt sie wieder ein
 function peek(kap){const v=$('#view'),f=document.createDocumentFragment();while(v.firstChild)f.appendChild(v.firstChild);
  PEEK={f,y:window.scrollY};showLearn(kap);}
+// Reiter im Lernbereich (30.11.2026): Regelwerk und Quiz (das Quiz wohnt jetzt hier, keine eigene Insel mehr)
+const lernTabs=a=>'<nav class="ltabs" aria-label="Lernbereich">'+[['regel','Regelwerk','showLearn()'],['quiz','Quiz','quizMenu()']].map(([k,t,f])=>'<button'+(k===a?' class="on" aria-current="page"':' onclick="'+f+'"')+'>'+t+'</button>').join('')+'</nav>';
 // Zurück dorthin, wo man vorher war (gemerkte Ansicht wieder einsetzen)
 function learnBack(){closeZoom();
  if(PEEK){const p=PEEK;PEEK=null;const v=$('#view');v.innerHTML='';v.appendChild(p.f);window.scrollTo(0,p.y);return}
