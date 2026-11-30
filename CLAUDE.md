@@ -144,7 +144,7 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
   count, recog-schwer, daily, sub, find, find-schwer, blitz, progn Leicht/Schwer (Chart und Punkte gleich). `ECHT=1` schickt zusätzlich einen
   echten Testeintrag an Tally (`ECHT_URL` = andere Adresse, z. B. die veröffentlichte Seite). Nach Änderungen an Modi, Generatoren oder der Kopfzeile laufen lassen.
 
-## Community (Chats, seit 30.11.2026, versteckt bis zum Start)
+## Community (Chats, seit 30.11.2026, freigeschaltet am 30.11.2026)
 **Übersicht zum Weiterarbeiten (Aufbau, Rechte, Einrichtung in Supabase, E-Mail-Versand, Turnstile, Freischalten, Tests): [docs/community.md](docs/community.md).**
 - **Freigeschaltet am 30.11.2026** (Lenny, nach Prüfung: Turnstile live, Admin bestätigt, Keep-alive aktiv, Melden/Ausblenden). Schalter
   `APP_CFG.community` in `js/konfig.js` (`CM_ON`; false = Insel, Station, Teilen-Knopf und Link „Community-Regeln“ wieder weg). Insel „Community“
