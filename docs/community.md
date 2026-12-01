@@ -11,7 +11,7 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
 |---|---|
 | Tabellen, Regeln (Row Level Security), alle Schreib- und Lesefunktionen, Storage-Bucket | `supabase/schema.sql` |
 | Verbindung: Einstellungen `CM_CFG`, supabase-js laden (`cmSb`), Aufrufe (`cmRpc`), Fehlertexte (`cmErrText`), Gast-Anmeldung (`cmAuth`), Bot-Schutz-Haken (`cmCaptcha`), E-Mail-Link (`cmMailLink`), Bilder (`cmShrink`, `cmUpload`), Links (`CM_LINK`) | `js/community/daten.js` |
-| Oberfläche: `community()`, Chat-Liste `cmList`, Chat `cmFeed`, Beitrag `cmPost`, Schreiben `cmCreate…`/`cmPublish`, Kommentare `cmComment`, Melden `cmReport`, Upranken `cmUprank`, Moderation `cmAdmin`, Blätter `cmSheet`, geteilte Zählung `cmShareCount` | `js/community/community.js` |
+| Oberfläche: `community()`, Chat-Liste `cmList`, Chat `cmFeed`, Beitrag `cmPost`, Schreiben `cmCreateHtml` (eigene Ansicht, seit 01.12.2026)/`cmPublish`, Kommentare `cmComment`, Melden `cmReport`, Upranken `cmUprank`, Moderation `cmAdmin`, Blätter `cmSheet`, geteilte Zählung `cmShareCount` | `js/community/community.js` |
 | Knopf „In Community teilen“ im Ergebnis von „Eigenen Chart prüfen“ (nur mit `?community=1`) | `js/modi/prognose.js` (`#occm`) |
 | Start mit `?community=1` | `js/start.js` |
 | Tägliche Abfrage gegen die Inaktivitäts-Pause | `.github/workflows/supabase-ping.yml` |

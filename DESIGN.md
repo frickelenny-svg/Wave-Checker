@@ -131,7 +131,7 @@ die Füllung des Labels).
 
 ## Community (seit 30.11.2026, nach dem Prototyp „Community · Prototyp“ auf dem Design-Canvas)
 - Einstieg: Insel unten rechts (PC/iPad) bzw. Reiter in der Tab-Leiste (Handy), siehe „Startseite“.
-- Kopfzeile wie überall (← Hauptmenü). Darunter links klein „Community“ (`.kick`) bzw. Zurück-Pille („← Chats“, „← # Crypto“, „← Abbrechen“),
+- Kopfzeile wie überall (← Hauptmenü). Darunter links klein „Community“ (`.kick`) bzw. Zurück-Pille („← Chats“, „← # Crypto“; Beitrag verfassen hat eine eigene Leiste, siehe unten),
   rechts die Pille mit dem eigenen Stand: „Als Gast · Anmelden“ bzw. „Name · Level 38 · Gold“ (öffnet das Anmelde- bzw. Konto-Blatt).
 - Chat-Liste: Überschrift „Chats“ (Bricolage 800), ein Satz in `--muted`, dann eine weiße Karte (Ecken 20 px) als schlichte Liste wie Discord.
   Je Bereich: oben 2 px Trennlinie in Bereichsfarbe (der erste ohne), Punkt 8 px und Name in Großbuchstaben (12 px fett) in Bereichsfarbe, daneben
@@ -151,9 +151,20 @@ die Füllung des Labels).
   Textknöpfe: „↑ Upranken“ (Pille mit Rand, `--accent-text`, nur wenn möglich), „Löschen“ (`--bad`), „Melden“ (`--muted`). Kommentare als
   eigene Karten (Ecken 16 px), Überschrift „3 Kommentare“ klein in Großbuchstaben. Das Schreibfeld steht als Karte unter den Kommentaren
   (nicht fest am unteren Rand wie im Prototyp, damit die Bildschirmtastatur am Handy nichts verdeckt).
-- Schreiben: Chat-Auswahl, drei Karten für die Art (Geprüfte Zählung, Bild, Nur Text; gewählt: Rand `--accent`, Fläche `--accent-soft`),
-  Vorschau bzw. gestrichelte Ablagefläche, Felder mit Beschriftung darüber (16 px Schrift gegen das Zoomen in Safari), Hinweis für Gäste
-  („Keine Anmeldung nötig. Links sind in Gastbeiträgen nicht erlaubt …“), unten fest „Veröffentlichen“.
+- Beitrag verfassen (seit 01.12.2026, Vorbild X/Discord, `.cmcw`): eigene schlanke Ansicht ohne Kopfzeile und ohne Tab-Leiste.
+  Oben eine Leiste (unten 1 px `--line-soft`): links ✕ (44 px rund, ohne Rand), Mitte „Neuer Beitrag“ (Bricolage 700 17 px), rechts blaue
+  Pille „Posten“ (gesperrt, solange der Titel leer ist; beim Senden „Sendet …“). Darunter klein: Name (Gäste: runde Eingabe „Dein Name“) und
+  Rang-Abzeichen bzw. „Gast“, daneben die Chat-Pille „→ in Allgemein · # Crypto ▾“ (`--chip`, Chat fett). Antippen öffnet eine kompakte Liste
+  (Karte mit Schatten, Bereiche als kleine Überschrift in Bereichsfarbe, Zeilen 44 px, aktueller Chat `--accent-soft` mit ✓, Chats ohne Postrecht
+  in `--muted` mit Schloss, nicht wählbar). Vorausgewählt ist der Chat, aus dem man kommt.
+  Dann Titel ohne Rahmen (Bricolage 700 20 px, Linie darunter, beim Tippen `--accent`) und Text ohne Rahmen („Beschreib deine Zählung oder Frage …“,
+  wächst mit bis zur halben Fensterhöhe). Anhang als Vorschau darunter (Ecken 14 px, bis 240 px hoch, ✕ 36 px rund Navy 72 % oben rechts,
+  bei der Zählung das Prüf-Abzeichen unten links). Werkzeugleiste (oben 1 px `--line-soft`): Icon-Knöpfe „Bild“ und „Geprüfte Zählung“
+  (`--accent-text`, 44 px hoch, ohne Rand, gewählt `--accent-soft`). Ohne Anhang = Textbeitrag. Ganz unten eine Zeile 12 px „Es gelten die
+  Community-Regeln und die Datenschutzerklärung.“ (Links). Abbrechen mit Eingaben: Blatt „Beitrag verwerfen?“ mit „Weiter schreiben“ und
+  „Verwerfen“ (rot); Esc schließt erst die Liste bzw. das Blatt.
+  Handy (unter 700 px): füllt den Bildschirm, folgt dem sichtbaren Bereich (`visualViewport`, `--cvt`/`--cvh`), nur der Inhalt scrollt, so bleibt
+  „Posten“ bei offener Tastatur oben. PC/iPad: zentriertes Fenster bis 640 px (`--surface`, Ecken 20 px, Schatten) auf `--bg`. Felder 16 px Schrift.
 - Blätter von unten (Anmelden/Konto, Melden): Navy 45 % über der Seite, weiße Fläche mit Ecken 24 px oben, höchstens 560 px breit; Gründe als
   große Auswahlknöpfe (48 px), „Melden“ rot gefüllt (`--bad`). Fehler und Hinweise als Kasten in Warnfarben (`.cmerr`), Erfolg grün getönt (`.cmok`).
 - Moderation: je Inhalt eine Karte mit Art, Chat, Text/Bild, Gründen als Chips (Warnfarben, „Spam oder Werbung · 2“), Notizen, Autor mit

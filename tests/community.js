@@ -6,7 +6,7 @@
 // Gast postet Text und Bild (vorher verkleinert ≤ 200 KB), kommentiert, löscht; Links abgelehnt; Tageslimit; Gold+ blockt Gäste und
 // niedrige Ränge; Anmelden per E-Mail-Link mit Name und Level aus der App; Upranken bis zum eigenen Rang, dann postet das Mitglied in Gold+;
 // Melden von drei Geräten blendet aus; Admin: Moderation, Löschen, Gerät sperren, Rang zurücksetzen, Freigeben; geteilte Zählung mit
-// Prüfergebnis; keine waagerechte Scrollleiste, Kontrast der Bereichsfarben hell/dunkel, keine Fehler in der Konsole.
+// Prüfergebnis; Beitrag verfassen (eigene Ansicht, Chat-Auswahl, Anhänge, Abbrechen, Tastatur); keine waagerechte Scrollleiste, Kontrast der Bereichsfarben hell/dunkel, keine Fehler in der Konsole.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const { makeDb } = require('./community/pg');
@@ -15,7 +15,7 @@ const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.sp
   const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); }
   s.writeHead(200, { 'Content-Type': require('./typ')(p), 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(s); });
 const DEV = [['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['iPad', { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }], ['PC', { viewport: { width: 1366, height: 800 } }]];
-const NUR = process.env.NUR;
+const NUR = process.env.NUR, TEIL = process.env.TEIL; // TEIL=verfassen: nur Abschnitt 10 (Beitrag verfassen)
 const lum = c => { const k = /^color\(srgb/.test(c) ? 1 : 255, v = c.replace(/^color\(srgb/, '').match(/\d*\.?\d+(e-?\d+)?/g).slice(0, 3).map(x => +x / k).map(x => x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4)); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 // kleines echtes PNG (1 × 1) für vorbereitete Beiträge
@@ -100,7 +100,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
     const shot = async n => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, name + '-' + n + '.png'), fullPage: false }); };
     const nPosts = async (ch, extra) => +(await q1('select count(*) n from public.posts where channel_id = $1' + (extra || ''), [ch]))[0].n;
 
-    try {
+    try { if (!TEIL) {
       // ---- 1) Lesen ohne Anmeldung
       await page.goto('http://localhost:' + PORT + '/?community=1'); await page.waitForSelector('.cmchats'); await idle();
       ok(await page.evaluate(() => !document.querySelector('#menu').hidden), 'Knopf Hauptmenü fehlt');
@@ -129,8 +129,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       await page.goto('http://localhost:' + PORT + '/?community=1'); await page.waitForSelector('.cmchats'); await idle();
       await tap('.cmch[data-ch="all-aktien"]'); await idle();
       ok((await txt('#cmnew')).includes('Chart teilen'), 'Knopf „+ Chart teilen“');
-      await tap('#cmnew'); await page.waitForSelector('.cmkinds');
-      await tap('.cmkind[data-kind="text"]');
+      await tap('#cmnew'); await page.waitForSelector('.cmcw');
       await fill('#cmname', 'Gast_Test'); await fill('#cmtitle', 'Siehe www.test.de'); await fill('#cmbody', 'Ist das so richtig?');
       await tap('#cmpub'); await page.waitForSelector('.cmerr'); ok((await txt('.cmerr')).includes('Links'), 'Link nicht abgelehnt');
       ok(await nPosts('all-aktien') === 0, 'Beitrag mit Link gespeichert');
@@ -169,14 +168,14 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok(await nC() === c0 + 1 && (await page.$$('.cmcm')).length === 1, 'gültiges Token: Kommentar fehlt');
       await tap('.cmcm button.cmtx.dn'); await idle(); await page.waitForTimeout(300);
       // Bildbeitrag: großes Bild wird verkleinert
-      await tap('.cmtop .pill'); await idle(); await tap('#cmnew'); await page.waitForSelector('.cmkinds');
+      await tap('.cmtop .pill'); await idle(); await tap('#cmnew'); await page.waitForSelector('.cmcw');
       await page.evaluate(async () => { const cv = document.createElement('canvas'); cv.width = 2400; cv.height = 1600; const g = cv.getContext('2d'), d = g.createImageData(2400, 1600);
         for (let i = 0; i < d.data.length; i++) d.data[i] = (i % 4 === 3) ? 255 : Math.random() * 255; g.putImageData(d, 0, 0);
         const b = await new Promise(r => cv.toBlob(r, 'image/png')); window.__big = b.size; const dt = new DataTransfer(); dt.items.add(new File([b], 'chart.png', { type: 'image/png' }));
         const i = document.querySelector('#cmfile'); i.files = dt.files; i.dispatchEvent(new Event('change')); });
-      await page.waitForSelector('.cmprev img', { timeout: 15000 });
+      await page.waitForSelector('.cmatt img', { timeout: 15000 });
       ok(await page.evaluate(() => window.__big > 1e6), 'Testbild zu klein'); await shot('4-schreiben');
-      ok((await page.$eval('.cmkind.on', e => e.dataset.kind)) === 'image', 'Art Bild nicht gewählt');
+      ok(await page.evaluate(() => CMS.form.kind) === 'image', 'Art Bild nicht gewählt');
       await fill('#cmtitle', 'Gold Tageschart'); await tap('#cmpub'); await page.waitForSelector('.cmart .cmimg'); await idle();
       const up = [...IMG.entries()].filter(([p]) => p.startsWith(g + '/'));
       ok(up.length === 1 && up[0][1].buf.length <= 200 * 1024 && up[0][1].type === 'image/jpeg', 'Bild nicht auf ≤ 200 KB verkleinert (' + (up[0] && up[0][1].buf.length) + ')');
@@ -185,7 +184,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok(await nPosts('all-aktien') === 1 && ![...IMG.keys()].some(p => p.startsWith(g + '/')), 'Bildbeitrag samt Bild nicht gelöscht');
       // ---- 3) Tageslimit (5 Beiträge; der gelöschte zählt mit)
       for (let i = 0; i < 3; i++) await D.grpc(g, 'post', { p_channel: 'all-aktien', p_name: 'Gast_Test', p_title: 'Füller ' + i, p_body: 'x', p_kind: 'text' });
-      await tap('#cmnew'); await tap('.cmkind[data-kind="text"]'); await fill('#cmtitle', 'Sechster Beitrag'); await fill('#cmbody', 'zu viel');
+      await tap('#cmnew'); await fill('#cmtitle', 'Sechster Beitrag'); await fill('#cmbody', 'zu viel');
       await tap('#cmpub'); await page.waitForSelector('.cmerr'); ok((await txt('.cmerr')).includes('Grenze von 5 Beiträgen'), 'Tageslimit-Meldung: ' + await txt('.cmerr'));
       ok(await nPosts('all-aktien') === 4, 'sechster Beitrag gespeichert');
 
@@ -203,7 +202,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok((await txt('.cmme')).includes('Lowi · Level 10 · Bronze'), 'Konto-Anzeige: ' + await txt('.cmme'));
       ok((await q1('select level from public.profiles where id = $1', [low]))[0].level === 10, 'Level aus der App nicht übernommen');
       ok((await txt('#cmnew')).includes('Posten ab Gold'), 'Bronze-Knopf in Gold+');
-      await tap('#cmnew'); ok(!(await page.$('.cmkinds')), 'Bronze kommt in Gold+ zum Schreiben');
+      await tap('#cmnew'); ok(!(await page.$('.cmcw')), 'Bronze kommt in Gold+ zum Schreiben');
       await page.evaluate(() => cmFeed('all-crypto')); await idle(); await tap('.cmpost'); await idle();
       ok(!(await page.$('#cmcname')), 'Konto wird nach Namen gefragt');
       const ts0 = await page.evaluate(() => window.__tsN);
@@ -222,7 +221,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       await page.evaluate(() => CM_FAKE_SB.__login('low@x.de')); await page.waitForTimeout(400); await page.evaluate(() => cmFeed('gold-crypto')); await idle();
       ok(await page.evaluate(() => window.__tsN) === ts0, 'Konto braucht Turnstile');
       ok((await txt('#cmnew')).includes('Chart teilen'), 'Lowi (Gold per Uprank) darf nicht posten');
-      await tap('#cmnew'); await tap('.cmkind[data-kind="text"]');
+      await tap('#cmnew'); await page.waitForSelector('.cmcw');
       ok(!(await page.$('#cmname')), 'Konto sieht Namensfeld');
       await fill('#cmtitle', 'Gold per Uprank'); await fill('#cmbody', 'Mein erster Gold-Beitrag.'); await tap('#cmpub'); await page.waitForSelector('.cmart'); await idle();
       ok(await nPosts('gold-crypto') === 1, 'Gold-Beitrag nicht gespeichert');
@@ -269,9 +268,9 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       await page.evaluate(async () => { const cv = document.createElement('canvas'); cv.width = 800; cv.height = 500; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 800, 500);
         g.strokeStyle = '#1E5EFF'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 450); g.lineTo(200, 150); g.lineTo(300, 300); g.lineTo(600, 50); g.stroke();
         cmShareCount(await new Promise(r => cv.toBlob(r, 'image/png')), { ok: true, state: 'warn', head: 'Prüfe die Subwellen.', lines: ['In Welle 3 passt die innere Struktur nicht sicher.'] }); });
-      await page.waitForSelector('.cmprev img'); await idle();
-      ok((await page.$eval('.cmkind.on', e => e.dataset.kind)) === 'count' && (await txt('.cmprev')).includes('Subwellen prüfen'), 'Vorschau der Zählung');
-      await page.selectOption('#cmchsel', 'all-crypto'); await fill('#cmname', 'Zähler'); await fill('#cmtitle', 'ETH 4h, Welle 3?'); await tap('#cmpub'); await page.waitForSelector('.cmcheck'); await idle(); await shot('7-zaehlung');
+      await page.waitForSelector('.cmatt img'); await idle();
+      ok(await page.evaluate(() => CMS.form.kind) === 'count' && (await txt('.cmatt')).includes('Subwellen prüfen'), 'Vorschau der Zählung');
+      await tap('#cmchb'); await tap('.cmcho[data-cho="all-crypto"]'); await fill('#cmname', 'Zähler'); await fill('#cmtitle', 'ETH 4h, Welle 3?'); await tap('#cmpub'); await page.waitForSelector('.cmcheck'); await idle(); await shot('7-zaehlung');
       ok((await txt('.cmcheck')).includes('Subwellen prüfen') && (await txt('.cmcheck')).includes('In Welle 3 passt'), 'Prüfergebnis im Beitrag');
       ok((await q1("select check_state from public.posts where title = 'ETH 4h, Welle 3?'"))[0].check_state === 'warn', 'check_state gespeichert');
       await page.evaluate(() => cmFeed('all-crypto')); await idle(); ok((await txt('.cmpost .cmmeta')).includes('Subwellen prüfen'), 'Abzeichen in der Liste');
@@ -282,6 +281,105 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
         const cs = await page.$$eval(v === 'list' ? '.cmsh,.cmch,.cmsh span' : '.cmchk,.cmby,.cmtitle,.cminfo,.kick', a => a.map(e => { const s = getComputedStyle(e); let b = e, bg; do { bg = getComputedStyle(b).backgroundColor; b = b.parentElement; } while (b && /rgba\(0, 0, 0, 0\)|transparent/.test(bg)); return [s.color, bg, e.textContent.slice(0, 20)]; }));
         cs.forEach(([fg, bg, t]) => ok(contrast(fg, bg) >= 4.5, 'Kontrast ' + th + ' „' + t + '“ ' + contrast(fg, bg).toFixed(2)));
       }
+      } // Ende Abschnitte 1–9 (TEIL=verfassen überspringt sie)
+
+      // ---- 10) Beitrag verfassen (01.12.2026): eigene Ansicht, Posten nur mit Titel, Chat-Auswahl, Anhänge, Abbrechen mit Rückfrage, Tastatur, Layout, Kontrast
+      await page.goto('http://localhost:' + PORT + '/?community=1'); await page.waitForSelector('.cmchats'); await idle();
+      await page.evaluate(() => CM_FAKE_SB.auth.signOut()); await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; cmList(); }); await idle(); // neuer Gast (Tageslimit)
+      await tap('.cmch[data-ch="all-aktien"]'); await idle();
+      const fn0 = async () => ok((await txt('#cmchb')).includes('Allgemein') && (await txt('#cmchb')).includes('# Aktien'), 'Chat nicht aus dem Kontext vorgewählt: ' + await txt('#cmchb'));
+      // Abbrechen ohne Eingaben: ohne Rückfrage zurück
+      await tap('#cmnew'); await page.waitForSelector('.cmcw'); await fn0();
+      ok(await page.evaluate(() => getComputedStyle(document.querySelector('header')).display === 'none'), 'Kopfzeile in der Verfassen-Ansicht sichtbar');
+      ok(await page.evaluate(() => document.querySelector('#tabs').hidden), 'Tab-Leiste in der Verfassen-Ansicht sichtbar');
+      ok((await txt('.cmcbar h1')) === 'Neuer Beitrag' && (await txt('#cmpub')).trim() === 'Posten', 'Leiste oben: ' + await txt('.cmcbar'));
+      ok(await page.$eval('#cmpub', b => b.disabled), 'Posten ohne Titel nicht gesperrt');
+      ok((await page.$$('.cmtool')).length === 2 && !(await page.$('.cmatt')) && (await txt('.cmtools')).includes('Bild') && (await txt('.cmtools')).includes('Geprüfte Zählung'), 'Werkzeugleiste Bild/Geprüfte Zählung');
+      ok((await txt('.cmcrl')).trim() === 'Es gelten die Community-Regeln und die Datenschutzerklärung.' && (await page.$$('.cmcrl a')).length === 2, 'Hinweiszeile: ' + await txt('.cmcrl'));
+      ok((await page.$$('.cmcw .cmsmall')).length === 0 && !(await txt('.cmcw')).includes('Anlageversprechen'), 'alte Hinweise noch da');
+      ok((await page.getAttribute('#cmbody', 'placeholder')) === 'Beschreib deine Zählung oder Frage …', 'Platzhalter Text');
+      const geo = await page.evaluate(() => { const r = document.querySelector('.cmcw').getBoundingClientRect(); return { x: r.left, w: r.width, top: r.top, h: r.height, vw: innerWidth, vh: innerHeight }; });
+      if (name === 'Handy') ok(geo.x === 0 && geo.w === geo.vw && geo.top <= 1 && Math.abs(geo.h - geo.vh) <= 1, 'Handy: Ansicht füllt den Bildschirm nicht ' + JSON.stringify(geo));
+      else ok(geo.w <= 641 && Math.abs(geo.x + geo.w / 2 - geo.vw / 2) <= 2, 'PC/iPad: Fenster nicht zentriert bzw. breiter als 640 px ' + JSON.stringify(geo));
+      await noScroll('Verfassen'); await shot('10-verfassen');
+      await tap('#cmcx'); await page.waitForSelector('.cmposts,.cmempty'); ok(!(await page.$('.cmsheet')), 'Rückfrage ohne Eingaben');
+      // Titel schaltet Posten frei; Chat wechseln (gesperrte Chats ausgegraut mit Schloss)
+      await tap('#cmnew'); await page.waitForSelector('.cmcw');
+      await tap('#cmtitle'); await page.keyboard.type('Ab'); ok(!(await page.$eval('#cmpub', b => b.disabled)), 'Posten mit Titel gesperrt');
+      await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace'); ok(await page.$eval('#cmpub', b => b.disabled), 'Posten nach Leeren des Titels frei');
+      await fill('#cmname', 'Schreiber'); await fill('#cmtitle', 'Reiner Textbeitrag');
+      await tap('#cmbody'); await page.keyboard.type('Zeile 1\nZeile 2\nZeile 3\nZeile 4\nZeile 5\nZeile 6');
+      const hb = await page.$eval('#cmbody', t => [t.clientHeight, t.scrollHeight]); ok(hb[0] >= hb[1] - 2, 'Textfeld wächst nicht mit ' + hb);
+      await tap('#cmchb'); await page.waitForSelector('.cmchp');
+      ok((await page.$$('.cmcho')).length === 7 && (await page.$$('.cmcho:disabled')).length === 3 && (await page.$$('.cmcho:disabled .cmlock')).length === 3, 'Auswahl: Gold+ gesperrt mit Schloss');
+      ok(await page.$eval('.cmcho.on', b => b.dataset.cho) === 'all-aktien', 'aktueller Chat nicht markiert'); await shot('11-chatwahl');
+      await tap('.cmcho[data-cho="gold-aktien"]'); ok(!!(await page.$('.cmchp')) && (await txt('#cmchb')).includes('Aktien') && !(await txt('#cmchb')).includes('Gold'), 'gesperrter Chat wählbar');
+      await tap('.cmcho[data-cho="lernen-regeln"], .cmcho:not(:disabled):not(.on)'); await page.waitForSelector('.cmchp', { state: 'detached' });
+      const ch2 = await page.evaluate(() => CMS.form.ch); ok(ch2 !== 'all-aktien' && (await txt('#cmchb')).includes('# ' + (await page.evaluate(c => cmChan(c).label, ch2))), 'Chat-Wechsel');
+      ok((await page.inputValue('#cmtitle')) === 'Reiner Textbeitrag' && (await page.inputValue('#cmbody')).includes('Zeile 6'), 'Eingaben nach Chat-Wechsel weg');
+      await tap('#cmpub'); await page.waitForSelector('.cmart'); await idle();
+      const tp = (await q1("select channel_id, kind, image_path, body from public.posts where title = 'Reiner Textbeitrag'"))[0];
+      ok(tp && tp.channel_id === ch2 && tp.kind === 'text' && !tp.image_path && tp.body.includes('Zeile 6'), 'Textbeitrag im gewählten Chat: ' + JSON.stringify(tp));
+      // Ohne Text und ohne Anhang: Meldung statt Fehler der Datenbank
+      await page.evaluate(() => cmFeed('all-aktien')); await idle(); await tap('#cmnew'); await page.waitForSelector('.cmcw');
+      await fill('#cmtitle', 'Nur ein Titel'); await tap('#cmpub'); await page.waitForSelector('.cmerr');
+      ok((await txt('.cmerr')).includes('Schreib noch einen Text'), 'Meldung ohne Text: ' + await txt('.cmerr'));
+      // Bild anhängen, entfernen, wieder anhängen, posten
+      const pick = () => page.evaluate(async () => { const cv = document.createElement('canvas'); cv.width = 600; cv.height = 400; const g = cv.getContext('2d'); g.fillStyle = '#123'; g.fillRect(0, 0, 600, 400);
+        const b = await new Promise(r => cv.toBlob(r, 'image/png')); const dt = new DataTransfer(); dt.items.add(new File([b], 'c.png', { type: 'image/png' }));
+        const i = document.querySelector('#cmfile'); i.files = dt.files; i.dispatchEvent(new Event('change')); });
+      ok(await page.$eval('#cmtimg', l => l.getAttribute('for') === 'cmfile'), 'Knopf Bild öffnet nicht die Dateiauswahl');
+      await pick(); await page.waitForSelector('.cmatt img'); ok((await page.inputValue('#cmtitle')) === 'Nur ein Titel', 'Titel nach Bildwahl weg');
+      await shot('12-bild'); await tap('#cmattx'); ok(!(await page.$('.cmatt')) && await page.evaluate(() => CMS.form.kind === 'text' && !CMS.img), 'Bild nicht entfernt');
+      await pick(); await page.waitForSelector('.cmatt img'); await tap('#cmpub'); await page.waitForSelector('.cmart .cmimg'); await idle();
+      ok((await q1("select kind from public.posts where title = 'Nur ein Titel'"))[0].kind === 'image', 'Bildbeitrag nicht als Bild gespeichert');
+      // Geprüfte Zählung: ohne Entwurf führt der Knopf zu „Eigenen Chart prüfen“; mit Entwurf Vorschau mit Abzeichen, ✕ entfernt, Knopf hängt wieder an
+      await page.evaluate(() => cmFeed('all-aktien')); await idle(); await tap('#cmnew'); await page.waitForSelector('.cmcw');
+      await fill('#cmtitle', 'Zählung folgt'); await tap('#cmtcnt'); await page.waitForTimeout(400);
+      ok(!(await page.$('.cmcw')) && await page.evaluate(() => CMS.wantCount === true), 'Geprüfte Zählung ohne Entwurf führt nicht zu „Eigenen Chart prüfen“');
+      await page.evaluate(async () => { const cv = document.createElement('canvas'); cv.width = 400; cv.height = 250; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 400, 250);
+        cmShareCount(await new Promise(r => cv.toBlob(r, 'image/png')), { ok: true, state: 'ok', head: 'Deine Zählung ist regelkonform.' }); });
+      await page.waitForSelector('.cmatt img'); await idle();
+      ok((await page.inputValue('#cmtitle')) === 'Zählung folgt' && (await txt('.cmatt')).includes('Regelkonform') && (await txt('#cmchb')).includes('# Aktien'), 'Rückweg von der Zählung: Titel, Abzeichen, Chat');
+      ok(await page.$eval('#cmtcnt', b => b.getAttribute('aria-pressed') === 'true'), 'Knopf Zählung nicht markiert'); await shot('13-zaehlung');
+      await tap('#cmattx'); ok(!(await page.$('.cmatt')), 'Zählung nicht entfernt');
+      await tap('#cmtcnt'); await page.waitForSelector('.cmatt img'); ok(await page.evaluate(() => CMS.form.kind) === 'count', 'Zählung nicht wieder angehängt');
+      // Abbrechen mit Eingaben: Rückfrage, „Weiter schreiben“ behält alles, „Verwerfen“ geht zurück ohne zu speichern
+      const nAll = await nPosts('all-aktien');
+      await tap('#cmcx'); await page.waitForSelector('.cmsheet'); ok((await txt('.cmsheet h2')) === 'Beitrag verwerfen?', 'Rückfrage fehlt'); await shot('14-verwerfen');
+      await tap('#cmkeepw'); await page.waitForSelector('.cmsheet', { state: 'detached' });
+      ok((await page.inputValue('#cmtitle')) === 'Zählung folgt' && !!(await page.$('.cmatt img')), 'Weiter schreiben verliert Eingaben');
+      await page.keyboard.press('Escape'); await page.waitForSelector('.cmsheet'); ok(true, '');
+      await tap('#cmdisc'); await page.waitForSelector('.cmposts,.cmempty'); await idle();
+      ok(!(await page.$('.cmcw')) && await nPosts('all-aktien') === nAll && await page.evaluate(() => !CM_DRAFT && !CMS.form.title), 'Verwerfen');
+      // Tastatur offen (Handy/iPad): sichtbarer Bereich halbiert, Posten bleibt oben antippbar
+      if (touch) {
+        const vp = page.viewportSize(); await tap('#cmnew'); await page.waitForSelector('.cmcw'); await fill('#cmtitle', 'Mit Tastatur');
+        await tap('#cmbody'); await page.setViewportSize({ width: vp.width, height: Math.round(vp.height * .5) }); await page.waitForTimeout(250);
+        await page.keyboard.type('Eins\nZwei\nDrei\nVier\nFünf\nSechs\nSieben\nAcht\nNeun\nZehn\nElf\nZwölf'); await page.waitForTimeout(150);
+        const kb = await page.evaluate(() => { const b = document.querySelector('#cmpub').getBoundingClientRect(), v = window.visualViewport, e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          return { top: b.top, bot: b.bottom, vh: v.height, hit: !!(e && e.closest('#cmpub')), cw: document.querySelector('.cmcw').getBoundingClientRect().height }; });
+        ok(kb.top >= 0 && kb.bot <= kb.vh && kb.hit && (name !== 'Handy' || Math.abs(kb.cw - kb.vh) <= 1), 'Posten bei offener Tastatur nicht erreichbar ' + JSON.stringify(kb));
+        await shot('15-tastatur'); await tap('#cmpub'); await page.waitForSelector('.cmart'); await idle();
+        ok((await q1("select count(*) n from public.posts where title = 'Mit Tastatur'"))[0].n == 1, 'Posten mit Tastatur');
+        await page.setViewportSize(vp); await page.evaluate(() => cmFeed('all-aktien')); await idle();
+      }
+      // Kontrast hell/dunkel
+      await tap('#cmnew'); await page.waitForSelector('.cmcw'); await tap('#cmchb'); await page.waitForSelector('.cmchp');
+      for (const th of ['light', 'dark']) {
+        await page.evaluate(t => { document.documentElement.dataset.theme = t; }, th); await page.waitForTimeout(100);
+        // halbtransparente Flächen (z. B. --chip) und Schriftfarben werden auf den Hintergrund darunter gemischt
+        const cs = await page.$$eval('.cmcbar h1,.cmcto .cmguest,button.cmchb b,button.cmchb .mut,.cmtool span,.cmcrl,.cmcrl a,.cmchph,button.cmcho:not(:disabled),button.cmcho:disabled', a => a.map(e => {
+          const P = c => { const k = /^color\(srgb/.test(c) ? 255 : 1, v = c.replace(/^color\(srgb/, '').match(/\d*\.?\d+(e-?\d+)?/g).map(Number); return [v[0] * k, v[1] * k, v[2] * k, v.length > 3 ? v[3] : 1]; };
+          const L = []; let b = e; while (b) { const c = P(getComputedStyle(b).backgroundColor); if (c[3] > 0) { L.push(c); if (c[3] >= 1) break; } b = b.parentElement; }
+          let r = [255, 255, 255]; for (const c of L.reverse()) r = r.map((x, i) => x * (1 - c[3]) + c[i] * c[3]);
+          const f = P(getComputedStyle(e).color), fg = r.map((x, i) => x * (1 - f[3]) + f[i] * f[3]);
+          return ['rgb(' + fg.join(',') + ')', 'rgb(' + r.join(',') + ')', e.textContent.slice(0, 20), e.disabled]; }));
+        cs.forEach(([fg, bg, t, dis]) => ok(contrast(fg, bg) >= (dis ? 3 : 4.5), 'Kontrast Verfassen ' + th + ' „' + t + '“ ' + contrast(fg, bg).toFixed(2)));
+        const pb = await page.$eval('#cmpub', b => { b.disabled = false; const s = getComputedStyle(b); return [s.color, s.backgroundColor]; }); ok(contrast(pb[0], pb[1]) >= 4.5, 'Kontrast Posten ' + th);
+        await shot('16-' + th);
+      }
+      await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
       ok(!errs.length, 'Konsole: ' + errs.slice(0, 3).join(' | '));
     } catch (e) { fail('Abbruch: ' + e.message.split('\n')[0] + ' @ ' + (e.stack.split('\n').find(l => l.includes('community.js')) || '').trim()); }
     console.log(name + ': ' + ((Date.now() - T) / 1000).toFixed(1) + ' s');

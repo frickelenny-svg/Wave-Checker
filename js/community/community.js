@@ -1,10 +1,10 @@
 /* js/community/community.js – Community (Chats), Oberfläche nach dem Prototyp „Community · Prototyp“ (Design-Canvas) und DESIGN.md.
-   Bildschirme: Chat-Liste (cmList), Chat (cmFeed), Beitrag mit Kommentaren (cmPost), Beitrag schreiben (cmCreate), Moderation (cmAdmin),
+   Bildschirme: Chat-Liste (cmList), Chat (cmFeed), Beitrag mit Kommentaren (cmPost), Beitrag verfassen (cmCreateHtml, eigene Ansicht ohne Kopfzeile), Moderation (cmAdmin),
    dazu Blätter von unten (cmSheet): Anmelden/Konto, Melden. Geteilte Zählung aus „Eigenen Chart prüfen“: cmShareCount.
    Einstieg: community() – nur über ?community=1 (js/start.js), keine Insel im Hauptmenü bis zur Freischaltung.
    Neu am 30.11.2026 (Lenny). Daten: js/community/daten.js, Regeln: supabase/schema.sql, Übersicht: docs/community.md */
-let CMS={v:'list',ch:null,chans:null,posts:null,more:false,p:null,me:null,admin:null,sheet:null,busy:false,err:'',
- form:{kind:'count',title:'',body:'',name:'',ch:null},img:null,rep:null,listen:false};
+let CMS={v:'list',ch:null,chans:null,posts:null,more:false,p:null,me:null,admin:null,sheet:null,busy:false,err:'',chpick:false,
+ form:{kind:'text',title:'',body:'',name:'',ch:null},img:null,rep:null,listen:false};
 // Links unter „Chart teilen“ und „Kommentieren“ (30.11.2026)
 const CM_RL='Es gelten die '+rechtA('community-regeln')+' und die '+rechtA('datenschutz')+'.';
 let CM_DRAFT=null; // geteilte Zählung {blob, url, state, text}
@@ -88,24 +88,32 @@ function cmPostHtml(){const p=CMS.p,m=CMS.me;if(!p)return '<div class="cmtop"><b
  else h+='<div class="card cmcomp"><p class="mut">'+(m&&m.banned?'Dieses Gerät bzw. Konto ist gesperrt.':'Kommentieren in Gold+: Mitglieder ab Rang Gold.')+'</p>'+(!m||m.anon?'<button onclick="cmSheet(\'acct\')">Anmelden</button>':'')+'</div>';
  return h}
 
-function cmCreateHtml(){const f=CMS.form,m=CMS.me,guest=!m||m.anon,C=(CMS.chans||[]).filter(cmCan);
+// Beitrag verfassen (seit 01.12.2026, Lenny, nach dem Vorbild X/Discord): eigene schlanke Ansicht ohne Kopfzeile. Oben ✕ · „Neuer Beitrag“ · Posten,
+// darunter Name + Abzeichen „→ in Bereich · # Chat ▾“ (kompakte Auswahl, Chats ohne Postrecht gesperrt), Titel, Text (wächst mit), Werkzeugleiste
+// Bild / Geprüfte Zählung mit Vorschau und ✕, ganz unten eine Zeile Community-Regeln/Datenschutz. Ohne Anhang = Textbeitrag (f.kind 'text').
+function cmCreateHtml(){const f=CMS.form,m=CMS.me,guest=!m||m.anon,A=CMS.chans||[],C=A.filter(cmCan);
  if(!f.ch||!C.some(c=>c.id===f.ch))f.ch=C.some(c=>c.id===CMS.ch)?CMS.ch:C.length?C[0].id:CMS.ch;
- const c=cmChan(f.ch),kinds=[['count','Geprüfte Zählung','aus „Eigenen Chart prüfen“, mit Labels und Ergebnis'],['image','Bild','Screenshot hochladen und um Meinungen bitten'],['text','Nur Text','Frage oder Gedanke ohne Bild']];
- let prev='';
- if(f.kind==='count')prev=CM_DRAFT?'<div class="cmprev"><img src="'+CM_DRAFT.url+'" alt="Vorschau deiner geprüften Zählung">'+cmChk(CM_DRAFT.state)+'</div>'
-  :'<div class="cmprev empty"><p>Noch keine geprüfte Zählung. Zähle deinen Chart in „Eigenen Chart prüfen“, danach kommst du mit „In Community teilen“ hierher zurück.</p><button onclick="cmToOwn()">Zu „Eigenen Chart prüfen“</button></div>';
- else if(f.kind==='image')prev=CMS.img?'<div class="cmprev"><img src="'+CMS.img.url+'" alt="Vorschau deines Bilds"><span class="mut">'+Math.round(CMS.img.blob.size/1024)+' KB · <label class="cmrepick" for="cmfile">anderes Bild</label></span></div>'
-  :'<label class="cmprev empty cmdrop" for="cmfile">'+ICON.image+'<span>Bild auswählen (z. B. Screenshot aus TradingView)</span></label>';
- return '<div class="cmtop"><button class="pill" onclick="cmCancel()">← Abbrechen</button>'+cmMeBtn()+'</div>'+
-  '<h1 class="cmh1">'+(c.section==='lernen'?'Frage stellen':'Beitrag schreiben')+'</h1>'+cmErrBox()+
-  '<label class="cmlab" for="cmchsel">Chat</label><select id="cmchsel">'+C.map(x=>'<option value="'+x.id+'"'+(x.id===f.ch?' selected':'')+'>'+CM_SECT[x.section].t+' · # '+esc(x.label)+'</option>').join('')+'</select>'+
-  '<div class="cmkinds" role="radiogroup" aria-label="Art des Beitrags">'+kinds.map(k=>'<button role="radio" aria-checked="'+(f.kind===k[0])+'" class="cmkind'+(f.kind===k[0]?' on':'')+'" data-kind="'+k[0]+'"><b>'+k[1]+'</b><span>'+k[2]+'</span></button>').join('')+'</div>'+
-  prev+'<input type="file" id="cmfile" accept="image/png,image/jpeg,image/webp" hidden>'+
-  (guest?'<label class="cmlab" for="cmname">Dein Name</label><input id="cmname" maxlength="24" autocomplete="nickname" value="'+esc(f.name||cmNick())+'">':'')+
-  '<label class="cmlab" for="cmtitle">Titel</label><input id="cmtitle" maxlength="120" placeholder="z. B. BTC: Welle 4 fertig?" value="'+esc(f.title)+'">'+
-  '<label class="cmlab" for="cmbody">Text'+(f.kind==='text'?'':' (optional)')+'</label><textarea id="cmbody" rows="4" maxlength="4000" placeholder="Was willst du wissen?">'+esc(f.body)+'</textarea>'+
-  '<p class="mut cmsmall">'+(guest?'Keine Anmeldung nötig. Links sind in Gastbeiträgen nicht erlaubt. Deine Beiträge kannst du von diesem Gerät aus wieder löschen. Höchstens '+CM_LIM.guest.post+' Beiträge am Tag. Schutz vor Bots: Cloudflare Turnstile.':'Du postest als '+esc(m.name||'')+'.')+' Bitte keine Anlageversprechen.</p><p class="mut cmsmall">'+CM_RL+'</p>'+
-  '<div id="cmtsl" class="cmtsl"></div><div class="dock cmdock"><button class="p cmpostbtn" id="cmpub"'+(CMS.busy?' disabled':'')+'>'+(CMS.busy?'Wird veröffentlicht …':'Veröffentlichen')+'</button></div>'}
+ if(f.kind==='count'&&!CM_DRAFT)f.kind='text';if(f.kind==='image'&&!CMS.img)f.kind='text';
+ const c=cmChan(f.ch),S=CM_SECT[c.section]||CM_SECT.all,busy=CMS.busy;
+ const who=guest?'<input id="cmname" class="cmcname" maxlength="24" autocomplete="nickname" placeholder="Dein Name" aria-label="Dein Name" value="'+esc(f.name||cmNick())+'">'+cmBadge(0,true)
+  :'<b class="cmcwho">'+esc(m.name||'Du')+'</b>'+cmBadge(m.rank);
+ let pick='';
+ if(CMS.chpick)pick='<div class="cmchp" role="listbox" aria-label="Chat wählen">'+['lernen','all','gold'].map(s=>{const L=A.filter(x=>x.section===s);if(!L.length)return '';
+  return '<p class="cmchph cms-'+s+'"><i></i>'+CM_SECT[s].t+'</p>'+L.map(x=>{const ok=cmCan(x);return '<button role="option" class="cmcho'+(x.id===f.ch?' on':'')+'" data-cho="'+x.id+'" aria-selected="'+(x.id===f.ch)+'"'+(ok?'':' disabled aria-disabled="true"')+'><span><span class="cmhash">#</span>'+esc(x.label)+'</span>'+(ok?(x.id===f.ch?'<span aria-hidden="true">✓</span>':''):cmLock)+'</button>'}).join('')}).join('')+'</div>';
+ let att='';
+ if(f.kind==='count')att='<div class="cmatt"><img src="'+CM_DRAFT.url+'" alt="Vorschau deiner geprüften Zählung"><span class="cmattb">'+cmChk(CM_DRAFT.state)+'</span><button class="cmattx" id="cmattx" aria-label="Geprüfte Zählung entfernen">'+ICON.x+'</button></div>';
+ else if(f.kind==='image')att='<div class="cmatt"><img src="'+CMS.img.url+'" alt="Vorschau deines Bilds"><button class="cmattx" id="cmattx" aria-label="Bild entfernen">'+ICON.x+'</button></div>';
+ return '<div class="cmcw" role="dialog" aria-modal="true" aria-labelledby="cmch1"><div class="cmcbar">'+
+   '<button class="cmcx" id="cmcx" aria-label="Abbrechen">'+ICON.x+'</button><h1 id="cmch1">Neuer Beitrag</h1>'+
+   '<button class="p cmpub" id="cmpub"'+(busy||!f.title.trim()?' disabled':'')+(busy?' aria-busy="true"':'')+'>'+(busy?'Sendet …':'Posten')+'</button></div>'+
+  '<div class="cmcin"><div class="cmcto">'+who+'<button class="cmchb" id="cmchb" aria-haspopup="listbox" aria-expanded="'+!!CMS.chpick+'">'+
+   '<span class="mut"><span aria-hidden="true">→ </span>in '+esc(S.t)+' ·</span> <b># '+esc(c.label||'Chat')+'</b> <span aria-hidden="true">▾</span></button></div>'+pick+cmErrBox()+
+  '<input id="cmtitle" class="cmctitle" maxlength="120" placeholder="Titel" aria-label="Titel" value="'+esc(f.title)+'">'+
+  '<textarea id="cmbody" class="cmcbody" rows="3" maxlength="4000" placeholder="Beschreib deine Zählung oder Frage …" aria-label="Text">'+esc(f.body)+'</textarea>'+att+
+  '<div class="cmtools" role="toolbar" aria-label="Anhang"><label class="cmtool" for="cmfile" id="cmtimg" role="button" tabindex="0">'+ICON.image+'<span>Bild</span></label>'+
+   '<button class="cmtool" id="cmtcnt"'+(f.kind==='count'?' aria-pressed="true"':'')+'>'+ICON.count+'<span>Geprüfte Zählung</span></button></div>'+
+  '<input type="file" id="cmfile" accept="image/png,image/jpeg,image/webp" hidden>'+
+  '<div id="cmtsl" class="cmtsl"></div><p class="mut cmcrl">'+CM_RL+'</p></div></div>'}
 
 function cmAdminHtml(){const A=CMS.admin;
  let h='<div class="cmtop"><button class="pill" onclick="cmList()">← Chats</button>'+cmMeBtn()+'</div><h1 class="cmh1">Moderation</h1>'+
@@ -134,6 +142,7 @@ function cmSheetHtml(){const S=CMS.sheet;if(!S)return '';const m=CMS.me;let h=''
   (S.sent?'<p class="cmok" role="status">Schau in dein Postfach: Wir haben dir einen Anmelde-Link an '+esc(S.sent)+' geschickt.</p>':
   '<label class="cmlab" for="cmmail">E-Mail-Adresse</label><input id="cmmail" type="email" autocomplete="email" inputmode="email">'+
   '<button class="p" id="cmmailgo">Anmelde-Link per E-Mail</button><p class="mut cmsmall">Mit der Anmeldung akzeptierst du die '+rechtA('community-regeln')+' und die '+rechtA('datenschutz')+'.</p>')+'<button class="cmtx" onclick="cmSheet()">'+(S.sent?'Schließen':'Später')+'</button>';
+ else if(S.t==='discard')h='<h2>Beitrag verwerfen?</h2><p class="mut">Dein Entwurf geht verloren.</p><div class="cmrow"><button id="cmkeepw" onclick="cmSheet()">Weiter schreiben</button><button class="cmdn p" id="cmdisc" onclick="cmDiscard()">Verwerfen</button></div>';
  else if(S.t==='report')h='<h2>'+(S.o.type==='post'?'Beitrag':'Kommentar')+' melden</h2><p class="mut">Nach mehreren Meldungen wird er ausgeblendet, bis er geprüft ist.</p>'+
   '<div role="radiogroup" aria-label="Grund">'+CM_REASONS.map(r=>'<button role="radio" aria-checked="'+(S.o.reason===r[0])+'" class="cmreason'+(S.o.reason===r[0]?' on':'')+'" data-r="'+r[0]+'">'+r[1]+'</button>').join('')+'</div>'+
   (S.o.reason==='sonstiges'?'<label class="cmlab" for="cmnote">Was ist los? (optional)</label><input id="cmnote" maxlength="300">':'')+
@@ -142,13 +151,20 @@ function cmSheetHtml(){const S=CMS.sheet;if(!S)return '';const m=CMS.me;let h=''
 
 // ---------------------------------------------------------------- Bedienung
 function cmBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
- on('#cmnew',()=>{const c=cmChan(CMS.ch),m=CMS.me;if(cmCan(c)){CMS.form={kind:c.section==='lernen'?'text':(CM_DRAFT?'count':'image'),title:'',body:'',name:'',ch:CMS.ch};CMS.img=null;CMS.v='create';cmRender();window.scrollTo(0,0)}
+ on('#cmnew',()=>{const c=cmChan(CMS.ch),m=CMS.me;if(cmCan(c)){CMS.form={kind:c.section!=='lernen'&&CM_DRAFT?'count':'text',title:'',body:'',name:'',ch:CMS.ch};CMS.img=null;CMS.chpick=false;CMS.v='create';cmRender();window.scrollTo(0,0);cmFocus()}
   else if(!m||m.anon)cmSheet('acct');else toast('Dafür fehlt dir noch Rang Gold. Ein Mitglied ab Gold kann dich upranken.')});
  on('#cmsend',cmComment);on('#cmpub',cmPublish);on('#cmmailgo',cmMailGo);on('#cmacsave',cmNameSave);on('#cmrepgo',cmReport);
  on('#cmlogout',async()=>{try{const sb=await cmSb();await sb.auth.signOut()}catch(_){}CMS.me=null;CMS.sheet=null;cmRender()});
- document.querySelectorAll('.cmkind').forEach(b=>b.onclick=()=>{cmKeep();CMS.form.kind=b.dataset.kind;CMS.err='';cmRender();if(b.dataset.kind==='image'&&!CMS.img)$('#cmfile').click()});
- document.querySelectorAll('.cmreason').forEach(b=>b.onclick=()=>{CMS.sheet.o.reason=b.dataset.r;cmRender()});
- const sel=$('#cmchsel');if(sel)sel.onchange=()=>{cmKeep();CMS.form.ch=sel.value};
+  document.querySelectorAll('.cmreason').forEach(b=>b.onclick=()=>{CMS.sheet.o.reason=b.dataset.r;cmRender()});
+ on('#cmcx',cmCancel);on('#cmchb',()=>{CMS.chpick=!CMS.chpick;cmRender();const o=$(CMS.chpick?'.cmcho.on,.cmcho:not(:disabled)':'#cmchb');if(o)o.focus()});
+ document.querySelectorAll('.cmcho').forEach(b=>b.onclick=()=>{CMS.form.ch=b.dataset.cho;CMS.chpick=false;CMS.err='';cmRender();const x=$('#cmchb');if(x)x.focus()});
+ on('#cmattx',()=>{CMS.form.kind='text';if(CMS.img){URL.revokeObjectURL(CMS.img.url);CMS.img=null}cmRender()});
+ on('#cmtcnt',()=>{if(CM_DRAFT){CMS.form.kind='count';CMS.err='';cmRender()}else{toast('Zähle und prüfe deinen Chart, dann „In Community teilen“.');cmToOwn()}});
+ const ti=$('#cmtimg');if(ti)ti.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#cmfile').click()}};
+ const tt=$('#cmtitle'),tb=$('#cmbody'),tn=$('#cmname'),pb=$('#cmpub');
+ if(tt)tt.oninput=()=>{CMS.form.title=tt.value;if(pb&&!CMS.busy)pb.disabled=!tt.value.trim()};
+ if(tb){tb.oninput=()=>{CMS.form.body=tb.value;cmGrow(tb)};cmGrow(tb)}if(tn)tn.oninput=()=>{CMS.form.name=tn.value};
+ if($('#view .cmcw'))cmVV();
  const fi=$('#cmfile');if(fi)fi.onchange=async()=>{const f=fi.files&&fi.files[0];if(!f)return;cmKeep();CMS.err='';
   try{const r=await cmShrink(f);if(CMS.img)URL.revokeObjectURL(CMS.img.url);CMS.img={blob:r.blob,url:URL.createObjectURL(r.blob)};CMS.form.kind='image'}catch(_){CMS.err='Dieses Bild ließ sich nicht lesen. Nimm bitte ein PNG oder JPG.'}cmRender()};
  const cb=$('#cmcbody');if(cb)cb.oninput=()=>{CMS.form.cbody=cb.value}}
@@ -165,7 +181,19 @@ async function cmPost(id,keep){CMS.v='post';if(!keep){CMS.p=null;CMS.form.cbody=
   if(!p)CMS.err='Diesen Beitrag gibt es nicht mehr.';else{CMS.p=p;CMS.ch=p.channel}}catch(e){CMS.err=cmErrText(e)}cmRender()}
 async function cmAdmin(){CMS.v='admin';CMS.admin=null;CMS.err='';cmRender();window.scrollTo(0,0);
  try{CMS.admin=await cmRpc('admin_reports');if(!CMS.chans)CMS.chans=await cmRpc('channel_list')}catch(e){CMS.err=cmErrText(e)}cmRender()}
-function cmCancel(){CMS.err='';if(CMS.ch)cmFeed(CMS.ch);else cmList()}
+// Abbrechen: mit Eingaben erst kurz nachfragen (Blatt „Beitrag verwerfen?“), dann Entwurf weg (01.12.2026)
+const cmDirty=()=>{const f=CMS.form;return !!((f.title||'').trim()||(f.body||'').trim()||f.kind!=='text')};
+function cmCancel(){cmKeep();if(cmDirty()&&!(CMS.sheet&&CMS.sheet.t==='discard'))return cmSheet('discard');cmDiscard()}
+function cmDiscard(){CMS.sheet=null;CMS.err='';CMS.chpick=false;if(CMS.img){URL.revokeObjectURL(CMS.img.url);CMS.img=null}
+ if(CMS.form.kind==='count'&&CM_DRAFT){URL.revokeObjectURL(CM_DRAFT.url);CM_DRAFT=null}CMS.form={kind:'text',title:'',body:'',name:'',ch:null};if(CMS.ch)cmFeed(CMS.ch);else cmList()}
+// Textfeld wächst mit dem Text (höchstens bis zur halben Fensterhöhe, dann scrollt es)
+function cmGrow(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,Math.max(120,innerHeight*.5))+'px'}
+// Handy: Ansicht folgt dem sichtbaren Bereich (offene Tastatur), damit „Posten“ oben erreichbar bleibt
+function cmVV(){const v=window.visualViewport,d=document.documentElement.style;d.setProperty('--cvh',(v?v.height:innerHeight)+'px');d.setProperty('--cvt',(v?v.offsetTop:0)+'px')}
+if(window.visualViewport){visualViewport.addEventListener('resize',cmVV);visualViewport.addEventListener('scroll',cmVV)}
+function cmFocus(){if(matchMedia('(hover:hover)').matches){const t=$('#cmtitle');if(t)t.focus()}} // am PC gleich tippen; am Handy nicht (Tastatur erst auf Wunsch)
+addEventListener('keydown',e=>{if(e.key!=='Escape'||CMS.v!=='create'||!$('#view .cmcw'))return;
+ if(CMS.sheet){cmSheet();return}if(CMS.chpick){CMS.chpick=false;cmRender();return}cmCancel()});
 function cmToOwn(){cmKeep();CMS.wantCount=true;ownChart()}
 
 // geteilte Zählung aus „Eigenen Chart prüfen“ (prognose.js, Knopf „In Community teilen“): Bild mit Labels und Prüfergebnis
@@ -173,16 +201,16 @@ function cmShareCount(blob,res){if(CM_DRAFT&&CM_DRAFT.url)URL.revokeObjectURL(CM
  const r=res||{},state=r.state||(r.ok?'ok':'bad'),text=[r.head].concat(r.lines||[]).filter(Boolean).join(' ').replace(/\s+/g,' ').slice(0,600);
  CM_DRAFT={blob,url:URL.createObjectURL(blob),state,text};
  if(!CMS.wantCount)CMS.form={kind:'count',title:'',body:'',name:'',ch:CMS.ch&&!String(CMS.ch).startsWith('lernen')?CMS.ch:null};
- CMS.wantCount=false;CMS.form.kind='count';CMS.img=null;community('create');window.scrollTo(0,0)}
+ CMS.wantCount=false;CMS.form.kind='count';if(CMS.img){URL.revokeObjectURL(CMS.img.url);CMS.img=null}CMS.chpick=false;community('create');window.scrollTo(0,0)}
 
 async function cmPublish(){if(CMS.busy)return;cmKeep();const f=CMS.form,m=CMS.me,guest=!m||m.anon,c=cmChan(f.ch),name=(f.name||'').trim();
- const fail=t=>{CMS.err=t;CMS.busy=false;cmRender();const e=$('.cmerr');if(e)e.scrollIntoView({block:'center'})};
+ const fail=t=>{CMS.err=t;CMS.busy=false;cmRender();const e=$('.cmerr');if(e)e.scrollIntoView({block:'nearest'})};
  if(!f.ch||!cmCan(c))return fail('In diesem Chat kannst du nicht posten.');
  if(guest&&(name.length<2||name.length>24))return fail('Gib einen Namen mit 2 bis 24 Zeichen ein.');
  if(f.title.trim().length<3)return fail('Gib einen Titel mit mindestens 3 Zeichen ein.');
- if(f.kind==='text'&&!f.body.trim())return fail('Schreib noch einen Text.');
+ if(f.kind==='text'&&!f.body.trim())return fail('Schreib noch einen Text oder hänge ein Bild bzw. eine geprüfte Zählung an.');
  if(f.kind==='image'&&!CMS.img)return fail('Wähle noch ein Bild.');
- if(f.kind==='count'&&!CM_DRAFT)return fail('Noch keine geprüfte Zählung. Wähle „Bild“ oder „Nur Text“ oder prüfe zuerst deinen Chart.');
+ if(f.kind==='count'&&!CM_DRAFT)return fail('Noch keine geprüfte Zählung. Prüfe zuerst deinen Chart.');
  if(guest&&(CM_LINK.test(f.title)||CM_LINK.test(f.body)||CM_LINK.test(name)))return fail('Links sind in Gastbeiträgen nicht erlaubt.');
  CMS.busy=true;CMS.err='';cmRender();let path=null;
  try{await cmAuth();if(!CMS.me)await cmLoadMe();if(guest)cmNickSave(name);
@@ -190,7 +218,7 @@ async function cmPublish(){if(CMS.busy)return;cmKeep();const f=CMS.form,m=CMS.me
   const id=await cmWrite('post',{p_channel:f.ch,p_name:name,p_title:f.title.trim(),p_body:f.body.trim(),p_kind:f.kind,p_image:path,
    p_check_state:f.kind==='count'?CM_DRAFT.state:null,p_check_text:f.kind==='count'?CM_DRAFT.text:null});
   if(f.kind==='count'){URL.revokeObjectURL(CM_DRAFT.url);CM_DRAFT=null}if(CMS.img){URL.revokeObjectURL(CMS.img.url);CMS.img=null}
-  CMS.form={kind:'count',title:'',body:'',name:'',ch:null};CMS.busy=false;CMS.ch=f.ch;CMS.chans=null;toast('Beitrag veröffentlicht');cmPost(id)}
+  CMS.form={kind:'text',title:'',body:'',name:'',ch:null};CMS.chpick=false;CMS.busy=false;CMS.ch=f.ch;CMS.chans=null;toast('Beitrag veröffentlicht');cmPost(id)}
  catch(e){if(path)cmUnload(path);try{await cmLoadMe()}catch(_){}fail(cmErrText(e,CMS.me))}}
 
 async function cmComment(){if(CMS.busy)return;const t=$('#cmcbody'),n=$('#cmcname'),body=(t.value||'').trim(),m=CMS.me,guest=!m||m.anon,name=n?n.value.trim():'';

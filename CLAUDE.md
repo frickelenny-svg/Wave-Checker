@@ -152,6 +152,12 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
   Änderungen an der Funktion muss Lenny im Supabase-Dashboard neu deployen.
 - Tests: `node tests/community-db.js` (PGlite, ohne Browser) und `node tests/community.js` (Playwright, Handy/iPad/PC; Supabase-Attrappe auf
   derselben PGlite-Datenbank). Brauchen `npm i @electric-sql/pglite` im `NODE_PATH`. Nach Änderungen an `schema.sql` oder `js/community/` laufen lassen.
+- Beitrag verfassen (seit 01.12.2026, Lenny, Vorbild X/Discord; Gestaltung DESIGN.md): `cmCreateHtml` ist eine eigene Ansicht `.cmcw` ohne Kopfzeile
+  (CSS `main:has(.cmcw) header`) und ohne Tab-Leiste (`tabSync`). Art des Beitrags folgt aus dem Anhang (`CMS.form.kind` 'text'/'image'/'count'),
+  Chat-Auswahl `CMS.chpick`, Abbrechen mit Eingaben über das Blatt `discard` (`cmCancel`, `cmDirty`, `cmDiscard`), Handy folgt dem `visualViewport`
+  (`cmVV`). Eingaben landen sofort in `CMS.form` (oninput). Test nur dieses Teils: `TEIL=verfassen node tests/community.js` (rund 50 s):
+  Leiste, Posten erst mit Titel, Chat vorgewählt und wechseln (Gold+ gesperrt), Text-, Bild- und Zählungsbeitrag, Anhang entfernen,
+  Abbrechen mit/ohne Rückfrage, Handy/iPad mit halbem sichtbarem Bereich (Tastatur), Layout Handy/PC, Kontrast hell/dunkel.
 
 ## Arbeitsweise
 - Texte in der App auf Deutsch, Anrede „du“. Kommentare im Code ebenfalls Deutsch, mit Datum und „Lenny“ bei Umbauten.

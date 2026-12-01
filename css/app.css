@@ -371,13 +371,44 @@ button.cmdn.p{background:var(--bad);border-color:var(--bad);color:#fff}
 .cmlab{display:block;margin:12px 0 4px;font-size:13px;font-weight:700}
 .cmw input:not([type=file]),.cmw select,.cmw textarea,.cmsheet input{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:16px}
 .cmw textarea{resize:vertical;line-height:1.45}.cmw input:focus,.cmw select:focus,.cmw textarea:focus,.cmsheet input:focus{outline:2px solid var(--accent);outline-offset:1px}
-.cmkinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 10px}@media(max-width:480px){.cmkinds{grid-template-columns:1fr}}
-button.cmkind{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0;padding:10px 12px;min-height:64px;border:2px solid var(--line-soft);border-radius:16px;text-align:left;font-size:15px}
-button.cmkind span{font-size:12px;color:var(--muted);font-weight:400}button.cmkind.on{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
-.cmprev{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0 0 6px}.cmprev img{max-width:100%;max-height:260px;border-radius:14px;border:1px solid var(--line-soft)}
-.cmprev.empty{align-items:center;justify-content:center;text-align:center;min-height:130px;padding:14px;border:2px dashed var(--line);border-radius:18px;color:var(--muted);font-size:14px;background:var(--surface)}
-.cmprev.empty p{margin:0 0 6px}.cmdrop{cursor:pointer}.cmdrop svg{width:28px;height:28px;stroke:var(--accent-text)}.cmdrop:hover{border-color:var(--accent)}
-.cmrepick{color:var(--accent-text);text-decoration:underline;cursor:pointer}
+/* Beitrag verfassen (01.12.2026, Lenny, Vorbild X/Discord): eigene Ansicht ohne Kopfzeile; Handy Vollbild über dem sichtbaren Bereich (--cvt/--cvh
+   aus visualViewport, „Posten“ bleibt bei offener Tastatur oben), PC/iPad zentriertes Fenster bis 640 px */
+main:has(.cmcw) header{display:none}main:has(.cmcw){padding-top:24px}
+.cmcw{max-width:640px;margin:0 auto;background:var(--surface);border:1px solid var(--line-soft);border-radius:20px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+@media(max-width:699px){main:has(.cmcw){padding:0}
+ .cmcw{position:fixed;left:0;right:0;top:var(--cvt,0px);height:var(--cvh,100vh);height:var(--cvh,100dvh);max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;z-index:30;padding-top:env(safe-area-inset-top)}
+ .cmcin{flex:1;overflow-y:auto;overscroll-behavior:contain}}
+.cmcbar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line-soft)}
+.cmcbar h1{margin:0;text-align:center;font:700 17px/1.2 "Bricolage Grotesque",system-ui,sans-serif}
+button.cmcx{width:44px;height:44px;min-height:44px;padding:0;margin:0;border:0;border-radius:50%;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center}button.cmcx svg{width:22px;height:22px}
+button.cmpub{margin:0;min-height:40px;padding:0 18px;border-radius:999px}
+.cmcin{padding:12px 16px 16px;display:flex;flex-direction:column}
+.cmcto{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--muted)}.cmcwho{color:var(--text);font-size:14px}
+.cmcto .badge{font-size:.72rem;padding:1px 8px 1px 6px;border-width:1.5px}.cmcto .badge svg{width:13px;height:13px}.cmcto .cmguest{padding:1px 8px;border-color:var(--line)}
+.cmw .cmcw input.cmcname{display:inline-block;width:9.5em;min-height:36px;padding:4px 10px;border-radius:999px;font-weight:700}
+button.cmchb{margin:0;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:var(--chip);color:var(--text);font-size:13px;font-weight:500;max-width:100%;text-align:left}
+button.cmchb .mut{color:var(--muted)}button.cmchb[aria-expanded="true"]{background:var(--accent-soft)}
+.cmchp{margin:8px 0 2px;padding:6px;border:1px solid var(--line-soft);border-radius:14px;background:var(--surface);box-shadow:var(--shadow);max-height:50vh;max-height:50svh;overflow-y:auto}
+.cmchph{display:flex;align-items:center;gap:6px;margin:6px 8px 2px;font:700 11px/1.4 "DM Sans",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cmt)}.cmchph i{width:7px;height:7px;border-radius:50%;background:var(--cms)}
+button.cmcho{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;margin:0;padding:0 10px 0 14px;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left;font-size:15px}
+button.cmcho.on{background:var(--accent-soft);font-weight:700}button.cmcho:disabled{color:var(--muted)}button.cmcho .cmhash{margin-right:6px;font-size:16px}
+@media(hover:hover){button.cmcho:not(:disabled):hover,button.cmchb:hover{background:var(--accent-soft);color:var(--text);border-color:transparent}}
+.cmw .cmcw input.cmctitle,.cmw .cmcw textarea.cmcbody{border:0;border-radius:0;padding:10px 0;background:transparent;outline:none}
+.cmw .cmcw input.cmctitle{margin-top:6px;font:700 20px/1.3 "Bricolage Grotesque",system-ui,sans-serif;border-bottom:1px solid var(--line-soft)}
+.cmw .cmcw textarea.cmcbody{min-height:96px;resize:none;overflow-y:auto}.cmw .cmcw input.cmctitle:focus{border-bottom-color:var(--accent)}
+.cmatt{position:relative;align-self:flex-start;max-width:100%;margin:4px 0 6px}.cmatt img{display:block;max-width:100%;max-height:240px;border-radius:14px;border:1px solid var(--line-soft);background:#FFFFFF}
+.cmattb{position:absolute;left:8px;bottom:8px}.cmattb .cmchk{box-shadow:0 1px 4px rgba(11,27,58,.25)}
+button.cmattx{position:absolute;top:6px;right:6px;width:36px;height:36px;min-height:36px;padding:0;margin:0;border:0;border-radius:50%;background:rgba(11,27,58,.72);color:#fff;display:flex;align-items:center;justify-content:center}button.cmattx svg{width:18px;height:18px}
+.cmtools{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line-soft)}
+.cmtool{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--accent-text);font-size:14px;font-weight:700;cursor:pointer}.cmtool svg{width:20px;height:20px}
+.cmtool[aria-pressed="true"]{background:var(--accent-soft)}@media(hover:hover){.cmtool:hover{background:var(--accent-soft);color:var(--accent-text)}}
+@media(hover:hover){.cmcw button.cmcx:not(:disabled):hover,.cmcw button.cmchb:not(:disabled):hover,.cmcw button.cmcho:not(:disabled):hover{background:var(--accent-soft);color:var(--text);border-color:transparent}
+ .cmcw button.cmtool:not(:disabled):hover{background:var(--accent-soft);color:var(--accent-text);border-color:transparent}
+ .cmcw button.cmattx:not(:disabled):hover{background:rgba(11,27,58,.9);color:#fff}}
+.cmcw button.cmcx:not(:disabled):active,.cmcw button.cmchb:not(:disabled):active,.cmcw button.cmcho:not(:disabled):active{background:var(--accent-soft);color:var(--text);border-color:transparent}
+.cmcw button.cmtool:not(:disabled):active{background:var(--accent-soft);color:var(--accent-text);border-color:transparent}.cmcw button.cmattx:not(:disabled):active{background:rgba(11,27,58,.9);color:#fff}
+.cmcrl{margin:12px 0 0;font-size:12px}
+.cmcw .cmerr{margin:10px 0 0}
 .cmerr{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--warn-text);font-size:14px;font-weight:700}
 .cmok{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ok) 14%,var(--surface));color:var(--okt);font-weight:700}
 .cmsheet{position:fixed;inset:0;z-index:40;background:rgba(11,27,58,.45);display:flex;align-items:flex-end;justify-content:center}

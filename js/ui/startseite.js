@@ -61,7 +61,7 @@ function tabInit(){const t=$('#tabs');if(!t)return;
  t.innerHTML=TABS.filter(x=>x[0]!=='community'||CM_ON).map(([k,n,ic,act])=>'<button data-tab="'+k+'" data-g="tab-'+k+'" onclick="'+act+'">'+ico(ic)+'<span>'+n+'</span>'+(k==='community'?'<i class="tdot" hidden></i>':'')+'</button>').join('');
  let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;tabSync()})}).observe($('#view'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});tabSync()}
 function tabSync(){const t=$('#tabs');if(!t)return;
- const game=!!$('#view .tutbtn,#view #pgc,#view .dock,#view #bz,#view .rku')||$('#view').classList.contains('fft-typing');
+ const game=!!$('#view .tutbtn,#view #pgc,#view .dock,#view #bz,#view .rku,#view .cmcw')||$('#view').classList.contains('fft-typing');
  const on=isPath()&&!game&&['start','learn','modes','community'].includes(NAVTAB);
  if(t.hidden===on)t.hidden=!on;document.body.classList.toggle('tabs-on',on);
  t.querySelectorAll('[data-tab]').forEach(b=>{const a=b.dataset.tab===NAVTAB;b.classList.toggle('on',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
