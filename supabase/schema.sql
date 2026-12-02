@@ -1269,6 +1269,264 @@ grant execute on function public.admin_banned(), public.admin_user(uuid) to anon
 grant execute on function public.account_delete() to authenticated;
 
 -- =====================================================================================================================
+-- Push-Mitteilungen (02.12.2026, Lenny). Übersicht und Einrichtung: docs/community.md, Abschnitt „Push-Mitteilungen“.
+-- · Nur Konten. Ein Abo je Gerät und Browser (push_subs, Adresse des Push-Dienstes + Schlüssel), Einstellungen je Konto (push_prefs).
+--   Lesen nur eigene (RLS), geschrieben wird über die Funktionen unten. Konto löschen entfernt alles (on delete cascade).
+-- · Neue Privatnachricht, Freundschaftsanfrage, angenommene Anfrage und Kommentar unter einem eigenen Beitrag legen per Trigger
+--   eine Zeile in push_queue an (nur wenn der Empfänger ein Abo hat) und stoßen über pg_net die Edge Function push-senden an.
+--   Die Function holt nach 4 Sekunden alles Fällige ab (push_claim: fasst zusammen, prüft Einstellungen, gelesen, Chat offen)
+--   und schickt die Mitteilungen. Abgelaufene Abos (404/410) löscht sie (push_gone).
+-- · Der Aufruf trägt einen zufälligen Schlüssel aus push_cfg (nur die Datenbank und die Function kennen ihn); ohne ihn tut
+--   die Function nichts. Fehlt pg_net oder ist die Function nicht erreichbar, bleibt das Schreiben davon unberührt.
+-- =====================================================================================================================
+do $$ begin
+  create extension if not exists pg_net with schema extensions;
+exception when others then raise notice 'pg_net nicht verfügbar: %', sqlerrm;
+end $$;
+
+create table if not exists public.push_subs (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references public.profiles(id) on delete cascade,
+  endpoint   text not null unique check (char_length(endpoint) between 12 and 1000 and endpoint like 'https://%'),
+  p256dh     text not null check (char_length(p256dh) between 40 and 200),
+  auth       text not null check (char_length(auth) between 10 and 100),
+  device     text check (device is null or char_length(device) <= 40),   -- Handy, Tablet, PC (nur zur Anzeige)
+  created_at timestamptz not null default now(),
+  last_ok    timestamptz                                                 -- letzte erfolgreiche Zustellung
+);
+create index if not exists push_subs_user_idx on public.push_subs (user_id);
+
+create table if not exists public.push_prefs (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  dm      boolean not null default true,   -- Privatnachrichten
+  req     boolean not null default true,   -- Freundschaftsanfragen und angenommene Anfragen
+  reply   boolean not null default true    -- Antworten (Kommentare) auf meine Beiträge
+);
+
+-- „Chat gerade offen“: die App meldet alle 15 Sekunden, solange ein Privatchat sichtbar ist (dm_here); 35 Sekunden gilt er als offen
+create table if not exists public.push_here (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  chat_id bigint not null references public.dm_chats(id) on delete cascade,
+  at      timestamptz,
+  primary key (user_id, chat_id)
+);
+
+create table if not exists public.push_queue (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references public.profiles(id) on delete cascade,  -- Empfänger
+  kind       text not null check (kind in ('dm','req','acc','reply')),
+  ref        bigint,                       -- Chat bzw. Beitrag
+  actor      uuid,                         -- Absender bzw. Anfragender
+  item       bigint,                       -- Nachricht bzw. Kommentar
+  created_at timestamptz not null default now(),
+  claimed_at timestamptz
+);
+create index if not exists push_queue_open_idx on public.push_queue (created_at) where claimed_at is null;
+
+create table if not exists public.push_cfg (
+  id  int primary key check (id = 1),
+  url text not null,   -- Adresse der Edge Function push-senden
+  key text not null    -- zufälliger Schlüssel für den Aufruf (bleibt beim erneuten Ausführen gleich)
+);
+insert into public.push_cfg (id, url, key)
+values (1, 'https://yepybpgsnlxfeaqidkqj.supabase.co/functions/v1/push-senden',
+        replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''))
+on conflict (id) do update set url = excluded.url;
+
+alter table public.push_subs  enable row level security;
+alter table public.push_prefs enable row level security;
+alter table public.push_here  enable row level security;
+alter table public.push_queue enable row level security;
+alter table public.push_cfg   enable row level security;
+revoke all on public.push_subs, public.push_prefs, public.push_here, public.push_queue, public.push_cfg from anon, authenticated;
+grant select on public.push_subs, public.push_prefs to authenticated;
+drop policy if exists push_subs_read on public.push_subs;
+create policy push_subs_read on public.push_subs for select to authenticated using (user_id = auth.uid());
+drop policy if exists push_prefs_read on public.push_prefs;
+create policy push_prefs_read on public.push_prefs for select to authenticated using (user_id = auth.uid());
+
+-- ---- App: Abo speichern, löschen, Zustand, Einstellungen, Chat offen
+-- Abo dieses Geräts speichern. Gehörte die Adresse einem anderen Konto (anderer Nutzer auf demselben Gerät), wechselt sie zu mir.
+-- Höchstens 10 Geräte je Konto (das älteste fällt weg).
+create or replace function public.push_sub_save(p_endpoint text, p_p256dh text, p_auth text, p_device text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct();
+begin
+  if coalesce(p_endpoint, '') !~ '^https://[^\s]{8,}$' then raise exception 'bad_sub'; end if;
+  insert into public.push_subs (user_id, endpoint, p256dh, auth, device)
+  values (me.id, p_endpoint, p_p256dh, p_auth, left(p_device, 40))
+  on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth,
+    device = excluded.device, created_at = now();
+  insert into public.push_prefs (user_id) values (me.id) on conflict do nothing;
+  delete from public.push_subs where user_id = me.id and id not in (
+    select id from public.push_subs where user_id = me.id order by created_at desc limit 10);
+end $$;
+
+-- Abo eines Geräts löschen (Mitteilungen aus, Abmelden); p_endpoint null = alle Geräte („Alle Mitteilungen aus“)
+create or replace function public.push_sub_delete(p_endpoint text default null) returns int
+language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); n int;
+begin
+  if u is null then raise exception 'not_signed_in'; end if;
+  delete from public.push_subs where user_id = u and (p_endpoint is null or endpoint = p_endpoint);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Zustand für den Konto-Bereich: Abo dieses Geräts, Anzahl Geräte, Einstellungen
+create or replace function public.push_state(p_endpoint text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct(); pr public.push_prefs;
+begin
+  select * into pr from public.push_prefs where user_id = me.id;
+  return jsonb_build_object('on', exists (select 1 from public.push_subs where user_id = me.id and endpoint = p_endpoint),
+    'devices', (select count(*) from public.push_subs where user_id = me.id),
+    'dm', coalesce(pr.dm, true), 'req', coalesce(pr.req, true), 'reply', coalesce(pr.reply, true));
+end $$;
+
+create or replace function public.push_prefs_set(p_dm boolean, p_req boolean, p_reply boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct();
+begin
+  insert into public.push_prefs (user_id, dm, req, reply) values (me.id, coalesce(p_dm, true), coalesce(p_req, true), coalesce(p_reply, true))
+  on conflict (user_id) do update set dm = excluded.dm, req = excluded.req, reply = excluded.reply;
+end $$;
+
+-- Privatchat sichtbar (p_on) bzw. verlassen
+create or replace function public.dm_here(p_chat bigint, p_on boolean default true) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me(); c public.dm_chats := public._chat_of(me.id, p_chat);
+begin
+  insert into public.push_here (user_id, chat_id, at) values (me.id, c.id, case when p_on then now() end)
+  on conflict (user_id, chat_id) do update set at = excluded.at;
+end $$;
+
+-- ---- Trigger: Eintrag in die Warteschlange und Edge Function anstoßen (Fehler hier halten das Schreiben nie auf)
+create or replace function public._push_add(p_user uuid, p_kind text, p_ref bigint, p_actor uuid, p_item bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare cfg public.push_cfg;
+begin
+  if p_user is null or p_user = p_actor or not exists (select 1 from public.push_subs where user_id = p_user) then return; end if;
+  insert into public.push_queue (user_id, kind, ref, actor, item) values (p_user, p_kind, p_ref, p_actor, p_item);
+  select * into cfg from public.push_cfg where id = 1;
+  begin
+    -- pg_net schickt den Aufruf erst nach dem Ende der Transaktion; die Function sieht die Zeile also sicher
+    perform net.http_post(url := cfg.url, body := '{}'::jsonb,
+      headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-key', cfg.key), timeout_milliseconds := 3000);
+  exception when others then null;
+  end;
+end $$;
+
+create or replace function public._push_trg() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare x uuid; p public.posts;
+begin
+  begin
+    if tg_table_name = 'dm_messages' then
+      select case when c.a = new.sender_id then c.b else c.a end into x from public.dm_chats c where c.id = new.chat_id;
+      perform public._push_add(x, 'dm', new.chat_id, new.sender_id, new.id);
+    elsif tg_table_name = 'friend_requests' then
+      perform public._push_add(new.to_id, 'req', null, new.from_id, null);
+    elsif tg_table_name = 'friendships' then
+      -- wer die Freundschaft auslöst (annimmt bzw. gegenseitig anfragt), bekommt nichts; der andere „hat deine Anfrage angenommen“
+      x := auth.uid();
+      if x = new.a then perform public._push_add(new.b, 'acc', null, x, null);
+      elsif x = new.b then perform public._push_add(new.a, 'acc', null, x, null); end if;
+    elsif tg_table_name = 'comments' then
+      select * into p from public.posts where id = new.post_id;
+      if found and not exists (select 1 from public.profiles where id = p.author_id and is_anon) then
+        perform public._push_add(p.author_id, 'reply', new.post_id, new.author_id, new.id);
+      end if;
+    end if;
+  exception when others then null;
+  end;
+  return null;
+end $$;
+
+drop trigger if exists push_dm on public.dm_messages;
+create trigger push_dm after insert on public.dm_messages for each row execute function public._push_trg();
+drop trigger if exists push_req on public.friend_requests;
+create trigger push_req after insert on public.friend_requests for each row execute function public._push_trg();
+drop trigger if exists push_acc on public.friendships;
+create trigger push_acc after insert on public.friendships for each row execute function public._push_trg();
+drop trigger if exists push_reply on public.comments;
+create trigger push_reply after insert on public.comments for each row execute function public._push_trg();
+
+-- ---- Edge Function push-senden (nur Service-Rolle, mit Schlüssel aus push_cfg)
+-- Holt alle Einträge ab, die mindestens 4 Sekunden alt sind (so werden schnelle Folgen zusammengefasst), und liefert je Empfänger und
+-- Chat bzw. Beitrag eine Mitteilung mit den Abos. Weggelassen wird: Einstellung aus, Nachricht schon gelesen bzw. Chat gerade offen,
+-- Blockierung, Anfrage schon erledigt, Kommentar gelöscht oder ausgeblendet. wait = Sekunden bis zum nächsten fälligen Eintrag.
+create or replace function public.push_claim(p_key text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare items jsonb; w numeric;
+begin
+  if p_key is null or p_key is distinct from (select key from public.push_cfg where id = 1) then raise exception 'bad_key'; end if;
+  delete from public.push_queue where created_at < now() - interval '1 day';
+  with c as (
+    update public.push_queue q set claimed_at = now()
+    where q.id in (select id from public.push_queue where claimed_at is null and created_at <= now() - interval '4 seconds' for update skip locked)
+    returning q.*),
+  live as (
+    select c.* from c
+    where (c.kind <> 'req' or exists (select 1 from public.friend_requests r where r.from_id = c.actor and r.to_id = c.user_id))
+      and (c.kind <> 'acc' or public._friends(c.user_id, c.actor))
+      and (c.kind <> 'reply' or exists (select 1 from public.comments m where m.id = c.item and not m.hidden))
+      and (c.kind <> 'dm' or not public._blocked(c.user_id, c.actor))),
+  g as (
+    select user_id, kind, ref, count(*) n, count(distinct actor) actors, max(item) item,
+      (array_agg(actor order by id desc))[1] actor
+    from live group by user_id, kind, ref),
+  x as (
+    select g.*, pr.dm, pr.req, pr.reply, ch.a, ch.b, ch.a_read, ch.b_read, h.at here_at
+    from g
+    left join public.push_prefs pr on pr.user_id = g.user_id
+    left join public.dm_chats ch on g.kind = 'dm' and ch.id = g.ref
+    left join public.push_here h on g.kind = 'dm' and h.user_id = g.user_id and h.chat_id = g.ref)
+  select coalesce(jsonb_agg(it), '[]'::jsonb) into items from (
+    select jsonb_build_object('kind', x.kind, 'ref', x.ref, 'n', x.n, 'actors', x.actors,
+      'actor', (select coalesce('@' || p.handle, p.name) from public.profiles p where p.id = x.actor),
+      'unread', case when x.kind = 'dm' then (select count(*) from public.dm_messages m where m.chat_id = x.ref and m.sender_id <> x.user_id
+                  and m.id > case when x.a = x.user_id then x.a_read else x.b_read end) end,
+      'body', case when x.kind = 'dm' then (select left(m.body, 160) from public.dm_messages m where m.id = x.item)
+                   when x.kind = 'reply' then (select left(m.body, 160) from public.comments m where m.id = x.item) end,
+      'file', case when x.kind = 'dm' then (select m.file_type from public.dm_messages m where m.id = x.item) end,
+      'who', case when x.kind = 'reply' then (select m.author_name from public.comments m where m.id = x.item) end,
+      'title', case when x.kind = 'reply' then (select left(p.title, 80) from public.posts p where p.id = x.ref) end,
+      'chat', case when x.kind = 'acc' then public._chat(x.user_id, x.actor) end,
+      'subs', (select jsonb_agg(jsonb_build_object('id', s.id, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth))
+               from public.push_subs s where s.user_id = x.user_id)) it
+    from x
+    where exists (select 1 from public.push_subs s where s.user_id = x.user_id)
+      and case x.kind when 'dm' then coalesce(x.dm, true) when 'reply' then coalesce(x.reply, true) else coalesce(x.req, true) end
+      and (x.kind <> 'dm' or (
+            x.item > case when x.a = x.user_id then x.a_read else x.b_read end          -- noch nicht gelesen
+        and (x.here_at is null or x.here_at < now() - interval '35 seconds')))        -- Chat nicht gerade offen
+  ) q;
+  select extract(epoch from (min(created_at) + interval '4 seconds' - now())) into w from public.push_queue where claimed_at is null;
+  return jsonb_build_object('items', items, 'wait', case when w is null then null else greatest(w, 0.2) end);
+end $$;
+
+-- Ergebnis der Zustellung: abgelaufene Abos (404/410) löschen, erfolgreiche merken
+create or replace function public.push_gone(p_key text, p_gone bigint[], p_ok bigint[] default '{}') returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if p_key is null or p_key is distinct from (select key from public.push_cfg where id = 1) then raise exception 'bad_key'; end if;
+  update public.push_subs set last_ok = now() where id = any(coalesce(p_ok, '{}'));
+  delete from public.push_subs where id = any(coalesce(p_gone, '{}'));
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+revoke all on function public._push_add(uuid, text, bigint, uuid, bigint), public._push_trg(), public.push_claim(text),
+  public.push_gone(text, bigint[], bigint[]) from public, anon, authenticated;
+grant execute on function public.push_claim(text), public.push_gone(text, bigint[], bigint[]) to service_role;
+revoke all on function public.push_sub_save(text, text, text, text), public.push_sub_delete(text), public.push_state(text),
+  public.push_prefs_set(boolean, boolean, boolean), public.dm_here(bigint, boolean) from public, anon;
+grant execute on function public.push_sub_save(text, text, text, text), public.push_sub_delete(text), public.push_state(text),
+  public.push_prefs_set(boolean, boolean, boolean), public.dm_here(bigint, boolean) to authenticated;
+
+-- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).
 -- Zeile ohne die zwei Striche am Anfang ausführen und deine E-Mail-Adresse einsetzen:
 -- update public.profiles set is_admin = true where id = (select id from auth.users where email = 'DEINE@EMAIL.DE');

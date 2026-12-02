@@ -28,3 +28,8 @@ grant usage on schema storage to anon, authenticated;
 grant select, insert, delete on storage.objects to anon, authenticated;
 grant execute on function storage.foldername(text) to anon, authenticated;
 create publication supabase_realtime;
+-- pg_net (02.12.2026, Push-Mitteilungen): Aufrufe der Edge Function werden nur mitgeschrieben (Tabelle net.calls)
+create schema net;
+create table net.calls (id bigint generated always as identity primary key, url text, body jsonb, headers jsonb, at timestamptz default now());
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000)
+returns bigint language sql as $$ insert into net.calls (url, body, headers) values (url, body, headers) returning id $$;

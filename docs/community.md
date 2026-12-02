@@ -16,6 +16,7 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
 | Start mit `?community=1` | `js/start.js` |
 | Freunde und Privatchats: @Name, Freunde (Chats · Anfragen · Suchen), Person+ an Beiträgen, Chat mit Echtzeit und Anhängen, gemeldete Chats in der Moderation (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
 | Edge Function Löschjob der Privatchat-Dateien (90 Tage) | `supabase/functions/dateien-aufraeumen/index.ts` |
+| Push-Mitteilungen und installierbare Web-App (seit 02.12.2026, Abschnitt unten) | `js/community/mitteilungen.js`, `sw.js`, `manifest.webmanifest`, `supabase/functions/push-senden/index.ts` |
 | Tägliche Abfrage gegen die Inaktivitäts-Pause, seit 01.12.2026 auch der Löschjob | `.github/workflows/supabase-ping.yml` |
 
 - supabase-js (2.115.0, seit 30.11.2026 im Projekt als `js/community/supabase-js.js`, kein CDN mehr) wird erst geladen, wenn die Community geöffnet wird. Der übrige Teil der App bleibt ohne Server.
@@ -23,7 +24,7 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
   `profile_set_name`, `sync_level`, `uprank`, `admin_*`). RLS ist auf jeder Tabelle an, es gibt nur Lese-Regeln; direkte Schreibzugriffe über
   die API sind für alle verboten. Gelesen wird über `channel_list`, `post_list`, `post_get`, `community_me` (Hidden-Regeln gelten auch dort).
 - Fehler kommen als Code aus `raise exception` (`limit_post`, `need_rank`, `no_links` …) und werden in `cmErrText` zu Sätzen.
-- Kein Secret Key nötig: Es gibt keine Edge Function. Alles läuft mit dem öffentlichen Publishable Key, geschützt durch RLS.
+- Im Browser nur der öffentliche Publishable Key, geschützt durch RLS. Edge Functions (eigene Secrets): `gast-schreiben` (Turnstile), `dateien-aufraeumen`, `push-senden` (seit 02.12.2026, Push-Mitteilungen).
 
 ## Bereiche und Rechte
 | Bereich | Kanäle | Lesen | Posten und Kommentieren |
@@ -200,6 +201,63 @@ Vorlage: `project/Freunde.dc.html` auf dem Design-Canvas (https://claude.ai/arti
   Browser, dessen Nutzer sie laut RLS lesen darf): Gast-Hinweis, @Name live, Suche und Anfrage, Person+ am Beitrag, Zähler in Echtzeit, Annehmen, Chat in
   Echtzeit, Ungelesenes, Bild verkleinert, PDF, über 5 MB abgelehnt (App und Bucket), falsche PDF und andere Typen abgelehnt, Dritter liest nichts, Melden →
   Admin sieht nur gemeldete Nachrichten, Blockieren verhindert alles, Datenschutz-Absatz, Kontrast hell/dunkel.
+
+## Push-Mitteilungen und installierbare Web-App (seit 02.12.2026)
+Nur für Konten. Gestaltung: DESIGN.md, Abschnitt „Mitteilungen“.
+
+| Teil | Datei |
+|---|---|
+| Manifest (Name, Farben #EAF1FF/#1E5EFF, Symbole), Kopfzeilen in `index.html` | `manifest.webmanifest`, `icons/` (192, 512, 512 maskierbar, Apple-Touch 180, Badge 96, Favicon 32) |
+| Service Worker: **nur** Push und Öffnen beim Antippen, kein fetch-Handler, kein Zwischenspeicher | `sw.js` (Wurzel, Geltungsbereich `/`) |
+| App: Hinweis „Mitteilungen bei neuen Nachrichten?“, Ein-/Ausschalten, Konto-Bereich, Anleitung „Als App installieren“, Öffnen beim Antippen, „Chat offen“ | `js/community/mitteilungen.js` |
+| Tabellen `push_subs` (Abo je Gerät), `push_prefs` (Schalter), `push_here` (Chat offen), `push_queue`, `push_cfg`; Trigger; `push_claim`/`push_gone` | `supabase/schema.sql`, Abschnitt „Push-Mitteilungen“ |
+| Versand (Web Push, VAPID, Verschlüsselung RFC 8291, nur fetch und WebCrypto) | `supabase/functions/push-senden/index.ts` |
+
+**Ablauf:** Neue Zeile in `dm_messages`, `friend_requests`, `friendships` (angenommen) oder `comments` (unter einem Beitrag eines Kontos) → Trigger
+`_push_trg` legt nur dann eine Zeile in `push_queue` an, wenn der Empfänger ein Abo hat, und ruft über **pg_net** die Function `push-senden` mit dem
+Schlüssel aus `push_cfg` (Kopfzeile `x-push-key`; Fehler hier halten das Schreiben nie auf). Die Function holt mit `push_claim` alles ab, was mindestens
+4 Sekunden alt ist (so werden schnelle Folgen zu „3 neue Nachrichten von @…“ zusammengefasst, gleiche `tag` ersetzt die vorige Mitteilung), verschlüsselt
+je Abo und schickt an den Push-Dienst des Browsers (Google, Apple, Mozilla, Microsoft). 404/410 → Abo gelöscht (`push_gone`). Weggelassen wird: Schalter aus,
+Nachricht schon gelesen, Chat gerade offen (`dm_here` alle 15 s, gilt 35 s), Blockierung, Anfrage schon erledigt, Kommentar gelöscht/ausgeblendet, eigene Aktion.
+- Texte: „@WaveHunter“ / Nachricht (gekürzt auf 120 Zeichen) bzw. „hat ein Bild gesendet“ / „hat eine PDF-Datei gesendet“; „3 neue Nachrichten von @…“;
+  „Neue Freundschaftsanfrage“; „Anfrage angenommen“; „Gast_Lisa hat geantwortet“ bzw. „2 neue Antworten auf „Titel““.
+- Antippen öffnet `/?community=1&dm=<Chat>`, `&post=<Beitrag>` bzw. `&freunde=anfragen` (offenes Fenster: Nachricht vom Service Worker an `pushGo`, sonst neues
+  Fenster; `pushDeep` in `js/start.js` öffnet die Stelle und räumt die Adresse auf).
+- Erlaubnis nie beim Laden: Hinweis erst beim Öffnen eines Privatchats bzw. nach einer gesendeten Anfrage. „Später“ = 14 Tage Ruhe (`waveChecker.pushAsk`),
+  „Alle Mitteilungen aus“ löscht die Abos aller Geräte und fragt nicht mehr von selbst. Abmelden und Konto löschen entfernen das Abo des Geräts.
+- iPhone/iPad: Web Push nur als App vom Home-Bildschirm (ab iOS 16.4). Ohne Home-Bildschirm zeigt die App statt der Abfrage die Anleitung.
+- Datenschutzerklärung: Abschnitt 8 „Push-Mitteilungen“ (Text von Lenny, 02.12.2026).
+
+### Einrichtung in Supabase (einmalig, Lenny)
+1. **pg_net:** Database → Extensions → „pg_net“ suchen → einschalten (Schema `extensions`). (Das Schema versucht es selbst; schadet nicht, es zu prüfen.)
+2. **Schema:** SQL Editor → `supabase/schema.sql` erneut ausführen (Tabellen, Trigger, Funktionen, zufälliger Schlüssel in `push_cfg`).
+3. **Secrets:** Edge Functions → Secrets → Add new secret: `VAPID_PRIVATE_KEY` und `VAPID_PUBLIC_KEY` mit den Werten aus der Datei
+   `C:\Users\Anwender\wave-checker-vapid-privat.txt` (nur auf Lennys Rechner, nie ins Repo). Der öffentliche Schlüssel steht auch als `PUSH_KEY` in
+   `js/community/mitteilungen.js`; beide müssen zusammenpassen. Neues Schlüsselpaar = alle Abos ungültig (Nutzer müssen neu einschalten).
+4. **Function:** Edge Functions → Deploy a new function → Via Editor → Name `push-senden` → Inhalt von `supabase/functions/push-senden/index.ts` → Deploy →
+   „Verify JWT“ / „Enforce JWT verification“ **ausschalten** (pg_net schickt kein JWT; die Function prüft den Schlüssel aus `push_cfg`) → Save.
+5. Prüfen: In der App anmelden, Rang-Symbol → Mitteilungen einschalten, von einem zweiten Konto eine Nachricht schicken. Logs: Edge Functions → push-senden → Logs;
+   Aufrufe von pg_net: SQL `select * from net._http_response order by id desc limit 5;` (Status 202 = angenommen).
+Fehlerbilder: keine Aufrufe in den Logs = pg_net aus oder Schema nicht ausgeführt; Status 401 = Schlüssel passt nicht (Schema erneut ausführen, URL in `push_cfg`
+prüfen); 500 `config` = Secrets fehlen; Mitteilung kommt nicht, obwohl `sent` > 0 = Browser/Betriebssystem blockiert Mitteilungen.
+
+### Tests
+- `node tests/push-db.js` (ohne Browser, rund 2 s, 53 Prüfungen): Rechte, Trigger und pg_net, echte Function gegen nachgebauten Push-Dienst
+  (Entschlüsseln, VAPID), alle Texte und Ziele, Zusammenfassen, gelesen/offen, Schalter, 410, Schlüssel, Ausfall von pg_net, Konto löschen.
+- `node tests/push.js` (Playwright, Android-Chrome, PC-Chrome, iPhone-Attrappe, rund 40 s, 163 Prüfungen): zwei Konten, echte Tipps, echter Service Worker
+  (Zustellung über das DevTools-Protokoll), Antippen öffnet die richtige Stelle, Schalter, „Alle aus“, Abmelden, Startadresse, Anleitung je Gerät.
+- Echte Zustellung über Google/Apple lässt sich nur am Gerät prüfen (Checkliste iPhone in der Antwort vom 02.12.2026 bzw. unten).
+
+### Checkliste iPhone (von Hand)
+1. Safari → elliott-wellen-checker.vercel.app → Teilen → „Zum Home-Bildschirm“ → Symbol (weiße Welle auf Blau) und Name „Wave Checker“ prüfen.
+2. App vom Home-Bildschirm öffnen (ohne Adressleiste), anmelden (E-Mail-Link in Safari öffnen, dann in der App erneut anmelden, falls nötig).
+3. Privatchat öffnen → Hinweis „Mitteilungen bei neuen Nachrichten?“ → Ja → iOS fragt → Erlauben.
+4. App schließen bzw. sperren, vom zweiten Konto eine Nachricht schicken → Mitteilung „@Name: Text“ kommt; antippen → genau dieser Chat öffnet sich.
+5. Drei Nachrichten schnell hintereinander → eine Mitteilung „3 neue Nachrichten von …“.
+6. Chat offen lassen und schreiben lassen → keine Mitteilung.
+7. Anfrage und Kommentar unter eigenem Beitrag → je eine Mitteilung, antippen öffnet Anfragen bzw. Beitrag.
+8. Rang-Symbol → Mitteilungen: „Privatnachrichten“ aus → keine Mitteilung mehr; „Alle Mitteilungen aus“ → nichts mehr.
+9. In Safari (nicht vom Home-Bildschirm): Privatchat → Hinweis zeigt „So geht’s“ statt der Abfrage.
 
 ## Tests
 - `node tests/community-db.js` (ohne Browser, rund 2 s): `supabase/schema.sql` in PGlite (Postgres im Node-Prozess) mit Supabase-Nachbau

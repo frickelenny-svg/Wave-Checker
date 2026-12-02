@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wave Checker – Elliott-Wellen trainieren</title>
+<!-- Installierbare Web-App (02.12.2026, Lenny): Manifest, App-Symbole aus dem Logo, Service Worker sw.js nur für Push-Mitteilungen -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1E5EFF">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Wave Checker">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolyline points='2,17 7,9 11,14 16,5 22,11' fill='none' stroke='%231E5EFF' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!-- Schriften liegen im Projekt (fonts/, @font-face in css/app.css), keine Verbindung zu Google Fonts (30.11.2026) -->
 <link rel="preload" href="fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -58,6 +65,7 @@
 <script src="js/community/daten.js"></script>
 <script src="js/community/community.js"></script>
 <script src="js/community/freunde.js"></script>
+<script src="js/community/mitteilungen.js"></script>
 <script src="js/start.js"></script>
 </body>
 </html>

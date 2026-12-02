@@ -27,18 +27,21 @@ function rankSheet(){if(RKS)return;const l=lvNow(),r=lvRank(l),nx=r<4?LVR[r+1]:n
  o.querySelector('.rkall').onclick=()=>{rkClose();$('#menu').hidden=false;ranks()};
  const on=(q,fn)=>{const e=o.querySelector(q);if(e)e.onclick=fn};
  on('#rklogin',()=>{rkClose();cmGo('login')});on('#rkhd',()=>{rkClose();cmGo('handle')});
- on('#rkout',async()=>{rkClose();await cmLogout()});on('#rkdel',async()=>{if(await cmAcctDelete())rkClose()});
+ on('#rkout',async()=>{rkClose();await cmLogout()});on('#psinstb',()=>PUSHBIP&&!pushIOS()?pushInstall():pushHowTo());on('#rkdel',async()=>{if(await cmAcctDelete())rkClose()});
  const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}};addEventListener('keydown',key,true);
- RKS={o,key,y,btn:document.activeElement};document.documentElement.classList.add('fbo-on');document.body.appendChild(o);o.focus({preventScroll:true});}
+ RKS={o,key,y,btn:document.activeElement};document.documentElement.classList.add('fbo-on');document.body.appendChild(o);o.focus({preventScroll:true});
+ if(o.querySelector('#rkpush'))pushPanelFill(o);}
 // Teil „Konto“ unter den Rängen (02.12.2026, Lenny): angemeldet @Name (ändern höchstens alle 30 Tage), E-Mail, Abmelden, Konto löschen; sonst „Anmelden“.
 // Nur mit freigeschalteter Community (CM_ON).
 function rkAcctHtml(){if(!CM_ON)return '';const a=rkAcct();
- if(!a)return '<div class="rkacct"><p class="rkh">Konto</p><p class="mut rksm">Mit Konto: Community ab Gold+, Freunde und Privatchats. Kein Passwort nötig.</p><button class="p" id="rklogin">Anmelden</button></div>';
+ const inst=typeof pushInstHtml==='function'?pushInstHtml():''; // „Als App installieren“ und „Mitteilungen“ (02.12.2026, js/community/mitteilungen.js)
+ if(!a)return '<div class="rkacct"><p class="rkh">Konto</p><p class="mut rksm">Mit Konto: Community ab Gold+, Freunde und Privatchats. Kein Passwort nötig.</p><button class="p" id="rklogin">Anmelden</button>'+inst+'</div>';
  const wait=a.handle&&a.next&&new Date(a.next)>new Date()?new Date(a.next).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'';
  return '<div class="rkacct"><p class="rkh">Konto</p>'+
   '<div class="rkrow"><span><span class="rksm mut">@Name</span><b>'+(a.handle?'@'+esc(a.handle):'noch keiner')+'</b><span class="rksm mut">'+(a.handle?wait?'Wieder änderbar ab '+wait:'Änderbar höchstens alle 30 Tage':'Unter diesem Namen finden dich andere')+'</span></span>'+
    '<button id="rkhd"'+(wait?' disabled':'')+'>'+(a.handle?'Ändern':'Wählen')+'</button></div>'+
   (a.email?'<div class="rkrow"><span><span class="rksm mut">E-Mail</span><b class="rkmail">'+esc(a.email)+'</b></span></div>':'')+
+  '<div id="rkpush" class="pspanel"></div>'+inst+
   '<div class="rkbtns"><button id="rkout">Abmelden</button><button class="cmdn" id="rkdel">Konto löschen</button></div></div>'}
 function rkClose(){if(!RKS)return;const k=RKS;RKS=null;removeEventListener('keydown',k.key,true);k.o.remove();document.documentElement.classList.remove('fbo-on');window.scrollTo(0,k.y);if(k.btn&&k.btn.focus)k.btn.focus({preventScroll:true})}
 // Abzeichen ploppt einmal auf, wenn es erscheint (bzw. die Zahl steigt) und ins Bild kommt; danach ruhig

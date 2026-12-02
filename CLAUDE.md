@@ -58,9 +58,12 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Community: Supabase-Verbindung, Gast-Anmeldung, Bilder, Fehlertexte (`CM_CFG`, `CM_ON`, `cmSb`, `cmRpc`, `cmAuth`, `cmShrink`, `CM_LINK`) | `js/community/daten.js` |
 | Community: Oberfläche (`community`, `cmList`, `cmFeed`, `cmPost`, `cmPublish`, `cmAdmin`, `cmSheet`, `cmShareCount`), Gesperrte (`cmBannedHtml`, `cmUser`, `cmBan`), Konto (`cmMeSave`, `cmGo`, `cmLogout`, `cmAcctDelete`) | `js/community/community.js` |
 | Community: Freunde und Privatchats (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
+| Push-Mitteilungen und Web-App: Hinweis, Ein-/Ausschalten, Konto-Schalter, Anleitung „Als App installieren“, Öffnen beim Antippen (`PUSH_KEY`, `pushAskShow`, `pushOn`, `pushOff`, `pushPanelFill`, `pushHowTo`, `pushGo`, `pushDeep`, `pushHere`) | `js/community/mitteilungen.js` |
+| Service Worker (nur Push und Antippen, kein Zwischenspeicher), Manifest, App-Symbole | `sw.js`, `manifest.webmanifest`, `icons/` |
 | Community: Datenbank, Regeln (RLS), Funktionen, Storage | `supabase/schema.sql` |
 | Community: Edge Function Gast-Schreiben mit Turnstile-Prüfung | `supabase/functions/gast-schreiben/index.ts` |
 | Community: Edge Function Löschjob Privatchat-Dateien (90 Tage) | `supabase/functions/dateien-aufraeumen/index.ts` |
+| Community: Edge Function Push-Mitteilungen (Web Push, VAPID) | `supabase/functions/push-senden/index.ts` |
 | Start der App, Menü-Knopf um die Modus-Funktionen, `TUTS` | `js/start.js` |
 
 `js/modi/prognose.js` ist eine einzige Funktion `progn` (rund 920 Zeilen), weil alle Teile denselben Zustand teilen (Ansicht, Punkte, Bild);
@@ -72,10 +75,25 @@ Oberfläche (`frRender`, `toolBar`, `tipUI`, `verify`). Mit `grep -n "const name
 localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `waveChecker.progress`, `.resume`, `.path`, `.daily`, `.ranks`,
 `.rankNew` (`js/speicher.js`), `.quiz` (`js/modi/quiz.js`), `.blitz…` (`js/modi/blitz.js`), `.findLvl`, `.fehlerTexte` (`js/modi/fehler-finden.js`),
 `.guide`, `.intro` (`js/ui/wegfuehrer.js`), `.tutSeen` (`js/ui/tutorial.js`), `.pgTools`, `.ocFade` (`js/modi/prognose.js`, `eigener-chart.js`),
-`.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (Beiträge je Kanal beim letzten Besuch; `js/community/daten.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`).
+`.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (Beiträge je Kanal beim letzten Besuch; `js/community/daten.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`),
+`.pushAsk` („Später“ bzw. „Alle aus“), `.pushEp` (Adresse des eigenen Push-Abos auf diesem Gerät; beide `js/community/mitteilungen.js`).
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
+
+## Push-Mitteilungen und installierbare Web-App (seit 02.12.2026, Lenny)
+**Details, Einrichtung in Supabase (pg_net, Secrets VAPID_PRIVATE_KEY/VAPID_PUBLIC_KEY, Function `push-senden` ohne JWT-Prüfung), iPhone-Checkliste: [docs/community.md](docs/community.md), Abschnitt „Push-Mitteilungen“.**
+- Nur Konten. Bei neuer Privatnachricht, Freundschaftsanfrage, angenommener Anfrage, Kommentar unter eigenem Beitrag: Trigger → `push_queue` → pg_net → Edge Function
+  `push-senden` (holt nach 4 s ab, fasst zusammen, prüft Schalter/gelesen/„Chat offen“, verschlüsselt, 404/410 löscht das Abo). Antippen öffnet `?community=1&dm=…` usw.
+- **Service Worker `sw.js` nur für Push und Antippen, nie fetch/caches** (sonst sehen Nutzer nach Updates alte Versionen; `tests/push.js` prüft das). Wird beim Laden
+  registriert (`pushReg`, nur eigener Server).
+- Erlaubnis nie beim Laden: Hinweis „Mitteilungen bei neuen Nachrichten?“ erst beim Öffnen eines Privatchats bzw. nach einer gesendeten Anfrage (`pushAskShow`), Abfrage
+  des Browsers erst bei „Ja“. iPhone ohne Home-Bildschirm: Anleitung statt Abfrage. Konto-Bereich im Rang-Blatt: Schalter Privatnachrichten · Freundschaftsanfragen ·
+  Antworten auf meine Beiträge, „Alle Mitteilungen aus“, „Als App installieren“ (Anleitung je Gerät, Installieren-Knopf des Browsers über `beforeinstallprompt`).
+- Privater VAPID-Schlüssel nur als Secret in Supabase (Datei bei Lenny: `C:UsersAnwenderwave-checker-vapid-privat.txt`), öffentlicher als `PUSH_KEY`.
+- Datenschutzerklärung Abschnitt 8 „Push-Mitteilungen“ (Text 1:1 von Lenny); die Nummern danach sind aufgerückt (`tests/rechtliches.js` angepasst).
+- Tests: `node tests/push-db.js` (ohne Browser, rund 2 s) und `node tests/push.js` (Playwright, Android-Chrome/PC/iPhone-Attrappe, rund 40 s). Nach Änderungen an
+  `js/community/`, `sw.js`, `schema.sql` oder der Function laufen lassen, zusammen mit `tests/freunde.js` und `tests/konto.js`.
 
 ## Freunde und Privatchats (seit 01.12.2026, Lenny; Vorlage „Freunde“ auf dem Design-Canvas)
 **Details, Einrichtung in Supabase und Tests: [docs/community.md](docs/community.md), Abschnitt „Freunde und Privatchats“.**

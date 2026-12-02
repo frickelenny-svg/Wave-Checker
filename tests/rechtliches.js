@@ -2,7 +2,7 @@
 // Aufruf: NODE_PATH=<Ordner mit node_modules> PWCH=msedge node tests/rechtliches.js
 // Prüft je Gerät: Fußbereich auf Startseite und im Lernbereich (Impressum, Datenschutz; Community-Regeln nur mit ?community=1), jede Seite mit
 // echtem Tipp bzw. Klick erreichbar, Text da, „← Zurück“ führt an dieselbe Stelle; Datenschutz ohne Abschnitt Feedback-Formular und lückenlos
-// nummeriert, mit APP_CFG.feedback der Abschnitt 9; #impressum direkt; Community: Fußbereich, Link im Anmelde-Blatt (zurück ins Blatt),
+// nummeriert, mit APP_CFG.feedback der Abschnitt 10 (seit 02.12.2026 Abschnitt 8 „Push-Mitteilungen“); #impressum direkt; Community: Fußbereich, Link im Anmelde-Blatt (zurück ins Blatt),
 // unter „Chart teilen“ und „Kommentieren“. Netzwerk: beim Laden nur der eigene Server (keine fonts.googleapis.com/fonts.gstatic.com,
 // kein CDN, kein Turnstile), Schriften aus fonts/ geladen; Turnstile erst beim Gast-Schreiben in der Community, supabase-js vom eigenen Server.
 const { chromium } = require('playwright');
@@ -61,12 +61,12 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     await page.evaluate(() => { APP_CFG.feedback = false; });
     await tap('.rfuss a:has-text("Datenschutz")');
     let hs = await page.locator('.recht h2').allTextContents();
-    ok(hs.length === 11 && hs.every((h, i) => h.startsWith((i + 1) + '. ')), 'Datenschutz-Nummern: ' + hs.join(' | '));
+    ok(hs.length === 12 && hs.every((h, i) => h.startsWith((i + 1) + '. ')), 'Datenschutz-Nummern: ' + hs.join(' | '));
     ok(!hs.some(h => /Feedback/.test(h)) && !/Tally/.test(await page.locator('.recht').textContent()), 'Feedback-Abschnitt sichtbar, obwohl Schalter aus');
-    ok(hs[8] === '9. Schriften' && /Stand: 2. Dezember 2026/.test(await page.locator('.recht').textContent()), 'Abschnitt 9/Stand falsch: ' + hs[8]);
+    ok(hs[9] === '10. Schriften' && /Stand: 2. Dezember 2026/.test(await page.locator('.recht').textContent()), 'Abschnitt 10/Stand falsch: ' + hs[9]);
     await page.evaluate(() => { APP_CFG.feedback = true; recht('datenschutz'); });
     hs = await page.locator('.recht h2').allTextContents();
-    ok(hs.length === 12 && hs[8] === '9. Feedback-Formular' && hs[11] === '12. Deine Rechte', 'mit Schalter: ' + hs.join(' | '));
+    ok(hs.length === 13 && hs[9] === '10. Feedback-Formular' && hs[12] === '13. Deine Rechte' && hs[7] === '8. Push-Mitteilungen', 'mit Schalter: ' + hs.join(' | '));
     await page.evaluate(() => { APP_CFG.feedback = true; });
     await tap('.recht button:has-text("← Zurück")');
 

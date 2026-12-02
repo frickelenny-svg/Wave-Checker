@@ -19,7 +19,7 @@ window.TUTS=()=>TUT&&{key:TUT.ctx.key,i:TUT.i,id:TUT.c&&TUT.c.s.id,act:!!(TUT.c&
  hand:TUT.c&&TUT.c.seen&&TUT.c.d.hand?tutPt(TUT.c.d.hand):null,steps:TUT.L.map(s=>s.id)}; // Testzugriff (tests/tutorial.js)
 tutLoad();
 tabInit();stats();home();rankCheck(); // bisherige Quiz-Daten zählen mit
-if(CM_ON&&CM_DIRECT)community(); // ?community=1 öffnet die Community direkt (Anmelde-Link aus der E-Mail); seit 30.11.2026 freigeschaltet, Insel im Hauptmenü
+if(CM_ON&&CM_DIRECT)community(pushDeep()); // &dm=…, &post=…, &freunde=… aus einer Push-Mitteilung (02.12.2026) öffnen genau diese Stelle // ?community=1 öffnet die Community direkt (Anmelde-Link aus der E-Mail); seit 30.11.2026 freigeschaltet, Insel im Hauptmenü
 {const c=new URLSearchParams(location.search).get('chart');if(c)fbLoad(c)} // Entwickler-Adresse ?chart=<Code> aus dem Feedback (30.11.2026, CLAUDE.md)
 if(RECHT[location.hash.slice(1)])recht(location.hash.slice(1)); // #impressum, #datenschutz, #community-regeln (30.11.2026)
 if(location.hash==='#fehlertexte')fehlerTexte(); // versteckte Übersicht der nicht erkannten Antworten (Fehler finden Schwer)

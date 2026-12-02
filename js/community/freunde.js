@@ -47,7 +47,7 @@ function dmStop(){if(!DMRT)return;const c=DMRT.ch;DMRT=null;cmSb().then(sb=>{try
 const dmRow=r=>({id:r.id,chat:r.chat_id,mine:!!(CMS.me&&r.sender_id===CMS.me.id),sender:r.sender_id,body:r.body||'',at:r.created_at,
  file:r.file_type?{path:r.file_gone?null:r.file_path,name:r.file_name,type:r.file_type,size:r.file_size,gone:r.file_gone}:null});
 function dmOnMsg(r){if(!r||!CMS.me)return;const D=CMS.dm;
- if(CMS.v==='dm'&&D&&D.chat===r.chat_id&&$('#view .cmdm')){dmAppend(dmRow(r));if(r.sender_id!==CMS.me.id)cmRpc('dm_read',{p_chat:D.chat}).catch(()=>{});return}
+ if(CMS.v==='dm'&&D&&D.chat===r.chat_id&&$('#view .cmdm')){dmAppend(dmRow(r));if(r.sender_id!==CMS.me.id&&document.visibilityState==='visible')cmRpc('dm_read',{p_chat:D.chat}).catch(()=>{});return} // gelesen nur, wenn sichtbar (sonst kommt eine Push-Mitteilung, 02.12.2026)
  if(r.sender_id!==CMS.me.id){dmBadge();dmOvSoon()}}
 function dmOnReq(r){if(!r||!CMS.me||r.to_id!==CMS.me.id)return;dmBadge();dmOvSoon()}
 function dmOvSoon(){if(CMS.v!=='friends')return;clearTimeout(DMOVT);DMOVT=setTimeout(()=>dmOvLoad(),150)}
@@ -129,7 +129,7 @@ async function dmResTap(id){const u=(CMS.frRes||[]).find(x=>x.id===id);if(!u)ret
  try{if(u.rel==='friend')return dmOpenWith(id);
   if(u.rel==='sent')return toast('Anfrage an '+dmH(u)+' ist schon unterwegs.');
   if(u.rel==='blocked'){await cmRpc('user_unblock',{p_user:id});u.rel='none';toast('Blockierung aufgehoben');}
-  else{const r=await cmRpc('friend_request',{p_user:id});u.rel=r;toast(r==='friend'?dmH(u)+' ist jetzt dein Freund':'Anfrage an '+dmH(u)+' gesendet')}
+  else{const r=await cmRpc('friend_request',{p_user:id});u.rel=r;toast(r==='friend'?dmH(u)+' ist jetzt dein Freund':'Anfrage an '+dmH(u)+' gesendet');pushAskShow()}
   const b=$('#dmres');if(b)b.innerHTML=dmResHtml();dmBadge();cmRpc('friends_overview').then(o=>{CMS.fr=o},()=>{})}
  catch(e){toast(esc(cmErrText(e,CMS.me)))}}
 async function dmAccept(id){try{await cmRpc('friend_accept',{p_user:id});const u=CMS.fr&&CMS.fr.req_in.find(x=>x.id===id);toast((u?dmH(u):'Ihr')+' ist jetzt dein Freund');}catch(e){toast(esc(cmErrText(e,CMS.me)))}dmOvLoad()}
@@ -149,14 +149,14 @@ async function dmPaTap(id){const r=CMS.rel&&CMS.rel[id];if(!r)return;
  const h='@'+esc(r.handle||'Mitglied');
  if(r.rel==='friend')return dmOpenWith(id);
  if(r.rel==='sent')return toast('Anfrage an '+h+' ist schon unterwegs.');
- try{const x=await cmRpc('friend_request',{p_user:id});r.rel=x;toast(x==='friend'?h+' ist jetzt dein Freund':'Anfrage an '+h+' gesendet');if(CMS.v==='post')cmRender();dmBadge()}
+ try{const x=await cmRpc('friend_request',{p_user:id});r.rel=x;toast(x==='friend'?h+' ist jetzt dein Freund':'Anfrage an '+h+' gesendet');pushAskShow();if(CMS.v==='post')cmRender();dmBadge()}
  catch(e){toast(esc(cmErrText(e,CMS.me)))}}
 
 // ---------------------------------------------------------------- Privatchat
 async function dmChat(chat){CMS.v='dm';CMS.dm={chat,list:null,user:null,friend:true,menu:false,draft:'',busy:false,err:'',more:false};CMS.err='';cmRender();window.scrollTo(0,0);
  try{const r=await cmRpc('dm_list',{p_chat:chat});if(!CMS.dm||CMS.dm.chat!==chat)return;await dmSign(r.list);
   Object.assign(CMS.dm,{list:r.list,user:r.user,friend:r.friend,blocked:r.blocked,more:r.list.length>=50})}catch(e){CMS.dm.err=cmErrText(e,CMS.me)}
- if(CMS.v==='dm'){cmRender();dmBottom()}dmBadge()}
+ if(CMS.v==='dm'&&CMS.dm&&CMS.dm.chat===chat){pushHere(chat);pushAskShow();cmRender();dmBottom()}dmBadge()} // Chat offen melden, Hinweis zu Mitteilungen (02.12.2026)
 async function dmSign(list){const P=(list||[]).map(m=>m.file&&m.file.path).filter(p=>p&&!(DMURL.has(p)&&DMURL.get(p).t>Date.now()+6e4));if(!P.length)return;
  try{const sb=await cmSb(),r=await sb.storage.from(DM_BUCKET).createSignedUrls(P,3600);(r.data||[]).forEach(x=>{if(x&&x.signedUrl)DMURL.set(x.path,{u:x.signedUrl,t:Date.now()+3600e3})})}catch(_){}}
 const dmUrl=p=>p&&DMURL.has(p)?DMURL.get(p).u:'';
@@ -216,7 +216,7 @@ async function dmFile(f,kind){const D=CMS.dm;if(!f||!D||D.busy)return;dmErr('');
 async function dmOlder(){const D=CMS.dm;if(!D||!D.list||!D.list.length)return;
  try{const r=await cmRpc('dm_list',{p_chat:D.chat,p_before:D.list[0].id});await dmSign(r.list);D.list=r.list.concat(D.list);D.more=r.list.length>=50;
   const l=$('#dmlist'),h0=l?l.scrollHeight-l.scrollTop:0;cmRender();const n=$('#dmlist');if(n)n.scrollTop=n.scrollHeight-h0}catch(e){dmErr(cmErrText(e,CMS.me))}}
-function dmBack(){CMS.dm=null;dmFriends('chats')}
+function dmBack(){pushHereOff();CMS.dm=null;dmFriends('chats')}
 async function dmUnfriend(){const D=CMS.dm;if(!D||!D.user||!confirm('Freundschaft mit '+dmH(D.user).replace(/&[a-z#0-9]+;/g,'')+' beenden? Ihr könnt euch dann keine Nachrichten mehr schicken.'))return;
  try{await cmRpc('friend_remove',{p_user:D.user.id});toast('Freundschaft beendet');dmBack()}catch(e){D.menu=false;cmRender();dmErr(cmErrText(e,CMS.me))}}
 async function dmBlock(){const D=CMS.dm;if(!D||!D.user||!confirm(dmH(D.user).replace(/&[a-z#0-9]+;/g,'')+' blockieren? Ihr könnt euch dann weder Anfragen noch Nachrichten schicken, in beide Richtungen.'))return;

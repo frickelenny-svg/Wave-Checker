@@ -268,7 +268,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
         cs.forEach(([fg, bg, t]) => ok(contrast(fg, bg) >= 4.5, 'Kontrast ' + th + ' ' + v + ' „' + t + '“ ' + contrast(fg, bg).toFixed(2)));
       }
       await b.page.evaluate(() => recht('datenschutz')); await b.page.waitForSelector('.recht');
-      ok((await b.txt('.recht')).includes('Freunde und Privatnachrichten: Angemeldete Nutzer können sich über ihren @Namen finden') && (await b.txt('.recht')).includes('Stand: 1. Dezember 2026'), 'Datenschutz-Absatz fehlt');
+      ok((await b.txt('.recht')).includes('Freunde und Privatnachrichten: Angemeldete Nutzer können sich über ihren @Namen finden') && (await b.txt('.recht')).includes('Stand: ' + await b.page.evaluate(() => RECHT_STAND)), 'Datenschutz-Absatz fehlt');
       for (const P of [A, B]) ok(!P.errs.length, 'Konsole ' + P.who + ': ' + P.errs.slice(0, 3).join(' | '));
     } catch (e) { fail('Abbruch: ' + e.message.split('\n')[0] + ' @ ' + (e.stack.split('\n').find(l => l.includes('freunde.js')) || '').trim()); }
     console.log(name + ': ' + ((Date.now() - T) / 1000).toFixed(1) + ' s');

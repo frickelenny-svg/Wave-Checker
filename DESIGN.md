@@ -243,6 +243,17 @@ die Füllung des Labels).
 - Jeder Subwellen-Schritt zoomt von selbst: die Welle füllt etwa die halbe Breite, daneben etwa die Hälfte des übrigen Charts; der nächste Schritt
   schwenkt zur nächsten Welle. Die Preisachse passt sich dem sichtbaren Teil an.
 
+## Mitteilungen und „Als App installieren“ (seit 02.12.2026, Lenny)
+- App-Symbol: Wellen-Logo der Kopfzeile (Zickzack, runde Enden) weiß auf `#1E5EFF`, randlos (iOS und Android runden selbst), maskierbare Fassung mit kleinerer Welle
+  in der sicheren Zone; Manifest-Hintergrund `#EAF1FF`, Theme `#1E5EFF`. Status-Symbol (Badge) 96 px weiße Welle auf transparent.
+- Hinweis „Mitteilungen bei neuen Nachrichten?“ (`.psask`): weiße Karte (Ecken 16 px, Rand `--line-soft`), links Glocke im getönten Kreis (40 px,
+  `--accent-soft`, `--accent-text`), fetter Satz und ein Satz in `--muted`, rechts „Später“ (Textknopf) und „Ja“ (blau), je 44 px. Im Privatchat direkt unter dem Kopf,
+  sonst oben in der Ansicht. iPhone ohne Home-Bildschirm: „So geht’s“ statt „Ja“.
+- Rang-Blatt, Bereich „Konto“: „MITTEILUNGEN“ (wie „KONTO“) mit Schaltern als Zeilen auf `--bg` (48 px, Ecken 14 px, Text links, Schalter rechts 46 × 28 px: aus = Rand
+  2 px `--muted` mit grauem Knopf, an = `--accent` mit weißem Knopf, `role="switch"`), darunter ein Satz in `--muted` und „Alle Mitteilungen aus“ (rot). Ohne Abo ein
+  Satz und „Mitteilungen einschalten“ (blau). „Als App installieren“ als Zeile wie „@Name“ mit Knopf „Anleitung“ bzw. „Installieren“.
+- Anleitung als Blatt von unten über allem: Überschrift, ein Satz, nummerierte Schritte (Symbole Teilen bzw. Installieren im getönten Kästchen 26 px), „Verstanden“.
+
 ## Rang-Symbol und Rang-Blatt (seit 30.11.2026, Vorlage „RangStats“)
 - Kopfzeile rechts, statt der Pillen Level/Punkte/Serie: Pille (Rand 1,5 px in Rangfarbe `--r1…--r4`, Schrift `--r1t…--r4t`, ohne Rang `--line`/`--muted`)
   mit Medaille im getönten Kreis (32 px, Rangfarbe 16 % auf `--surface`) und „Lv 51“. Seit 02.12.2026 zugleich Konto-Knopf: angemeldet Medaille + „@Name“

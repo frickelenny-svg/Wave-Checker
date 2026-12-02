@@ -12,6 +12,8 @@ let CM_DRAFT=null; // geteilte Zählung {blob, url, state, text}
 function community(go){CMS.err='';pathMark('community');if(!CMS.listen){CMS.listen=true;cmSb().then(sb=>sb.auth.onAuthStateChange(ev=>{
   // nach dem E-Mail-Link (bzw. Abmelden) Profil neu laden; nicht mitten im Absenden
   if((ev==='SIGNED_IN'||ev==='SIGNED_OUT')&&!CMS.busy&&$('#view .cmw'))cmLoadMe().then(()=>{if(CMS.me&&!CMS.me.anon&&CMS.me.handle===null&&!CMS.hdAsked&&CMS.v!=='handle'){CMS.hdAsked=true;CMS.sheet=null;return dmHandle('first')}if(CMS.me&&!CMS.me.anon&&!CMS.me.name)CMS.sheet={t:'acct'};cmRender()},()=>{})})).catch(()=>{})}
+ // Antippen einer Push-Mitteilung (02.12.2026): genau den Chat, Beitrag bzw. die Anfragen öffnen (js/community/mitteilungen.js, pushGo/pushDeep)
+ if(go&&typeof go==='object'){CMS.v=go.dm?'dm':go.post?'post':'friends';if(go.dm)CMS.dm={chat:go.dm};cmRender();cmLoadMe().catch(()=>null).then(()=>go.dm?dmChat(go.dm):go.post?cmPost(go.post):dmFriends(go.fr));return}
  if(go==='create'){CMS.v='create';cmRender();Promise.all([cmLoadMe().catch(()=>null),CMS.chans?null:cmRpc('channel_list').then(c=>CMS.chans=c)]).then(cmRender,e=>{CMS.err=cmErrText(e);cmRender()});return}
  cmList()}
 
@@ -19,7 +21,7 @@ async function cmLoadMe(){const s=await cmSession();if(!s){CMS.me=null;dmStop();
  let me=await cmRpc('community_me');
  if(me&&!me.anon&&me.level<cmLevel()){await cmRpc('sync_level',{p_level:cmLevel()});me=await cmRpc('community_me')} // Level aus der App übernehmen
  CMS.me=me;dmBadgeSet(me&&me.badge||0);dmLive(); // Freunde: Zähler und Echtzeit (01.12.2026)
- cmMeSave(me,s);return me}
+ cmMeSave(me,s);if(me&&!me.anon)pushSync();return me}
 
 // ---------------------------------------------------------------- Konto im Rang-Blatt (02.12.2026, Lenny)
 // Das Rang-Symbol der Kopfzeile zeigt angemeldet @Name und Level. Die Kopfzeile lädt dafür nichts von Supabase: Nach jedem Laden des Profils
@@ -32,13 +34,15 @@ const cmMeLoad=()=>{try{return JSON.parse(localStorage.getItem(CM_ME))}catch(_){
 async function cmGo(what){if(what==='login'){CMS.sheet={t:'acct',o:{},msg:''};return community()}
  community();try{await cmLoadMe()}catch(_){}
  if(what==='handle'&&CMS.me&&!CMS.me.anon){CMS.hdAsked=true;CMS.sheet=null;dmHandle(CMS.me.handle?'change':'first')}}
-async function cmLogout(){try{const sb=await cmSb();await sb.auth.signOut()}catch(_){}
+async function cmLogout(){try{await pushLeave()}catch(_){} // Push-Abo dieses Geräts löschen (02.12.2026), solange die Sitzung noch gilt
+ try{const sb=await cmSb();await sb.auth.signOut()}catch(_){}
+ pushHereOff();pushAskDone();
  CMS.me=null;CMS.sheet=null;dmStop();dmBadgeSet(0);cmMeSave(null);if(/^(friends|dm|handle)$/.test(CMS.v))CMS.v='list';if($('#view .cmw'))cmRender();toast('Abgemeldet')}
 // Konto löschen: eigene Bilder im Storage (Ordner <Nutzer-ID>/) über die Storage-API, dann account_delete (löscht Nutzer, Profil, Beiträge, Chats)
 async function cmAcctDelete(){if(!confirm('Konto wirklich löschen? Deine Beiträge, Kommentare, Freunde und Privatchats werden gelöscht. Das lässt sich nicht rückgängig machen. Dein Spielstand in der App bleibt.'))return false;
  try{const sb=await cmSb(),s=await cmSession();if(!s)throw new Error('not_signed_in');
   try{const L=await sb.storage.from(CM_CFG.bucket).list(s.user.id,{limit:1000});const P=(L.data||[]).map(x=>s.user.id+'/'+x.name);if(P.length)await sb.storage.from(CM_CFG.bucket).remove(P)}catch(_){}
-  await cmRpc('account_delete');try{await sb.auth.signOut({scope:'local'})}catch(_){}
+  try{await pushLeave()}catch(_){}await cmRpc('account_delete');try{await sb.auth.signOut({scope:'local'})}catch(_){}
   CMS.me=null;CMS.sheet=null;dmStop();dmBadgeSet(0);cmMeSave(null);if(/^(friends|dm|handle|admin)$/.test(CMS.v))CMS.v='list';if($('#view .cmw'))cmRender();toast('Dein Konto ist gelöscht');return true}
  catch(e){toast(esc(cmErrText(e,CMS.me)));return false}}
 
@@ -56,7 +60,7 @@ function cmChk(s,big){if(!s)return '';const t=s==='ok'?'✓ Regelkonform geprüf
 function cmRender(){const v=$('#view');if(!v)return;if($('#view .recht')){CMS.stale=true;return} // Rechtliches offen: nach „← Zurück“ neu zeichnen (rechtBack)
  CMS.stale=false;
  const h=CMS.v==='feed'?cmFeedHtml():CMS.v==='post'?cmPostHtml():CMS.v==='create'?cmCreateHtml():CMS.v==='admin'?cmAdminHtml():CMS.v==='friends'?dmFriendsHtml():CMS.v==='dm'?dmChatHtml():CMS.v==='handle'?dmHandleHtml():cmListHtml();
- v.innerHTML='<div class="cmw">'+h+'</div>'+cmSheetHtml();cmBind()}
+ v.innerHTML='<div class="cmw">'+pushAskIn(h)+'</div>'+cmSheetHtml();cmBind()} // pushAskIn: Hinweis „Mitteilungen bei neuen Nachrichten?“ (02.12.2026)
 const cmErrBox=()=>CMS.err?'<p class="cmerr" role="alert">'+esc(CMS.err)+'</p>':'';
 const cmLoading='<p class="mut cmload">Lädt …</p>';
 
