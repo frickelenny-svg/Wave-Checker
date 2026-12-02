@@ -109,7 +109,8 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok((await page.$$('.cmch')).length === 7, 'nicht 7 Kanäle');
       ok((await page.$$('.cms-gold .cmlock')).length === 3 && (await page.$$('.cms-all .cmlock')).length === 0, 'Schloss nur in Gold+ (Gast)');
       ok((await txt('.cmch[data-ch="all-crypto"] .cmchc')).trim() === '1', 'Zähler # Crypto');
-      ok((await txt('.cmme')).includes('Als Gast'), 'Gast-Anzeige oben');
+      ok(!(await page.$('.cmme')) && !(await page.$('#rkb .rkhn')) && /^Lv \d+$/.test((await txt('#rkb')).trim()), 'Gast: kein Namens-Knopf, Rang-Symbol nur Lv: ' + await txt('#rkb')); // seit 02.12.2026
+      ok(await page.evaluate(() => document.querySelector('.cmfrb').getAttribute('aria-label') === 'Freunde' && document.querySelector('.cmfrb').title === 'Freunde'), 'Freunde-Symbol: aria-label/Tooltip');
       await noScroll('Chats'); await shot('1-chats');
       await tap('.cmch[data-ch="all-crypto"]'); await page.waitForSelector('.cmpost'); await idle();
       ok((await page.$$('.cmpost')).length === 1 && (await txt('.cmpost')).includes('Welle 4 schon fertig?') && (await txt('.cmpost')).includes('Gast'), 'Beitrag in der Liste');
@@ -200,7 +201,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       const low = await page.evaluate(() => CM_FAKE_SB.__login('low@x.de')); // Klick auf den Link
       // seit 01.12.2026: erst der @Name (wird auch Anzeigename), statt des Namens im Konto-Blatt
       await page.waitForSelector('#dmhdin'); await fill('#dmhdin', 'Lowi'); await page.waitForSelector('.dmhdst.ok'); await tap('#dmhdgo'); await page.waitForSelector('#cmnew'); await idle();
-      ok((await txt('.cmme')).includes('Lowi · Level 10 · Bronze'), 'Konto-Anzeige: ' + await txt('.cmme'));
+      ok((await txt('#rkb .rkhn')) === '@Lowi' && (await txt('#rkb')).includes('Lv 10'), 'Konto-Anzeige am Rang-Symbol: ' + await txt('#rkb'));
       ok((await q1('select level from public.profiles where id = $1', [low]))[0].level === 10, 'Level aus der App nicht übernommen');
       ok((await txt('#cmnew')).includes('Posten ab Gold'), 'Bronze-Knopf in Gold+');
       await tap('#cmnew'); ok(!(await page.$('.cmcw')), 'Bronze kommt in Gold+ zum Schreiben');
@@ -213,7 +214,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
 
       // ---- 5) Upranken: Ben (Gold) hebt Lowi bis Gold
       await page.evaluate(() => CM_FAKE_SB.__login('ben@x.de')); await page.waitForTimeout(400); await page.evaluate(() => cmPost(CMS.p.id)); await idle();
-      ok((await txt('.cmme')).includes('Ben · Level 40 · Gold'), 'Ben angemeldet');
+      ok(await page.evaluate(() => CMS.me && CMS.me.name === 'Ben' && CMS.me.rank === 3), 'Ben angemeldet');
       ok((await page.$$('.cmup')).length === 1, 'Upranken bei Lowi fehlt (Gäste nie)');
       await tap('.cmup'); await idle(); ok((await page.locator('.cmcm').last().textContent()).includes('Silber'), 'nach Uprank nicht Silber');
       await tap('.cmup'); await idle(); ok((await page.locator('.cmcm').last().textContent()).includes('Gold'), 'nach Uprank nicht Gold');
@@ -256,7 +257,8 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok((await txt('.cmad[data-ad="post-' + lowPost + '"]')).includes('Rang zurückgesetzt'), 'Anzeige Rang zurückgesetzt');
       await tap('.cmad[data-ad="post-' + lowPost + '"] button:has-text("Freigeben")'); await idle();
       ok(!(await page.$('.cmad[data-ad="post-' + lowPost + '"]')), 'Freigeben');
-      await tap('.cmad[data-ad="comment-' + lisaC + '"] button:has-text("Gerät sperren")'); await idle();
+      await tap('.cmad[data-ad="comment-' + lisaC + '"] button:has-text("Gerät sperren")'); await page.waitForSelector('#cmbanr'); // seit 02.12.2026 mit Grund
+      await fill('#cmbanr', 'Beleidigung'); await tap('#cmbango'); await idle();
       ok((await q1('select banned from public.profiles where id = $1', [gy]))[0].banned === true, 'Gerät nicht gesperrt');
       await tap('.cmad[data-ad="post-' + seed + '"] button.cmdn'); await idle();
       ok(!(await q1('select id from public.posts where id = $1', [seed])).length && !IMG.has(gx + '/seed.jpg'), 'Admin-Löschen samt Bild');

@@ -141,6 +141,31 @@ const err = async (p, code, m) => { try { await p; ok(false, m + ' (kein Fehler,
   ok((await as(g4, tx => tx.query("insert into storage.objects (bucket_id, name) values ('community', $1)", [g4 + '/x.jpg'])).then(() => 1, () => 0)) === 0, 'gesperrtes Gerät lädt nicht hoch');
   await rpc(adm, 'admin_ban', { p_user: g4, p_ban: false });
   ok((await grpc(g4, 'post', { p_channel: 'all-crypto', p_name: 'Gast_4', p_title: 'Wieder frei', p_body: 'x', p_kind: 'text' })) > 0, 'entsperrt postet wieder');
+  // Gesperrte Nutzer (02.12.2026): Grund, Liste, Verlauf nur für den Admin
+  await rpc(adm, 'admin_ban', { p_user: g4, p_ban: true, p_reason: 'Spam in drei Chats' });
+  await rpc(adm, 'admin_ban', { p_user: c, p_ban: true });
+  let bl = await rpc(adm, 'admin_banned');
+  ok(bl.length === 2 && bl.some(x => x.id === g4 && x.anon && x.reason === 'Spam in drei Chats' && x.since) && bl.some(x => x.id === c && !x.anon && x.reason === null), 'Liste der Gesperrten: ' + JSON.stringify(bl));
+  await err(rpc(a, 'admin_banned'), 'not_admin', 'Nicht-Admin sieht Gesperrte');
+  await err(rpc(a, 'admin_user', { p_user: g4 }), 'not_admin', 'Nicht-Admin sieht Sperr-Verlauf');
+  ok((await as(a, tx => tx.query('select * from public.ban_log'))).rows.length === 0, 'ban_log für andere unsichtbar');
+  await rpc(adm, 'admin_ban', { p_user: c, p_ban: false });
+  let au = await rpc(adm, 'admin_user', { p_user: g4 });
+  ok(au.banned && au.bans.length === 2 && au.bans[0].until === null && au.bans[0].reason === 'Spam in drei Chats' && au.bans[1].until, 'Verlauf Gerät: ' + JSON.stringify(au.bans));
+  au = await rpc(adm, 'admin_user', { p_user: c });
+  ok(!au.banned && au.bans.length === 1 && au.bans[0].until, 'Verlauf Konto nach Entsperren');
+  await rpc(adm, 'admin_ban', { p_user: g4, p_ban: true }); // doppelt sperren: keine zweite Zeile
+  ok((await rpc(adm, 'admin_user', { p_user: g4 })).bans.length === 2, 'erneutes Sperren ohne doppelte Zeile');
+  bl = await rpc(adm, 'admin_banned');
+  ok(bl.length === 1 && bl[0].id === g4, 'nach Entsperren nur noch einer');
+  await rpc(adm, 'admin_ban', { p_user: g4, p_ban: false });
+  // Konto löschen (nur Konten)
+  const del = await user(false, 'weg@x.de');
+  await rpc(del, 'profile_set_name', { p_name: 'Wegmann' });
+  await err(rpc(g3, 'account_delete'), 'need_account', 'Gast löscht Konto');
+  await err(rpc(null, 'account_delete'), 'permission denied', 'ohne Anmeldung Konto löschen');
+  await rpc(del, 'account_delete');
+  ok((await db.query('select 1 from auth.users where id = $1', [del])).rows.length === 0 && (await db.query('select 1 from public.profiles where id = $1', [del])).rows.length === 0, 'Konto gelöscht samt Profil');
   // Rang zurücksetzen
   await rpc(adm, 'admin_rank', { p_user: a, p_reset: true });
   ok((await rpc(a, 'community_me')).rank === 0, 'Rang zurückgesetzt');

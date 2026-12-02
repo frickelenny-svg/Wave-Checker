@@ -10,6 +10,7 @@ const DM_NOTE='Dateien werden nach 90 Tagen ohne Aktivität in diesem Chat gelö
 const DMI={
  add:ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>'), // Person +
  clock:ico('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+ people:ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="16.5" cy="9" r="2.8"/><path d="M15.3 14.3a5.5 5.5 0 0 1 6.2 5.7"/>'), // zwei Personen: Freunde (02.12.2026)
  bubble:ico('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/>'),
  back:ico('<path d="M15 5l-7 7 7 7"/>'),
  more:ico('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
@@ -29,10 +30,10 @@ function dmTime(ts){const d=new Date(ts),n=new Date(),hm=d.toLocaleTimeString('d
  return (d.toDateString()===y.toDateString()?'gestern':d.toLocaleDateString('de-DE',{day:'numeric',month:'short'}))+' '+hm}
 const dmSize=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
 
-// Sprechblase oben in der Community: offene Anfragen + ungelesene Nachrichten (roter Zähler, --notify)
+// Freunde-Symbol (zwei Personen, seit 02.12.2026; vorher Sprechblase) oben in der Community: offene Anfragen + ungelesene Nachrichten (roter Zähler, --notify)
 function dmBtn(){const n=CMS.badge||0;
- return '<button class="cmfrb" onclick="dmFriends()" aria-label="'+dmBtnLbl(n)+'">'+DMI.bubble+'<span class="cmfrn"'+(n?'':' hidden')+'>'+(n>9?'9+':n)+'</span></button>'}
-const dmBtnLbl=n=>'Freunde und Nachrichten'+(n?', '+n+' neu':'');
+ return '<button class="cmfrb" onclick="dmFriends()" aria-label="'+dmBtnLbl(n)+'" title="Freunde">'+DMI.people+'<span class="cmfrn"'+(n?'':' hidden')+'>'+(n>9?'9+':n)+'</span></button>'}
+const dmBtnLbl=n=>'Freunde'+(n?', '+n+' neu':'');
 function dmBadgeSet(n){CMS.badge=n||0;document.querySelectorAll('.cmfrb').forEach(b=>{const s=b.querySelector('.cmfrn');s.hidden=!n;s.textContent=n>9?'9+':n;b.setAttribute('aria-label',dmBtnLbl(n))})}
 async function dmBadge(){if(!dmAcct())return dmBadgeSet(0);try{dmBadgeSet(await cmRpc('friends_badge'))}catch(_){}}
 

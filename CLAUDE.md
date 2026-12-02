@@ -41,8 +41,8 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Wegführer, Intro, Hintergrund-Chart, Fortschritt zurücksetzen | `js/ui/wegfuehrer.js` |
 | Musterwahl nach Stufen (`pick`, `go`, `STUFEN`) | `js/ui/menue.js` |
 | Kopfzeile: hell/dunkel (`themeBtn`), „Zurück zum Regelwerk“, „← Zurück“ (`SCR`, `backTarget`, `backSync`) | `js/ui/kopfzeile.js` |
-| Ränge anzeigen: Rang-Symbol und Rang-Blatt (`rkBtn`, `rkOpen`, `rankSheet`), `ranks`, `ranksOpen`, `rankUp`, `rnBadge`, `rnPop` | `js/ui/raenge.js` |
-| Lernbereich (`learn`, `showLearn`, `mdToHtml`, `peek`, Bild-Zoom) | `js/ui/lernen.js` |
+| Ränge anzeigen: Rang-Symbol (zugleich Konto-Knopf, `rkAcct`) und Rang-Blatt mit Konto (`rkBtn`, `rkOpen`, `rankSheet`, `rkAcctHtml`), `ranks`, `ranksOpen`, `rankUp`, `rnBadge`, `rnPop` | `js/ui/raenge.js` |
+| Lernbereich (`learn`, `showLearn`, `mdToHtml` samt Inhaltsverzeichnis, `learnGo`, `peek`, Bild-Zoom) | `js/ui/lernen.js` |
 | Kurz-Tutorials (`TUTDEF`, `tutCtx`, `tutStart`, `tutTick`, `tutEnd`) | `js/ui/tutorial.js` |
 | „Chart durchzählen“ (`count`) | `js/modi/durchzaehlen.js` |
 | „Muster erkennen“ Leicht/Schwer (`recogNormal`, `recogHard`, `fitPts`) | `js/modi/muster-erkennen.js` |
@@ -56,7 +56,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | „Eigenen Chart prüfen“: Hochladen, Zuschneiden (`ownChart`, `ocSuggest`, `ocCrop`) | `js/modi/eigener-chart.js` |
 | „Eigenen Chart prüfen“: Bilderkennung (`ocKerzen`, `ocPath`, `ocSure`) | `js/modi/eigener-chart-erkennung.js` |
 | Community: Supabase-Verbindung, Gast-Anmeldung, Bilder, Fehlertexte (`CM_CFG`, `CM_ON`, `cmSb`, `cmRpc`, `cmAuth`, `cmShrink`, `CM_LINK`) | `js/community/daten.js` |
-| Community: Oberfläche (`community`, `cmList`, `cmFeed`, `cmPost`, `cmPublish`, `cmAdmin`, `cmSheet`, `cmShareCount`) | `js/community/community.js` |
+| Community: Oberfläche (`community`, `cmList`, `cmFeed`, `cmPost`, `cmPublish`, `cmAdmin`, `cmSheet`, `cmShareCount`), Gesperrte (`cmBannedHtml`, `cmUser`, `cmBan`), Konto (`cmMeSave`, `cmGo`, `cmLogout`, `cmAcctDelete`) | `js/community/community.js` |
 | Community: Freunde und Privatchats (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
 | Community: Datenbank, Regeln (RLS), Funktionen, Storage | `supabase/schema.sql` |
 | Community: Edge Function Gast-Schreiben mit Turnstile-Prüfung | `supabase/functions/gast-schreiben/index.ts` |
@@ -72,7 +72,7 @@ Oberfläche (`frRender`, `toolBar`, `tipUI`, `verify`). Mit `grep -n "const name
 localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `waveChecker.progress`, `.resume`, `.path`, `.daily`, `.ranks`,
 `.rankNew` (`js/speicher.js`), `.quiz` (`js/modi/quiz.js`), `.blitz…` (`js/modi/blitz.js`), `.findLvl`, `.fehlerTexte` (`js/modi/fehler-finden.js`),
 `.guide`, `.intro` (`js/ui/wegfuehrer.js`), `.tutSeen` (`js/ui/tutorial.js`), `.pgTools`, `.ocFade` (`js/modi/prognose.js`, `eigener-chart.js`),
-`.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (Beiträge je Kanal beim letzten Besuch; `js/community/daten.js`).
+`.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (Beiträge je Kanal beim letzten Besuch; `js/community/daten.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`).
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
@@ -81,7 +81,7 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 **Details, Einrichtung in Supabase und Tests: [docs/community.md](docs/community.md), Abschnitt „Freunde und Privatchats“.**
 - Nur Konten. @Name (`profiles.handle`, 3–20 Zeichen A–Z a–z 0–9 _, eindeutig ohne Groß/klein) wird nach der Anmeldung einmal abgefragt (`dmHandle`,
   danach zurück zur vorigen Ansicht), änderbar im Konto-Blatt höchstens alle 30 Tage. Konten ohne Anzeigenamen bekommen ihn auch als Namen.
-- Sprechblase `.cmfrb` oben in der Community (in `cmMeBtn`) mit Zähler (`CMS.badge`, Anfragen + Ungelesenes) → `dmFriends` (Chats · Anfragen · Suchen).
+- Freunde-Symbol `.cmfrb` (zwei Personen, seit 02.12.2026; vorher Sprechblase) oben in der Community (in `cmMeBtn`) mit Zähler (`CMS.badge`, Anfragen + Ungelesenes) → `dmFriends` (Chats · Anfragen · Suchen).
   Person+ (`dmPa`) im Beitrag neben Namen von Konten (nicht beim eigenen). Chat `dmChat` als eigene Ansicht `.cmdm` ohne Kopfzeile und Tab-Leiste.
 - Echtzeit: `dmLive` abonniert `dm_messages` und `friend_requests` (Supabase Realtime, RLS). Neue Nachrichten werden angehängt (`dmAppend`), nicht neu gezeichnet.
 - Anhänge im privaten Bucket `dm` (`<Chat>/<Absender>/<Datei>`, 5 MB, Bild/PDF), signierte Links (`dmSign`). Löschjob `dateien-aufraeumen` täglich über
@@ -95,6 +95,25 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
   @Name-Bildschirm: „✕ Name schon vergeben“, „✕ Ungültige Zeichen …“, „✕ Zu kurz …“, „✕ Verbindung fehlgeschlagen …“ (`DMHST`, `dmHdLocal`, `dmHdErrSt`).
   Die @Name-Zeile im Konto-Blatt erscheint nur, wenn die Datenbank das Feld kennt. Schnell prüfen, ob die Funktionen live sind: POST auf
   `/rest/v1/rpc/handle_check` mit dem Publishable Key (PGRST202 = schema.sql fehlt).
+
+## Konto, Sperren, Inhaltsverzeichnis (seit 02.12.2026, Lenny)
+- **Rang-Symbol = Konto:** angemeldet Medaille + @Name + „Lv 54“, Gäste Medaille + „Lv 54“ (`rkBtn`). Das Konto kommt aus `waveChecker.commMe`
+  (`cmMeSave` nach jedem `cmLoadMe`, gelöscht bei Gast/Abmelden/Konto löschen); die Kopfzeile lädt dafür nichts von Supabase. `rkBtn` läuft schon beim
+  Laden (`js/ui/bausteine.js`): dort nichts aus späteren Dateien benutzen (`rkAcct` liest den Speicher selbst). Handy: @Name und Level übereinander,
+  angemeldet vom Logo nur das Symbol (Kopfzeile einzeilig). Rang-Blatt darunter „Konto“ (`rkAcctHtml`): @Name ändern (`cmGo('handle')`, 30-Tage-Regel,
+  Knopf bis dahin gesperrt), E-Mail, Abmelden (`cmLogout`), Konto löschen (`cmAcctDelete`, Rückfrage, `account_delete` in schema.sql); Gäste „Anmelden“
+  (`cmGo('login')` = Community mit Anmelde-Blatt). Der Namens-Knopf `.cmme` in der Community ist weg, „Als Gast · Anmelden“ gibt es nicht mehr.
+- **Gesperrte Nutzer:** Moderation mit Reitern „Meldungen · Gesperrt“ (`CMS.admTab`, `cmBannedHtml`, `admin_banned`), Sperren über das Blatt mit Grund
+  (`cmBan` → Blatt `ban` → `cmBanDo`, `admin_ban(p_user, p_ban, p_reason)`), Entsperren mit `confirm`. Profil-Blatt `cmUser` (`admin_user`): Namen sind nur
+  für den Admin Knöpfe (`cmWho`), Verlauf aus `ban_log` („Gesperrt seit …“, „Früher gesperrt (… bis …)“). **schema.sql muss dafür erneut im SQL Editor
+  laufen** (neue Tabelle `ban_log`, `admin_ban` mit drittem Parameter, `admin_banned`, `admin_user`, `_last_name`, `account_delete`).
+- **Inhaltsverzeichnis im Regelwerk:** `mdToHtml` baut es aus den `##`-Überschriften und Unterkapiteln (Zeile nur aus `**fett**`, davor/danach Leerzeile
+  oder Block; ids `lk-3-2`), eingefügt nach dem ersten Kapitel, „↑ Inhalt“ (`.lup`) am Ende jedes Kapitels danach. `learnGo` scrollt sanft und
+  führt bis zu viermal nach, weil Bilder (lazy) beim Vorbeiscrollen den Text verschieben; Tipp/Wischen/Mausrad bricht ab.
+- Lernversion: Tabelle „Alle Muster auf einen Blick“, Dreifache Form → „Welle 2 und 4, Welle B von Flats“ (die KI-Fassung des Regelwerks unverändert).
+- Tests: `node tests/konto.js` (Playwright, Handy/iPad/PC, rund 50 s, Supabase-Attrappe wie `tests/community.js`), `node tests/inhalt.js` (Playwright,
+  Handy/iPad/PC, rund 60 s: Lage, alle Kapitel und Unterkapitel, sanfte Sprünge mit echten Tipps, Ziel unter der Kapitelleiste, „↑ Inhalt“, Tabelle),
+  `node tests/community-db.js` (Sperr-Verlauf, Liste, Konto löschen).
 
 ## „← Zurück“ in der Kopfzeile (seit 02.12.2026, Lenny)
 - `#back` links neben `#menu` („← Hauptmenü“, am Handy daneben nur Haus-Symbol). Ziel eine Ebene höher (`backTarget`): Spielmodus und Auswahlseiten →
@@ -122,7 +141,7 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
   Chat-Liste (`waveChecker.commSeen`, erster Start zählt nichts als neu); roter Punkt am Reiter, „x neu“ an der Insel. **Damit kontaktiert die Startseite
   beim Laden Supabase** (vorher nur die Community).
 - Rang-Symbol `#rkb` (überall, statt Level/Punkte/Serie): Medaille in der Farbe des Level-Rangs (`lvRank`: Bronze ab Level 5, Silber 20, Gold 35,
-  Platin 55, wie die Community), „Lv 51“, am PC dazu der Rangname, rotes Abzeichen für neue Aufstiege. Rang-Blatt `rankSheet`: Rang, Balken bis zum
+  Platin 55, wie die Community), „Lv 51“ (seit 02.12.2026 angemeldet mit @Name, ohne Rangname; siehe „Konto und Sperren“), rotes Abzeichen für neue Aufstiege. Rang-Blatt `rankSheet`: Rang, Balken bis zum
   nächsten Rang, Level/Punkte/Serie, Ränge je Modus, „Alle Ränge ansehen“ (`ranks()`, dort auch „Ränge je Spielmodus“).
 - Ränge je Modus (`MONAME`, `MOMAP`, `MOREQ`, `moRank`): `exSolved` zählt die gelöste Runde zusätzlich für den laufenden Modus (`FB.m` aus
   `js/ui/feedback.js`, nicht in der Übungsrunde), gespeichert in `waveChecker.ranks` (`mo`, `mr`). Bronze 10, Silber 30, Gold 60 (10 ohne Tipp),

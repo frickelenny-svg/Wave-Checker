@@ -35,7 +35,10 @@ function tocWatch(v){const tabs=[...v.querySelectorAll('.toc a')],hs=[...v.query
  window.onresize=()=>{if(!document.contains(bar))return window.onresize=null;measure();upd()};
  window.onscroll=()=>{if(!document.contains(v.querySelector('.toc')))return window.onscroll=null;upd()};upd();}
 function mdToHtml(md){
- const L=md.replace(/\r/g,'').split('\n'),out=[],toc=[];let i=0,chap=null,title='';
+ const L=md.replace(/\r/g,'').split('\n'),out=[],toc=[],subs=[];let i=0,chap=null,title='',tocAt=-1;
+ // Inhaltsverzeichnis (02.12.2026, Lenny): automatisch aus den Kapitelüberschriften (##) und Unterkapiteln (Zeile nur aus **fett**),
+ // steht direkt nach dem ersten Kapitel („Was sind Elliott-Wellen?“); jedes Kapitel danach endet mit „↑ Inhalt“.
+ const upLink=()=>{if(chap&&tocAt>=0)out.push('<p class="lup"><a href="#inhalt" data-up="1">↑ Inhalt</a></p>')};
  const ueben=()=>{const e=chap&&UEBEN.find(([p])=>chap.toLowerCase().startsWith(p)),q=chap&&QUIZKAP.find(([p])=>chap.toLowerCase().startsWith(p));
   if(e||q)out.push('<p class="ueben">'+(e?e[1].map(k=>'<button class="p" data-ueben="'+k+'" data-kap="lk-'+toc.length+'">Jetzt üben'+(e[1].length>1?': '+PAT[k].title:'')+'</button>').join(''):'')+
    (e?'<button data-blitz="'+e[0]+'" data-kap="lk-'+toc.length+'">Blitz-Training</button>':'')+(e?'<button class="p" data-progn="'+e[1].join(',')+'" data-kap="lk-'+toc.length+'">Prognose üben</button>':'')+(q?'<button data-quiz="'+esc(q[1])+'">Kapitel abfragen</button>':'')+'</p>')};
@@ -44,7 +47,7 @@ function mdToHtml(md){
   if(!l.trim()){i++;continue}
   const h=l.match(/^(#{1,3}) (.*)/);
   if(h){i++;
-   if(h[1].length===2){ueben();chap=h[2];toc.push(h[2]);out.push('<h2 id="lk-'+toc.length+'">'+inl(h[2])+'</h2>')}
+   if(h[1].length===2){ueben();upLink();if(toc.length===1&&tocAt<0)tocAt=out.length;chap=h[2];toc.push(h[2]);subs.push([]);out.push('<h2 id="lk-'+toc.length+'">'+inl(h[2])+'</h2>')}
    else if(h[1].length===1)title='<h1>'+inl(h[2])+'</h1>'; // Titel steht über dem Inhaltsverzeichnis
    else out.push('<h3>'+inl(h[2])+'</h3>');
    continue}
@@ -59,9 +62,13 @@ function mdToHtml(md){
   if(/^- /.test(l)||/^\d+\. /.test(l)){const ol=/^\d/.test(l),re=ol?/^\d+\. /:/^- /,it=[];
    while(i<L.length&&re.test(L[i]))it.push(L[i++].replace(re,''));
    out.push('<'+(ol?'ol':'ul')+'>'+it.map(lvLi).join('')+'</'+(ol?'ol':'ul')+'>');continue}
+  const sb=chap&&l.match(/^\*\*([^*]+)\*\*\s*$/);
+  if(sb&&(i+1>=L.length||!L[i+1].trim()||isBlock(L[i+1]))){i++;const S=subs[subs.length-1];S.push(sb[1]);out.push('<p class="lsub" id="lk-'+toc.length+'-'+S.length+'"><b>'+inl(sb[1])+'</b></p>');continue}
   const p=[];do p.push(L[i++]);while(i<L.length&&L[i].trim()&&!isBlock(L[i]));out.push('<p>'+inl(p.join(' '))+'</p>');
  }
- ueben();
+ ueben();upLink();
+ if(tocAt>=0)out.splice(tocAt,0,'<nav class="ltoc" id="inhalt" aria-labelledby="ltoch"><p class="ltoch" id="ltoch">Inhalt</p><ol>'+
+  toc.map((t,j)=>'<li><a href="#lk-'+(j+1)+'" data-go="lk-'+(j+1)+'">'+inl(t)+'</a>'+(subs[j].length?'<ol>'+subs[j].map((u,k)=>'<li><a href="#lk-'+(j+1)+'-'+(k+1)+'" data-go="lk-'+(j+1)+'-'+(k+1)+'">'+inl(u)+'</a></li>').join('')+'</ol>':'')+'</li>').join('')+'</ol></nav>');
  return{html:out.join(''),toc,title};
 }
 // Lernbereich betreten: die aktuelle Ansicht (z. B. ein laufender Modus) wird samt Zustand aufgehoben, nicht neu gestartet
@@ -85,6 +92,7 @@ async function showLearn(kap){pathMark('learn');const v=$('#view');
   toc.map((t,j)=>{const k=t.replace(/\s*\(.*?\)/g,'').replace(/:.*$/,''); /* Handy: Kurzname ohne Klammern (Lenny, 26.10.2026) */return '<a href="#lk-'+(j+1)+'" data-j="'+(j+1)+'">'+(k===t?inl(t):'<span class="tl">'+inl(t)+'</span><span class="ts">'+inl(k)+'</span>')+'</a>'}).join('')+'</nav>'+html+'<p>'+back+'</p>'+rechtFuss()+'</div>';
  tocWatch(v); // aktiver Reiter folgt dem Kapitel, das man gerade liest
  v.querySelectorAll('[data-j]').forEach(a=>a.onclick=e=>{e.preventDefault();$('#lk-'+a.dataset.j).scrollIntoView({behavior:'smooth'})});
+ v.querySelectorAll('[data-go],[data-up]').forEach(a=>a.onclick=e=>{e.preventDefault();learnGo(a.dataset.up?'inhalt':a.dataset.go)});
  v.querySelectorAll('.learn figure img').forEach(im=>im.onclick=()=>zoom(im));
  jumpTo(kap); // z. B. direkt zum Kapitel des Musters, von dem man kam
  v.querySelectorAll('[data-ueben]').forEach(b=>b.onclick=()=>{LEARN=PEEK=null;$('#menu').hidden=false;$('#tolearn').hidden=false;$('#tolearn').dataset.kap=b.dataset.kap;window.scrollTo(0,0);count(PAT[b.dataset.ueben])});
@@ -92,6 +100,20 @@ async function showLearn(kap){pathMark('learn');const v=$('#view');
  v.querySelectorAll('[data-blitz]').forEach(b=>b.onclick=()=>{LEARN=PEEK=null;$('#menu').hidden=false;$('#tolearn').hidden=false;$('#tolearn').dataset.kap=b.dataset.kap;window.scrollTo(0,0);blitzKap(b.dataset.blitz)});
  v.querySelectorAll('[data-progn]').forEach(b=>b.onclick=()=>{LEARN=PEEK=null;$('#menu').hidden=false;$('#tolearn').hidden=false;$('#tolearn').dataset.kap=b.dataset.kap;window.scrollTo(0,0);progn(b.dataset.progn)}); // „Kapitel abfragen“: ohne Lese-Hinweis
 }
+// Sanft zu einem Kapitel bzw. zum Inhaltsverzeichnis scrollen: Ziel liegt knapp unter der mitlaufenden Kapitelleiste (.toc), nie verdeckt (02.12.2026)
+// Bilder laden erst beim Vorbeiscrollen (loading=lazy) und schieben den Text nach unten: Nach dem Scrollen wird nachgemessen und höchstens
+// viermal nachgeführt; ein Tipp, Wischen oder Mausrad des Nutzers beendet das sofort.
+let LGT=0;
+function learnGo(id){const el=document.getElementById(id);if(!el)return;const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const want=()=>{const bar=$('.learn .toc'),bh=bar?bar.getBoundingClientRect().height:0,max=document.documentElement.scrollHeight-innerHeight;
+  return Math.max(0,Math.min(max,Math.round(el.getBoundingClientRect().top+window.scrollY-bh-12)))};
+ const go=()=>window.scrollTo({top:want(),behavior:rm?'auto':'smooth'});
+ clearInterval(LGT);go();el.setAttribute('tabindex','-1');el.focus({preventScroll:true});
+ let last=-1,still=0,n=0;const t0=Date.now(),stop=()=>{clearInterval(LGT);['wheel','touchstart','keydown'].forEach(e=>removeEventListener(e,stop,true))};
+ ['wheel','touchstart','keydown'].forEach(e=>addEventListener(e,stop,true));
+ LGT=setInterval(()=>{if(!document.contains(el)||Date.now()-t0>6000)return stop();const y=window.scrollY;
+  if(y!==last){last=y;still=0;return}if(++still<3)return;
+  if(Math.abs(want()-y)>2&&n++<4){still=0;go()}else stop()},50)}
 function jumpTo(kap){let el=kap&&document.getElementById(kap);
  if(kap&&!el){const [c,sub]=kap.split(' › '),lc=c.toLowerCase();
   el=[...document.querySelectorAll('.learn h2')].find(h=>h.textContent===c||h.textContent.toLowerCase().startsWith(lc));

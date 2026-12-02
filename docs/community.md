@@ -65,13 +65,22 @@ und `check_text`) oder nur Text. Kommentare darunter.
   Notizen; Freigeben (wieder sichtbar, Meldungen erledigt), Löschen (samt Bild), Gerät bzw. Konto sperren/entsperren, Rang zurücksetzen (Upranks weg,
   Rang auf 0 begrenzt, auch höheres Level hebt ihn nicht) bzw. Rang-Sperre aufheben, Ansehen. Admin kann außerdem in jedem Beitrag löschen und sperren.
   Alle Admin-Schritte stehen in `admin_log`.
+- **Gesperrte Nutzer (seit 02.12.2026):** `admin_ban(p_user, p_ban, p_reason)` schreibt je Sperre eine Zeile in `ban_log` (Grund optional, bis 200 Zeichen,
+  `since`, `until` = Entsperren; nur der Admin liest). Reiter „Gesperrt“ in der Moderation (`admin_banned`: alle gesperrten Konten/Geräte mit @Name bzw.
+  Geräte-Kennung, zuletzt benutztem Namen `_last_name`, Datum, Grund; Entsperren mit Rückfrage). Profil-Blatt `cmUser` (`admin_user`) per Tipp auf einen
+  Namen, nur für den Admin: „Gesperrt seit …“ bzw. „Früher gesperrt (… bis …)“. Sperren von vor dem 02.12.2026 bekommen beim Ausführen von schema.sql
+  eine Zeile mit dem Datum aus `admin_log`.
+- **Konto (seit 02.12.2026):** Konto und Anmelden stehen im Rang-Blatt der Kopfzeile (`rkAcctHtml`, `js/ui/raenge.js`), der Namens-Knopf oben in der
+  Community entfällt. Das Rang-Symbol zeigt @Name aus `waveChecker.commMe` ({id, handle, next, email}, geschrieben von `cmMeSave` nach jedem
+  `cmLoadMe`), die Kopfzeile fragt Supabase dafür nicht. Konto löschen (`cmAcctDelete`): eigene Bilder über die Storage-API, dann `account_delete()`
+  (löscht `auth.users`, über `on delete cascade` Profil, Beiträge, Kommentare, Freunde, Privatchats).
 
 ## Einrichtung in Supabase (einmalig)
 1. **Schema:** Dashboard → SQL Editor → New query → Inhalt von `supabase/schema.sql` einfügen → Run. Mehrfach ausführbar (für spätere Änderungen erneut).
 2. **Gäste:** Authentication → Sign In / Providers → „Allow anonymous sign-ins“ einschalten → Save.
 3. **Rückweg des E-Mail-Links:** Authentication → URL Configuration → Site URL `https://elliott-wellen-checker.vercel.app`, unter Redirect URLs
    `https://elliott-wellen-checker.vercel.app/**` hinzufügen (für lokale Tests zusätzlich `http://localhost:*/**`).
-4. **Admin:** In der App `?community=1` öffnen, oben „Als Gast · Anmelden“ → E-Mail-Link → Namen wählen. Dann im SQL Editor (eigene Adresse):
+4. **Admin:** In der App Rang-Symbol oben rechts → „Anmelden“ → E-Mail-Link → @Namen wählen. Dann im SQL Editor (eigene Adresse):
    `update public.profiles set is_admin = true where id = (select id from auth.users where email = 'DEINE@EMAIL.DE');`
 5. **E-Mail-Versand:** siehe nächster Abschnitt (erledigt, Gmail-SMTP). Ohne eigenen Versand kommen Anmelde-Links nur an Adressen aus deinem Supabase-Team an.
 6. **Wach halten:** GitHub → Actions → „Supabase wach halten“ → Run workflow (einmal von Hand testen). Läuft dann täglich 06:17 UTC.
@@ -149,8 +158,8 @@ Vorlage: `project/Freunde.dc.html` auf dem Design-Canvas (https://claude.ai/arti
 - **@Name** (`profiles.handle`): 3–20 Zeichen A–Z, a–z, 0–9, _ , eindeutig ohne Groß/klein, reservierte Namen (admin, moderator, support, wavechecker, lenny …)
   gesperrt. Wird nach der Anmeldung einmal abgefragt (Bildschirm „Wähle deinen @Namen“, frei/vergeben live über `handle_check`, „Später“ möglich; beim
   nächsten Besuch fragt die App wieder). Konten ohne Anzeigenamen bekommen den @Namen auch als Namen. Ändern im Konto-Blatt („Dein @Name · Ändern“),
-  höchstens alle 30 Tage (`handle_at`, Fehler `handle_wait`).
-- **Einstieg:** Sprechblase oben in der Community (Chat-Liste, Chat, Beitrag, Moderation) mit rotem Zähler = offene Anfragen an mich + ungelesene Nachrichten
+  höchstens alle 30 Tage (`handle_at`, Fehler `handle_wait`). Seit 02.12.2026 im Rang-Blatt der Kopfzeile („Konto · @Name · Ändern“).
+- **Einstieg:** Freunde-Symbol (zwei Personen, seit 02.12.2026; vorher Sprechblase) oben in der Community (Chat-Liste, Chat, Beitrag, Moderation) mit rotem Zähler = offene Anfragen an mich + ungelesene Nachrichten
   von Freunden (`friends_badge`, auch in `community_me.badge`). Öffnet „Freunde“ mit Reitern Chats · Anfragen · Suchen.
 - **Suche** (`user_search`): Teiltreffer im @Namen, höchstens 20, ohne mich und ohne Leute, die mich blockiert haben. Knopf je Treffer: Anfrage senden,
   Angefragt, Annehmen, Chat öffnen bzw. Blockierung aufheben.
@@ -194,7 +203,7 @@ Vorlage: `project/Freunde.dc.html` auf dem Design-Canvas (https://claude.ai/arti
 
 ## Tests
 - `node tests/community-db.js` (ohne Browser, rund 2 s): `supabase/schema.sql` in PGlite (Postgres im Node-Prozess) mit Supabase-Nachbau
-  (`tests/community/supabase-stub.sql`, `tests/community/pg.js`), 98 Prüfungen: Gäste schreiben nur über die Service-Rolle (direkt `need_captcha`), Lesen ohne Anmeldung, Gast postet/löscht, Links, Limits,
+  (`tests/community/supabase-stub.sql`, `tests/community/pg.js`), 109 Prüfungen (seit 02.12.2026 auch Sperr-Verlauf, Liste der Gesperrten, Konto löschen): Gäste schreiben nur über die Service-Rolle (direkt `need_captcha`), Lesen ohne Anmeldung, Gast postet/löscht, Links, Limits,
   direkte Tabellenzugriffe verboten, Namen, Level, Gold+ blockt, Upranken bis zum eigenen Rang mit Protokoll, Melden/Ausblenden, Admin
   (Liste, Freigeben, Löschen, Sperren, Rang zurücksetzen und aufheben, Protokoll), Storage-Regeln.
 - `node tests/community.js` (Playwright, Handy/iPad/PC, rund 100 s; `NUR=PC`, `SHOTS=Ordner` für Bildschirmfotos): supabase-js wird durch eine
@@ -204,11 +213,15 @@ Vorlage: `project/Freunde.dc.html` auf dem Design-Canvas (https://claude.ai/arti
   Freigeben, Gerät sperren, Löschen samt Bild, Protokoll), geteilte Zählung mit Prüfergebnis, Kontrast hell/dunkel, keine Scrollleiste, keine Konsolenfehler. Turnstile: Die Edge Function läuft mit ihrem echten Code
   (`supabase/functions/gast-schreiben/index.ts`, Node streicht die Typen) gegen nachgebautes fetch (Auth, Cloudflare, PostgREST): gültiges Token speichert,
   falsches bzw. fehlendes Token und direkter Aufruf von `post_create` werden abgelehnt, Konten holen kein Token.
-- Beide brauchen `npm i @electric-sql/pglite` (der UI-Test zusätzlich Playwright) im Ordner von `NODE_PATH`.
+- `node tests/konto.js` (Playwright, Handy/iPad/PC, rund 50 s, seit 02.12.2026): Rang-Symbol als Gast und angemeldet (auch nach Neuladen, Kopfzeile
+  einzeilig), Rang-Blatt mit Anmelden bzw. Konto, @Name ändern (30-Tage-Sperre), Abmelden, Konto löschen, Freunde-Symbol; Admin: Profil-Blatt, Sperren mit
+  Grund (Konto und Gerät), Reiter „Gesperrt“, Entsperren mit Rückfrage, Verlauf „Früher gesperrt“; Nicht-Admin sieht nichts davon.
+- Alle brauchen `npm i @electric-sql/pglite` (der UI-Test zusätzlich Playwright) im Ordner von `NODE_PATH`.
 - Nach dem Einspielen des Schemas einmal live prüfen: `?community=1` öffnen, Chat-Liste erscheint, als Gast posten und löschen.
 
 ## Offen
 - Freischalten, wenn Lenny es sagt (Impressum, Datenschutzerklärung, Community-Regeln stehen seit 30.11.2026). Später eigene Domain mit Resend statt Gmail, Google-Login. Turnstile live erst prüfbar, wenn Funktion und Secret eingerichtet sind.
 - Kein Live-Update für Beiträge (nur Privatchats haben Echtzeit): neue Beiträge erscheinen nach dem nächsten Öffnen des Chats.
-- Konto selbst löschen gibt es nicht (Lenny löscht auf Anfrage im Dashboard); Bilder in Beiträgen des gelöschten Kontos bleiben im Bucket `community`.
+- Konto löschen gibt es seit 02.12.2026 im Rang-Blatt. Dateien aus Privatchats des gelöschten Kontos bleiben im Bucket `dm`, bis der Löschjob sie entfernt;
+  die Datenschutzerklärung sagt noch „Ein Konto … lösche ich auf Anfrage per E-Mail“ (Text von Lenny, nicht geändert).
 - „In Community teilen“ im Ergebnis von „Eigenen Chart prüfen“ ist im UI-Test nur über `cmShareCount` geprüft, nicht über den ganzen Zählablauf.

@@ -9,7 +9,7 @@ const GUIDE=[
  {g:'learn',x:'Hier findest du das komplette Regelwerk mit Beispielcharts und das Quiz. Lies es zuerst, dann fällt dir alles andere leichter.'},
  {g:'modes',x:'Sechs Spielmodi zum Üben: Charts durchzählen, Fehler finden, Muster erkennen, Subwellen, Prognose und Blitz.'},
  {g:'community',x:'Teile deine Zählungen, stell Fragen und sprich mit anderen darüber. Lesen geht ohne Anmeldung.'},
- {s:'#rkb',x:'Dein Rang und dein Level. Antippen zeigt Punkte, Serie und deine Ränge je Modus.'}];
+ {s:'#rkb',x:'Dein Rang, dein Level und dein Konto. Antippen zeigt Punkte, Serie, deine Ränge je Modus und dein Konto bzw. Anmelden.'}];
 const GKEY='waveChecker.guide';let G=null;
 const guideSeen=()=>{try{return !!localStorage.getItem(GKEY)}catch(_){return false}};
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;

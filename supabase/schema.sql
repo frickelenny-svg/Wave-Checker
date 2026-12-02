@@ -113,6 +113,20 @@ create table if not exists public.admin_log (
   created_at timestamptz not null default now()
 );
 
+-- Sperren mit Grund und Zeitraum (02.12.2026, Lenny): eine Zeile je Sperre, until = null solange gesperrt. Nur der Admin liest.
+create table if not exists public.ban_log (
+  id       bigint generated always as identity primary key,
+  user_id  uuid not null references public.profiles(id) on delete cascade,
+  admin_id uuid,
+  reason   text check (reason is null or char_length(reason) <= 200),
+  since    timestamptz not null default now(),
+  until    timestamptz
+);
+create index if not exists ban_log_user_idx on public.ban_log (user_id, since desc);
+alter table public.ban_log enable row level security;
+revoke insert, update, delete, truncate on public.ban_log from anon, authenticated;
+grant select on public.ban_log to anon, authenticated;
+
 -- =====================================================================================================================
 -- Row Level Security: überall an, nur Lese-Regeln
 -- =====================================================================================================================
@@ -538,14 +552,21 @@ begin
   insert into public.admin_log (admin_id, action, target) values (me.id, 'release', p_type || ' ' || p_id);
 end $$;
 
--- Gerät (Gast) bzw. Konto sperren oder entsperren
-create or replace function public.admin_ban(p_user uuid, p_ban boolean) returns void
+-- Gerät (Gast) bzw. Konto sperren oder entsperren; seit 02.12.2026 mit Grund und Verlauf (ban_log, Abschnitt „Gesperrte Nutzer“ unten)
+drop function if exists public.admin_ban(uuid, boolean);
+create or replace function public.admin_ban(p_user uuid, p_ban boolean, p_reason text default null) returns void
 language plpgsql security definer set search_path = public as $$
-declare me public.profiles := public._admin();
+declare me public.profiles := public._admin(); was boolean;
 begin
   if p_user = me.id then raise exception 'not_self'; end if;
+  select banned into was from public.profiles where id = p_user;
   insert into public.profiles (id, is_anon, banned) select x.id, coalesce(x.is_anonymous, false), p_ban from auth.users x where x.id = p_user
     on conflict (id) do update set banned = excluded.banned;
+  if p_ban and not coalesce(was, false) then
+    insert into public.ban_log (user_id, admin_id, reason) values (p_user, me.id, nullif(left(trim(coalesce(p_reason, '')), 200), ''));
+  elsif not p_ban then
+    update public.ban_log set until = now() where user_id = p_user and until is null;
+  end if;
   insert into public.admin_log (admin_id, action, target) values (me.id, case when p_ban then 'ban' else 'unban' end, p_user::text);
 end $$;
 
@@ -575,7 +596,7 @@ grant execute on function public.channel_list(), public.post_list(text, bigint, 
   public.post_create(text, text, text, text, text, text, text, text), public.comment_create(bigint, text, text),
   public.post_delete(bigint), public.comment_delete(bigint), public.report_create(text, bigint, text, text),
   public.profile_set_name(text), public.sync_level(int), public.uprank(uuid), public.admin_reports(),
-  public.admin_release(text, bigint), public.admin_ban(uuid, boolean), public.admin_rank(uuid, boolean), public.ping(),
+  public.admin_release(text, bigint), public.admin_ban(uuid, boolean, text), public.admin_rank(uuid, boolean), public.ping(),
   public.is_admin(), public.rank_of_level(int), public.eff_rank(public.profiles), public.has_link(text)
   to anon, authenticated;
 
@@ -1188,6 +1209,64 @@ grant execute on function public.handle_check(text), public.handle_set(text), pu
   public.dm_upload_ok(text), public.dm_file_ok(text), public._handle_ok(text)
   to anon, authenticated;
 grant execute on function public.dm_cleanup_claim(), public.dm_files_due(int), public.dm_files_gone(text[]) to service_role;
+
+-- =====================================================================================================================
+-- Gesperrte Nutzer (02.12.2026, Lenny): Liste in der Moderation, Verlauf im Profil (nur Admin), Konto löschen
+-- =====================================================================================================================
+drop policy if exists ban_log_read on public.ban_log;
+create policy ban_log_read on public.ban_log for select using (public.is_admin());
+
+-- Sperren von vor dem 02.12.2026 bekommen eine Zeile (Datum aus admin_log, ohne Grund)
+insert into public.ban_log (user_id, admin_id, since)
+  select p.id, l.admin_id, coalesce(l.created_at, now()) from public.profiles p
+  left join lateral (select admin_id, created_at from public.admin_log where action = 'ban' and target = p.id::text order by id desc limit 1) l on true
+  where p.banned and not exists (select 1 from public.ban_log b where b.user_id = p.id and b.until is null);
+
+-- Zuletzt benutzter Name (Gäste haben kein Profil-Namen, nur den Namen je Beitrag bzw. Kommentar)
+create or replace function public._last_name(u uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select author_name from (select author_name, created_at from public.posts where author_id = u
+    union all select author_name, created_at from public.comments where author_id = u) x order by created_at desc limit 1
+$$;
+revoke all on function public._last_name(uuid) from public, anon, authenticated;
+
+-- Alle gesperrten Geräte und Konten, zuletzt gesperrt zuerst
+create or replace function public.admin_banned() returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._admin();
+  return coalesce((select jsonb_agg(x order by x->>'since' desc) from (
+    select public._user_json(p.id) || jsonb_build_object('handle', p.handle,
+      'since', coalesce(b.since, p.created_at), 'reason', b.reason, 'last_name', public._last_name(p.id)) x
+    from public.profiles p
+    left join lateral (select since, reason from public.ban_log where user_id = p.id and until is null order by since desc limit 1) b on true
+    where p.banned) q), '[]'::jsonb);
+end $$;
+
+-- Profil für den Admin: Mitglied samt Sperr-Verlauf (neueste zuerst)
+create or replace function public.admin_user(p_user uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._admin();
+  return (select public._user_json(p.id) || jsonb_build_object('handle', p.handle, 'last_name', public._last_name(p.id), 'bans', coalesce((select jsonb_agg(
+      jsonb_build_object('since', b.since, 'until', b.until, 'reason', b.reason) order by b.since desc) from public.ban_log b where b.user_id = p.id), '[]'::jsonb))
+    from public.profiles p where p.id = p_user);
+end $$;
+
+-- Eigenes Konto löschen (nur Konten, nicht Gäste). Mit dem Nutzer verschwinden über on delete cascade Profil, Beiträge, Kommentare,
+-- Freunde und Privatchats. Bilder im Storage löscht die App vorher über die Storage-API (eigener Ordner).
+create or replace function public.account_delete() returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'not_signed_in'; end if;
+  if coalesce((select is_anonymous from auth.users where id = u), true) then raise exception 'need_account'; end if;
+  delete from auth.users where id = u;
+end $$;
+
+revoke all on function public.account_delete() from public, anon;
+grant execute on function public.admin_banned(), public.admin_user(uuid) to anon, authenticated;
+grant execute on function public.account_delete() to authenticated;
 
 -- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).

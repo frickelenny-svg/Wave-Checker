@@ -3,7 +3,7 @@
 // Prüft: Startseite (Handy: Begrüßung, Tagesaufgabe, „Eigenen Chart prüfen“, „Neu in der Community“; PC/iPad: vier Inseln, Fußbereich),
 // Tab-Leiste (vier Reiter ≥ 44 px, aktiver Reiter, roter Punkt bei neuen Beiträgen, weg nach dem Besuch), Community-Vorschau ohne Verbindung
 // ausgeblendet, Spielmodi-Ordner mit echtem Tipp (sechs Kacheln, Rang je Modus, jeder Modus erreichbar, „← Start“), Tab-Leiste in allen
-// Spielrunden ausgeblendet, Lernbereich mit Reitern Regelwerk/Quiz, Rang-Symbol (Farbe, „Lv“, PC Rangname) und Rang-Blatt (Werte, Ränge je Modus,
+// Spielrunden ausgeblendet, Lernbereich mit Reitern Regelwerk/Quiz, Rang-Symbol (Farbe, „Lv“, Rangname nur im aria-label) und Rang-Blatt (Werte, Ränge je Modus,
 // „Alle Ränge ansehen“, Schließen an derselben Stelle), Aufstiegs-Abzeichen am Rang-Symbol, kein Layout-Springen, Direkt-Adressen, keine Konsolenfehler.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -63,7 +63,7 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     // 2) Rang-Symbol und Rang-Blatt
     const rb = await page.evaluate(() => { const b = document.querySelector('#rkb'); return { t: b.textContent, c: b.className, l: b.getAttribute('aria-label'), h: b.getBoundingClientRect().height }; });
     ok(/Lv 51/.test(rb.t) && /\br3\b/.test(rb.c) && rb.h >= 40 && /Rang Gold, Level 51/.test(rb.l), 'Rang-Symbol: ' + JSON.stringify(rb));
-    ok(phone ? !/Gold/.test(await page.locator('#rkb').innerText()) : /Gold/.test(await page.locator('#rkb').innerText()), 'Rangname am ' + name);
+    ok(!/Gold/.test(await page.locator('#rkb').innerText()) && /Gold/.test(await page.locator('#rkb').getAttribute('aria-label')), 'Rangname nur im aria-label (seit 02.12.2026) am ' + name);
     ok(!(await page.locator('#pt:visible, #sr:visible').count()), 'Pillen Punkte/Serie noch in der Kopfzeile');
     await page.evaluate(() => scrollTo(0, 30)); await page.locator('#rkb').scrollIntoViewIfNeeded(); const y0 = await page.evaluate(() => scrollY); // das Rang-Symbol steht oben
     await tap('#rkb'); await page.locator('.rks').waitFor();

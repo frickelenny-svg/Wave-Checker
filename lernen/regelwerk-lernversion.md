@@ -67,7 +67,7 @@ Elliott-Wellen bestehen aus Bewegungen mit dem Trend (Impulse, Diagonalen) und K
 | Beendende Diagonale | 3-3-3-3-3 | nur Welle 5 und C |
 | Expandierende Diagonale | 3-3-3-3-3 | nur Welle 1, 5 und C (äußerst selten) |
 | Double Zigzag | W-X-Y | Welle 2, 4, A, B, W, X, Y, X, Z und jeder Dreieckswelle |
-| Dreifache Form | W-X-Y-X-Z | Welle 2 und 4, Welle B von Flats, Welle 2 und 4 von Diagonalen |
+| Dreifache Form | W-X-Y-X-Z | Welle 2 und 4, Welle B von Flats |
 
 ## Der Impuls (1-2-3-4-5)
 

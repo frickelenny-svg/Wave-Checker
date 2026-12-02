@@ -136,7 +136,15 @@ die Füllung des Labels).
 ## Community (seit 30.11.2026, nach dem Prototyp „Community · Prototyp“ auf dem Design-Canvas)
 - Einstieg: Insel unten rechts (PC/iPad) bzw. Reiter in der Tab-Leiste (Handy), siehe „Startseite“.
 - Kopfzeile wie überall (← Hauptmenü). Darunter links klein „Community“ (`.kick`) bzw. Zurück-Pille („← Chats“, „← # Crypto“; Beitrag verfassen hat eine eigene Leiste, siehe unten),
-  rechts die Pille mit dem eigenen Stand: „Als Gast · Anmelden“ bzw. „Name · Level 38 · Gold“ (öffnet das Anmelde- bzw. Konto-Blatt).
+  rechts nur das Freunde-Symbol (seit 02.12.2026; die Pille „Als Gast · Anmelden“ bzw. „Name · Level 38 · Gold“ entfällt, Konto und Anmelden stehen im
+  Rang-Blatt, siehe „Rang-Symbol und Rang-Blatt“).
+- Moderation (seit 02.12.2026): Reiter „Meldungen · Gesperrt (2)“ wie die Reiter der Freunde (zwei gleich breite Knöpfe). „Gesperrt“: je Gerät bzw. Konto eine
+  weiße Karte mit Name (@Name bzw. „Gerät 1a2b3c4d“, darunter „zuletzt als „Name““), Chip „Konto“/„Gerät“, rechts „seit 2. Dez. 2026“, „Grund: …“ bzw.
+  „ohne Grund“ in `--muted`, Knopf „Entsperren“ (Rückfrage). Sperren öffnet ein Blatt „Mitglied sperren?“ mit Feld „Grund (optional, nur für dich sichtbar)“
+  und rotem Knopf „Sperren“.
+- Profil für den Admin: Namen in Beiträgen, Kommentaren und in der Moderation sind nur für den Admin Knöpfe (unterstrichen in `--line`, Hover `--accent-text`);
+  Blatt mit Name, Konto/Gerät, Level, Rang und einem gestrichelt umrandeten Kasten (`--bg`) „Nur für dich als Admin sichtbar“: „Gesperrt seit …“ (rot
+  `--badt`, mit Grund), „Früher gesperrt (… bis …)“ als Verlauf bzw. „Nie gesperrt.“, darunter Sperren/Entsperren. Für alle anderen bleibt der Name Text.
 - Chat-Liste: Überschrift „Chats“ (Bricolage 800), ein Satz in `--muted`, dann eine weiße Karte (Ecken 20 px) als schlichte Liste wie Discord.
   Je Bereich: oben 2 px Trennlinie in Bereichsfarbe (der erste ohne), Punkt 8 px und Name in Großbuchstaben (12 px fett) in Bereichsfarbe, daneben
   ein kurzer Hinweis in `--muted`. Kanäle als Zeilen 44 px hoch: „#“ in `--muted`, Name; mit Beiträgen fett in `--text`, rechts die Anzahl,
@@ -176,7 +184,8 @@ die Füllung des Labels).
 - Meldungen (`#toast`) stehen in der Community über der Leiste unten und lassen Tipps durch.
 
 ## Freunde und Privatchats (seit 01.12.2026, nach der Vorlage „Freunde“ auf dem Design-Canvas)
-- Sprechblase oben rechts in der Community neben der Konto-Pille: runder Knopf 44 px (`--chip`, Strich-Icon 22 px), roter Zähler (`--notify`, weiß 11 px fett,
+- Freunde-Symbol oben rechts in der Community (seit 02.12.2026 zwei Oberkörper als Strich-Icon statt Sprechblase, `aria-label` und Tooltip „Freunde“):
+  runder Knopf 44 px (`--chip`, Strich-Icon 22 px), roter Zähler (`--notify`, weiß 11 px fett,
   Rand 2 px `--bg`, ab 10 „9+“) für offene Anfragen + ungelesene Nachrichten.
 - „Freunde“: Zurück-Pille „← Community“, rechts der eigene @Name in `--muted`, Überschrift „Freunde“. Reiter als weiße Leiste mit drei gleich breiten
   Knöpfen (44 px, gewählt blau gefüllt, weiß): „Chats (2)“, „Anfragen (1)“, „Suchen“. Zeilen als weiße Karten (Ecken 16 px, mind. 64 px): Avatar 42 px rund
@@ -236,11 +245,17 @@ die Füllung des Labels).
 
 ## Rang-Symbol und Rang-Blatt (seit 30.11.2026, Vorlage „RangStats“)
 - Kopfzeile rechts, statt der Pillen Level/Punkte/Serie: Pille (Rand 1,5 px in Rangfarbe `--r1…--r4`, Schrift `--r1t…--r4t`, ohne Rang `--line`/`--muted`)
-  mit Medaille im getönten Kreis (32 px, Rangfarbe 16 % auf `--surface`) und „Lv 51“, am PC davor der Rangname („Gold · Lv 51“). Rotes Abzeichen oben rechts.
+  mit Medaille im getönten Kreis (32 px, Rangfarbe 16 % auf `--surface`) und „Lv 51“. Seit 02.12.2026 zugleich Konto-Knopf: angemeldet Medaille + „@Name“
+  (fett, mit „…“ gekürzt) + „Lv 51“, Gäste Medaille + „Lv 51“; kein Rangname mehr (steht im `aria-label`). Am Handy (unter 700 px) stehen @Name (13 px fett)
+  und „Lv 51“ (12 px) übereinander im Knopf (Medaille 30 px), der Knopf schrumpft als einziger, und die Kopfzeile zeigt angemeldet vom Logo nur das
+  Wellen-Symbol, damit sie einzeilig bleibt. Rotes Abzeichen oben rechts.
   Am Handy wird der Knopf „Feedback“ daneben zum reinen Icon (40 px), damit die Kopfzeile eine Zeile bleibt; der Name „Wave Checker“ weicht dem „← Hauptmenü“.
 - Rang-Blatt von unten wie die Blätter der Community: Medaille 64 px, „DEIN RANG“ (12 px Großbuchstaben in Rangfarbe), Rangname (Bricolage 800),
   Schließen (✕, 44 px); Balken 8 px in Rangfarbe „Level 51 · Platin ab Level 55“; drei Kacheln Level/Punkte/Serie (`--bg`, Ecken 16 px, Zahl Bricolage
   22 px); „RÄNGE JE MODUS“ als Zeilen mit Rang-Abzeichen (`.badge r1–r4`); Knopf „Alle Ränge ansehen“ (48 px).
+- Darunter (seit 02.12.2026, nur mit Community) nach einer Trennlinie „KONTO“ (wie „RÄNGE JE MODUS“): angemeldet Zeilen auf `--bg` (Ecken 14 px) „@Name“
+  mit Knopf „Ändern“ (gesperrt mit „Wieder änderbar ab …“ in den ersten 30 Tagen) und „E-Mail“, darunter zwei gleich breite Knöpfe „Abmelden“ und
+  „Konto löschen“ (rot, Rückfrage). Gäste: ein Satz in `--muted` und blauer Knopf „Anmelden“ (öffnet das Anmelde-Blatt der Community).
 
 ## Spielmodi-Ordner (seit 30.11.2026, Vorlage „Spielmodi“)
 - „← Start“ (Pille), „Spielmodi“ (Bricolage 800, 26 px), „Übe die Regeln in kurzen Runden.“; Kacheln im Raster (Handy 2, ab 700 px 3 Spalten),
@@ -254,6 +269,13 @@ die Füllung des Labels).
 - Fenster (`.fbo`): Navy 45 % über der Seite, weiße bzw. `--surface`-Karte bis 640 px breit und 760 px hoch, Ecken 24 px; oben „Feedback“ (Bricolage 800)
   und Pille „✕ Schließen“ (44 px), darunter ein Satz in 12 px `--muted`, was mitgeschickt wird, mit Link „Datenschutz“; darunter das Formular auf Weiß.
   Unter 700 px Breite Vollbild ohne Ecken (Safe Areas beachtet). Seite dahinter scrollt nicht.
+
+## Inhaltsverzeichnis im Regelwerk (seit 02.12.2026, Lenny)
+- Direkt nach dem Abschnitt „Was sind Elliott-Wellen?“ eine weiße Karte (Ecken 16 px, Rand `--line-soft`), oben „INHALT“ (12 px Großbuchstaben, `--muted`),
+  nummerierte Kapitel als Links in `--accent-text` (500), darunter eingerückt mit Punkt die Unterkapitel (Zeilen nur aus Fettschrift, z. B. „Welle 3“)
+  in `--text`. Erzeugt aus den Überschriften der Markdown-Datei.
+- Tipp springt sanft (ohne Bewegung bei „Bewegung reduzieren“) so, dass die Überschrift knapp (12 px) unter der mitlaufenden Kapitelleiste steht.
+  Am Ende jedes Kapitels danach rechtsbündig „↑ Inhalt“ (fett, `--accent-text`).
 
 ## Tutorial „So geht's“ (seit 18.11.2026)
 - Knopf „So geht's“ mit „?“-Icon (Strich-Icon, Kreis mit Fragezeichen) oben rechts im Spielbildschirm jedes Modus, auf Höhe der

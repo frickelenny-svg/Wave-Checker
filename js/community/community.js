@@ -15,18 +15,40 @@ function community(go){CMS.err='';pathMark('community');if(!CMS.listen){CMS.list
  if(go==='create'){CMS.v='create';cmRender();Promise.all([cmLoadMe().catch(()=>null),CMS.chans?null:cmRpc('channel_list').then(c=>CMS.chans=c)]).then(cmRender,e=>{CMS.err=cmErrText(e);cmRender()});return}
  cmList()}
 
-async function cmLoadMe(){const s=await cmSession();if(!s){CMS.me=null;dmStop();dmBadgeSet(0);return null}
+async function cmLoadMe(){const s=await cmSession();if(!s){CMS.me=null;dmStop();dmBadgeSet(0);cmMeSave(null);return null}
  let me=await cmRpc('community_me');
  if(me&&!me.anon&&me.level<cmLevel()){await cmRpc('sync_level',{p_level:cmLevel()});me=await cmRpc('community_me')} // Level aus der App übernehmen
  CMS.me=me;dmBadgeSet(me&&me.badge||0);dmLive(); // Freunde: Zähler und Echtzeit (01.12.2026)
- return me}
+ cmMeSave(me,s);return me}
+
+// ---------------------------------------------------------------- Konto im Rang-Blatt (02.12.2026, Lenny)
+// Das Rang-Symbol der Kopfzeile zeigt angemeldet @Name und Level. Die Kopfzeile lädt dafür nichts von Supabase: Nach jedem Laden des Profils
+// merkt sich die App {id, handle, next, email} in waveChecker.commMe (nur Konten; Gäste und Abmelden löschen den Eintrag).
+const CM_ME='waveChecker.commMe';
+function cmMeSave(me,s){try{if(me&&!me.anon)localStorage.setItem(CM_ME,JSON.stringify({id:me.id,handle:me.handle||null,next:me.handle_next||null,email:s&&s.user&&s.user.email||cmMeLoad()&&cmMeLoad().email||null}));
+ else localStorage.removeItem(CM_ME)}catch(_){}rkBtn()}
+const cmMeLoad=()=>{try{return JSON.parse(localStorage.getItem(CM_ME))}catch(_){return null}}; // gleicher Schlüssel wie rkAcct (js/ui/raenge.js)
+// Ziele aus dem Rang-Blatt: Anmelden (Blatt mit E-Mail-Link in der Community), @Name ändern
+async function cmGo(what){if(what==='login'){CMS.sheet={t:'acct',o:{},msg:''};return community()}
+ community();try{await cmLoadMe()}catch(_){}
+ if(what==='handle'&&CMS.me&&!CMS.me.anon){CMS.hdAsked=true;CMS.sheet=null;dmHandle(CMS.me.handle?'change':'first')}}
+async function cmLogout(){try{const sb=await cmSb();await sb.auth.signOut()}catch(_){}
+ CMS.me=null;CMS.sheet=null;dmStop();dmBadgeSet(0);cmMeSave(null);if(/^(friends|dm|handle)$/.test(CMS.v))CMS.v='list';if($('#view .cmw'))cmRender();toast('Abgemeldet')}
+// Konto löschen: eigene Bilder im Storage (Ordner <Nutzer-ID>/) über die Storage-API, dann account_delete (löscht Nutzer, Profil, Beiträge, Chats)
+async function cmAcctDelete(){if(!confirm('Konto wirklich löschen? Deine Beiträge, Kommentare, Freunde und Privatchats werden gelöscht. Das lässt sich nicht rückgängig machen. Dein Spielstand in der App bleibt.'))return false;
+ try{const sb=await cmSb(),s=await cmSession();if(!s)throw new Error('not_signed_in');
+  try{const L=await sb.storage.from(CM_CFG.bucket).list(s.user.id,{limit:1000});const P=(L.data||[]).map(x=>s.user.id+'/'+x.name);if(P.length)await sb.storage.from(CM_CFG.bucket).remove(P)}catch(_){}
+  await cmRpc('account_delete');try{await sb.auth.signOut({scope:'local'})}catch(_){}
+  CMS.me=null;CMS.sheet=null;dmStop();dmBadgeSet(0);cmMeSave(null);if(/^(friends|dm|handle|admin)$/.test(CMS.v))CMS.v='list';if($('#view .cmw'))cmRender();toast('Dein Konto ist gelöscht');return true}
+ catch(e){toast(esc(cmErrText(e,CMS.me)));return false}}
 
 const cmChan=id=>(CMS.chans||[]).find(c=>c.id===id)||{id,section:String(id||'').split('-')[0],label:'',min_rank:String(id||'').startsWith('gold')?3:0};
 const cmCan=c=>!c.min_rank||!!(CMS.me&&!CMS.me.anon&&!CMS.me.banned&&CMS.me.rank>=c.min_rank);
 const cmCanUp=(rk,anon,id)=>!!(CMS.me&&!CMS.me.anon&&!CMS.me.banned&&!anon&&id!==CMS.me.id&&rk<CMS.me.rank);
 const cmLock='<svg class="cmlock" role="img" aria-label="Nur lesen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-function cmMeBtn(){const m=CMS.me; // seit 01.12.2026 mit Sprechblase für Freunde (dmBtn, js/community/freunde.js)
- return '<span class="cmtopr">'+dmBtn()+'<button class="pill cmme" onclick="cmSheet(\'acct\')">'+(m&&!m.anon?esc(m.name||'Konto')+' · Level '+m.level+(m.rank?' · '+RNAME[m.rank]:''):'Als Gast · Anmelden')+'</button></span>'}
+// Oben rechts nur noch das Freunde-Symbol (dmBtn, js/community/freunde.js). Der Namens-Knopf „Name · Level · Rang“ bzw. „Als Gast · Anmelden“ entfällt
+// seit 02.12.2026 (Lenny): Konto und Anmelden stehen im Rang-Blatt der Kopfzeile (rankSheet, js/ui/raenge.js).
+function cmMeBtn(){return '<span class="cmtopr">'+dmBtn()+'</span>'}
 function cmChk(s,big){if(!s)return '';const t=s==='ok'?'✓ Regelkonform geprüft':s==='warn'?ICON.warn+'Subwellen prüfen':'✗ Verstößt gegen eine Regel';
  return '<span class="cmchk c-'+s+'">'+t+'</span>'}
 
@@ -72,14 +94,14 @@ function cmPostHtml(){const p=CMS.p,m=CMS.me;if(!p)return '<div class="cmtop"><b
   (!mine?'<button class="cmtx" onclick="cmSheet(\'report\',{type:\''+type+'\',id:'+oid+'})" aria-label="'+(type==='post'?'Beitrag':'Kommentar')+' melden">Melden</button>':'')+
   (adm&&!mine?'<button class="cmtx dn" onclick="cmBan(\''+id+'\',true)">Sperren</button>':'');
  let h='<div class="cmtop"><button class="pill" onclick="cmFeed(\''+p.channel+'\')">← # '+esc(c.label||'Chat')+'</button>'+cmMeBtn()+'</div>'+cmErrBox()+
-  '<article class="card cmart"><p class="cmby"><span><b>'+esc(p.author)+'</b> '+cmBadge(p.rank,p.author_anon)+dmPa(p.author_id,p.author_anon,p.mine)+' <span class="mut">· '+cmAgo(p.created_at)+'</span></span></p>'+
+  '<article class="card cmart"><p class="cmby"><span>'+cmWho(p.author_id,p.author)+' '+cmBadge(p.rank,p.author_anon)+dmPa(p.author_id,p.author_anon,p.mine)+' <span class="mut">· '+cmAgo(p.created_at)+'</span></span></p>'+
   '<h1 class="cmh1 cmpt">'+esc(p.title)+'</h1>'+(p.hidden?'<p class="cmchk hid">Ausgeblendet, wird von der Moderation geprüft. Nur du'+(adm?' und die Moderation sehen':' siehst')+' ihn.</p>':'')+
   (p.image?'<div class="cmimgw"><img class="cmimg" src="'+esc(cmImg(p.image))+'" alt="Bild zum Beitrag" onclick="zoom(this)"><span class="mut">Antippen zum Vergrößern</span></div>':'')+
   (p.body?'<p class="cmbody">'+cmTxt(p.body)+'</p>':'')+
   (p.check_state?'<div class="cmcheck c-'+p.check_state+'">'+cmChk(p.check_state)+'<p>'+esc(p.check_text||'')+'</p><p class="mut">Mit Wave Checker nach dem Regelwerk geprüft, keine Kursprognose oder Anlageempfehlung.</p></div>':'')+
   '<div class="cmacts">'+act(p.author_id,p.author_anon,p.rank,p.mine,'post',p.id)+'</div></article>'+
   '<h2 class="cmcmh">'+p.list.length+(p.list.length===1?' Kommentar':' Kommentare')+'</h2>';
- h+=p.list.map(k=>'<div class="cmcm" data-cm="'+k.id+'"><p class="cmby"><span><b>'+esc(k.author)+'</b> '+cmBadge(k.rank,k.author_anon)+dmPa(k.author_id,k.author_anon,k.mine)+' <span class="mut">· '+cmAgo(k.created_at)+'</span></span></p>'+
+ h+=p.list.map(k=>'<div class="cmcm" data-cm="'+k.id+'"><p class="cmby"><span>'+cmWho(k.author_id,k.author)+' '+cmBadge(k.rank,k.author_anon)+dmPa(k.author_id,k.author_anon,k.mine)+' <span class="mut">· '+cmAgo(k.created_at)+'</span></span></p>'+
   (k.hidden?'<p class="cmchk hid">Ausgeblendet, wird geprüft</p>':'')+'<p class="cmbody">'+cmTxt(k.body)+'</p><div class="cmacts">'+act(k.author_id,k.author_anon,k.rank,k.mine,'comment',k.id)+'</div></div>').join('');
  if(p.hidden&&!adm)return h;
  if(can&&!(m&&m.banned)){const guest=!m||m.anon;
@@ -116,9 +138,13 @@ function cmCreateHtml(){const f=CMS.form,m=CMS.me,guest=!m||m.anon,A=CMS.chans||
   '<input type="file" id="cmfile" accept="image/png,image/jpeg,image/webp" hidden>'+
   '<div id="cmtsl" class="cmtsl"></div><p class="mut cmcrl">'+CM_RL+'</p></div></div>'}
 
-function cmAdminHtml(){const A=CMS.admin;
+function cmAdminHtml(){const A=CMS.admin,t=CMS.admTab||'rep',B=CMS.banned;
  let h='<div class="cmtop"><button class="pill" onclick="cmList()">← Chats</button>'+cmMeBtn()+'</div><h1 class="cmh1">Moderation</h1>'+
-  '<p class="mut cmsub">Gemeldete Inhalte. Ab 3 Meldungen sind sie ausgeblendet, bis du entscheidest.</p>'+cmErrBox();
+  // Reiter Meldungen · Gesperrt (02.12.2026, Lenny)
+  '<div class="dmtabs cmatabs" role="tablist" aria-label="Moderation">'+[['rep','Meldungen'],['ban','Gesperrt'+(B&&B.length?' ('+B.length+')':'')]].map(([k,l])=>
+   '<button role="tab" id="cmat-'+k+'" aria-selected="'+(t===k)+'" class="'+(t===k?'on':'')+'" onclick="cmAdmTab(\''+k+'\')">'+l+'</button>').join('')+'</div>'+
+  (t==='ban'?'<p class="mut cmsub">Gesperrte Konten und Geräte können nichts mehr posten, kommentieren, melden oder schreiben.</p>':'<p class="mut cmsub">Gemeldete Inhalte. Ab 3 Meldungen sind sie ausgeblendet, bis du entscheidest.</p>')+cmErrBox();
+ if(t==='ban')return h+cmBannedHtml();
  if(!A)return h+(CMS.err?'':cmLoading);
  h+=dmAdmHtml(); // gemeldete Privatchats (01.12.2026)
  if(!A.length)return h+(CMS.admdm&&CMS.admdm.length?'':'<p class="mut cmempty">Nichts zu tun.</p>');
@@ -128,7 +154,7 @@ function cmAdminHtml(){const A=CMS.admin;
   return '<div class="card cmad" data-ad="'+x.type+'-'+x.id+'"><p class="cmby"><span><b>'+(x.type==='post'?'Beitrag':'Kommentar')+'</b> in # '+esc(cmChan(x.channel).label||x.channel)+(x.hidden?' · <span class="cmchk hid">ausgeblendet</span>':'')+'</span><span class="mut">'+cmAgo(x.created_at)+'</span></p>'+
    '<p class="cmtitle">'+esc(x.type==='post'?x.title:'Zu: '+x.title)+'</p>'+(x.body?'<p class="cmbody">'+cmTxt(x.body)+'</p>':'')+(x.image?'<img class="cmthumb" src="'+esc(cmImg(x.image))+'" alt="">':'')+
    '<p class="cmwhy">'+why+'</p>'+(x.notes&&x.notes.length?'<p class="mut">„'+x.notes.map(esc).join('“, „')+'“</p>':'')+
-   '<p class="cmby"><span>Von <b>'+esc(x.author)+'</b> '+cmBadge(u.rank,u.anon)+(u.anon?' (Gerät)':' (Konto, Level '+u.level+')')+(u.banned?' · <b class="bad">gesperrt</b>':'')+(u.capped?' · Rang zurückgesetzt':'')+'</span></p>'+
+   '<p class="cmby"><span>Von '+cmWho(u.id,x.author)+' '+cmBadge(u.rank,u.anon)+(u.anon?' (Gerät)':' (Konto, Level '+u.level+')')+(u.banned?' · <b class="bad">gesperrt</b>':'')+(u.capped?' · Rang zurückgesetzt':'')+'</span></p>'+
    '<div class="cmacts"><button onclick="cmRel(\''+x.type+'\','+x.id+')">Freigeben</button><button class="cmdn" onclick="cmDel(\''+x.type+'\','+x.id+')">Löschen</button>'+
    '<button onclick="cmBan(\''+u.id+'\','+!u.banned+')">'+(u.banned?'Entsperren':u.anon?'Gerät sperren':'Konto sperren')+'</button>'+
    (u.anon?'':'<button onclick="cmRank(\''+u.id+'\','+!u.capped+')">'+(u.capped?'Rang-Sperre aufheben':'Rang zurücksetzen')+'</button>')+
@@ -149,6 +175,10 @@ function cmSheetHtml(){const S=CMS.sheet;if(!S)return '';const m=CMS.me;let h=''
   '<button class="p" id="cmmailgo">Anmelde-Link per E-Mail</button><p class="mut cmsmall">Mit der Anmeldung akzeptierst du die '+rechtA('community-regeln')+' und die '+rechtA('datenschutz')+'.</p>')+'<button class="cmtx" onclick="cmSheet()">'+(S.sent?'Schließen':'Später')+'</button>';
  else if(S.t==='discard')h='<h2>Beitrag verwerfen?</h2><p class="mut">Dein Entwurf geht verloren.</p><div class="cmrow"><button id="cmkeepw" onclick="cmSheet()">Weiter schreiben</button><button class="cmdn p" id="cmdisc" onclick="cmDiscard()">Verwerfen</button></div>';
  else if(S.t==='dmrep')h=dmSheetHtml(S);
+ else if(S.t==='user')h=cmUserHtml(S);
+ else if(S.t==='ban')h='<h2>'+(S.o.u&&S.o.u.anon?'Gerät':'Mitglied')+' sperren?</h2><p class="mut">Gesperrt kann man nichts mehr posten, kommentieren, melden oder privat schreiben. Lesen bleibt möglich.</p>'+
+  '<label class="cmlab" for="cmbanr">Grund (optional, nur für dich sichtbar)</label><input id="cmbanr" maxlength="200" placeholder="z. B. Spam in mehreren Chats">'+
+  '<div class="cmrow"><button onclick="'+(S.o.from?'cmUser(\''+S.o.from+'\')':'cmSheet()')+'">Abbrechen</button><button class="cmdn p" id="cmbango"'+(CMS.busy?' disabled':'')+'>Sperren</button></div>';
  else if(S.t==='report')h='<h2>'+(S.o.type==='post'?'Beitrag':'Kommentar')+' melden</h2><p class="mut">Nach mehreren Meldungen wird er ausgeblendet, bis er geprüft ist.</p>'+
   '<div role="radiogroup" aria-label="Grund">'+CM_REASONS.map(r=>'<button role="radio" aria-checked="'+(S.o.reason===r[0])+'" class="cmreason'+(S.o.reason===r[0]?' on':'')+'" data-r="'+r[0]+'">'+r[1]+'</button>').join('')+'</div>'+
   (S.o.reason==='sonstiges'?'<label class="cmlab" for="cmnote">Was ist los? (optional)</label><input id="cmnote" maxlength="300">':'')+
@@ -159,8 +189,8 @@ function cmSheetHtml(){const S=CMS.sheet;if(!S)return '';const m=CMS.me;let h=''
 function cmBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
  on('#cmnew',()=>{const c=cmChan(CMS.ch),m=CMS.me;if(cmCan(c)){CMS.form={kind:c.section!=='lernen'&&CM_DRAFT?'count':'text',title:'',body:'',name:'',ch:CMS.ch};CMS.img=null;CMS.chpick=false;CMS.v='create';cmRender();window.scrollTo(0,0);cmFocus()}
   else if(!m||m.anon)cmSheet('acct');else toast('Dafür fehlt dir noch Rang Gold. Ein Mitglied ab Gold kann dich upranken.')});
- on('#cmsend',cmComment);on('#cmpub',cmPublish);on('#cmmailgo',cmMailGo);on('#cmacsave',cmNameSave);on('#cmrepgo',cmReport);
- on('#cmlogout',async()=>{try{const sb=await cmSb();await sb.auth.signOut()}catch(_){}CMS.me=null;CMS.sheet=null;dmStop();dmBadgeSet(0);if(/^(friends|dm|handle)$/.test(CMS.v))CMS.v='list';cmRender()});
+ on('#cmsend',cmComment);on('#cmpub',cmPublish);on('#cmmailgo',cmMailGo);on('#cmacsave',cmNameSave);on('#cmrepgo',cmReport);on('#cmbango',cmBanGo);
+ on('#cmlogout',cmLogout);
   document.querySelectorAll('.cmreason').forEach(b=>b.onclick=()=>{CMS.sheet.o.reason=b.dataset.r;cmRender()});
  on('#cmcx',cmCancel);on('#cmchb',()=>{CMS.chpick=!CMS.chpick;cmRender();const o=$(CMS.chpick?'.cmcho.on,.cmcho:not(:disabled)':'#cmchb');if(o)o.focus()});
  document.querySelectorAll('.cmcho').forEach(b=>b.onclick=()=>{CMS.form.ch=b.dataset.cho;CMS.chpick=false;CMS.err='';cmRender();const x=$('#cmchb');if(x)x.focus()});
@@ -188,8 +218,38 @@ async function cmMore(){try{const L=await cmRpc('post_list',{p_channel:CMS.ch,p_
 async function cmPost(id,keep){CMS.v='post';if(!keep){CMS.p=null;CMS.form.cbody=''}CMS.err='';cmRender();if(!keep)window.scrollTo(0,0);
  try{const[p]=await Promise.all([cmRpc('post_get',{p_id:id}),CMS.chans?null:cmRpc('channel_list').then(c=>CMS.chans=c),CMS.me?null:cmLoadMe().catch(()=>null)]);
   if(!p)CMS.err='Diesen Beitrag gibt es nicht mehr.';else{await dmRelLoad([p].concat(p.list).filter(x=>!x.author_anon).map(x=>x.author_id));CMS.p=p;CMS.ch=p.channel}}catch(e){CMS.err=cmErrText(e)}cmRender()}
-async function cmAdmin(){CMS.v='admin';CMS.admin=null;CMS.err='';cmRender();window.scrollTo(0,0);
- try{CMS.admin=await cmRpc('admin_reports');await dmAdmLoad();if(!CMS.chans)CMS.chans=await cmRpc('channel_list')}catch(e){CMS.err=cmErrText(e)}cmRender()}
+async function cmAdmin(keep){const y=window.scrollY;CMS.v='admin';CMS.admin=null;CMS.err='';cmRender();if(!keep)window.scrollTo(0,0);
+ try{CMS.admin=await cmRpc('admin_reports');await Promise.all([dmAdmLoad(),cmBanLoad()]);if(!CMS.chans)CMS.chans=await cmRpc('channel_list')}catch(e){CMS.err=cmErrText(e)}cmRender();if(keep)window.scrollTo(0,y)}
+function cmAdmTab(k){CMS.admTab=k;CMS.err='';cmRender()}
+
+// ---------------------------------------------------------------- Gesperrte Nutzer (02.12.2026, Lenny): Liste in der Moderation, Profil-Blatt nur für den Admin
+async function cmBanLoad(){try{CMS.banned=await cmRpc('admin_banned')}catch(e){CMS.banned=cmMissing(e)?'missing':[]}}
+const cmDate=ts=>ts?new Date(ts).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'}):'';
+// Name eines Mitglieds: Konto = @Name (sonst Anzeigename), Gerät = Kennung (erste 8 Zeichen der Geräte-ID) und zuletzt benutzter Name
+const cmUName=u=>u.anon?'Gerät '+String(u.id||'').slice(0,8):u.handle?'@'+esc(u.handle):esc(u.name||'Konto');
+// Name im Beitrag bzw. in der Moderation: für den Admin ein Knopf zum Profil, für alle anderen nur Text
+const cmWho=(id,name)=>CMS.me&&CMS.me.admin&&id?'<button class="cmwho" data-uid="'+id+'" onclick="cmUser(\''+id+'\')" aria-label="Profil von '+esc(name)+'"><b>'+esc(name)+'</b></button>':'<b>'+esc(name)+'</b>';
+function cmBannedHtml(){const B=CMS.banned;
+ if(B==='missing')return '<p class="cminfo">Diese Funktion ist auf dem Server noch nicht eingerichtet (schema.sql im SQL Editor ausführen).</p>';
+ if(!B)return CMS.err?'':cmLoading;if(!B.length)return '<p class="mut cmempty">Niemand ist gesperrt.</p>';
+ return B.map(u=>'<div class="card cmban" data-ban="'+u.id+'"><p class="cmby"><span>'+cmWhoU(u)+' <span class="cmchip">'+(u.anon?'Gerät':'Konto')+'</span></span><span class="mut">seit '+cmDate(u.since)+'</span></p>'+
+  (u.anon&&u.last_name?'<p class="mut cmsmall">zuletzt als „'+esc(u.last_name)+'“</p>':'')+
+  '<p class="cmsmall">'+(u.reason?'Grund: '+esc(u.reason):'<span class="mut">ohne Grund</span>')+'</p>'+
+  '<div class="cmacts"><button class="cmunban" onclick="cmBan(\''+u.id+'\',false)">Entsperren</button></div></div>').join('')}
+const cmWhoU=u=>'<button class="cmwho" data-uid="'+u.id+'" onclick="cmUser(\''+u.id+'\')"><b>'+cmUName(u)+'</b></button>';
+async function cmUser(id){if(!(CMS.me&&CMS.me.admin))return;CMS.sheet={t:'user',o:{id,u:null},msg:''};cmRender();
+ try{const u=await cmRpc('admin_user',{p_user:id});if(CMS.sheet&&CMS.sheet.t==='user'&&CMS.sheet.o.id===id){CMS.sheet.o.u=u||{id,gone:true};cmRender()}}
+ catch(e){if(CMS.sheet&&CMS.sheet.t==='user'){CMS.sheet.msg=cmErrText(e);cmRender()}}}
+function cmUserHtml(S){const u=S.o.u;if(!u)return '<h2>Profil</h2>'+(S.msg?'':cmLoading)+'<button class="cmtx" onclick="cmSheet()">Schließen</button>';
+ if(u.gone)return '<h2>Profil</h2><p class="mut">Dieses Mitglied gibt es nicht mehr.</p><button class="cmtx" onclick="cmSheet()">Schließen</button>';
+ const bans=u.bans||[],cur=bans.find(b=>!b.until),old=bans.filter(b=>b.until);
+ return '<h2>'+cmUName(u)+'</h2><p class="mut">'+(u.anon?'Gerät (Gast)'+(u.last_name?' · zuletzt als „'+esc(u.last_name)+'“':''):(u.handle&&u.name&&u.name!==u.handle?esc(u.name)+' · ':'')+'Konto · Level '+u.level)+' '+cmBadge(u.rank,u.anon)+'</p>'+
+  '<div class="cmbanh"><p class="cmsmall mut">Nur für dich als Admin sichtbar</p>'+
+  (u.banned?'<p class="cmbanst"><b class="bad">Gesperrt seit '+cmDate(cur&&cur.since)+'</b>'+(cur&&cur.reason?'<br><span class="cmsmall">Grund: '+esc(cur.reason)+'</span>':'')+'</p>':'')+
+  old.map(b=>'<p class="cmbanold">Früher gesperrt ('+cmDate(b.since)+' bis '+cmDate(b.until)+')'+(b.reason?'<br><span class="cmsmall mut">Grund: '+esc(b.reason)+'</span>':'')+'</p>').join('')+
+  (!u.banned&&!old.length?'<p class="cmsmall">Nie gesperrt.</p>':'')+'</div>'+
+  (CMS.me&&u.id!==CMS.me.id?'<button class="'+(u.banned?'cmunban':'cmdn')+'" id="cmuban" onclick="cmBan(\''+u.id+'\','+!u.banned+')">'+(u.banned?'Entsperren':u.anon?'Gerät sperren':'Konto sperren')+'</button>':'')+
+  '<button class="cmtx" onclick="cmSheet()">Schließen</button>'}
 // Abbrechen: mit Eingaben erst kurz nachfragen (Blatt „Beitrag verwerfen?“), dann Entwurf weg (01.12.2026)
 const cmDirty=()=>{const f=CMS.form;return !!((f.title||'').trim()||(f.body||'').trim()||f.kind!=='text')};
 function cmCancel(){cmKeep();if(cmDirty()&&!(CMS.sheet&&CMS.sheet.t==='discard'))return cmSheet('discard');cmDiscard()}
@@ -263,6 +323,14 @@ async function cmNameSave(){const n=($('#cmacname').value||'').trim(),S=CMS.shee
 
 // Moderation
 async function cmRel(type,id){try{await cmRpc('admin_release',{p_type:type,p_id:id});toast('Freigegeben');cmAdmin()}catch(e){CMS.err=cmErrText(e);cmRender()}}
-async function cmBan(uid,ban){if(ban&&!confirm('Dieses Gerät bzw. Konto für die Community sperren? Es kann dann nichts mehr posten, kommentieren oder melden.'))return;
- try{await cmRpc('admin_ban',{p_user:uid,p_ban:ban});toast(ban?'Gesperrt':'Entsperrt');CMS.v==='admin'?cmAdmin():cmPost(CMS.p.id,true)}catch(e){CMS.err=cmErrText(e);cmRender()}}
-async function cmRank(uid,reset){try{await cmRpc('admin_rank',{p_user:uid,p_reset:reset});toast(reset?'Rang zurückgesetzt':'Rang-Sperre aufgehoben');cmAdmin()}catch(e){CMS.err=cmErrText(e);cmRender()}}
+// Sperren (seit 02.12.2026): Blatt mit Grund (optional, nur für den Admin sichtbar); Entsperren mit kurzer Rückfrage
+async function cmBan(uid,ban){const from=CMS.sheet&&CMS.sheet.t==='user'?uid:null;
+ if(ban)return cmSheet('ban',{id:uid,from});
+ if(!confirm('Dieses Gerät bzw. Konto entsperren? Es kann dann wieder posten, kommentieren und schreiben.'))return;cmBanDo(uid,false,'',from)}
+async function cmBanGo(){const S=CMS.sheet;if(!S||S.t!=='ban'||CMS.busy)return;const r=$('#cmbanr');cmBanDo(S.o.id,true,r?r.value.trim():'',S.o.from)}
+async function cmBanDo(uid,ban,reason,from){CMS.busy=true;
+ try{await cmRpc('admin_ban',ban?{p_user:uid,p_ban:true,p_reason:reason||null}:{p_user:uid,p_ban:false});toast(ban?'Gesperrt':'Entsperrt');CMS.busy=false;
+  if(from)return cmUser(from).then(()=>CMS.v==='admin'?cmBanLoad().then(cmRender):null);
+  CMS.sheet=null;CMS.v==='admin'?cmAdmin(true):CMS.v==='post'?cmPost(CMS.p.id,true):cmRender()}
+ catch(e){CMS.busy=false;if(CMS.sheet)CMS.sheet.msg=cmErrText(e);else CMS.err=cmErrText(e);cmRender()}}
+async function cmRank(uid,reset){try{await cmRpc('admin_rank',{p_user:uid,p_reset:reset});toast(reset?'Rang zurückgesetzt':'Rang-Sperre aufgehoben');cmAdmin(true)}catch(e){CMS.err=cmErrText(e);cmRender()}}

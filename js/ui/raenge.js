@@ -6,9 +6,13 @@ const rnBadge=()=>{const n=rnCount();return n?'<span class="nbdg" aria-hidden="t
 // ---- Rang-Symbol in der Kopfzeile (30.11.2026, Lenny; DESIGN.md „Rang-Symbol“): Medaille in der Farbe des Level-Rangs, „Lv 12“ (PC dazu der Rangname),
 // rotes Abzeichen für neue Aufstiege. Antippen: mit neuen Aufstiegen erst die Aufstiegs-Ansicht, sonst das Rang-Blatt (rankSheet).
 const rkBadge=(lv,t)=>'<span class="badge r'+lv+'">'+(lv?ICON.medal:'')+(t||RNAME[lv])+'</span>';
-function rkBtn(){const b=$('#rkb');if(!b)return;const l=lvNow(),r=lvRank(l),n=rnCount();
- b.className='pill rkb r'+r;b.innerHTML='<span class="rkm0">'+ICON.medal+'</span><span class="rkn">'+(r?RNAME[r]+' · ':'')+'</span>Lv <b id="lv">'+l+'</b>'+rnBadge();
- b.setAttribute('aria-label',(r?'Rang '+RNAME[r]:'Noch kein Rang')+', Level '+l+(n?', '+rnLabel():'')+'. Rang und Statistik anzeigen');}
+// Seit 02.12.2026 (Lenny) zugleich der Konto-Knopf: angemeldet Medaille + @Name + „Lv 54“, sonst Medaille + „Lv 54“ (kein Rangname mehr).
+// Konto aus waveChecker.commMe (rkAcct, geschrieben von cmMeSave in js/community/community.js), die Kopfzeile fragt Supabase dafür nicht.
+// rkBtn läuft schon beim Laden (js/ui/bausteine.js), also hier nichts aus späteren Dateien (CM_ON, esc, cmMeLoad) benutzen.
+const rkAcct=()=>{if(!APP_CFG.community)return null;try{const a=JSON.parse(localStorage.getItem('waveChecker.commMe'));return a&&a.id?a:null}catch(_){return null}};
+function rkBtn(){const b=$('#rkb');if(!b)return;const l=lvNow(),r=lvRank(l),n=rnCount(),a=rkAcct(),h=a&&a.handle&&String(a.handle).replace(/[^A-Za-z0-9_]/g,'');
+ b.className='pill rkb r'+r+(h?' rkacc':'');b.innerHTML='<span class="rkm0">'+ICON.medal+'</span>'+'<span class="rktx">'+(h?'<span class="rkhn">@'+h+'</span>':'')+'<span class="rklv">Lv <b id="lv">'+l+'</b></span></span>'+rnBadge();
+ b.setAttribute('aria-label',(h?'@'+h+', ':'')+(r?'Rang '+RNAME[r]:'Noch kein Rang')+', Level '+l+(n?', '+rnLabel():'')+'. Rang, Statistik und '+(a?'Konto':'Anmelden')+' anzeigen');}
 function rkOpen(){rankCheck(true);if(rnCount()){rkClose();$('#menu').hidden=false;return rankUp(0)}rankSheet()}
 let RKS=null; // offenes Rang-Blatt
 function rankSheet(){if(RKS)return;const l=lvNow(),r=lvRank(l),nx=r<4?LVR[r+1]:null,lo=LVR[r]||1,pr=nx?Math.max(0,Math.min(1,(st.pts/50+1-lo)/(nx-lo))):1,y=window.scrollY;
@@ -18,11 +22,24 @@ function rankSheet(){if(RKS)return;const l=lvNow(),r=lvRank(l),nx=r<4?LVR[r+1]:n
   '<div class="rkpr"><span><span>Level '+l+'</span><span>'+(nx?RNAME[r+1]+' ab Level '+nx:'Höchster Rang')+'</span></span><span class="rkbar" role="progressbar" aria-label="Fortschritt bis zum nächsten Rang" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(pr*100)+'"><i class="r'+r+'" style="width:'+Math.round(pr*100)+'%"></i></span></div>'+
   '<div class="rkst"><div><b id="rklv">'+l+'</b><span>Level</span></div><div><b id="pt">'+st.pts+'</b><span>Punkte</span></div><div><b id="sr">'+st.streak+'</b><span>Serie</span></div></div>'+
   '<p class="rkh">Ränge je Modus</p><div class="rkml">'+Object.keys(MONAME).map(id=>'<span><span>'+MONAME[id]+'</span>'+rkBadge(moRank(id))+'</span>').join('')+'</div>'+
-  '<button class="rkall">Alle Ränge ansehen</button></div>';
+  '<button class="rkall">Alle Ränge ansehen</button>'+rkAcctHtml()+'</div>';
  const close=()=>rkClose();o.querySelector('.rkx').onclick=close;o.onclick=e=>{if(e.target===o)close()};
  o.querySelector('.rkall').onclick=()=>{rkClose();$('#menu').hidden=false;ranks()};
+ const on=(q,fn)=>{const e=o.querySelector(q);if(e)e.onclick=fn};
+ on('#rklogin',()=>{rkClose();cmGo('login')});on('#rkhd',()=>{rkClose();cmGo('handle')});
+ on('#rkout',async()=>{rkClose();await cmLogout()});on('#rkdel',async()=>{if(await cmAcctDelete())rkClose()});
  const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}};addEventListener('keydown',key,true);
  RKS={o,key,y,btn:document.activeElement};document.documentElement.classList.add('fbo-on');document.body.appendChild(o);o.focus({preventScroll:true});}
+// Teil „Konto“ unter den Rängen (02.12.2026, Lenny): angemeldet @Name (ändern höchstens alle 30 Tage), E-Mail, Abmelden, Konto löschen; sonst „Anmelden“.
+// Nur mit freigeschalteter Community (CM_ON).
+function rkAcctHtml(){if(!CM_ON)return '';const a=rkAcct();
+ if(!a)return '<div class="rkacct"><p class="rkh">Konto</p><p class="mut rksm">Mit Konto: Community ab Gold+, Freunde und Privatchats. Kein Passwort nötig.</p><button class="p" id="rklogin">Anmelden</button></div>';
+ const wait=a.handle&&a.next&&new Date(a.next)>new Date()?new Date(a.next).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'';
+ return '<div class="rkacct"><p class="rkh">Konto</p>'+
+  '<div class="rkrow"><span><span class="rksm mut">@Name</span><b>'+(a.handle?'@'+esc(a.handle):'noch keiner')+'</b><span class="rksm mut">'+(a.handle?wait?'Wieder änderbar ab '+wait:'Änderbar höchstens alle 30 Tage':'Unter diesem Namen finden dich andere')+'</span></span>'+
+   '<button id="rkhd"'+(wait?' disabled':'')+'>'+(a.handle?'Ändern':'Wählen')+'</button></div>'+
+  (a.email?'<div class="rkrow"><span><span class="rksm mut">E-Mail</span><b class="rkmail">'+esc(a.email)+'</b></span></div>':'')+
+  '<div class="rkbtns"><button id="rkout">Abmelden</button><button class="cmdn" id="rkdel">Konto löschen</button></div></div>'}
 function rkClose(){if(!RKS)return;const k=RKS;RKS=null;removeEventListener('keydown',k.key,true);k.o.remove();document.documentElement.classList.remove('fbo-on');window.scrollTo(0,k.y);if(k.btn&&k.btn.focus)k.btn.focus({preventScroll:true})}
 // Abzeichen ploppt einmal auf, wenn es erscheint (bzw. die Zahl steigt) und ins Bild kommt; danach ruhig
 function rnPop(){const o=rnLoad(),n=o.l.length;if(n<=(o.pop||0)){if(o.pop>n){o.pop=n;rnSave(o)}return}

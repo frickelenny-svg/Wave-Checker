@@ -132,7 +132,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       await a.fill('#dmhdin', 'Anna_EW'); ok(await a.wait(() => /Anna_EW ist frei/.test(document.querySelector('#dmhdst').textContent)), 'frei nicht angezeigt');
       await a.tap('#dmhdgo'); await a.page.waitForSelector('.cmart'); await a.idle();
       ok((await q1('select handle, name from public.profiles where id = $1', [anna]))[0].handle === 'Anna_EW', '@Name nicht gespeichert');
-      ok((await a.txt('.cmme')).startsWith('Anna_EW'), 'Anzeigename = @Name: ' + await a.txt('.cmme'));
+      ok((await a.txt('#rkb .rkhn')) === '@Anna_EW' && await a.page.evaluate(() => CMS.me.name === 'Anna_EW'), 'Anzeigename = @Name: ' + await a.txt('#rkb'));
       await b.page.goto(url); await b.page.waitForSelector('.cmchats'); await b.login('ben@x.de'); await b.page.waitForSelector('#dmhdin');
       // 02.12.2026 (Lenny: „@Fricke_Jr“ speichern meldete nur „Das hat nicht geklappt“): zweites Konto bekommt „vergeben“, konkrete Meldungen,
       // fehlende Datenbank-Funktionen (schema.sql nicht ausgeführt) mit eigener Meldung und Eintrag in der Konsole
@@ -149,7 +149,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       await b.page.evaluate(() => { CM_FAKE_SB.rpc = __rpc0; });
       await b.fill('#dmhdin', 'Fricke_Jr'); ok(await b.wait(() => /Fricke_Jr ist frei/.test(document.querySelector('#dmhdst').textContent)), '„Fricke_Jr“ nicht frei: ' + await st());
       await b.fill('#dmhdin', 'BenTrader'); await b.wait(() => /frei/.test(document.querySelector('#dmhdst').textContent)); await b.tap('#dmhdgo'); await b.page.waitForSelector('.cmchats'); await b.idle();
-      ok((await b.txt('.cmme')).startsWith('Ben ·'), 'Bens Name bleibt');
+      ok(await b.page.evaluate(() => CMS.me.name === 'Ben') && (await b.txt('#rkb .rkhn')) === '@BenTrader', 'Bens Name bleibt');
       // ---- 3) Suchen und anfragen
       await a.tap('.cmtop .pill'); await a.idle(); await a.page.evaluate(() => cmList()); await a.idle();
       await a.tap('.cmfrb'); await a.page.waitForSelector('.dmtabs'); await a.idle();

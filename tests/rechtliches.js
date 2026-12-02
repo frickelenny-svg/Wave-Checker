@@ -96,7 +96,7 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     await tap2('.cmw .rfuss a:has-text("Community-Regeln")');
     ok(await p2.locator('.recht h1').textContent() === 'Community-Regeln', 'Community-Regeln öffnen nicht');
     await tap2('.recht button:has-text("← Zurück")'); ok(await p2.locator('.cmchats').count() === 1, 'Zurück nicht zur Chat-Liste');
-    await tap2('.cmme');
+    await tap2('#rkb'); await tap2('#rklogin'); await p2.locator('#cmmail').waitFor(); // seit 02.12.2026: Anmelden im Rang-Blatt
     const sh = p2.locator('.cmsh-in'); ok(/Mit der Anmeldung akzeptierst du die Community-Regeln und die Datenschutzerklärung\./.test(await sh.textContent()), 'Hinweis im Anmelde-Blatt fehlt');
     await p2.fill('#cmmail', 'test@example.org');
     await tap2('.cmsh-in a:has-text("Datenschutzerklärung")');

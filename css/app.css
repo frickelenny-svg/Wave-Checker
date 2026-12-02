@@ -610,3 +610,34 @@ body.tabs-on main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}body.t
  .hl0:has(#back:not([hidden])) #menu .mnl{display:none}.hl0:has(#back:not([hidden])) #menu .mni{display:inline}.hl0:has(#back:not([hidden])) #menu{width:44px;padding:0;justify-content:center}}
 @media(min-width:1200px){.hnew{padding-bottom:0}.hnew .hb{justify-content:space-between;padding:18px 6% 0}.hnew~.sfuss{position:relative;margin-top:-58px;height:58px;display:flex;align-items:center;justify-content:center;pointer-events:none}.hnew~.sfuss nav{pointer-events:auto}}
 header{min-height:48px} /* feste Höhe: das Rang-Symbol steht in allen Bereichen an derselben Stelle (30.11.2026) */
+/* ---- 02.12.2026 (Lenny): Rang-Symbol als Konto-Knopf, Konto im Rang-Blatt, Moderation „Gesperrt“, Profil für den Admin, Inhaltsverzeichnis im Regelwerk */
+.rkb .rktx{display:inline-flex;align-items:baseline;gap:6px;min-width:0}
+.rkb .rkhn{display:block;max-width:18ch;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.rkb .rklv{white-space:nowrap;flex:none}
+/* Handy: @Name und „Lv 54“ übereinander im Knopf, der Knopf darf schrumpfen (Name mit …), die anderen Pillen nicht; die Kopfzeile bleibt einzeilig */
+@media(max-width:699px){.hr>*{flex:none}.hr>#rkb{flex:0 1 auto;min-width:0;overflow:hidden}
+ .rkb.rkacc{gap:5px;padding:2px 10px 2px 4px}.rkb.rkacc .rkm0{width:30px;height:30px;flex:none}
+ .rkb.rkacc .rktx{flex-direction:column;align-items:flex-start;gap:0;line-height:1.15}.rkb.rkacc .rkhn{max-width:100%;font-size:13px}.rkb.rkacc .rklv{font-size:12px;font-weight:500}
+ header:has(.rkb.rkacc) .logo{font-size:0;gap:0} /* angemeldet: nur das Wellen-Symbol, Platz für den @Namen (Name bleibt im aria-label) */}
+.rkacct{display:flex;flex-direction:column;gap:10px;margin-top:6px;padding-top:14px;border-top:1px solid var(--line-soft)}
+.rkrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--bg)}
+.rkrow>span{display:flex;flex-direction:column;gap:1px;min-width:0}.rkrow b{overflow-wrap:anywhere}.rkrow button{flex:none;min-height:44px}
+.rksm{font-size:12px}.rkmail{font-weight:500}
+.rkbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rkbtns button{min-height:44px}
+.rkacct button.cmdn{color:var(--badt)}
+.cmatabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cmban{display:flex;flex-direction:column;gap:6px}
+button.cmwho{display:inline;min-height:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer}
+@media(hover:hover){button.cmwho:hover{background:none;color:var(--accent-text);border-color:transparent}}
+.cmbanh{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px dashed var(--line)}
+.cmbanst .bad{color:var(--badt)}.cmbanold{font-size:14px}
+.ltoc{margin:20px 0 8px;padding:14px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line-soft)}
+.ltoch{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left!important}
+.ltoc ol{margin:0;padding-left:1.4em}.ltoc ol ol{padding-left:1.1em;list-style:disc;margin:2px 0 6px}
+.ltoc li{margin:0}.ltoc a{display:inline-block;padding:6px 0;min-height:24px;color:var(--accent-text);text-decoration:none;font-weight:500}
+.ltoc ol ol a{padding:3px 0;font-weight:400;font-size:.94rem;color:var(--text)}
+.ltoc a:hover{text-decoration:underline}
+.lup{margin:10px 0 0;text-align:right!important}.lup a{display:inline-block;padding:8px 2px;color:var(--accent-text);font-size:.9rem;font-weight:700;text-decoration:none}
+.lup a:hover{text-decoration:underline}
+.learn .lsub{text-align:left}
+.learn [tabindex="-1"]:focus{outline:none}
