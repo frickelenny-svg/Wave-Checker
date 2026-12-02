@@ -134,6 +134,20 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok((await q1('select handle, name from public.profiles where id = $1', [anna]))[0].handle === 'Anna_EW', '@Name nicht gespeichert');
       ok((await a.txt('.cmme')).startsWith('Anna_EW'), 'Anzeigename = @Name: ' + await a.txt('.cmme'));
       await b.page.goto(url); await b.page.waitForSelector('.cmchats'); await b.login('ben@x.de'); await b.page.waitForSelector('#dmhdin');
+      // 02.12.2026 (Lenny: „@Fricke_Jr“ speichern meldete nur „Das hat nicht geklappt“): zweites Konto bekommt „vergeben“, konkrete Meldungen,
+      // fehlende Datenbank-Funktionen (schema.sql nicht ausgeführt) mit eigener Meldung und Eintrag in der Konsole
+      const st = () => b.page.evaluate(() => document.querySelector('#dmhdst').textContent), er = () => b.page.evaluate(() => (document.querySelector('.dmhd .cmerr') || {}).textContent || '');
+      await b.fill('#dmhdin', 'anna_ew'); ok(await b.wait(() => /Name schon vergeben/.test(document.querySelector('#dmhdst').textContent)), 'zweites Konto: „vergeben“ fehlt: ' + await st());
+      await b.fill('#dmhdin', 'Anna-EW'); ok(await b.wait(() => /Ungültige Zeichen/.test(document.querySelector('#dmhdst').textContent)), 'ungültige Zeichen nicht benannt: ' + await st());
+      await b.fill('#dmhdin', 'ANNA_EW'); await b.tap('#dmhdgo'); ok(await b.wait(() => /hat schon jemand/.test((document.querySelector('.dmhd .cmerr') || {}).textContent || '')), 'Speichern eines vergebenen @Namens: ' + await er());
+      ok((await q1('select handle from public.profiles where id = $1', [ben]))[0].handle === null, 'vergebener @Name trotzdem gespeichert');
+      await b.page.evaluate(() => { window.__w = []; const w = console.warn; console.warn = (...x) => { __w.push(x.join(' ')); w(...x); };
+        const f = CM_FAKE_SB.rpc; window.__rpc0 = f; CM_FAKE_SB.rpc = (n, a) => /^handle_/.test(n) ? Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.' + n + '(p_handle) in the schema cache' } }) : f(n, a); });
+      await b.fill('#dmhdin', 'Fricke_Jr'); ok(await b.wait(() => /noch nicht eingerichtet/.test(document.querySelector('#dmhdst').textContent)), 'Prüfung ohne Server-Funktion: ' + await st());
+      await b.tap('#dmhdgo'); ok(await b.wait(() => /noch nicht eingerichtet/.test((document.querySelector('.dmhd .cmerr') || {}).textContent || '')), 'Speichern ohne Server-Funktion: ' + await er());
+      ok(await b.page.evaluate(() => __w.some(t => /handle_set/.test(t) && /PGRST202/.test(t))), 'echter Fehler nicht in der Konsole');
+      await b.page.evaluate(() => { CM_FAKE_SB.rpc = __rpc0; });
+      await b.fill('#dmhdin', 'Fricke_Jr'); ok(await b.wait(() => /Fricke_Jr ist frei/.test(document.querySelector('#dmhdst').textContent)), '„Fricke_Jr“ nicht frei: ' + await st());
       await b.fill('#dmhdin', 'BenTrader'); await b.wait(() => /frei/.test(document.querySelector('#dmhdst').textContent)); await b.tap('#dmhdgo'); await b.page.waitForSelector('.cmchats'); await b.idle();
       ok((await b.txt('.cmme')).startsWith('Ben ·'), 'Bens Name bleibt');
       // ---- 3) Suchen und anfragen

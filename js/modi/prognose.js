@@ -410,7 +410,7 @@ function progn(arg,lvl){
     '<div class="pgk" role="group" aria-label="Zählweise der Welle">'+Object.keys(PGK).map(k=>{const on=cu&&!cu.needChar&&cu.kind===k,ok=cu&&cu.needChar&&!m.done;return'<button data-ch="'+k+'"'+(on?' class="on" aria-pressed="true"':'')+(ok?'':' disabled')+'>'+PGK[k].t+'</button>'}).join('')+'</div>'+ // immer da, sonst ändert sich die Höhe über dem Chart (26.11.2026)
     '<div class="chart pgc" id="pgc"></div>'+legend+
     '<div class="dock">'+(m.done?'<button class="p" id="real" '+(m.shown?'disabled':'')+'>Tatsächlichen Verlauf zeigen</button><button class="p" id="nxt">Nächster Chart</button>':
-     '<button class="p" id="chk" '+(cu?'disabled':'')+'>Prüfen</button><button id="und">Zurück</button><button id="rst">Neu setzen</button>')+'</div>'+
+     '<button class="p" id="chk" '+(cu?'disabled':'')+'>Prüfen</button><button id="und">Rückgängig</button><button id="rst">Neu setzen</button>')+'</div>'+
     '<div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
    // Höhe des längsten Aufgabentexts dieser Runde reservieren: je fehlende Welle die Frage nach der Zählweise und der Text beim letzten Punkt (26.11.2026)
    if(!m.done)taskMin(ws.flatMap(k=>[ltask({k,needChar:true})].concat(Object.keys(PGK).map(kind=>ltask({k,kind,n:PGK[kind].l.length,have:PGK[kind].l.length-1})))))}

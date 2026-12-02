@@ -43,6 +43,8 @@ main:has(.home) header{padding:0 16px}@media(min-width:900px){main:has(.home) he
 .logo{display:inline-flex;align-items:center;gap:8px;font-size:1.25rem;font-weight:800;color:var(--text);background:none;border:0;padding:4px 0;margin:0;min-height:44px}
 .logo svg{width:30px;height:20px}
 #menu:not([hidden])~.logo{display:none}
+/* „← Zurück“ neben „← Hauptmenü“ (02.12.2026, Lenny): am Handy wird Hauptmenü dann zum Haus-Symbol, damit beide in die Kopfzeile passen */
+#menu .mni{display:none}#back:not([hidden])~.logo{display:none}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 12px;font-size:.88rem;font-weight:500;background:var(--chip);color:var(--text);margin:0}
 /* Punkte auch am Handy sichtbar (Lenny, 26.10.2026) */
 .pill b{font-weight:700}.pill.s{background:var(--accent-soft);color:var(--accent-text)}
@@ -273,6 +275,8 @@ body.tut-on .tutbtn{visibility:hidden}
 .pgc1.pgls{stroke:var(--accent);stroke-width:2.6}.pglsr{fill:var(--accent);fill-opacity:.14;stroke:var(--accent);stroke-width:1.6}
 .pgzm{position:absolute;right:8px;top:8px;display:flex;gap:4px}.pgzm [data-zr] svg{width:18px;height:18px}
 .ocax line{stroke:var(--line);stroke-width:1}.ocax text{fill:var(--muted);font-size:11px;text-anchor:middle;pointer-events:none}.pgzm button{margin:0;min-height:40px;min-width:44px;padding:4px 10px;font-size:1.1rem;font-weight:800;border-radius:12px}
+/* „Subwellen zählen“ (02.12.2026, Lenny): Zoomleiste über dem Chart, gleiche Knöpfe wie in „Wie geht es weiter?“ */
+.subzm{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin:0 0 6px}.subzm .mut{margin:0 auto 0 0;font-size:.82rem}.subzm button{margin:0;min-height:40px;min-width:44px;padding:4px 10px;font-size:1.1rem;font-weight:800;border-radius:12px}.subzm [data-sz="fit"] svg{width:18px;height:18px}
 .pgtf button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 /* Werkzeugleiste im Schwer-Modus (DESIGN.md, Werkzeugleiste): links unter den Zeiteinheiten, Zeichnen und Auswählen */
 .pgtool{position:absolute;left:8px;top:44px;display:flex;flex-direction:column;gap:4px}.pgtool button{margin:0;min-height:30px;height:30px;min-width:34px;width:34px;padding:2px;border-radius:9px;display:flex;align-items:center;justify-content:center}
@@ -602,6 +606,7 @@ body.tabs-on main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}body.t
 .motx{display:flex;flex-direction:column;gap:2px}.motx b{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:700;font-size:15px;line-height:1.15}.motx span{font-size:12px;color:var(--muted)}
 .cmpv .cmzby b,.cmpv .cmzby{font-size:13px}.cmpv .cmzt{font-size:15px}
 @media(max-width:699px){header{flex-wrap:nowrap}.hl0,.hr{flex-wrap:nowrap;min-width:0}.hr{gap:4px}#theme{width:40px}.logo{white-space:nowrap}
- .hl0:has(#menu:not([hidden])) #home,.hl0:has(#tolearn:not([hidden])) #home{display:none}.hl0 .pill{white-space:nowrap}}
+ .hl0:has(#menu:not([hidden])) #home,.hl0:has(#tolearn:not([hidden])) #home{display:none}.hl0 .pill{white-space:nowrap}
+ .hl0:has(#back:not([hidden])) #menu .mnl{display:none}.hl0:has(#back:not([hidden])) #menu .mni{display:inline}.hl0:has(#back:not([hidden])) #menu{width:44px;padding:0;justify-content:center}}
 @media(min-width:1200px){.hnew{padding-bottom:0}.hnew .hb{justify-content:space-between;padding:18px 6% 0}.hnew~.sfuss{position:relative;margin-top:-58px;height:58px;display:flex;align-items:center;justify-content:center;pointer-events:none}.hnew~.sfuss nav{pointer-events:auto}}
 header{min-height:48px} /* feste Höhe: das Rang-Symbol steht in allen Bereichen an derselben Stelle (30.11.2026) */

@@ -9,6 +9,12 @@
 Object.entries({home:'start',daily:'start',dailyCal:'start',learn:'learn',showLearn:'learn',quizMenu:'learn',quizStart:'learn',peek:'learn',
  modes:'modes',pick:'modes',recognize:'modes',pickSub:'modes',pathBlitz:'modes',progn:'modes',blitz:'modes',community:'community',ownChart:'own'})
  .forEach(([n,t])=>{const f=window[n];window[n]=function(){NAVTAB=t;const r=f.apply(this,arguments);tabSync();return r}});
+// „← Zurück“ (02.12.2026, Lenny): welcher Bildschirm zuletzt geöffnet wurde (SCR, js/ui/kopfzeile.js). Gesetzt nach dem Aufruf, damit der äußerste gewinnt
+// (z. B. Tagesaufgabe, die intern „Muster erkennen“ aufbaut). Regelwerk und Lernbereich setzen nichts: „← Zurück“ dort führt zur gemerkten Ansicht.
+Object.entries({pick:'sel',recognize:'sel',pathBlitz:'sel',pickSub:'sel',count:'game',find:'game',findSub:'game',sub:'game',recogNormal:'game',recogHard:'game',
+ blitz:'game',blitzKap:'game',progn:'game',quizMenu:null,quizStart:'quiz',quizRound:'quiz',quizAsk:'quiz',daily:null,dailyCal:'cal',ownChart:null,ocCrop:'own2',
+ community:'cm',home:null,modes:null,ranks:null,ranksOpen:null,fehlerTexte:null})
+ .forEach(([n,s])=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(a){const r=f.apply(this,arguments);SCR=n==='progn'&&a&&typeof a==='object'&&a.img?'own2':s;backSync();return r}});
 window.TUTS=()=>TUT&&{key:TUT.ctx.key,i:TUT.i,id:TUT.c&&TUT.c.s.id,act:!!(TUT.c&&TUT.c.act),seen:!!(TUT.c&&TUT.c.seen),done:!!(TUT.c&&TUT.c.done),ids:TUT.ids.slice(),
  hand:TUT.c&&TUT.c.seen&&TUT.c.d.hand?tutPt(TUT.c.d.hand):null,steps:TUT.L.map(s=>s.id)}; // Testzugriff (tests/tutorial.js)
 tutLoad();

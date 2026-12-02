@@ -42,8 +42,12 @@ Farbfeld. Gleich im hellen und dunklen Design. Die sechs Füllungen laufen gleic
 dunkle Schrift 4,5:1 erreicht; eine rein gleichmäßige Stufe 2 schafft weder Weiß noch Dunkel).
 Legende (`details.pglg`): kompakt „① sehr groß · (1) groß · 1 mittel · ⓘ klein · (i) sehr klein · i kleinste“ mit Farbfeldern `.wlg1`–`.wlg6`
 (1 und 4 rund; je Eintrag `.pglgi`, umbricht nur zwischen Einträgen); am Handy (unter 600 px) eingeklappt, Tipp auf „Wellengrößen“ klappt auf, auf iPad/PC offen.
-Andere Modi mit Haupt- und Subwellen („Subwellen zählen“, „Fehler finden“): Hauptwellen 1, A (wie Größe 3), Subwellen (i), (a) (Schreibweise wie Größe 5,
-dort fest im Text, ohne Farbfeld).
+„Fehler finden“: Hauptwellen 1, A (wie Größe 3), Subwellen (i), (a) (Schreibweise wie Größe 5, dort fest im Text, ohne Farbfeld).
+„Subwellen zählen“ (seit 02.12.2026, Lenny): Hauptwellen unverändert (Text in `--text`, Handy 14 px, PC 11 px, die laufende Zählung 20 px fett).
+Subwellen ohne Klammern (i ii iii iv v bzw. a b c) als Plakette in Größe 2: Fläche `#4A7DFF` (`.wlv2`, Ecken 4 px), Schrift `#0B1B3A` fett, 12 px am
+Handy bzw. 10 px am PC (immer kleiner als die Hauptwellen), Punkte der Subwellen ebenfalls `#4A7DFF` (`.wpt2`). Labels überlappen nie: Hauptwellen
+stehen fest, eine Plakette rückt in ihrer Richtung weiter nach außen, dann schräg oder waagerecht daneben, immer ganz in der Chartfläche.
+Labels von Punkten außerhalb der Ansicht werden nicht gezeichnet.
 
 ### Leiste „Größer · Kleiner · Löschen“ am Chart (seit 26.11.2026 abends)
 - Erscheint im Werkzeug Auswählen, sobald ein Punkt bzw. eine Zählung gewählt ist, als kleine schwebende Leiste direkt am gewählten Label
@@ -217,6 +221,18 @@ die Füllung des Labels).
 - Roter Punkt (10 px, `--notify`, Ring in `--surface`) am Reiter Community bei neuen Beiträgen.
 - Nur auf Übersichtsseiten (Start, Lernbereich mit Quiz-Menü, Spielmodi und ihre Auswahlseiten, Chat-Liste und Beitrag); in Spielrunden, im Quiz, bei
   Chats mit Leiste unten und in „Eigenen Chart prüfen“ ausgeblendet, damit die Aktionsleiste unten Platz hat. `main` bekommt dann unten 88 px Abstand.
+
+## Kopfzeile: „← Zurück“ und „← Hauptmenü“ (seit 02.12.2026, Lenny)
+- Links in der Kopfzeile „← Zurück“ (eine Ebene höher), daneben „← Hauptmenü“, beide als Pille (`button.pill`, 40 px hoch). Zurück erscheint nur, wenn
+  sein Ziel nicht die Startseite ist (sonst nur Hauptmenü) und nie neben „← Zurück zum Regelwerk“.
+- Am Handy (unter 700 px) wird Hauptmenü neben Zurück zum Haus-Symbol (44 × 40 px, `aria-label` „Hauptmenü“), damit die Kopfzeile eine Zeile bleibt.
+- Knöpfe in der Leiste unten heißen für „letzten Punkt entfernen“ immer „Rückgängig“, nie „Zurück“ (Verwechslung mit der Navigation).
+
+## Zoom in „Subwellen zählen“ (seit 02.12.2026, Lenny)
+- Über dem Chart eine Zeile: links klein der Hinweis (`--muted`, „Wischen verschiebt, zwei Finger zoomen“ bzw. am PC „Ziehen verschiebt, Mausrad
+  zoomt“), rechts die Knöpfe wie in „Wie geht es weiter?“: Ansicht zurücksetzen (Symbol, „Welle zeigen“), −, + (44 × 40 px, Ecken 12 px).
+- Jeder Subwellen-Schritt zoomt von selbst: die Welle füllt etwa die halbe Breite, daneben etwa die Hälfte des übrigen Charts; der nächste Schritt
+  schwenkt zur nächsten Welle. Die Preisachse passt sich dem sichtbaren Teil an.
 
 ## Rang-Symbol und Rang-Blatt (seit 30.11.2026, Vorlage „RangStats“)
 - Kopfzeile rechts, statt der Pillen Level/Punkte/Serie: Pille (Rand 1,5 px in Rangfarbe `--r1…--r4`, Schrift `--r1t…--r4t`, ohne Rang `--line`/`--muted`)

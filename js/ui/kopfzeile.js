@@ -9,3 +9,23 @@ $('#theme').onclick=()=>{const t=isDark()?'light':'dark',h=document.documentElem
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeBtn);themeBtn();
 // „← Zurück zum Regelwerk“: nur sichtbar, wenn man über „Jetzt üben“ in „Chart durchzählen“ gekommen ist
 $('#tolearn').onclick=()=>learn($('#tolearn').dataset.kap);
+// „← Zurück“ (02.12.2026, Lenny): eine Ebene zurück, links neben „← Hauptmenü“. SCR = zuletzt geöffneter Bildschirm (gesetzt in js/start.js um die
+// Bereichs-Funktionen, der äußerste Aufruf gewinnt). Ziel je Bildschirm: Spielmodus und Auswahlseite → Spielmodi-Ordner, Quiz → Lernbereich (Reiter Quiz),
+// Kalender → Tagesaufgabe, Zählen im eigenen Bild → Hochladen, Community → eine Ebene höher (Beitrag → Chat → Chat-Liste, Freunde → Chat-Liste).
+// Gemerkte Ansichten haben Vorrang: Rechtliches → rechtBack, Regelwerk aus dem Quiz → learnBack. Wäre das Ziel die Startseite (wie „Hauptmenü“),
+// gibt es den Knopf nicht; ebenso nicht neben „← Zurück zum Regelwerk“.
+let SCR=null;
+function backTarget(){
+ if($('#view .recht'))return rechtBack;
+ if($('#view .learn'))return PEEK?learnBack:null;
+ if($('#view .rku'))return null; // Aufstiegs-Karten haben eigene Knöpfe
+ switch(SCR){
+  case 'sel':case 'game':return modes;
+  case 'quiz':return quizMenu;
+  case 'cal':return daily;
+  case 'own2':return ownChart;
+  case 'cm':{if(!$('#view .cmw'))return null;const v=CMS.v;
+   return v==='feed'||v==='friends'||v==='admin'?cmList:v==='post'?(CMS.ch?()=>cmFeed(CMS.ch):cmList):v==='dm'?dmBack:v==='handle'?dmHdBack:null}}
+ return null}
+function backSync(){const b=$('#back');if(!b)return;const on=!$('#menu').hidden&&$('#tolearn').hidden&&!!backTarget();if(b.hidden===on)b.hidden=!on}
+$('#back').onclick=()=>{const f=backTarget();if(f){window.scrollTo(0,0);f()}};

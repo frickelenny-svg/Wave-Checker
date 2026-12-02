@@ -68,6 +68,7 @@ function cmErrText(e,me){const m=String(e&&(e.message||e.error_description||e)||
   too_long:'Die Nachricht ist zu lang (höchstens 2000 Zeichen).',file_big:'Die Datei ist größer als 5 MB.',file_type:'Nur Bilder (PNG, JPG, WebP) und PDF-Dateien.',
   bad_file:'Die Datei ließ sich nicht zuordnen. Bitte noch einmal senden.',upload_denied:'Die Datei ließ sich nicht hochladen. Höchstens 50 Dateien am Tag, nur an Freunde.',not_self:'Das geht nicht mit dir selbst.'};
  for(const k in T)if(m.includes(k))return T[k];
+ if(cmMissing(e))return 'Diese Funktion ist auf dem Server noch nicht eingerichtet. Versuch es später noch einmal.';
  if(/anonymous sign-ins are disabled/i.test(m))return 'Gastbeiträge sind gerade nicht möglich. Melde dich per E-Mail-Link an.';
  if(/not_guest|config/.test(m))return 'Die Community ist gerade nicht erreichbar. Versuch es später noch einmal.';
  if(/captcha/i.test(m))return 'Der Bot-Schutz hat nicht geklappt. Tippe noch einmal auf den Knopf. Klappt es wieder nicht: Werbe- bzw. Tracking-Blocker für diese Seite ausschalten oder einen anderen Browser nehmen.';
@@ -81,8 +82,12 @@ function cmErrText(e,me){const m=String(e&&(e.message||e.error_description||e)||
  if(/network|failed to fetch|load failed|networkerror/i.test(m))return 'Keine Verbindung zur Community. Prüf dein Internet und versuch es noch einmal.';
  return 'Das hat nicht geklappt. Versuch es bitte noch einmal.'}
 
-async function cmRpc(name,args){const sb=await cmSb();let r;try{r=await sb.rpc(name,args||{})}catch(e){throw new Error('network')}
- if(r.error)throw new Error(r.error.message||'error');return r.data}
+// Echten Fehler in der Browser-Konsole zeigen (02.12.2026, Lenny: @Name speichern meldete nur „Das hat nicht geklappt“)
+async function cmRpc(name,args){const sb=await cmSb();let r;try{r=await sb.rpc(name,args||{})}catch(e){console.warn('[Community] '+name+': keine Verbindung',e);throw new Error('network')}
+ if(r.error){console.warn('[Community] '+name+':',r.error.code||'',r.error.message||r.error,r.error.details||'');
+  const e=new Error(r.error.message||'error');e.code=r.error.code;throw e}return r.data}
+// Funktion oder Spalte fehlt in der Datenbank (schema.sql noch nicht ausgeführt)
+const cmMissing=e=>/PGRST202|could not find the function|schema cache|does not exist|42883|42703/i.test(String(e&&(e.code+' '+e.message)||''));
 
 async function cmSession(){const sb=await cmSb();try{const r=await sb.auth.getSession();return r.data&&r.data.session||null}catch(_){return null}}
 

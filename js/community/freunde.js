@@ -54,8 +54,15 @@ function dmOvSoon(){if(CMS.v!=='friends')return;clearTimeout(DMOVT);DMOVT=setTim
 // ---------------------------------------------------------------- @Name (einmal nach der Anmeldung, später in den Einstellungen; höchstens alle 30 Tage)
 function dmHandle(mode,then){if(CMS.v!=='handle')CMS.hdPrev={v:CMS.v,ch:CMS.ch,p:CMS.p&&CMS.p.id};CMS.v='handle';CMS.hd={mode:mode||'first',st:'hint',val:mode==='change'&&CMS.me?CMS.me.handle||'':'',msg:''};if(then)CMS.hdThen=then;
  CMS.err='';cmRender();window.scrollTo(0,0);if(matchMedia('(hover:hover)').matches){const i=$('#dmhdin');if(i)i.focus()}}
-const DMHST={hint:['3–20 Zeichen: Buchstaben, Zahlen, _',''],bad:['✕ Nur Buchstaben, Zahlen und _, 3 bis 20 Zeichen','bad'],taken:['✕ Schon vergeben','bad'],
- mine:['Das ist dein jetziger @Name',''],wait:['Prüfe …','']};
+// Status unter dem Feld (02.12.2026, Lenny: konkreter; Prüfung fehlgeschlagen wird gesagt statt still der Hinweis)
+const DMHST={hint:['3–20 Zeichen: Buchstaben, Zahlen, _',''],bad:['✕ Nicht erlaubt: 3 bis 20 Zeichen, nur Buchstaben, Zahlen und _ (manche Namen sind reserviert)','bad'],
+ chars:['✕ Ungültige Zeichen: nur Buchstaben A–Z (ohne Umlaute), Zahlen und _','bad'],short:['✕ Zu kurz: mindestens 3 Zeichen','bad'],
+ taken:['✕ Name schon vergeben','bad'],mine:['Das ist dein jetziger @Name',''],wait:['Prüfe …',''],
+ net:['✕ Verbindung fehlgeschlagen: Ob der Name frei ist, lässt sich gerade nicht prüfen.','bad'],
+ setup:['✕ Die @Namen sind auf dem Server noch nicht eingerichtet.','bad']};
+// Grund für einen ungültigen @Namen schon im Browser (dieselbe Regel wie _handle_ok in schema.sql, ohne die reservierten Namen)
+const dmHdLocal=v=>!v?'hint':/[^A-Za-z0-9_]/.test(v)?'chars':v.length<3?'short':v.length>20?'bad':'';
+const dmHdErrSt=e=>cmMissing(e)?'setup':/network/.test(e&&e.message)?'net':/handle_taken/.test(e&&e.message)?'taken':/handle_bad/.test(e&&e.message)?'bad':'';
 function dmHdStatus(){const H=CMS.hd;if(H.st==='ok')return['✓ @'+esc(H.val)+' ist frei','ok'];const s=DMHST[H.st]||DMHST.hint;return[s[0],s[1]]}
 function dmHandleHtml(){const H=CMS.hd||{mode:'first',st:'hint',val:''},m=CMS.me,ch=H.mode==='change',st=dmHdStatus();
  const wait=ch&&m&&m.handle_next&&new Date(m.handle_next)>new Date()?new Date(m.handle_next).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'';
@@ -72,13 +79,15 @@ function dmHdBack(){CMS.hdThen=null;dmHdReturn()}
 function dmHdReturn(){const P=CMS.hdPrev||{};CMS.hdPrev=null;if(P.v==='feed'&&P.ch)return cmFeed(P.ch);if(P.v==='post'&&P.p)return cmPost(P.p);if(P.v==='admin')return cmAdmin();cmList()}
 function dmHdInput(){const i=$('#dmhdin'),H=CMS.hd;if(!i||!H)return;H.val=i.value.trim().replace(/^@/,'');clearTimeout(DMHT);
  const show=()=>{const s=$('#dmhdst');if(!s)return;const t=dmHdStatus();s.innerHTML=t[0];s.className='dmhdst '+t[1]};
- if(!H.val){H.st='hint';return show()}if(!/^[A-Za-z0-9_]{3,20}$/.test(H.val)){H.st='bad';return show()}
- H.st='wait';show();const v=H.val;DMHT=setTimeout(async()=>{try{const r=await cmRpc('handle_check',{p_handle:v});if(H.val!==v)return;H.st=r}catch(_){H.st='hint'}show()},250)}
+ const lo=dmHdLocal(H.val);if(lo){H.st=lo;return show()}
+ H.st='wait';show();const v=H.val;DMHT=setTimeout(async()=>{try{const r=await cmRpc('handle_check',{p_handle:v});if(H.val!==v)return;H.st=r}catch(e){if(H.val!==v)return;H.st=dmHdErrSt(e)||'net'}show()},250)}
 async function dmHdSave(){const H=CMS.hd,i=$('#dmhdin');if(!H||!i||CMS.busy)return;H.val=i.value.trim().replace(/^@/,'');
- if(!/^[A-Za-z0-9_]{3,20}$/.test(H.val)){H.st='bad';H.msg='';return cmRender()}
+ const lo=dmHdLocal(H.val);if(lo){H.st=lo==='hint'?'short':lo;H.msg='';return cmRender()}
  CMS.busy=true;try{const h=await cmRpc('handle_set',{p_handle:H.val});CMS.busy=false;await cmLoadMe();toast('Dein @Name: @'+esc(h));
   const t=CMS.hdThen;CMS.hdThen=null;if(t&&t.pa)return cmPost(t.post).then(()=>dmPaTap(t.pa));if(t&&t.friends)return dmFriends(t.friends);dmHdReturn()}
- catch(e){CMS.busy=false;H.msg=cmErrText(e,CMS.me);if(/handle_taken/.test(e.message))H.st='taken';cmRender()}}
+ catch(e){CMS.busy=false;const s=dmHdErrSt(e);if(s)H.st=s;
+  H.msg=s==='taken'?'Diesen @Namen hat schon jemand. Wähle bitte einen anderen.':s==='bad'?'Ungültiger @Name: 3 bis 20 Zeichen, nur Buchstaben, Zahlen und _ (manche Namen wie „admin“ sind reserviert).':
+   s==='net'?'Verbindung fehlgeschlagen. Prüf dein Internet und versuch es noch einmal.':cmErrText(e,CMS.me);cmRender()}}
 
 // ---------------------------------------------------------------- Freunde: Chats · Anfragen · Suchen
 async function dmFriends(tab){CMS.v='friends';CMS.frTab=tab||CMS.frTab||'chats';CMS.err='';if(!CMS.me)await cmLoadMe().catch(()=>null);

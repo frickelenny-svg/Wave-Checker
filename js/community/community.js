@@ -139,7 +139,8 @@ function cmSheet(t,o){CMS.sheet=t?{t,o:o||{},msg:''}:null;CMS.err='';cmRender();
 function cmSheetHtml(){const S=CMS.sheet;if(!S)return '';const m=CMS.me;let h='';
  if(S.t==='acct'&&m&&!m.anon)h='<h2>Dein Konto</h2><p class="mut">Level '+m.level+' · '+(m.rank?cmBadge(m.rank):'noch kein Rang')+(m.capped?' · von der Moderation zurückgesetzt':'')+'</p>'+
   '<p class="mut cmsmall">Dein Level kommt aus der App (Bronze ab 5, Silber ab 20, Gold ab 35, Platin ab 55) und wird bei jedem Besuch übernommen.</p>'+
-  '<p class="cmhdrow"><span>Dein @Name: <b>'+(m.handle?'@'+esc(m.handle):'noch keiner')+'</b></span><button class="cmtx" id="cmhdchg">'+(m.handle?'Ändern':'Wählen')+'</button></p>'+
+  // Zeile nur, wenn die Datenbank @Namen kennt (02.12.2026: ohne neues schema.sql fehlt das Feld, Speichern ginge nicht)
+  (m.handle===undefined?'':'<p class="cmhdrow"><span>Dein @Name: <b>'+(m.handle?'@'+esc(m.handle):'noch keiner')+'</b></span><button class="cmtx" id="cmhdchg">'+(m.handle?'Ändern':'Wählen')+'</button></p>')+
   '<label class="cmlab" for="cmacname">Name in der Community</label><input id="cmacname" maxlength="24" value="'+esc(m.name||cmNick())+'">'+(m.name?'':'<p class="cmsmall">Wähle einen Namen, unter dem andere deine Beiträge sehen.</p>')+
   '<button class="p" id="cmacsave">Namen speichern</button><button id="cmlogout">Abmelden</button><button class="cmtx" onclick="cmSheet()">Schließen</button>';
  else if(S.t==='acct')h=(S.o.why?'<p class="cminfo dmwhy">'+esc(S.o.why)+'</p>':'')+'<h2>Anmelden</h2><p class="mut">Für Gold+ und Upranken. Dein Level aus der App wird ins Konto übernommen. Kein Passwort nötig.</p>'+

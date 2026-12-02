@@ -40,13 +40,13 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Spielmodi-Ordner (`modes`, `MODI`, `moGo`) | `js/ui/spielmodi.js` |
 | Wegführer, Intro, Hintergrund-Chart, Fortschritt zurücksetzen | `js/ui/wegfuehrer.js` |
 | Musterwahl nach Stufen (`pick`, `go`, `STUFEN`) | `js/ui/menue.js` |
-| Kopfzeile: hell/dunkel (`themeBtn`), „Zurück zum Regelwerk“ | `js/ui/kopfzeile.js` |
+| Kopfzeile: hell/dunkel (`themeBtn`), „Zurück zum Regelwerk“, „← Zurück“ (`SCR`, `backTarget`, `backSync`) | `js/ui/kopfzeile.js` |
 | Ränge anzeigen: Rang-Symbol und Rang-Blatt (`rkBtn`, `rkOpen`, `rankSheet`), `ranks`, `ranksOpen`, `rankUp`, `rnBadge`, `rnPop` | `js/ui/raenge.js` |
 | Lernbereich (`learn`, `showLearn`, `mdToHtml`, `peek`, Bild-Zoom) | `js/ui/lernen.js` |
 | Kurz-Tutorials (`TUTDEF`, `tutCtx`, `tutStart`, `tutTick`, `tutEnd`) | `js/ui/tutorial.js` |
 | „Chart durchzählen“ (`count`) | `js/modi/durchzaehlen.js` |
 | „Muster erkennen“ Leicht/Schwer (`recogNormal`, `recogHard`, `fitPts`) | `js/modi/muster-erkennen.js` |
-| „Subwellen zählen“ (`sub`, `pickSub`, `drawS`) | `js/modi/subwellen.js` |
+| „Subwellen zählen“ (`sub`, `pickSub`, `drawS` mit Ansicht `vw`, Geometrie `SUBG`) | `js/modi/subwellen.js` |
 | „Fehler finden“ (`find`, `findSub`, `FFPS`, `ffInv`, `roundFails`, `findOk`, `fehlerTexte`) | `js/modi/fehler-finden.js` |
 | Freitext-Prüfung „Fehler finden“ Schwer (`FFT`, Block FFT-START … FFT-END) | `js/modi/fehler-text.js` |
 | „Blitz“ (`blitz`, `BZLV`, `blitzKap`) | `js/modi/blitz.js` |
@@ -88,6 +88,24 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
   `.github/workflows/supabase-ping.yml`. Admin sieht nur gemeldete Chats (`admin_dm_reports`). Keine Ende-zu-Ende-Verschlüsselung (bewusst).
 - Tests: `node tests/freunde-db.js` (ohne Browser) und `node tests/freunde.js` (Playwright, Handy/iPad/PC, zwei Browser, rund 70 s). Nach Änderungen an
   `js/community/` oder `schema.sql` zusammen mit den Community-Tests laufen lassen.
+- Fehlersuche (02.12.2026, Lenny: „@Fricke_Jr“ speichern meldete nur „Das hat nicht geklappt“): Ursache war, dass `schema.sql` mit dem Abschnitt
+  „Freunde und Privatchats“ in Supabase noch nicht ausgeführt war (`handle_check`/`handle_set` und `profiles.handle` fehlten, PGRST202). Seitdem schreibt
+  `cmRpc` jeden Fehler als `console.warn('[Community] <Funktion>:', Code, Text)` in die Konsole (warn, weil Regel-Fehler wie Limits erwartet sind und
+  die Tests Konsolen-Fehler zählen); `cmMissing` erkennt fehlende Funktionen/Spalten → „Diese Funktion ist auf dem Server noch nicht eingerichtet“.
+  @Name-Bildschirm: „✕ Name schon vergeben“, „✕ Ungültige Zeichen …“, „✕ Zu kurz …“, „✕ Verbindung fehlgeschlagen …“ (`DMHST`, `dmHdLocal`, `dmHdErrSt`).
+  Die @Name-Zeile im Konto-Blatt erscheint nur, wenn die Datenbank das Feld kennt. Schnell prüfen, ob die Funktionen live sind: POST auf
+  `/rest/v1/rpc/handle_check` mit dem Publishable Key (PGRST202 = schema.sql fehlt).
+
+## „← Zurück“ in der Kopfzeile (seit 02.12.2026, Lenny)
+- `#back` links neben `#menu` („← Hauptmenü“, am Handy daneben nur Haus-Symbol). Ziel eine Ebene höher (`backTarget`): Spielmodus und Auswahlseiten →
+  Spielmodi-Ordner, Quiz-Frage → Quiz im Lernbereich, Kalender → Tagesaufgabe, Zählen im eigenen Bild → Hochladen, Community je `CMS.v` (Beitrag →
+  Chat, Chat/Freunde/Moderation → Chat-Liste, Privatchat → Chats, @Name → vorige Ansicht); gemerkte Ansichten zuerst (Rechtliches → `rechtBack`,
+  Regelwerk aus dem Quiz → `learnBack`). Ziel Startseite → kein Zurück (nur Hauptmenü), ebenso neben „Zurück zum Regelwerk“.
+- `SCR` setzt `js/start.js` nach dem Aufruf der Bereichs-Funktionen (der äußerste Aufruf gewinnt, z. B. Tagesaufgabe über „Muster erkennen“).
+  Neuer Bildschirm mit eigener Ebene: Eintrag in der Liste in `js/start.js` und Fall in `backTarget`. `backSync` läuft über `tabSync` (MutationObserver).
+- „Zurück“ in den Leisten unten (Punkt entfernen) heißt seit 02.12.2026 „Rückgängig“ (`#und`).
+- Test: `node tests/zurueck.js` (Playwright, Handy/iPad/PC, rund 50 s): Ziel je Bildschirm mit echtem Tipp, nur ein Knopf bei gleichem Ziel, Größe,
+  Kopfzeile einzeilig, Rückgängig, Rechtliches aus einer Runde, Community-Ziele. Nach Änderungen an Kopfzeile oder Navigation laufen lassen.
 
 ## Startseite und Navigation (seit 30.11.2026, Lenny; Vorlagen „StartC“, „DesktopNeu“, „Spielmodi“, „RangStats“ auf dem Design-Canvas)
 - Bereiche: Start, Lernen (Regelwerk und Quiz als Reiter `lernTabs`, das Quiz hat keine eigene Insel mehr), Spielmodi (Ordner `modes()`: Chart durchzählen,
@@ -219,6 +237,19 @@ Gilt für „Wie geht es weiter?“ Leicht/Schwer, „Eigenen Chart prüfen“, 
   Nach jedem Tipp Chart ±1 px an derselben Stelle und Scrollposition unverändert, Seite ≥ große Fensterhöhe + 40 px, keine vh ohne svh/lvh/dvh.
   Stand 26.11.: Edge und WebKit je 3 Runden ohne Fehler (rund 2 min); die Version davor hatte in WebKit 19 Fehler in allen Modi.
   Nach Änderungen an `render` eines Chart-Modus oder an Text/Knöpfen über dem Chart laufen lassen. WebKit einmalig: `npx playwright install webkit`.
+
+## „Subwellen zählen“: Zoom und Labels (seit 02.12.2026, Lenny, Screenshot Handy: Labels von Welle 1 überlagerten sich)
+- Ansicht `m.vw` = {a, b} (sichtbare Kerzen, Bruchteile erlaubt). Schritt 1 ganzer Chart; jeder Subwellen-Schritt (`vfit`): Welle ≈ halbe Breite
+  (Spanne 2 × Wellenlänge, mind. `SUBMIN` = 8 Kerzen), mittig, am Rand an 0 bzw. N geklemmt; „Weiter“ schwenkt zur nächsten Welle. Preisachse =
+  sichtbarer Teil samt Randstreifen (sonst wurden Labels im Rand abgeschnitten), in Subwellen-Schritten 62 px Rand oben/unten statt 46.
+- Gesten (`sub`, Objekt `G`): Tipp setzt beim Loslassen einen Punkt, Wischen ab 8 px (Finger) bzw. 5 px (Maus) verschiebt, zwei Finger zoomen um ihre
+  Mitte, Mausrad streckt/staucht um die Maus (waagerecht verschiebt), Knöpfe „Welle zeigen“ (`[data-sz="fit"]`), −, +. Punkt greifen: solange Punkte
+  fehlen bis 16 px, sonst bis 44 px (vorher jeder Tipp: dann ginge kein Wischen). Treffer über `SUBG` (gleiche Geometrie wie `drawS`).
+- Labels: Subwellen ohne Klammern (`subTxt`), Plakette `.wlv2` + `.lab.wt2`, 12 px Handy / 10 px PC; Hauptwellen wie bisher. Überlappung in `drawS`
+  aufgelöst (Hauptwellen fest, Plaketten ausweichen, nur innerhalb der Fläche); Punkte außerhalb der Ansicht ohne Label.
+- Test: `node tests/subwellen-zoom.js [Runden]` (Playwright, Handy 390 × 664/iPad/PC, `MUSTER=imp,fe`, `SHOTS=Ordner`; 5 Runden rund 4 min): Zoom je
+  Schritt, Wischen, Knöpfe, zwei Finger/Mausrad, echte Tipps an den Wendepunkten, Labels (Text, Größe, Farbe, Kontrast, ≥ 9 px am Bildschirm, keine
+  Überlappung, nichts abgeschnitten), Ziehen im Zoom, Rückgängig, Prüfen regelkonform. Nach Änderungen an `sub`/`drawS` laufen lassen.
 
 ## Punkte ziehen, alle Modi (seit 18.11.2026)
 Gilt für „Chart durchzählen“, „Muster erkennen – Schwer“, Tagesaufgabe (`bindPoints`), „Subwellen zählen“ (`sub`) und
@@ -666,7 +697,8 @@ Beim Setzen (Zeichnen) und beim Ziehen (Auswählen) springt der Punkt automatisc
 - Schreibweise (`pgTxt`, `PGMAXL` = 6, Namen `PGSIZE`, Kreis `pgCirc`): 1 sehr groß ① Ⓐ Ⓦ (Zeichen im Kreis), 2 groß (1) (A) (W), 3 mittel 1 A W,
   4 klein ⓘ ⓐ ⓦ (Zeichen im Kreis, neu), 5 sehr klein (i) (a) (w), 6 kleinste i a w. Korrekturen auf Größe 2 und 3 großgeschrieben; Leicht-Prognosepunkte
   `PGK[…].l` = (A)/(B)/(C). Kreis-Labels (`lab()` mit `c`) gibt es für Größe 1 und 4; im Text `frHtml` ebenso (`C1`).
-  „Subwellen zählen“ und „Fehler finden“: Hauptwellen 1, A (wie Größe 3), Subwellen (i)–(v) (fest im Text, Schreibweise wie Größe 5); die Freitext-Prüfung
+  „Fehler finden“: Hauptwellen 1, A (wie Größe 3), Subwellen (i)–(v) (fest im Text, Schreibweise wie Größe 5); „Subwellen zählen“ siehe eigenen Abschnitt
+  (seit 02.12.2026 ohne Klammern, Plakette Größe 2). Die Freitext-Prüfung
   versteht römische Ziffern (`NUM` in `fehler-text.js`), die Texte der Subwellen-Regeln in `fehler-schluesselwoerter.json` nennen (ii), (iii) usw.
 - Sichtbarkeit beim Zoom gestaffelt: Größe 1 immer; sonst müssen die Wellen einer Zählung im Schnitt 18/20/22/24/26 px (Größe 2–6) breit sein und die
   Zählung darüber sichtbar (laufende und ausgewählte Zählung immer). Testzugriff `PGS.vis()` = {Zählung: sichtbar}. Schrift 12 px ab Größe 3, 11 px ab 4.

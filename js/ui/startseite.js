@@ -60,7 +60,7 @@ const TABS=[['start','Start','<polyline points="3,18 8,10 11,14 16,5 21,11"/>','
 function tabInit(){const t=$('#tabs');if(!t)return;
  t.innerHTML=TABS.filter(x=>x[0]!=='community'||CM_ON).map(([k,n,ic,act])=>'<button data-tab="'+k+'" data-g="tab-'+k+'" onclick="'+act+'">'+ico(ic)+'<span>'+n+'</span>'+(k==='community'?'<i class="tdot" hidden></i>':'')+'</button>').join('');
  let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;tabSync()})}).observe($('#view'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});tabSync()}
-function tabSync(){const t=$('#tabs');if(!t)return;
+function tabSync(){if(typeof backSync==='function')backSync();const t=$('#tabs');if(!t)return; // backSync: „← Zurück“ in der Kopfzeile (02.12.2026; js/ui/kopfzeile.js lädt später, tabSync kann schon beim Laden laufen)
  const game=!!$('#view .tutbtn,#view #pgc,#view .dock,#view #bz,#view .rku,#view .cmcw,#view .cmdm')||$('#view').classList.contains('fft-typing');
  const on=isPath()&&!game&&['start','learn','modes','community'].includes(NAVTAB);
  if(t.hidden===on)t.hidden=!on;document.body.classList.toggle('tabs-on',on);
