@@ -27,3 +27,4 @@ $$;
 grant usage on schema storage to anon, authenticated;
 grant select, insert, delete on storage.objects to anon, authenticated;
 grant execute on function storage.foldername(text) to anon, authenticated;
+create publication supabase_realtime;

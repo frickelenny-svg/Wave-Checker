@@ -14,7 +14,9 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
 | Oberfläche: `community()`, Chat-Liste `cmList`, Chat `cmFeed`, Beitrag `cmPost`, Schreiben `cmCreateHtml` (eigene Ansicht, seit 01.12.2026)/`cmPublish`, Kommentare `cmComment`, Melden `cmReport`, Upranken `cmUprank`, Moderation `cmAdmin`, Blätter `cmSheet`, geteilte Zählung `cmShareCount` | `js/community/community.js` |
 | Knopf „In Community teilen“ im Ergebnis von „Eigenen Chart prüfen“ (nur mit `?community=1`) | `js/modi/prognose.js` (`#occm`) |
 | Start mit `?community=1` | `js/start.js` |
-| Tägliche Abfrage gegen die Inaktivitäts-Pause | `.github/workflows/supabase-ping.yml` |
+| Freunde und Privatchats: @Name, Freunde (Chats · Anfragen · Suchen), Person+ an Beiträgen, Chat mit Echtzeit und Anhängen, gemeldete Chats in der Moderation (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
+| Edge Function Löschjob der Privatchat-Dateien (90 Tage) | `supabase/functions/dateien-aufraeumen/index.ts` |
+| Tägliche Abfrage gegen die Inaktivitäts-Pause, seit 01.12.2026 auch der Löschjob | `.github/workflows/supabase-ping.yml` |
 
 - supabase-js (2.115.0, seit 30.11.2026 im Projekt als `js/community/supabase-js.js`, kein CDN mehr) wird erst geladen, wenn die Community geöffnet wird. Der übrige Teil der App bleibt ohne Server.
 - **Alles Schreiben läuft über Datenbank-Funktionen** (`post_create`, `comment_create`, `post_delete`, `comment_delete`, `report_create`,
@@ -142,6 +144,54 @@ Secret Key oder Hostname fehlt in Cloudflare; „Keine Verbindung“ = Funktion 
   Hinweis: Ein privates Gmail-Konto ist für geschäftliche Zwecke nicht vorgesehen und es gibt dafür keinen Auftragsverarbeitungsvertrag; bei einem
   gewerblichen Angebot besser Google Workspace (mit AV-Vertrag) oder einen Mail-Dienst wie Resend nutzen.
 
+## Freunde und Privatchats (seit 01.12.2026)
+Vorlage: `project/Freunde.dc.html` auf dem Design-Canvas (https://claude.ai/artifact/MGFUNmmWnvDRy3bbXS6iFe). Nur Konten; Gäste sehen „Melde dich an, um Freunde hinzuzufügen“.
+- **@Name** (`profiles.handle`): 3–20 Zeichen A–Z, a–z, 0–9, _ , eindeutig ohne Groß/klein, reservierte Namen (admin, moderator, support, wavechecker, lenny …)
+  gesperrt. Wird nach der Anmeldung einmal abgefragt (Bildschirm „Wähle deinen @Namen“, frei/vergeben live über `handle_check`, „Später“ möglich; beim
+  nächsten Besuch fragt die App wieder). Konten ohne Anzeigenamen bekommen den @Namen auch als Namen. Ändern im Konto-Blatt („Dein @Name · Ändern“),
+  höchstens alle 30 Tage (`handle_at`, Fehler `handle_wait`).
+- **Einstieg:** Sprechblase oben in der Community (Chat-Liste, Chat, Beitrag, Moderation) mit rotem Zähler = offene Anfragen an mich + ungelesene Nachrichten
+  von Freunden (`friends_badge`, auch in `community_me.badge`). Öffnet „Freunde“ mit Reitern Chats · Anfragen · Suchen.
+- **Suche** (`user_search`): Teiltreffer im @Namen, höchstens 20, ohne mich und ohne Leute, die mich blockiert haben. Knopf je Treffer: Anfrage senden,
+  Angefragt, Annehmen, Chat öffnen bzw. Blockierung aufheben.
+- **Person +** (`user_rel`, `dmPa`): im Beitrag neben dem Namen des Verfassers und jedes Kommentators, nur bei Konten, nie beim eigenen Namen, nicht bei
+  Blockierung. Person+ = anfragen (sendet sofort, Meldung), Uhr = angefragt, Sprechblase = Freunde (öffnet den Chat). Gäste: Anmelde-Blatt mit Hinweis.
+- **Anfragen** (`friend_request`, `friend_accept`, `friend_decline` = ablehnen bzw. zurückziehen): höchstens 20 offene gesendete. Fragen sich zwei
+  gegenseitig an, sind sie sofort Freunde. Unter „Anfragen“ auch „Gesendet“ (Zurückziehen) und „Blockiert“ (Aufheben).
+- **Chat** (`dm_open`, `dm_list` = neueste 50 und gelesen, `dm_send`, `dm_read`): ein Chat je Paar, Schreiben nur unter Freunden ohne Blockierung,
+  höchstens 60 Nachrichten pro Minute (`limit_dm`), 2000 Zeichen. Echtzeit über Supabase Realtime (Tabellen `dm_messages`, `friend_requests` in der
+  Veröffentlichung `supabase_realtime`; Realtime liefert nur Zeilen, die RLS erlaubt). Nach dem Beenden der Freundschaft bleibt der Verlauf, Schreiben geht
+  erst nach neuer Anfrage.
+- **Anhänge:** Bilder (PNG/JPG/WebP, in der App auf JPEG ≤ 900 KB, 1600 px verkleinert) und PDF bis 5 MB (beginnt mit %PDF). Privater Bucket `dm`
+  (5 MB, nur diese Typen), Pfad `<Chat>/<Absender>/<Datei>`. Hochladen nur in den eigenen Ordner eines Chats mit Freund, höchstens 50 Dateien am Tag;
+  lesen (signierte Links, 1 Stunde) nur die zwei Teilnehmer.
+- **Optionen ⋯:** Freundschaft beenden (`friend_remove`), Blockieren (`user_block`: Freundschaft und Anfragen weg, keine Anfragen/Nachrichten in beide
+  Richtungen), Chat melden (`dm_report`, Gründe wie bei Beiträgen).
+- **Moderation:** „Gemeldete Privatchats“ oben in der Moderation (`admin_dm_reports`): beide @Namen, Gründe, Notizen, die Nachrichten bis zur Meldung
+  (höchstens 100) samt Dateien, Knöpfe „Erledigt“ (`admin_dm_resolve`) und Sperren. Andere Chats sieht der Admin nicht (keine Admin-Ausnahme in der
+  Lese-Regel von `dm_messages`; Dateien nur bei offener Meldung).
+- **Löschen:** Edge Function `dateien-aufraeumen` löscht täglich (GitHub Action) Dateien von Chats ohne Nachricht seit 90 Tagen und Dateien ohne
+  Nachricht (älter als 1 Tag); die Texte bleiben („Bild gelöscht (90 Tage ohne Aktivität)“). Höchstens einmal pro Stunde (`dm_cleanup_claim`), jeder darf
+  sie aufrufen. **Konto löschen** (weiter von Hand: Supabase → Authentication → Users → Delete user) entfernt per `on delete cascade` Profil, Anfragen,
+  Freundschaften, Blockierungen und alle Chats des Kontos samt Nachrichten; die Dateien räumt derselbe Job am nächsten Tag ab.
+- Keine Ende-zu-Ende-Verschlüsselung (bewusst). Datenschutzerklärung, Abschnitt Community: Absatz „Freunde und Privatnachrichten“ (Stand 1. Dezember 2026).
+
+### Einrichtung in Supabase (einmalig, Lenny)
+1. SQL Editor → `supabase/schema.sql` erneut ausführen (Tabellen, Regeln, Bucket `dm`, Realtime).
+2. Prüfen: Database → Publications → `supabase_realtime` enthält `dm_messages` und `friend_requests` (macht das Schema; fehlt die Veröffentlichung,
+   dort einschalten). Realtime muss im Projekt aktiv sein (Standard).
+3. Edge Functions → Deploy a new function → Via Editor → Name `dateien-aufraeumen` → Inhalt von `supabase/functions/dateien-aufraeumen/index.ts` → Deploy →
+   „Verify JWT“ / „Enforce JWT verification“ **ausschalten** → Save. Kein Secret nötig.
+4. GitHub → Actions → „Supabase wach halten“ → Run workflow; im Schritt „Dateien der Privatchats aufräumen“ muss `{"removed":0}` (bzw. `skipped`) stehen.
+
+### Tests
+- `node tests/freunde-db.js` (ohne Browser, rund 2 s, 111 Prüfungen): @Name, Suche, Anfragen und Limit, Person+-Beziehung, Chat nur unter Freunden,
+  Ungelesenes, Realtime-Veröffentlichung, Rate-Limit, Bucket-Regeln, Blockieren, Dritte lesen nichts, Melden/Admin, Löschjob, Konto löschen.
+- `node tests/freunde.js` (Playwright, Handy/iPad/PC, rund 70 s, 347 Prüfungen): zwei Browser gleichzeitig (Anna, Ben), Echtzeit nachgebaut (neue Zeile an jeden
+  Browser, dessen Nutzer sie laut RLS lesen darf): Gast-Hinweis, @Name live, Suche und Anfrage, Person+ am Beitrag, Zähler in Echtzeit, Annehmen, Chat in
+  Echtzeit, Ungelesenes, Bild verkleinert, PDF, über 5 MB abgelehnt (App und Bucket), falsche PDF und andere Typen abgelehnt, Dritter liest nichts, Melden →
+  Admin sieht nur gemeldete Nachrichten, Blockieren verhindert alles, Datenschutz-Absatz, Kontrast hell/dunkel.
+
 ## Tests
 - `node tests/community-db.js` (ohne Browser, rund 2 s): `supabase/schema.sql` in PGlite (Postgres im Node-Prozess) mit Supabase-Nachbau
   (`tests/community/supabase-stub.sql`, `tests/community/pg.js`), 98 Prüfungen: Gäste schreiben nur über die Service-Rolle (direkt `need_captcha`), Lesen ohne Anmeldung, Gast postet/löscht, Links, Limits,
@@ -159,5 +209,6 @@ Secret Key oder Hostname fehlt in Cloudflare; „Keine Verbindung“ = Funktion 
 
 ## Offen
 - Freischalten, wenn Lenny es sagt (Impressum, Datenschutzerklärung, Community-Regeln stehen seit 30.11.2026). Später eigene Domain mit Resend statt Gmail, Google-Login. Turnstile live erst prüfbar, wenn Funktion und Secret eingerichtet sind.
-- Kein Live-Update: neue Beiträge erscheinen nach dem nächsten Öffnen des Chats (Supabase Realtime wäre möglich).
+- Kein Live-Update für Beiträge (nur Privatchats haben Echtzeit): neue Beiträge erscheinen nach dem nächsten Öffnen des Chats.
+- Konto selbst löschen gibt es nicht (Lenny löscht auf Anfrage im Dashboard); Bilder in Beiträgen des gelöschten Kontos bleiben im Bucket `community`.
 - „In Community teilen“ im Ergebnis von „Eigenen Chart prüfen“ ist im UI-Test nur über `cmShareCount` geprüft, nicht über den ganzen Zählablauf.

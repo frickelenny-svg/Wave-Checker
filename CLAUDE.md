@@ -57,8 +57,10 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | „Eigenen Chart prüfen“: Bilderkennung (`ocKerzen`, `ocPath`, `ocSure`) | `js/modi/eigener-chart-erkennung.js` |
 | Community: Supabase-Verbindung, Gast-Anmeldung, Bilder, Fehlertexte (`CM_CFG`, `CM_ON`, `cmSb`, `cmRpc`, `cmAuth`, `cmShrink`, `CM_LINK`) | `js/community/daten.js` |
 | Community: Oberfläche (`community`, `cmList`, `cmFeed`, `cmPost`, `cmPublish`, `cmAdmin`, `cmSheet`, `cmShareCount`) | `js/community/community.js` |
+| Community: Freunde und Privatchats (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
 | Community: Datenbank, Regeln (RLS), Funktionen, Storage | `supabase/schema.sql` |
 | Community: Edge Function Gast-Schreiben mit Turnstile-Prüfung | `supabase/functions/gast-schreiben/index.ts` |
+| Community: Edge Function Löschjob Privatchat-Dateien (90 Tage) | `supabase/functions/dateien-aufraeumen/index.ts` |
 | Start der App, Menü-Knopf um die Modus-Funktionen, `TUTS` | `js/start.js` |
 
 `js/modi/prognose.js` ist eine einzige Funktion `progn` (rund 920 Zeilen), weil alle Teile denselben Zustand teilen (Ansicht, Punkte, Bild);
@@ -74,6 +76,18 @@ localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `wa
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
+
+## Freunde und Privatchats (seit 01.12.2026, Lenny; Vorlage „Freunde“ auf dem Design-Canvas)
+**Details, Einrichtung in Supabase und Tests: [docs/community.md](docs/community.md), Abschnitt „Freunde und Privatchats“.**
+- Nur Konten. @Name (`profiles.handle`, 3–20 Zeichen A–Z a–z 0–9 _, eindeutig ohne Groß/klein) wird nach der Anmeldung einmal abgefragt (`dmHandle`,
+  danach zurück zur vorigen Ansicht), änderbar im Konto-Blatt höchstens alle 30 Tage. Konten ohne Anzeigenamen bekommen ihn auch als Namen.
+- Sprechblase `.cmfrb` oben in der Community (in `cmMeBtn`) mit Zähler (`CMS.badge`, Anfragen + Ungelesenes) → `dmFriends` (Chats · Anfragen · Suchen).
+  Person+ (`dmPa`) im Beitrag neben Namen von Konten (nicht beim eigenen). Chat `dmChat` als eigene Ansicht `.cmdm` ohne Kopfzeile und Tab-Leiste.
+- Echtzeit: `dmLive` abonniert `dm_messages` und `friend_requests` (Supabase Realtime, RLS). Neue Nachrichten werden angehängt (`dmAppend`), nicht neu gezeichnet.
+- Anhänge im privaten Bucket `dm` (`<Chat>/<Absender>/<Datei>`, 5 MB, Bild/PDF), signierte Links (`dmSign`). Löschjob `dateien-aufraeumen` täglich über
+  `.github/workflows/supabase-ping.yml`. Admin sieht nur gemeldete Chats (`admin_dm_reports`). Keine Ende-zu-Ende-Verschlüsselung (bewusst).
+- Tests: `node tests/freunde-db.js` (ohne Browser) und `node tests/freunde.js` (Playwright, Handy/iPad/PC, zwei Browser, rund 70 s). Nach Änderungen an
+  `js/community/` oder `schema.sql` zusammen mit den Community-Tests laufen lassen.
 
 ## Startseite und Navigation (seit 30.11.2026, Lenny; Vorlagen „StartC“, „DesktopNeu“, „Spielmodi“, „RangStats“ auf dem Design-Canvas)
 - Bereiche: Start, Lernen (Regelwerk und Quiz als Reiter `lernTabs`, das Quiz hat keine eigene Insel mehr), Spielmodi (Ordner `modes()`: Chart durchzählen,

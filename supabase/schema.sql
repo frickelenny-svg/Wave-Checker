@@ -291,7 +291,7 @@ language sql stable security definer set search_path = public as $$
   where p.id = p_id and (not p.hidden or p.author_id = auth.uid() or public.is_admin())
 $$;
 
--- Eigenes Profil (null ohne Anmeldung)
+-- Eigenes Profil (null ohne Anmeldung); seit 01.12.2026 mit @Name, nächster möglicher Änderung und Zähler für Freunde
 create or replace function public.community_me() returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles; d public.usage_day;
@@ -301,7 +301,9 @@ begin
   select * into d from public.usage_day where user_id = me.id and day = current_date;
   return jsonb_build_object('id', me.id, 'name', me.name, 'anon', me.is_anon, 'level', me.level, 'rank', public.eff_rank(me),
     'capped', me.rank_cap is not null, 'admin', me.is_admin, 'banned', me.banned,
-    'posts_today', coalesce(d.posts, 0), 'comments_today', coalesce(d.comments, 0));
+    'posts_today', coalesce(d.posts, 0), 'comments_today', coalesce(d.comments, 0),
+    'handle', me.handle, 'handle_next', case when me.handle is null then null else me.handle_at + interval '30 days' end,
+    'badge', case when me.is_anon then 0 else public._badge(me.id) end);
 end $$;
 
 -- =====================================================================================================================
@@ -611,6 +613,581 @@ create policy community_own_read on storage.objects for select to authenticated
 drop policy if exists community_delete on storage.objects;
 create policy community_delete on storage.objects for delete to authenticated
   using (bucket_id = 'community' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+
+-- =====================================================================================================================
+-- Freunde und Privatchats (01.12.2026, Lenny; Vorlage „Freunde“ auf dem Design-Canvas, Übersicht docs/community.md)
+-- · Nur Konten (keine Gäste). Jedes Konto bekommt einen eindeutigen @Namen (profiles.handle, 3–20 Zeichen A–Z a–z 0–9 _,
+--   Groß/klein beim Vergleich egal), änderbar höchstens alle 30 Tage (handle_at).
+-- · Anfragen (friend_requests, höchstens 20 offene gesendete), Freundschaften (friendships, a < b), Blockierungen (blocks).
+--   Blockieren (in eine Richtung gespeichert) verhindert Anfragen und Nachrichten in beide Richtungen.
+-- · Ein Chat je Paar (dm_chats, a < b), Nachrichten (dm_messages) mit optional einer Datei (Bild oder PDF, höchstens 5 MB)
+--   im privaten Bucket „dm“ unter <Chat-ID>/<Absender-ID>/<Datei>. Schreiben nur zwischen Freunden ohne Blockierung,
+--   höchstens 60 Nachrichten pro Minute und 50 Dateien pro Tag. Keine Ende-zu-Ende-Verschlüsselung (bewusst).
+-- · Lesen: Nachrichten, Chats und Dateien nur für die zwei Teilnehmer (RLS, auch für Supabase Realtime). Der Admin sieht in der
+--   App nur gemeldete Chats (dm_reports, Nachrichten bis zur Meldung) und deren Dateien, sonst nichts.
+-- · Dateien: 90 Tage nach der letzten Nachricht im Chat löscht die Edge Function dateien-aufraeumen (täglich, GitHub Action)
+--   die Dateien; die Texte bleiben (file_gone). Konto löschen (Supabase → Authentication → Users) löscht über „on delete cascade“
+--   Profil, Anfragen, Freundschaften und Chats samt Nachrichten; die Dateien ohne Nachricht entfernt derselbe tägliche Job.
+-- =====================================================================================================================
+alter table public.profiles add column if not exists handle text;
+alter table public.profiles add column if not exists handle_at timestamptz;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'profiles_handle_chk') then
+    alter table public.profiles add constraint profiles_handle_chk check (handle is null or handle ~ '^[A-Za-z0-9_]{3,20}$');
+  end if;
+end $$;
+create unique index if not exists profiles_handle_uniq on public.profiles (lower(handle)) where handle is not null;
+
+create table if not exists public.friend_requests (
+  from_id    uuid not null references public.profiles(id) on delete cascade,
+  to_id      uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (from_id, to_id),
+  check (from_id <> to_id)
+);
+create index if not exists friend_requests_to_idx on public.friend_requests (to_id);
+
+create table if not exists public.friendships (
+  a          uuid not null references public.profiles(id) on delete cascade,
+  b          uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (a, b),
+  check (a < b)
+);
+create index if not exists friendships_b_idx on public.friendships (b);
+
+create table if not exists public.blocks (
+  blocker    uuid not null references public.profiles(id) on delete cascade,
+  blocked    uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker, blocked),
+  check (blocker <> blocked)
+);
+create index if not exists blocks_blocked_idx on public.blocks (blocked);
+
+create table if not exists public.dm_chats (
+  id         bigint generated always as identity primary key,
+  a          uuid not null references public.profiles(id) on delete cascade,
+  b          uuid not null references public.profiles(id) on delete cascade,
+  a_read     bigint not null default 0,            -- letzte gelesene Nachricht von a bzw. b
+  b_read     bigint not null default 0,
+  last_at    timestamptz not null default now(),   -- letzte Aktivität (Nachricht); Grundlage der 90-Tage-Regel
+  created_at timestamptz not null default now(),
+  unique (a, b),
+  check (a < b)
+);
+create index if not exists dm_chats_b_idx on public.dm_chats (b);
+
+create table if not exists public.dm_messages (
+  id         bigint generated always as identity primary key,
+  chat_id    bigint not null references public.dm_chats(id) on delete cascade,
+  sender_id  uuid not null references public.profiles(id) on delete cascade,
+  body       text not null default '' check (char_length(body) <= 2000),
+  file_path  text check (file_path is null or char_length(file_path) <= 300),
+  file_name  text check (file_name is null or char_length(file_name) <= 120),
+  file_type  text check (file_type is null or file_type in ('image','pdf')),
+  file_size  int  check (file_size is null or file_size between 1 and 5242880),
+  file_gone  boolean not null default false,       -- Datei nach 90 Tagen ohne Aktivität gelöscht
+  created_at timestamptz not null default now()
+);
+create index if not exists dm_messages_chat_idx on public.dm_messages (chat_id, id desc);
+create index if not exists dm_messages_sender_idx on public.dm_messages (sender_id, created_at desc);
+
+create table if not exists public.dm_reports (
+  id          bigint generated always as identity primary key,
+  chat_id     bigint not null references public.dm_chats(id) on delete cascade,
+  reporter_id uuid not null references public.profiles(id) on delete cascade,
+  reason      text not null check (reason in ('spam','beleidigend','anlage','sonstiges')),
+  note        text check (note is null or char_length(note) <= 300),
+  upto_id     bigint not null default 0,          -- der Admin sieht die Nachrichten bis zu dieser
+  resolved    boolean not null default false,
+  created_at  timestamptz not null default now(),
+  unique (chat_id, reporter_id)
+);
+
+create table if not exists public.job_runs (name text primary key, at timestamptz not null);
+
+alter table public.friend_requests enable row level security;
+alter table public.friendships     enable row level security;
+alter table public.blocks          enable row level security;
+alter table public.dm_chats        enable row level security;
+alter table public.dm_messages     enable row level security;
+alter table public.dm_reports      enable row level security;
+alter table public.job_runs        enable row level security;
+revoke all on public.friend_requests, public.friendships, public.blocks, public.dm_chats, public.dm_messages, public.dm_reports,
+  public.job_runs from anon, authenticated;
+grant select on public.friend_requests, public.friendships, public.blocks, public.dm_chats, public.dm_messages, public.dm_reports
+  to authenticated;
+
+drop policy if exists friend_requests_read on public.friend_requests;
+create policy friend_requests_read on public.friend_requests for select to authenticated using (from_id = auth.uid() or to_id = auth.uid());
+drop policy if exists friendships_read on public.friendships;
+create policy friendships_read on public.friendships for select to authenticated using (a = auth.uid() or b = auth.uid());
+drop policy if exists blocks_read on public.blocks;
+create policy blocks_read on public.blocks for select to authenticated using (blocker = auth.uid());
+drop policy if exists dm_chats_read on public.dm_chats;
+create policy dm_chats_read on public.dm_chats for select to authenticated using (a = auth.uid() or b = auth.uid());
+-- bewusst ohne Admin: Auch der Admin liest Nachrichten nur über admin_dm_reports (nur gemeldete Chats)
+drop policy if exists dm_messages_read on public.dm_messages;
+create policy dm_messages_read on public.dm_messages for select to authenticated
+  using (exists (select 1 from public.dm_chats c where c.id = chat_id and (c.a = auth.uid() or c.b = auth.uid())));
+drop policy if exists dm_reports_read on public.dm_reports;
+create policy dm_reports_read on public.dm_reports for select to authenticated using (public.is_admin());
+
+-- Echtzeit (Supabase Realtime): neue Nachrichten und Anfragen; Realtime liefert nur Zeilen, die die Lese-Regel erlaubt
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'dm_messages') then
+      alter publication supabase_realtime add table public.dm_messages;
+    end if;
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'friend_requests') then
+      alter publication supabase_realtime add table public.friend_requests;
+    end if;
+  end if;
+end $$;
+
+-- ---- Hilfen
+create or replace function public._acct() returns public.profiles
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me();
+begin
+  if me.is_anon then raise exception 'need_account'; end if;
+  if me.banned then raise exception 'banned'; end if;
+  return me;
+end $$;
+
+-- gültiger @Name: 3–20 Zeichen A–Z a–z 0–9 _, keine Namen, die nach Betreiber aussehen
+create or replace function public._handle_ok(h text) returns boolean
+language sql immutable as $$
+  select coalesce(h, '') ~ '^[A-Za-z0-9_]{3,20}$'
+     and lower(h) !~ '^(admin|administrator|moderator|moderation|mod|support|wavechecker|wave_checker|system|lenny)$'
+$$;
+
+create or replace function public._blocked(x uuid, y uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.blocks where (blocker = x and blocked = y) or (blocker = y and blocked = x))
+$$;
+
+create or replace function public._friends(x uuid, y uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.friendships where a = least(x, y) and b = greatest(x, y))
+$$;
+
+-- Beziehung aus meiner Sicht: friend, sent (ich habe angefragt), received (wurde angefragt), blocked (ich habe blockiert), none
+create or replace function public._rel(me uuid, u uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case
+    when exists (select 1 from public.blocks where blocker = me and blocked = u) then 'blocked'
+    when public._friends(me, u) then 'friend'
+    when exists (select 1 from public.friend_requests where from_id = me and to_id = u) then 'sent'
+    when exists (select 1 from public.friend_requests where from_id = u and to_id = me) then 'received'
+    else 'none' end
+$$;
+
+create or replace function public._user_mini(u uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', p.id, 'handle', p.handle, 'name', p.name, 'rank', public.eff_rank(p))
+  from public.profiles p where p.id = u
+$$;
+
+-- Chat eines Paars (legt ihn beim ersten Mal an)
+create or replace function public._chat(x uuid, y uuid) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare cid bigint;
+begin
+  insert into public.dm_chats (a, b) values (least(x, y), greatest(x, y)) on conflict (a, b) do nothing;
+  select id into cid from public.dm_chats where a = least(x, y) and b = greatest(x, y);
+  return cid;
+end $$;
+
+-- Teilnehmer eines Chats (sonst Fehler no_chat)
+create or replace function public._chat_of(me uuid, p_chat bigint) returns public.dm_chats
+language plpgsql stable security definer set search_path = public as $$
+declare c public.dm_chats;
+begin
+  select * into c from public.dm_chats where id = p_chat and (a = me or b = me);
+  if not found then raise exception 'no_chat'; end if;
+  return c;
+end $$;
+
+create or replace function public._msg_json(m public.dm_messages, me uuid) returns jsonb
+language sql stable as $$
+  select jsonb_build_object('id', m.id, 'chat', m.chat_id, 'mine', m.sender_id = me, 'sender', m.sender_id, 'body', m.body,
+    'file', case when m.file_type is null then null else jsonb_build_object('path', case when m.file_gone then null else m.file_path end,
+      'name', m.file_name, 'type', m.file_type, 'size', m.file_size, 'gone', m.file_gone) end,
+    'at', m.created_at)
+$$;
+
+-- ---- @Name
+-- Prüfung beim Tippen: ok (frei), mine (schon meiner), taken, bad
+create or replace function public.handle_check(p_handle text) returns text
+language plpgsql stable security definer set search_path = public as $$
+declare h text := btrim(coalesce(p_handle, ''));
+begin
+  if not public._handle_ok(h) then return 'bad'; end if;
+  if exists (select 1 from public.profiles where lower(handle) = lower(h) and id = auth.uid()) then return 'mine'; end if;
+  if exists (select 1 from public.profiles where lower(handle) = lower(h)) then return 'taken'; end if;
+  return 'ok';
+end $$;
+
+-- Setzen bzw. ändern (höchstens alle 30 Tage). Konten ohne Anzeigenamen bekommen den @Namen auch als Namen.
+create or replace function public.handle_set(p_handle text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct(); h text := btrim(coalesce(p_handle, ''));
+begin
+  if not public._handle_ok(h) then raise exception 'handle_bad'; end if;
+  if me.handle = h then return h; end if;
+  if exists (select 1 from public.profiles where lower(handle) = lower(h) and id <> me.id) then raise exception 'handle_taken'; end if;
+  if me.handle is not null and me.handle_at > now() - interval '30 days' then raise exception 'handle_wait'; end if;
+  begin
+    update public.profiles set handle = h, handle_at = now() where id = me.id;
+  exception when unique_violation then raise exception 'handle_taken';
+  end;
+  if me.name is null then
+    begin
+      update public.profiles set name = h where id = me.id;
+    exception when unique_violation then null; -- Anzeigename schon vergeben: bleibt leer, die App fragt danach
+    end;
+  end if;
+  return h;
+end $$;
+
+-- ---- Suche und Anfragen
+-- Teiltreffer im @Namen (ohne @, Groß/klein egal), höchstens 20; wer mich blockiert hat, erscheint nicht
+create or replace function public.user_search(p_q text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct();
+  q text := lower(regexp_replace(btrim(coalesce(p_q, '')), '^@', ''));
+begin
+  if q !~ '^[a-z0-9_]{1,20}$' then return '[]'::jsonb; end if;
+  return coalesce((select jsonb_agg(public._user_mini(p.id) || jsonb_build_object('rel', public._rel(me.id, p.id))
+      order by (lower(p.handle) like q || '%') desc, char_length(p.handle), lower(p.handle))
+    from (select * from public.profiles x
+          where x.handle is not null and not x.is_anon and not x.banned and x.id <> me.id
+            and strpos(lower(x.handle), q) > 0
+            and not exists (select 1 from public.blocks b where b.blocker = x.id and b.blocked = me.id)
+          order by (lower(x.handle) like q || '%') desc, char_length(x.handle), lower(x.handle) limit 20) p), '[]'::jsonb);
+end $$;
+
+-- Beziehung zu mehreren Nutzern (Symbol „Person +“ an Beiträgen): {id: {rel, handle}}; Gäste und ohne Anmeldung: rel none
+create or replace function public.user_rel(p_ids uuid[]) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_object_agg(p.id, jsonb_build_object('rel',
+           case when auth.uid() is null then 'none' else public._rel(auth.uid(), p.id) end, 'handle', p.handle)), '{}'::jsonb)
+  from public.profiles p
+  where p.id = any(coalesce(p_ids, '{}')) and not p.is_anon and p.id is distinct from auth.uid()
+    and (auth.uid() is null or not exists (select 1 from public.blocks b where b.blocker = p.id and b.blocked = auth.uid()))
+$$;
+
+-- Anfrage senden. Hat der andere mich schon angefragt, sind wir sofort Freunde. Ergebnis: sent | friend
+create or replace function public.friend_request(p_user uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct(); t public.profiles;
+begin
+  if me.handle is null then raise exception 'need_handle'; end if;
+  select * into t from public.profiles where id = p_user;
+  if not found or t.is_anon then raise exception 'target_not_account'; end if;
+  if t.id = me.id then raise exception 'not_self'; end if;
+  if t.banned then raise exception 'target_banned'; end if;
+  if public._blocked(me.id, t.id) then raise exception 'blocked'; end if;
+  if public._friends(me.id, t.id) then return 'friend'; end if;
+  if exists (select 1 from public.friend_requests where from_id = t.id and to_id = me.id) then
+    delete from public.friend_requests where from_id = t.id and to_id = me.id;
+    insert into public.friendships (a, b) values (least(me.id, t.id), greatest(me.id, t.id)) on conflict do nothing;
+    perform public._chat(me.id, t.id);
+    return 'friend';
+  end if;
+  if exists (select 1 from public.friend_requests where from_id = me.id and to_id = t.id) then return 'sent'; end if;
+  if (select count(*) from public.friend_requests where from_id = me.id) >= 20 then raise exception 'limit_requests'; end if;
+  insert into public.friend_requests (from_id, to_id) values (me.id, t.id);
+  return 'sent';
+end $$;
+
+create or replace function public.friend_accept(p_user uuid) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct();
+begin
+  if me.handle is null then raise exception 'need_handle'; end if;
+  delete from public.friend_requests where from_id = p_user and to_id = me.id;
+  if not found then raise exception 'no_request'; end if;
+  if public._blocked(me.id, p_user) then raise exception 'blocked'; end if;
+  insert into public.friendships (a, b) values (least(me.id, p_user), greatest(me.id, p_user)) on conflict do nothing;
+  return public._chat(me.id, p_user);
+end $$;
+
+-- ablehnen (Anfrage an mich) bzw. zurückziehen (meine Anfrage)
+create or replace function public.friend_decline(p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me();
+begin
+  delete from public.friend_requests where (from_id = p_user and to_id = me.id) or (from_id = me.id and to_id = p_user);
+end $$;
+
+create or replace function public.friend_remove(p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me();
+begin
+  delete from public.friendships where a = least(me.id, p_user) and b = greatest(me.id, p_user);
+end $$;
+
+-- Blockieren: Freundschaft und Anfragen in beide Richtungen weg, danach weder Anfragen noch Nachrichten
+create or replace function public.user_block(p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me();
+begin
+  if me.is_anon then raise exception 'need_account'; end if;
+  if p_user = me.id then raise exception 'not_self'; end if;
+  if not exists (select 1 from public.profiles where id = p_user) then raise exception 'target_not_account'; end if;
+  delete from public.friendships where a = least(me.id, p_user) and b = greatest(me.id, p_user);
+  delete from public.friend_requests where (from_id = p_user and to_id = me.id) or (from_id = me.id and to_id = p_user);
+  insert into public.blocks (blocker, blocked) values (me.id, p_user) on conflict do nothing;
+end $$;
+
+create or replace function public.user_unblock(p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me();
+begin
+  delete from public.blocks where blocker = me.id and blocked = p_user;
+end $$;
+
+-- Ungelesenes aller Chats mit Freunden + offene Anfragen an mich (roter Zähler an der Sprechblase)
+create or replace function public._badge(me uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select ((select count(*) from public.friend_requests r where r.to_id = me
+             and not exists (select 1 from public.blocks b where b.blocker = me and b.blocked = r.from_id))
+        + (select count(*) from public.dm_messages m join public.dm_chats c on c.id = m.chat_id
+             where (c.a = me or c.b = me) and m.sender_id <> me and m.id > case when c.a = me then c.a_read else c.b_read end
+               and public._friends(c.a, c.b)))::int
+$$;
+
+create or replace function public.friends_badge() returns int
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return 0; end if;
+  return public._badge(auth.uid());
+end $$;
+
+-- Übersicht für „Freunde“: Chats (nur Freunde, neueste zuerst), Anfragen an mich und von mir, Blockierte, Zähler
+create or replace function public.friends_overview() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct();
+begin
+  return jsonb_build_object(
+    'badge', public._badge(me.id),
+    'chats', coalesce((select jsonb_agg(x.j order by x.t desc) from (
+        select public._user_mini(case when c.a = me.id then c.b else c.a end) || jsonb_build_object('chat', c.id,
+          'unread', (select count(*) from public.dm_messages m where m.chat_id = c.id and m.sender_id <> me.id
+                       and m.id > case when c.a = me.id then c.a_read else c.b_read end),
+          'last', (select jsonb_build_object('body', m.body, 'type', m.file_type, 'mine', m.sender_id = me.id, 'at', m.created_at)
+                     from public.dm_messages m where m.chat_id = c.id order by m.id desc limit 1)) j,
+          greatest(c.last_at, f.created_at) t
+        from public.friendships f join public.dm_chats c on c.a = f.a and c.b = f.b
+        where f.a = me.id or f.b = me.id) x), '[]'::jsonb),
+    'req_in', coalesce((select jsonb_agg(public._user_mini(r.from_id) || jsonb_build_object('at', r.created_at) order by r.created_at desc)
+        from public.friend_requests r where r.to_id = me.id), '[]'::jsonb),
+    'req_out', coalesce((select jsonb_agg(public._user_mini(r.to_id) || jsonb_build_object('at', r.created_at) order by r.created_at desc)
+        from public.friend_requests r where r.from_id = me.id), '[]'::jsonb),
+    'blocked', coalesce((select jsonb_agg(public._user_mini(b.blocked) order by b.created_at desc)
+        from public.blocks b where b.blocker = me.id), '[]'::jsonb));
+end $$;
+
+-- ---- Privatchat
+-- Chat mit einem Freund öffnen (legt ihn an); nur Freunde
+create or replace function public.dm_open(p_user uuid) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct();
+begin
+  if not public._friends(me.id, p_user) then raise exception 'not_friends'; end if;
+  return public._chat(me.id, p_user);
+end $$;
+
+-- Nachrichten lesen (neueste 50, aufsteigend; p_before = ältere nachladen). Ohne p_before gilt der Chat als gelesen.
+create or replace function public.dm_list(p_chat bigint, p_before bigint default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me(); c public.dm_chats := public._chat_of(me.id, p_chat);
+  other uuid := case when c.a = me.id then c.b else c.a end; mx bigint;
+begin
+  if p_before is null then
+    select max(id) into mx from public.dm_messages where chat_id = c.id;
+    if mx is not null then
+      if c.a = me.id then update public.dm_chats set a_read = greatest(a_read, mx) where id = c.id;
+      else update public.dm_chats set b_read = greatest(b_read, mx) where id = c.id; end if;
+    end if;
+  end if;
+  return jsonb_build_object('chat', c.id, 'user', public._user_mini(other), 'friend', public._friends(me.id, other),
+    'blocked', exists (select 1 from public.blocks where blocker = me.id and blocked = other),
+    'list', coalesce((select jsonb_agg(public._msg_json(m, me.id) order by m.id) from (
+        select * from public.dm_messages where chat_id = c.id and (p_before is null or id < p_before) order by id desc limit 50) m), '[]'::jsonb));
+end $$;
+
+-- gelesen bis zur neuesten Nachricht (beim Empfang in Echtzeit)
+create or replace function public.dm_read(p_chat bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me(); c public.dm_chats := public._chat_of(me.id, p_chat); mx bigint;
+begin
+  select max(id) into mx from public.dm_messages where chat_id = c.id;
+  if mx is null then return; end if;
+  if c.a = me.id then update public.dm_chats set a_read = greatest(a_read, mx) where id = c.id;
+  else update public.dm_chats set b_read = greatest(b_read, mx) where id = c.id; end if;
+end $$;
+
+-- Senden: nur zwischen Freunden ohne Blockierung, höchstens 60 je Minute; Datei vorher in den Bucket dm hochgeladen
+create or replace function public.dm_send(p_chat bigint, p_body text, p_file_path text default null, p_file_name text default null,
+  p_file_type text default null, p_file_size int default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct(); c public.dm_chats := public._chat_of(me.id, p_chat);
+  other uuid := case when c.a = me.id then c.b else c.a end; txt text := btrim(coalesce(p_body, '')); m public.dm_messages;
+begin
+  if public._blocked(me.id, other) then raise exception 'blocked'; end if;
+  if not public._friends(me.id, other) then raise exception 'not_friends'; end if;
+  if char_length(txt) > 2000 then raise exception 'too_long'; end if;
+  if p_file_path is null and txt = '' then raise exception 'need_body'; end if;
+  if p_file_path is not null then
+    if p_file_type is null or p_file_type not in ('image','pdf') then raise exception 'file_type'; end if;
+    if p_file_size is null or p_file_size < 1 or p_file_size > 5242880 then raise exception 'file_big'; end if;
+    if p_file_path not like c.id::text || '/' || me.id::text || '/%' then raise exception 'bad_file'; end if;
+    if not exists (select 1 from storage.objects o where o.bucket_id = 'dm' and o.name = p_file_path) then raise exception 'bad_file'; end if;
+  end if;
+  if (select count(*) from public.dm_messages where sender_id = me.id and created_at > now() - interval '1 minute') >= 60 then
+    raise exception 'limit_dm';
+  end if;
+  insert into public.dm_messages (chat_id, sender_id, body, file_path, file_name, file_type, file_size)
+  values (c.id, me.id, txt, p_file_path, case when p_file_path is null then null else left(coalesce(nullif(btrim(p_file_name), ''), 'Datei'), 120) end,
+          case when p_file_path is null then null else p_file_type end, case when p_file_path is null then null else p_file_size end)
+  returning * into m;
+  update public.dm_chats set last_at = now(),
+    a_read = case when a = me.id then m.id else a_read end, b_read = case when b = me.id then m.id else b_read end
+  where id = c.id;
+  return public._msg_json(m, me.id);
+end $$;
+
+-- Chat melden: der Admin sieht danach die Nachrichten bis zu diesem Zeitpunkt (und nur diese)
+create or replace function public.dm_report(p_chat bigint, p_reason text, p_note text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct(); c public.dm_chats := public._chat_of(me.id, p_chat); mx bigint;
+begin
+  if p_reason not in ('spam','beleidigend','anlage','sonstiges') then raise exception 'bad_reason'; end if;
+  select coalesce(max(id), 0) into mx from public.dm_messages where chat_id = c.id;
+  insert into public.dm_reports (chat_id, reporter_id, reason, note, upto_id)
+  values (c.id, me.id, p_reason, nullif(left(btrim(coalesce(p_note, '')), 300), ''), mx)
+  on conflict (chat_id, reporter_id) do update set reason = excluded.reason, note = excluded.note, upto_id = excluded.upto_id,
+    resolved = false, created_at = now();
+end $$;
+
+-- Admin: gemeldete Chats mit den Nachrichten bis zur Meldung (höchstens die letzten 100)
+create or replace function public.admin_dm_reports() returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._admin();
+  return coalesce((select jsonb_agg(x order by x->>'last' desc) from (
+    select jsonb_build_object('chat', c.id,
+        'users', jsonb_build_array(public._user_mini(c.a) || jsonb_build_object('banned', pa.banned),
+                                   public._user_mini(c.b) || jsonb_build_object('banned', pb.banned)),
+        'reasons', (select jsonb_object_agg(r.reason, r.n) from (select reason, count(*) n from public.dm_reports
+                     where chat_id = c.id and not resolved group by reason) r),
+        'notes', (select jsonb_agg(note) from public.dm_reports where chat_id = c.id and not resolved and note is not null),
+        'reporters', (select jsonb_agg(reporter_id) from public.dm_reports where chat_id = c.id and not resolved),
+        'last', (select max(created_at) from public.dm_reports where chat_id = c.id and not resolved),
+        'list', coalesce((select jsonb_agg(public._msg_json(m, null) order by m.id) from (
+            select * from public.dm_messages where chat_id = c.id
+              and id <= (select max(upto_id) from public.dm_reports where chat_id = c.id and not resolved)
+            order by id desc limit 100) m), '[]'::jsonb)) x
+    from public.dm_chats c join public.profiles pa on pa.id = c.a join public.profiles pb on pb.id = c.b
+    where exists (select 1 from public.dm_reports r where r.chat_id = c.id and not r.resolved)) q), '[]'::jsonb);
+end $$;
+
+create or replace function public.admin_dm_resolve(p_chat bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._admin();
+begin
+  update public.dm_reports set resolved = true where chat_id = p_chat;
+  insert into public.admin_log (admin_id, action, target) values (me.id, 'dm_resolve', 'chat ' || p_chat);
+end $$;
+
+-- ---- Dateien im privaten Bucket „dm“ (höchstens 5 MB, Bilder und PDF), Pfad <Chat-ID>/<Absender-ID>/<Datei>
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('dm', 'dm', false, 5242880, array['image/jpeg','image/webp','image/png','application/pdf'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+-- Hochladen: eigener Ordner im Chat, Freunde, keine Blockierung, höchstens 50 Dateien je Tag
+create or replace function public.dm_upload_ok(p_name text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare me uuid := auth.uid(); c public.dm_chats;
+begin
+  if me is null or coalesce(p_name, '') !~ '^[0-9]{1,18}/[0-9a-f-]{36}/[A-Za-z0-9._-]{1,80}$' then return false; end if;
+  if split_part(p_name, '/', 2) <> me::text then return false; end if;
+  select * into c from public.dm_chats where id = split_part(p_name, '/', 1)::bigint and (a = me or b = me);
+  if not found then return false; end if;
+  if coalesce((select banned or is_anon from public.profiles where id = me), true) then return false; end if;
+  if not public._friends(c.a, c.b) or public._blocked(c.a, c.b) then return false; end if;
+  return (select count(*) from storage.objects o where o.bucket_id = 'dm' and split_part(o.name, '/', 2) = me::text
+            and o.created_at > now() - interval '1 day') < 50;
+end $$;
+
+-- Lesen (signierte Links): die zwei Teilnehmer; der Admin nur Dateien gemeldeter Chats
+create or replace function public.dm_file_ok(p_name text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare me uuid := auth.uid(); cid bigint;
+begin
+  if me is null or coalesce(p_name, '') !~ '^[0-9]{1,18}/' then return false; end if;
+  cid := split_part(p_name, '/', 1)::bigint;
+  return exists (select 1 from public.dm_chats where id = cid and (a = me or b = me))
+      or (public.is_admin() and exists (select 1 from public.dm_reports where chat_id = cid and not resolved));
+end $$;
+
+drop policy if exists dm_upload on storage.objects;
+create policy dm_upload on storage.objects for insert to authenticated with check (bucket_id = 'dm' and public.dm_upload_ok(name));
+drop policy if exists dm_read on storage.objects;
+create policy dm_read on storage.objects for select to authenticated using (bucket_id = 'dm' and public.dm_file_ok(name));
+drop policy if exists dm_delete on storage.objects;
+create policy dm_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'dm' and split_part(name, '/', 2) = auth.uid()::text);
+
+-- ---- Täglicher Job (Edge Function dateien-aufraeumen, nur Service-Rolle): Dateien von Chats ohne Nachricht seit 90 Tagen,
+-- dazu Dateien ohne Nachricht (Konto gelöscht, Senden abgebrochen; älter als 1 Tag). Die Function löscht sie über die Storage-API
+-- (direktes Löschen in storage.objects lässt Supabase nicht zu) und meldet sie mit dm_files_gone zurück.
+create or replace function public.dm_cleanup_claim() returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.job_runs (name, at) values ('dm_cleanup', now())
+  on conflict (name) do update set at = now() where public.job_runs.at < now() - interval '1 hour';
+  return found;
+end $$;
+
+create or replace function public.dm_files_due(p_limit int default 500) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(n), '[]'::jsonb) from (
+    select m.file_path n from public.dm_messages m join public.dm_chats c on c.id = m.chat_id
+     where m.file_path is not null and not m.file_gone and c.last_at < now() - interval '90 days'
+    union
+    select o.name from storage.objects o
+     where o.bucket_id = 'dm' and o.created_at < now() - interval '1 day'
+       and not exists (select 1 from public.dm_messages m where m.file_path = o.name and not m.file_gone)
+    limit greatest(1, least(coalesce(p_limit, 500), 1000))) q
+$$;
+
+create or replace function public.dm_files_gone(p_paths text[]) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  update public.dm_messages set file_gone = true where file_path = any(coalesce(p_paths, '{}')) and not file_gone;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+revoke all on function public._acct(), public._blocked(uuid, uuid), public._friends(uuid, uuid), public._rel(uuid, uuid),
+  public._user_mini(uuid), public._chat(uuid, uuid), public._chat_of(uuid, bigint), public._msg_json(public.dm_messages, uuid),
+  public._badge(uuid), public.dm_cleanup_claim(), public.dm_files_due(int), public.dm_files_gone(text[])
+  from public, anon, authenticated;
+grant execute on function public.handle_check(text), public.handle_set(text), public.user_search(text), public.user_rel(uuid[]),
+  public.friend_request(uuid), public.friend_accept(uuid), public.friend_decline(uuid), public.friend_remove(uuid),
+  public.user_block(uuid), public.user_unblock(uuid), public.friends_badge(), public.friends_overview(), public.dm_open(uuid),
+  public.dm_list(bigint, bigint), public.dm_read(bigint), public.dm_send(bigint, text, text, text, text, int),
+  public.dm_report(bigint, text, text), public.admin_dm_reports(), public.admin_dm_resolve(bigint),
+  public.dm_upload_ok(text), public.dm_file_ok(text), public._handle_ok(text)
+  to anon, authenticated;
+grant execute on function public.dm_cleanup_claim(), public.dm_files_due(int), public.dm_files_gone(text[]) to service_role;
 
 -- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).

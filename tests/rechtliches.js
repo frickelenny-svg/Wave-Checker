@@ -63,7 +63,7 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     let hs = await page.locator('.recht h2').allTextContents();
     ok(hs.length === 11 && hs.every((h, i) => h.startsWith((i + 1) + '. ')), 'Datenschutz-Nummern: ' + hs.join(' | '));
     ok(!hs.some(h => /Feedback/.test(h)) && !/Tally/.test(await page.locator('.recht').textContent()), 'Feedback-Abschnitt sichtbar, obwohl Schalter aus');
-    ok(hs[8] === '9. Schriften' && /Stand: 30\. November 2026/.test(await page.locator('.recht').textContent()), 'Abschnitt 9/Stand falsch: ' + hs[8]);
+    ok(hs[8] === '9. Schriften' && /Stand: 1\. Dezember 2026/.test(await page.locator('.recht').textContent()), 'Abschnitt 9/Stand falsch: ' + hs[8]);
     await page.evaluate(() => { APP_CFG.feedback = true; recht('datenschutz'); });
     hs = await page.locator('.recht h2').allTextContents();
     ok(hs.length === 12 && hs[8] === '9. Feedback-Formular' && hs[11] === '12. Deine Rechte', 'mit Schalter: ' + hs.join(' | '));

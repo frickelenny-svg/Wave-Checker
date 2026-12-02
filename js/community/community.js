@@ -11,28 +11,29 @@ let CM_DRAFT=null; // geteilte Zählung {blob, url, state, text}
 
 function community(go){CMS.err='';pathMark('community');if(!CMS.listen){CMS.listen=true;cmSb().then(sb=>sb.auth.onAuthStateChange(ev=>{
   // nach dem E-Mail-Link (bzw. Abmelden) Profil neu laden; nicht mitten im Absenden
-  if((ev==='SIGNED_IN'||ev==='SIGNED_OUT')&&!CMS.busy&&$('#view .cmw'))cmLoadMe().then(()=>{if(CMS.me&&!CMS.me.anon&&!CMS.me.name)CMS.sheet={t:'acct'};cmRender()},()=>{})})).catch(()=>{})}
+  if((ev==='SIGNED_IN'||ev==='SIGNED_OUT')&&!CMS.busy&&$('#view .cmw'))cmLoadMe().then(()=>{if(CMS.me&&!CMS.me.anon&&CMS.me.handle===null&&!CMS.hdAsked&&CMS.v!=='handle'){CMS.hdAsked=true;CMS.sheet=null;return dmHandle('first')}if(CMS.me&&!CMS.me.anon&&!CMS.me.name)CMS.sheet={t:'acct'};cmRender()},()=>{})})).catch(()=>{})}
  if(go==='create'){CMS.v='create';cmRender();Promise.all([cmLoadMe().catch(()=>null),CMS.chans?null:cmRpc('channel_list').then(c=>CMS.chans=c)]).then(cmRender,e=>{CMS.err=cmErrText(e);cmRender()});return}
  cmList()}
 
-async function cmLoadMe(){const s=await cmSession();if(!s){CMS.me=null;return null}
+async function cmLoadMe(){const s=await cmSession();if(!s){CMS.me=null;dmStop();dmBadgeSet(0);return null}
  let me=await cmRpc('community_me');
  if(me&&!me.anon&&me.level<cmLevel()){await cmRpc('sync_level',{p_level:cmLevel()});me=await cmRpc('community_me')} // Level aus der App übernehmen
- return CMS.me=me}
+ CMS.me=me;dmBadgeSet(me&&me.badge||0);dmLive(); // Freunde: Zähler und Echtzeit (01.12.2026)
+ return me}
 
 const cmChan=id=>(CMS.chans||[]).find(c=>c.id===id)||{id,section:String(id||'').split('-')[0],label:'',min_rank:String(id||'').startsWith('gold')?3:0};
 const cmCan=c=>!c.min_rank||!!(CMS.me&&!CMS.me.anon&&!CMS.me.banned&&CMS.me.rank>=c.min_rank);
 const cmCanUp=(rk,anon,id)=>!!(CMS.me&&!CMS.me.anon&&!CMS.me.banned&&!anon&&id!==CMS.me.id&&rk<CMS.me.rank);
 const cmLock='<svg class="cmlock" role="img" aria-label="Nur lesen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-function cmMeBtn(){const m=CMS.me;
- return '<button class="pill cmme" onclick="cmSheet(\'acct\')">'+(m&&!m.anon?esc(m.name||'Konto')+' · Level '+m.level+(m.rank?' · '+RNAME[m.rank]:''):'Als Gast · Anmelden')+'</button>'}
+function cmMeBtn(){const m=CMS.me; // seit 01.12.2026 mit Sprechblase für Freunde (dmBtn, js/community/freunde.js)
+ return '<span class="cmtopr">'+dmBtn()+'<button class="pill cmme" onclick="cmSheet(\'acct\')">'+(m&&!m.anon?esc(m.name||'Konto')+' · Level '+m.level+(m.rank?' · '+RNAME[m.rank]:''):'Als Gast · Anmelden')+'</button></span>'}
 function cmChk(s,big){if(!s)return '';const t=s==='ok'?'✓ Regelkonform geprüft':s==='warn'?ICON.warn+'Subwellen prüfen':'✗ Verstößt gegen eine Regel';
  return '<span class="cmchk c-'+s+'">'+t+'</span>'}
 
 // ---------------------------------------------------------------- Zeichnen
 function cmRender(){const v=$('#view');if(!v)return;if($('#view .recht')){CMS.stale=true;return} // Rechtliches offen: nach „← Zurück“ neu zeichnen (rechtBack)
  CMS.stale=false;
- const h=CMS.v==='feed'?cmFeedHtml():CMS.v==='post'?cmPostHtml():CMS.v==='create'?cmCreateHtml():CMS.v==='admin'?cmAdminHtml():cmListHtml();
+ const h=CMS.v==='feed'?cmFeedHtml():CMS.v==='post'?cmPostHtml():CMS.v==='create'?cmCreateHtml():CMS.v==='admin'?cmAdminHtml():CMS.v==='friends'?dmFriendsHtml():CMS.v==='dm'?dmChatHtml():CMS.v==='handle'?dmHandleHtml():cmListHtml();
  v.innerHTML='<div class="cmw">'+h+'</div>'+cmSheetHtml();cmBind()}
 const cmErrBox=()=>CMS.err?'<p class="cmerr" role="alert">'+esc(CMS.err)+'</p>':'';
 const cmLoading='<p class="mut cmload">Lädt …</p>';
@@ -71,14 +72,14 @@ function cmPostHtml(){const p=CMS.p,m=CMS.me;if(!p)return '<div class="cmtop"><b
   (!mine?'<button class="cmtx" onclick="cmSheet(\'report\',{type:\''+type+'\',id:'+oid+'})" aria-label="'+(type==='post'?'Beitrag':'Kommentar')+' melden">Melden</button>':'')+
   (adm&&!mine?'<button class="cmtx dn" onclick="cmBan(\''+id+'\',true)">Sperren</button>':'');
  let h='<div class="cmtop"><button class="pill" onclick="cmFeed(\''+p.channel+'\')">← # '+esc(c.label||'Chat')+'</button>'+cmMeBtn()+'</div>'+cmErrBox()+
-  '<article class="card cmart"><p class="cmby"><span><b>'+esc(p.author)+'</b> '+cmBadge(p.rank,p.author_anon)+' <span class="mut">· '+cmAgo(p.created_at)+'</span></span></p>'+
+  '<article class="card cmart"><p class="cmby"><span><b>'+esc(p.author)+'</b> '+cmBadge(p.rank,p.author_anon)+dmPa(p.author_id,p.author_anon,p.mine)+' <span class="mut">· '+cmAgo(p.created_at)+'</span></span></p>'+
   '<h1 class="cmh1 cmpt">'+esc(p.title)+'</h1>'+(p.hidden?'<p class="cmchk hid">Ausgeblendet, wird von der Moderation geprüft. Nur du'+(adm?' und die Moderation sehen':' siehst')+' ihn.</p>':'')+
   (p.image?'<div class="cmimgw"><img class="cmimg" src="'+esc(cmImg(p.image))+'" alt="Bild zum Beitrag" onclick="zoom(this)"><span class="mut">Antippen zum Vergrößern</span></div>':'')+
   (p.body?'<p class="cmbody">'+cmTxt(p.body)+'</p>':'')+
   (p.check_state?'<div class="cmcheck c-'+p.check_state+'">'+cmChk(p.check_state)+'<p>'+esc(p.check_text||'')+'</p><p class="mut">Mit Wave Checker nach dem Regelwerk geprüft, keine Kursprognose oder Anlageempfehlung.</p></div>':'')+
   '<div class="cmacts">'+act(p.author_id,p.author_anon,p.rank,p.mine,'post',p.id)+'</div></article>'+
   '<h2 class="cmcmh">'+p.list.length+(p.list.length===1?' Kommentar':' Kommentare')+'</h2>';
- h+=p.list.map(k=>'<div class="cmcm" data-cm="'+k.id+'"><p class="cmby"><span><b>'+esc(k.author)+'</b> '+cmBadge(k.rank,k.author_anon)+' <span class="mut">· '+cmAgo(k.created_at)+'</span></span></p>'+
+ h+=p.list.map(k=>'<div class="cmcm" data-cm="'+k.id+'"><p class="cmby"><span><b>'+esc(k.author)+'</b> '+cmBadge(k.rank,k.author_anon)+dmPa(k.author_id,k.author_anon,k.mine)+' <span class="mut">· '+cmAgo(k.created_at)+'</span></span></p>'+
   (k.hidden?'<p class="cmchk hid">Ausgeblendet, wird geprüft</p>':'')+'<p class="cmbody">'+cmTxt(k.body)+'</p><div class="cmacts">'+act(k.author_id,k.author_anon,k.rank,k.mine,'comment',k.id)+'</div></div>').join('');
  if(p.hidden&&!adm)return h;
  if(can&&!(m&&m.banned)){const guest=!m||m.anon;
@@ -119,7 +120,9 @@ function cmAdminHtml(){const A=CMS.admin;
  let h='<div class="cmtop"><button class="pill" onclick="cmList()">← Chats</button>'+cmMeBtn()+'</div><h1 class="cmh1">Moderation</h1>'+
   '<p class="mut cmsub">Gemeldete Inhalte. Ab 3 Meldungen sind sie ausgeblendet, bis du entscheidest.</p>'+cmErrBox();
  if(!A)return h+(CMS.err?'':cmLoading);
- if(!A.length)return h+'<p class="mut cmempty">Nichts zu tun.</p>';
+ h+=dmAdmHtml(); // gemeldete Privatchats (01.12.2026)
+ if(!A.length)return h+(CMS.admdm&&CMS.admdm.length?'':'<p class="mut cmempty">Nichts zu tun.</p>');
+ if(CMS.admdm&&CMS.admdm.length)h+='<h2 class="cmcmh">Beiträge und Kommentare</h2>';
  const RS=Object.fromEntries(CM_REASONS);
  return h+A.map(x=>{const u=x.user||{},why=Object.entries(x.reasons||{}).map(([k,n])=>'<span class="cmchip">'+esc(RS[k]||k)+' · '+n+'</span>').join('');
   return '<div class="card cmad" data-ad="'+x.type+'-'+x.id+'"><p class="cmby"><span><b>'+(x.type==='post'?'Beitrag':'Kommentar')+'</b> in # '+esc(cmChan(x.channel).label||x.channel)+(x.hidden?' · <span class="cmchk hid">ausgeblendet</span>':'')+'</span><span class="mut">'+cmAgo(x.created_at)+'</span></p>'+
@@ -136,13 +139,15 @@ function cmSheet(t,o){CMS.sheet=t?{t,o:o||{},msg:''}:null;CMS.err='';cmRender();
 function cmSheetHtml(){const S=CMS.sheet;if(!S)return '';const m=CMS.me;let h='';
  if(S.t==='acct'&&m&&!m.anon)h='<h2>Dein Konto</h2><p class="mut">Level '+m.level+' · '+(m.rank?cmBadge(m.rank):'noch kein Rang')+(m.capped?' · von der Moderation zurückgesetzt':'')+'</p>'+
   '<p class="mut cmsmall">Dein Level kommt aus der App (Bronze ab 5, Silber ab 20, Gold ab 35, Platin ab 55) und wird bei jedem Besuch übernommen.</p>'+
+  '<p class="cmhdrow"><span>Dein @Name: <b>'+(m.handle?'@'+esc(m.handle):'noch keiner')+'</b></span><button class="cmtx" id="cmhdchg">'+(m.handle?'Ändern':'Wählen')+'</button></p>'+
   '<label class="cmlab" for="cmacname">Name in der Community</label><input id="cmacname" maxlength="24" value="'+esc(m.name||cmNick())+'">'+(m.name?'':'<p class="cmsmall">Wähle einen Namen, unter dem andere deine Beiträge sehen.</p>')+
   '<button class="p" id="cmacsave">Namen speichern</button><button id="cmlogout">Abmelden</button><button class="cmtx" onclick="cmSheet()">Schließen</button>';
- else if(S.t==='acct')h='<h2>Anmelden</h2><p class="mut">Für Gold+ und Upranken. Dein Level aus der App wird ins Konto übernommen. Kein Passwort nötig.</p>'+
+ else if(S.t==='acct')h=(S.o.why?'<p class="cminfo dmwhy">'+esc(S.o.why)+'</p>':'')+'<h2>Anmelden</h2><p class="mut">Für Gold+ und Upranken. Dein Level aus der App wird ins Konto übernommen. Kein Passwort nötig.</p>'+
   (S.sent?'<p class="cmok" role="status">Schau in dein Postfach: Wir haben dir einen Anmelde-Link an '+esc(S.sent)+' geschickt.</p>':
   '<label class="cmlab" for="cmmail">E-Mail-Adresse</label><input id="cmmail" type="email" autocomplete="email" inputmode="email">'+
   '<button class="p" id="cmmailgo">Anmelde-Link per E-Mail</button><p class="mut cmsmall">Mit der Anmeldung akzeptierst du die '+rechtA('community-regeln')+' und die '+rechtA('datenschutz')+'.</p>')+'<button class="cmtx" onclick="cmSheet()">'+(S.sent?'Schließen':'Später')+'</button>';
  else if(S.t==='discard')h='<h2>Beitrag verwerfen?</h2><p class="mut">Dein Entwurf geht verloren.</p><div class="cmrow"><button id="cmkeepw" onclick="cmSheet()">Weiter schreiben</button><button class="cmdn p" id="cmdisc" onclick="cmDiscard()">Verwerfen</button></div>';
+ else if(S.t==='dmrep')h=dmSheetHtml(S);
  else if(S.t==='report')h='<h2>'+(S.o.type==='post'?'Beitrag':'Kommentar')+' melden</h2><p class="mut">Nach mehreren Meldungen wird er ausgeblendet, bis er geprüft ist.</p>'+
   '<div role="radiogroup" aria-label="Grund">'+CM_REASONS.map(r=>'<button role="radio" aria-checked="'+(S.o.reason===r[0])+'" class="cmreason'+(S.o.reason===r[0]?' on':'')+'" data-r="'+r[0]+'">'+r[1]+'</button>').join('')+'</div>'+
   (S.o.reason==='sonstiges'?'<label class="cmlab" for="cmnote">Was ist los? (optional)</label><input id="cmnote" maxlength="300">':'')+
@@ -154,7 +159,7 @@ function cmBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
  on('#cmnew',()=>{const c=cmChan(CMS.ch),m=CMS.me;if(cmCan(c)){CMS.form={kind:c.section!=='lernen'&&CM_DRAFT?'count':'text',title:'',body:'',name:'',ch:CMS.ch};CMS.img=null;CMS.chpick=false;CMS.v='create';cmRender();window.scrollTo(0,0);cmFocus()}
   else if(!m||m.anon)cmSheet('acct');else toast('Dafür fehlt dir noch Rang Gold. Ein Mitglied ab Gold kann dich upranken.')});
  on('#cmsend',cmComment);on('#cmpub',cmPublish);on('#cmmailgo',cmMailGo);on('#cmacsave',cmNameSave);on('#cmrepgo',cmReport);
- on('#cmlogout',async()=>{try{const sb=await cmSb();await sb.auth.signOut()}catch(_){}CMS.me=null;CMS.sheet=null;cmRender()});
+ on('#cmlogout',async()=>{try{const sb=await cmSb();await sb.auth.signOut()}catch(_){}CMS.me=null;CMS.sheet=null;dmStop();dmBadgeSet(0);if(/^(friends|dm|handle)$/.test(CMS.v))CMS.v='list';cmRender()});
   document.querySelectorAll('.cmreason').forEach(b=>b.onclick=()=>{CMS.sheet.o.reason=b.dataset.r;cmRender()});
  on('#cmcx',cmCancel);on('#cmchb',()=>{CMS.chpick=!CMS.chpick;cmRender();const o=$(CMS.chpick?'.cmcho.on,.cmcho:not(:disabled)':'#cmchb');if(o)o.focus()});
  document.querySelectorAll('.cmcho').forEach(b=>b.onclick=()=>{CMS.form.ch=b.dataset.cho;CMS.chpick=false;CMS.err='';cmRender();const x=$('#cmchb');if(x)x.focus()});
@@ -167,20 +172,23 @@ function cmBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
  if($('#view .cmcw'))cmVV();
  const fi=$('#cmfile');if(fi)fi.onchange=async()=>{const f=fi.files&&fi.files[0];if(!f)return;cmKeep();CMS.err='';
   try{const r=await cmShrink(f);if(CMS.img)URL.revokeObjectURL(CMS.img.url);CMS.img={blob:r.blob,url:URL.createObjectURL(r.blob)};CMS.form.kind='image'}catch(_){CMS.err='Dieses Bild ließ sich nicht lesen. Nimm bitte ein PNG oder JPG.'}cmRender()};
- const cb=$('#cmcbody');if(cb)cb.oninput=()=>{CMS.form.cbody=cb.value}}
+ const cb=$('#cmcbody');if(cb)cb.oninput=()=>{CMS.form.cbody=cb.value}
+ on('#cmhdchg',()=>{CMS.sheet=null;dmHandle(CMS.me&&CMS.me.handle?'change':'first')});dmBind()}
 function cmKeep(){const g=id=>{const e=$(id);return e?e.value:null},f=CMS.form,t=g('#cmtitle'),b=g('#cmbody'),n=g('#cmname');if(t!==null)f.title=t;if(b!==null)f.body=b;if(n!==null)f.name=n}
 
 async function cmList(){CMS.v='list';CMS.err='';cmRender();window.scrollTo(0,0);
- try{const[c]=await Promise.all([cmRpc('channel_list'),cmLoadMe().catch(()=>null)]);CMS.chans=c;cmSeenSave(c);CMNEU=0;tabDot()}catch(e){CMS.err=cmErrText(e)}cmRender()} // gesehen: kein roter Punkt mehr (30.11.2026)
+ try{const[c]=await Promise.all([cmRpc('channel_list'),cmLoadMe().catch(()=>null)]);CMS.chans=c;cmSeenSave(c);CMNEU=0;tabDot()}catch(e){CMS.err=cmErrText(e)}
+ if(CMS.v==='list'&&CMS.me&&!CMS.me.anon&&CMS.me.handle===null&&!CMS.hdAsked){CMS.hdAsked=true;return dmHandle('first')} // @Name einmal abfragen (01.12.2026)
+ cmRender()} // gesehen: kein roter Punkt mehr (30.11.2026)
 async function cmFeed(id){CMS.v='feed';CMS.ch=id;CMS.posts=null;CMS.err='';cmRender();window.scrollTo(0,0);
  try{const[L]=await Promise.all([cmRpc('post_list',{p_channel:id}),CMS.chans?null:cmRpc('channel_list').then(c=>CMS.chans=c),CMS.me?null:cmLoadMe().catch(()=>null)]);
   if(CMS.ch!==id)return;CMS.posts=L;CMS.more=L.length>=30}catch(e){CMS.err=cmErrText(e)}cmRender()}
 async function cmMore(){try{const L=await cmRpc('post_list',{p_channel:CMS.ch,p_before:CMS.posts[CMS.posts.length-1].id});CMS.posts=CMS.posts.concat(L);CMS.more=L.length>=30}catch(e){CMS.err=cmErrText(e)}cmRender()}
 async function cmPost(id,keep){CMS.v='post';if(!keep){CMS.p=null;CMS.form.cbody=''}CMS.err='';cmRender();if(!keep)window.scrollTo(0,0);
  try{const[p]=await Promise.all([cmRpc('post_get',{p_id:id}),CMS.chans?null:cmRpc('channel_list').then(c=>CMS.chans=c),CMS.me?null:cmLoadMe().catch(()=>null)]);
-  if(!p)CMS.err='Diesen Beitrag gibt es nicht mehr.';else{CMS.p=p;CMS.ch=p.channel}}catch(e){CMS.err=cmErrText(e)}cmRender()}
+  if(!p)CMS.err='Diesen Beitrag gibt es nicht mehr.';else{await dmRelLoad([p].concat(p.list).filter(x=>!x.author_anon).map(x=>x.author_id));CMS.p=p;CMS.ch=p.channel}}catch(e){CMS.err=cmErrText(e)}cmRender()}
 async function cmAdmin(){CMS.v='admin';CMS.admin=null;CMS.err='';cmRender();window.scrollTo(0,0);
- try{CMS.admin=await cmRpc('admin_reports');if(!CMS.chans)CMS.chans=await cmRpc('channel_list')}catch(e){CMS.err=cmErrText(e)}cmRender()}
+ try{CMS.admin=await cmRpc('admin_reports');await dmAdmLoad();if(!CMS.chans)CMS.chans=await cmRpc('channel_list')}catch(e){CMS.err=cmErrText(e)}cmRender()}
 // Abbrechen: mit Eingaben erst kurz nachfragen (Blatt „Beitrag verwerfen?“), dann Entwurf weg (01.12.2026)
 const cmDirty=()=>{const f=CMS.form;return !!((f.title||'').trim()||(f.body||'').trim()||f.kind!=='text')};
 function cmCancel(){cmKeep();if(cmDirty()&&!(CMS.sheet&&CMS.sheet.t==='discard'))return cmSheet('discard');cmDiscard()}

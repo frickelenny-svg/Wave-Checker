@@ -1,5 +1,5 @@
 # Community (30.11.2026, Lenny): Supabase pausiert Projekte im Gratis-Tarif nach 7 Tagen ohne Abfragen.
-# Diese Action fragt einmal am Tag die Funktion ping() ab (liest nur die Anzahl der Kanäle). Kostenlos, kein Geheimnis nötig:
+# Diese Action fragt einmal am Tag die Funktion ping() ab (liest nur die Anzahl der Kanäle) und ruft seit 01.12.2026 den Löschjob der Privatchats auf. Kostenlos, kein Geheimnis nötig:
 # Der Publishable Key ist öffentlich (steht auch in js/community/daten.js). Von Hand starten: GitHub → Actions → Supabase wach halten → Run workflow.
 name: Supabase wach halten
 on:
@@ -13,4 +13,11 @@ jobs:
       - name: ping()
         run: |
           curl -sS --fail-with-body -m 30 -X POST "https://yepybpgsnlxfeaqidkqj.supabase.co/rest/v1/rpc/ping" \
+            -H "apikey: sb_publishable_vG_sRRJgG3a8d3celZC9OQ_IUJ4yOKy" -H "Content-Type: application/json" -d '{}'
+      # Privatchats (01.12.2026, Lenny): Dateien von Chats ohne Nachricht seit 90 Tagen löschen (Edge Function dateien-aufraeumen,
+      # supabase/functions/). Schlägt der Aufruf fehl (Funktion noch nicht eingerichtet), bleibt der Lauf trotzdem grün.
+      - name: Dateien der Privatchats aufräumen
+        continue-on-error: true
+        run: |
+          curl -sS --fail-with-body -m 120 -X POST "https://yepybpgsnlxfeaqidkqj.supabase.co/functions/v1/dateien-aufraeumen" \
             -H "apikey: sb_publishable_vG_sRRJgG3a8d3celZC9OQ_IUJ4yOKy" -H "Content-Type: application/json" -d '{}'

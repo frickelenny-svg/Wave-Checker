@@ -59,7 +59,14 @@ function cmErrText(e,me){const m=String(e&&(e.message||e.error_description||e)||
   target_capped:'Der Rang dieses Mitglieds wurde von der Moderation zurückgesetzt.',target_not_account:'Gäste kann man nicht upranken.',
   own_content:'Eigene Beiträge kannst du nicht melden.',no_post:'Diesen Beitrag gibt es nicht mehr.',no_comment:'Diesen Kommentar gibt es nicht mehr.',
   not_allowed:'Das darfst du nicht.',not_admin:'Nur für die Moderation.',need_body:'Schreib noch einen Text.',need_image:'Wähle noch ein Bild.',
-  bad_image:'Das Bild ließ sich nicht zuordnen. Bitte lade es noch einmal hoch.',no_channel:'Diesen Chat gibt es nicht.',target_banned:'Dieses Mitglied ist gesperrt.'};
+  bad_image:'Das Bild ließ sich nicht zuordnen. Bitte lade es noch einmal hoch.',no_channel:'Diesen Chat gibt es nicht.',target_banned:'Dieses Mitglied ist gesperrt.',
+  // Freunde und Privatchats (01.12.2026)
+  need_handle:'Wähle zuerst deinen @Namen.',handle_bad:'Der @Name braucht 3 bis 20 Zeichen: Buchstaben, Zahlen und _.',handle_taken:'Diesen @Namen hat schon jemand.',
+  handle_wait:'Deinen @Namen kannst du nur alle 30 Tage ändern.',limit_requests:'Du hast schon 20 offene Anfragen. Warte, bis welche angenommen werden, oder zieh welche zurück.',
+  blocked:'Das geht nicht: Einer von euch hat den anderen blockiert.',not_friends:'Ihr seid nicht befreundet. Schick zuerst eine Freundschaftsanfrage.',
+  no_request:'Diese Anfrage gibt es nicht mehr.',no_chat:'Diesen Chat gibt es nicht.',limit_dm:'Du schreibst sehr schnell. Warte kurz (höchstens 60 Nachrichten pro Minute).',
+  too_long:'Die Nachricht ist zu lang (höchstens 2000 Zeichen).',file_big:'Die Datei ist größer als 5 MB.',file_type:'Nur Bilder (PNG, JPG, WebP) und PDF-Dateien.',
+  bad_file:'Die Datei ließ sich nicht zuordnen. Bitte noch einmal senden.',upload_denied:'Die Datei ließ sich nicht hochladen. Höchstens 50 Dateien am Tag, nur an Freunde.',not_self:'Das geht nicht mit dir selbst.'};
  for(const k in T)if(m.includes(k))return T[k];
  if(/anonymous sign-ins are disabled/i.test(m))return 'Gastbeiträge sind gerade nicht möglich. Melde dich per E-Mail-Link an.';
  if(/not_guest|config/.test(m))return 'Die Community ist gerade nicht erreichbar. Versuch es später noch einmal.';

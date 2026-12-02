@@ -171,6 +171,27 @@ die Füllung des Labels).
   Abzeichen und Gerät/Konto, Knöpfe Freigeben, Löschen (rot), Gerät bzw. Konto sperren, Rang zurücksetzen, Ansehen.
 - Meldungen (`#toast`) stehen in der Community über der Leiste unten und lassen Tipps durch.
 
+## Freunde und Privatchats (seit 01.12.2026, nach der Vorlage „Freunde“ auf dem Design-Canvas)
+- Sprechblase oben rechts in der Community neben der Konto-Pille: runder Knopf 44 px (`--chip`, Strich-Icon 22 px), roter Zähler (`--notify`, weiß 11 px fett,
+  Rand 2 px `--bg`, ab 10 „9+“) für offene Anfragen + ungelesene Nachrichten.
+- „Freunde“: Zurück-Pille „← Community“, rechts der eigene @Name in `--muted`, Überschrift „Freunde“. Reiter als weiße Leiste mit drei gleich breiten
+  Knöpfen (44 px, gewählt blau gefüllt, weiß): „Chats (2)“, „Anfragen (1)“, „Suchen“. Zeilen als weiße Karten (Ecken 16 px, mind. 64 px): Avatar 42 px rund
+  mit Anfangsbuchstaben, Rand in Rangfarbe (`--r1`–`--r4`, ohne Rang `--line`), @Name fett, Rang klein in Rang-Textfarbe, darunter letzte Nachricht
+  bzw. Hinweis in `--muted`, rechts roter Ungelesen-Zähler. Anfragen mit „Ablehnen“ (weiß, Rand) und „Annehmen“ (blau); darunter „Gesendet“ und „Blockiert“.
+  Suche: Feld 48 px „@Name suchen“, Treffer mit „Anfrage senden“/„Annehmen“/„Chat öffnen“ (blau) bzw. „Angefragt“ (weiß, Rand).
+- @Name wählen: Karte bis 560 px, klein „EINMALIG“ (bzw. „EINSTELLUNGEN“) in `--accent-text`, Überschrift „Wähle deinen @Namen“, ein Satz, Feld mit festem „@“
+  davor, darunter live „✓ @Name ist frei“ (`--okt`) bzw. „✕ Schon vergeben“ (`--badt`), „Speichern“ blau, „Später“ als Textknopf.
+- Person+ im Beitrag direkt hinter Name und Abzeichen: Strich-Icon 18 px in `--accent-text`, Tippfläche 40 px rund ohne Rand; Zustände Person+ (anfragen),
+  Uhr in `--muted` (angefragt), Sprechblase (Freunde, öffnet den Chat). Bestätigung als Meldung (`#toast`).
+- Chat: eigene Ansicht wie „Beitrag verfassen“ (Handy Vollbild über dem sichtbaren Bereich, PC/iPad Fenster bis 640 px, höchstens 80 % der Höhe). Kopf weiß:
+  ← (44 px), Avatar 36 px, @Name und Rang, ⋯ öffnet ein Menü (Karte mit Schatten, Zeilen 44 px: „Freundschaft beenden“, „Blockieren“ und „Chat melden“ in
+  `--badt`). Fläche `--bg`, oben mittig klein der Hinweis „Dateien werden nach 90 Tagen ohne Aktivität in diesem Chat gelöscht.“ Blasen bis 78 % breit:
+  eigene rechts blau mit weißer Schrift (Ecken 18/18/4/18), fremde links weiß mit Rand (18/18/18/4), Uhrzeit 11 px unten rechts. Bilder bis 260 px hoch
+  (antippen vergrößert), PDF als Zeile mit Datei-Icon, Name und Größe (unterstrichen, öffnet den Link). Leiste unten weiß: Bild- und Büroklammer-Knopf (44 px rund,
+  `--chip`, `--accent-text`), rundes Feld „Nachricht“, blauer Senden-Knopf 44 px. Ohne Freundschaft bzw. blockiert statt der Leiste ein Satz in `--muted`.
+- Moderation: „Gemeldete Privatchats“ als Karten wie andere Meldungen, Nachrichten in einem Kasten (`--bg`, bis 340 px hoch, scrollt), Knöpfe „Erledigt“ und
+  „@Name sperren“ (rot).
+
 ## Rechtliches (seit 30.11.2026)
 - Impressum, Datenschutzerklärung, Community-Regeln als eine Karte (`.card.recht`, höchstens 760 px breit): oben „← Zurück“, Titel `h1`
   (Bricolage), Abschnitte `h2` Bricolage 700 1,05 rem (Datenschutz nummeriert), Fließtext wie überall, Links `--accent-text` unterstrichen.

@@ -198,7 +198,8 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok(await page.evaluate(() => window.__cmOtp.email === 'low@x.de' && /\?community=1$/.test(window.__cmOtp.options.emailRedirectTo)), 'Anmelde-Link mit Rückweg ?community=1');
       await tap('.cmsheet .cmtx'); // Schließen
       const low = await page.evaluate(() => CM_FAKE_SB.__login('low@x.de')); // Klick auf den Link
-      await page.waitForSelector('#cmacname'); await fill('#cmacname', 'Lowi'); await tap('#cmacsave'); await page.waitForFunction(() => !document.querySelector('.cmsheet')); await idle();
+      // seit 01.12.2026: erst der @Name (wird auch Anzeigename), statt des Namens im Konto-Blatt
+      await page.waitForSelector('#dmhdin'); await fill('#dmhdin', 'Lowi'); await page.waitForSelector('.dmhdst.ok'); await tap('#dmhdgo'); await page.waitForSelector('#cmnew'); await idle();
       ok((await txt('.cmme')).includes('Lowi · Level 10 · Bronze'), 'Konto-Anzeige: ' + await txt('.cmme'));
       ok((await q1('select level from public.profiles where id = $1', [low]))[0].level === 10, 'Level aus der App nicht übernommen');
       ok((await txt('#cmnew')).includes('Posten ab Gold'), 'Bronze-Knopf in Gold+');
