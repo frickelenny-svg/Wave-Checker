@@ -223,5 +223,5 @@ Vorlage: `project/Freunde.dc.html` auf dem Design-Canvas (https://claude.ai/arti
 - Freischalten, wenn Lenny es sagt (Impressum, Datenschutzerklärung, Community-Regeln stehen seit 30.11.2026). Später eigene Domain mit Resend statt Gmail, Google-Login. Turnstile live erst prüfbar, wenn Funktion und Secret eingerichtet sind.
 - Kein Live-Update für Beiträge (nur Privatchats haben Echtzeit): neue Beiträge erscheinen nach dem nächsten Öffnen des Chats.
 - Konto löschen gibt es seit 02.12.2026 im Rang-Blatt. Dateien aus Privatchats des gelöschten Kontos bleiben im Bucket `dm`, bis der Löschjob sie entfernt;
-  die Datenschutzerklärung sagt noch „Ein Konto … lösche ich auf Anfrage per E-Mail“ (Text von Lenny, nicht geändert).
+  die Datenschutzerklärung beschreibt das seit 02.12.2026 (Abschnitt Community; Speicherung von @Name und E-Mail im Browser).
 - „In Community teilen“ im Ergebnis von „Eigenen Chart prüfen“ ist im UI-Test nur über `cmShareCount` geprüft, nicht über den ganzen Zählablauf.
