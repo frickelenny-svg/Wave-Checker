@@ -48,6 +48,10 @@ Subwellen ohne Klammern (i ii iii iv v bzw. a b c) als Plakette in Größe 2: Fl
 Handy bzw. 10 px am PC (immer kleiner als die Hauptwellen), Punkte der Subwellen ebenfalls `#4A7DFF` (`.wpt2`). Labels überlappen nie: Hauptwellen
 stehen fest, eine Plakette rückt in ihrer Richtung weiter nach außen, dann schräg oder waagerecht daneben, immer ganz in der Chartfläche.
 Labels von Punkten außerhalb der Ansicht werden nicht gezeichnet.
+Seit 03.12.2026: Gemeinsame Pivots (Subwellen- und Hauptwellen-Label am selben Punkt) stehen untereinander, Plakette innen, Hauptlabel außen
+(Tief darunter, Hoch darüber; `labStack` wie in „Wie geht es weiter?“). Nach „Prüfen“ richtig: nur die eigenen Labels, 2,2 s grün umrandet (`.okr`,
+`--ok`, 2,5 px). Musterlösung nur nach einem Fehlversuch über den Schalter „Musterlösung zeigen“ (Stil der Mitteilungs-Schalter `.pssw`): Plakette ohne
+Füllung, Rand `--muted` gestrichelt 4/3, Schrift `--muted` (`.wsol`, `.wsolt`), Punkt als gestrichelter Kreis (`.wsolp`); nie wie die eigene Zählung.
 
 ### Leiste „Größer · Kleiner · Löschen“ am Chart (seit 26.11.2026 abends)
 - Erscheint im Werkzeug Auswählen, sobald ein Punkt bzw. eine Zählung gewählt ist, als kleine schwebende Leiste direkt am gewählten Label

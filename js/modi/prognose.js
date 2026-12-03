@@ -318,7 +318,7 @@ function progn(arg,lvl){
    const units=ord.map(k=>U[k].sort((a,b)=>a.rank-b.rank)).sort((A,B)=>(B.some(a=>a.c)?1:0)-(A.some(a=>a.c)?1:0));
    const wOf=a=>a.c?24:String(a.t).replace(/<[^>]*>/g,'').length*7.6,inY=y=>y>=16&&y<=H-BP-4;
    // y-Werte eines Stapels in Richtung up, um sh weiter nach außen geschoben
-   const lay=(A,up,sh)=>{let y=0;return A.map((a,i)=>{const g=a.gap||(a.c?[14,22]:[10,18]);y=i?y+(up?-1:1)*(a.c||A[i-1].c?19:15):a.py+(up?-g[0]:g[1]);return y+(up?-sh:sh)})};
+   const lay=(A,up,sh)=>labStack(A[0].py,up,A.map((a,i)=>{const g=a.gap||(a.c?[14,22]:[10,18]);return i?(a.c||A[i-1].c?19:15):(up?g[0]:g[1])})).map(y=>y+(up?-sh:sh)); // gemeinsame Funktion (03.12.2026)
    units.forEach(A0=>{let A=A0;const big=A[A.length-1];let up=big.up;
     for(let tries=0;tries<2;tries++){
      let ys=lay(A,up,0);if(!ys.every(inY)){const o=lay(A,!up,0);if(o.every(inY))up=!up;ys=up===big.up?ys:o}

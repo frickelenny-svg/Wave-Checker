@@ -32,6 +32,11 @@ const TOL=2; // erlaubte Abweichung beim Setzen eines Punktes, in Kerzen
 // Labels bleiben ganz im Bild: nahe am Rand rücken sie nach innen (Breite grob aus Zeichenzahl und Schriftgröße).
 const L0=l=>l==='0'?'Start':l;
 const LFS=()=>innerWidth<=600?14:11;
+// Gemeinsame Pivots (03.12.2026, Lenny; vorher nur in „Wie geht es weiter?“): Labels an einem Punkt bilden einen Stapel untereinander,
+// die kleinste Welle innen am Punkt, die größte außen (Hoch: nach oben, Tief: nach unten). gaps = Abstände, sortiert von klein nach groß:
+// erster vom Punkt, jeder weitere vom vorigen Label (Mitte zu Mitte bzw. Grundlinie zu Grundlinie). Ergebnis: y je Label.
+// Genutzt von progn (lay) und drawS („Subwellen zählen“).
+const labStack=(py,up,gaps)=>{let y=py;return gaps.map(g=>y+=(up?-1:1)*g)};
 const labX=(x,t,fs)=>{const w=String(t).length*fs*.6;return Math.max(w/2+3,Math.min(W-w/2-3,x))};
 function draw(R,marks,showPiv,tl){ // tl: gesetzte Dreieckspunkte (0,A,B,C,D,E) für die Trendlinien, sonst null
  chartSize();const lo=Math.min(...R.pr),hi=Math.max(...R.pr),Y=p=>44+(hi-p)/(hi-lo)*(H-88),X=i=>X0+i*DX; // oben und unten Platz für die Punkt-Kreise

@@ -23,26 +23,36 @@ function drawS(R,pts,band,vw){
  const labs=[],dots=[],L={};
  pts.forEach(q=>{const i=q.i,up=R.pr[i]>=(R.pr[i-1]??-1e9)&&R.pr[i]>=(R.pr[i+1]??-1e9),x=X(i),y=Y(R.pr[i]);
   if(q.set)dots.push('<circle '+(q.sub&&!q.drag?'class="wpt2" ':'')+'cx="'+x+'" cy="'+y+'" r="'+(q.drag?8:6)+'" fill="'+(q.drag?'var(--accent)':'var(--text)')+'" stroke="var(--surface)" stroke-width="'+(q.drag?2.5:1.5)+'"/>'); // gezogener Punkt hervorgehoben (18.11.2026)
-  if(q.l==='0'){if(!q.set)dots.push('<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="var(--muted)"/>');return} // Start: Marker statt „0“
+  if(q.l==='0'){if(!q.set&&!q.sol)dots.push('<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="var(--muted)"/>');return} // Start: Marker statt „0“
   if(x<-2||x>W+2)return; // Punkt außerhalb der Ansicht: kein Label (sonst stapeln sie sich am Rand)
+  if(q.sol){const fs=subFs(),t=subTxt(q.l),w=t.length*fs*.62+10,h=fs+7; // Musterlösung (03.12.2026): grau, gestrichelt, ohne Füllung
+   dots.push('<circle class="wsolp" cx="'+x+'" cy="'+y+'" r="4.5"/>');
+   labs.push({q,sol:1,t,fs,w,h,x:labX(x,t,fs+3),cy:y+(up?-(12+h/2):12+h/2),dir:up?-1:1});return}
   if(q.sub){const fs=subFs(),t=subTxt(q.l),w=t.length*fs*.62+8,h=fs+6;
    labs.push({q,sub:1,t,fs,w,h,x:labX(x,t,fs+3),cy:y+(up?-(9+h/2):9+h/2),dir:up?-1:1})}
   else{const fs=q.set?20:LFS(),w=String(q.l).length*fs*.66+6,h=fs*1.3,by=y+(up?(q.set?-11:-6)-(q.far?13:0):(q.set?24:14)+(q.far?13:0));
    labs.push({q,t:q.l,fs,w,h,x:labX(x,q.l,fs),cy:by-fs*.35,dir:up?-1:1})}});
- // Überlappung auflösen: Hauptwellen stehen fest, Subwellen weichen aus (erst weiter nach außen, dann schräg zur Seite)
- const box=[],hit=(b,o)=>Math.abs(b.x-o.x)<(b.w+o.w)/2+2&&Math.abs(b.cy-o.cy)<(b.h+o.h)/2+2;
- labs.filter(b=>!b.sub).concat(labs.filter(b=>b.sub)).forEach(b=>{
+ // Gemeinsame Pivots (03.12.2026, Lenny, Screenshot: „v“ und „1“ nebeneinander am Tief): Subwellen- und Hauptwellen-Label am selben Punkt
+ // stehen untereinander, das Subwellen-Label innen am Punkt, das Hauptlabel außen (Tief: darunter, Hoch: darüber); labStack wie in progn.
+ const half=b=>b.sub?b.h/2:b.fs*.5,byI={};labs.forEach(b=>{if(!b.sol)(byI[b.q.i]=byI[b.q.i]||[]).push(b)});
+ Object.values(byI).forEach(A=>{if(A.length<2)return;A.sort((a,b)=>(b.sub?1:0)-(a.sub?1:0));const up=A[A.length-1].dir<0,py=Y(R.pr[A[0].q.i]),x=A[A.length-1].x;
+  const ys=labStack(py,up,A.map((b,k)=>k?half(A[k-1])+3+half(b):(b.sub?9:8)+half(b)));A.forEach((b,k)=>{b.cy=ys[k];b.x=x;b.stk=1})});
+ // Überlappung auflösen: Hauptwellen und Stapel stehen fest, Subwellen und Musterlösung weichen aus (erst weiter nach außen, dann schräg zur Seite)
+ const box=[],hit=(b,o)=>Math.abs(b.x-o.x)<(b.w+o.w)/2+2&&Math.abs(b.cy-o.cy)<(b.h+o.h)/2+2,mv=b=>(b.sub&&!b.stk)||b.sol;
+ labs.filter(b=>!mv(b)).concat(labs.filter(b=>b.sub&&!b.stk),labs.filter(b=>b.sol)).forEach(b=>{
   // Kandidaten: weiter außen, schräg, waagerecht daneben; nur innerhalb der Chartfläche. Passt nichts frei, die erste Stelle im Bild.
-  if(b.sub){const y0=b.cy,x0=b.x,tries=[[0,0]],inY=c=>c-b.h/2>=1&&c+b.h/2<=H-1;
+  if(mv(b)){const y0=b.cy,x0=b.x,tries=[[0,0]],inY=c=>c-b.h/2>=1&&c+b.h/2<=H-1;
    for(let k=1;k<=4;k++)tries.push([0,k*b.h*.55],[k*b.w*.5,k*b.h*.3],[-k*b.w*.5,k*b.h*.3],[k*(b.w*.55+6),-b.h*.4],[-k*(b.w*.55+6),-b.h*.4]);
    let first=null;
    for(const[dx,dy]of tries){b.x=Math.max(b.w/2+2,Math.min(W-b.w/2-2,x0+dx));b.cy=y0+b.dir*dy;if(!inY(b.cy))continue;if(!first)first=[b.x,b.cy];if(!box.some(o=>hit(b,o))){first=null;break}}
    if(first)[b.x,b.cy]=first;else if(!inY(b.cy))b.cy=Math.max(b.h/2+1,Math.min(H-b.h/2-1,b.cy))}
   box.push(b)});
  labs.forEach(b=>{const q=b.q,d=q.drag?' drg':'';if(q.set)L[q.i]={x:b.x,y:b.cy};
-  if(b.sub)s+='<g class="subl'+d+'"><rect class="wlv2" x="'+(b.x-b.w/2)+'" y="'+(b.cy-b.h/2)+'" width="'+b.w+'" height="'+b.h+'" rx="4"/><text class="lab wt2" style="font-size:'+b.fs+'px;dominant-baseline:central" x="'+b.x+'" y="'+b.cy+'">'+b.t+'</text></g>';
-  else s+='<text class="lab'+d+'" '+(q.set?'style="font-size:20px;font-weight:800;paint-order:stroke;stroke:var(--surface);stroke-width:5px" ':'')+'x="'+b.x+'" y="'+(b.cy+b.fs*.35)+'">'+b.t+'</text>'});
- SUBG={X,Y,L,DXs,va,vb,box:labs.map(b=>({t:b.t,sub:!!b.sub,x:b.x,y:b.cy,w:b.w,h:b.h}))};
+  // Richtig gezählt (03.12.2026): die eigenen Labels kurz grün umrandet (.okr), keine zweite Zählung
+  if(b.sol)s+='<g class="subsol"><rect class="wsol" x="'+(b.x-b.w/2)+'" y="'+(b.cy-b.h/2)+'" width="'+b.w+'" height="'+b.h+'" rx="4"/><text class="lab wsolt" style="font-size:'+b.fs+'px;dominant-baseline:central" x="'+b.x+'" y="'+b.cy+'">'+b.t+'</text></g>';
+  else if(b.sub)s+='<g class="subl'+d+'"><rect class="wlv2'+(q.ok?' okr':'')+'" x="'+(b.x-b.w/2)+'" y="'+(b.cy-b.h/2)+'" width="'+b.w+'" height="'+b.h+'" rx="4"/><text class="lab wt2" style="font-size:'+b.fs+'px;dominant-baseline:central" x="'+b.x+'" y="'+b.cy+'">'+b.t+'</text></g>';
+  else s+=(q.ok?'<rect class="okr okm" x="'+(b.x-b.w/2-3)+'" y="'+(b.cy-b.h/2)+'" width="'+(b.w+6)+'" height="'+b.h+'" rx="6"/>':'')+'<text class="lab'+d+'" '+(q.set?'style="font-size:20px;font-weight:800;paint-order:stroke;stroke:var(--surface);stroke-width:5px" ':'')+'x="'+b.x+'" y="'+(b.cy+b.fs*.35)+'">'+b.t+'</text>'});
+ SUBG={X,Y,L,DXs,va,vb,box:labs.map(b=>({t:b.t,i:b.q.i,sub:!!b.sub,sol:!!b.sol,set:!!b.q.set,stk:!!b.stk,x:b.x,y:b.cy,w:b.w,h:b.h}))};
  return s+dots.join('')+'</svg>';
 }
 function pickSub(){pick('sub')} // gleiche Musterliste wie bei den anderen Modi
@@ -59,9 +69,14 @@ function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedbac
  const vzoom=(f,ix)=>{const v=m.vw,sp=v.b-v.a,ns=Math.max(SUBMIN,Math.min(N,sp/f));vset(ix-(ix-v.a)/sp*ns,ns)};
  const fx=()=>m.fixed.map(q=>q.sub?q:{...q,far:m.s>0}); // Hauptbeschriftung rückt in den Subwellen-Schritten nach außen
  // alle Punkte des Schritts, auch beim Ziehen in voller Größe mit Markierung; nur der gezogene ist hervorgehoben (18.11.2026)
- const cur=g=>fx().concat(m.sel.map((i,k)=>({i,l:g.labels[k],sub:!!g.w,set:1,drag:k===DRAGK})));
+ // Seit 03.12.2026 (Lenny, Screenshot): Nach „Prüfen“ standen die eigenen Punkte doppelt im Chart (schon in m.fixed und noch in m.sel),
+ // die zweite Kopie wich versetzt aus und sah aus wie eine zweite Zählung. Jetzt kommen sie erst beim „Weiter“ in m.fixed.
+ // Richtig: eigene Labels kurz grün umrandet (m.okT). Musterlösung nur nach einem Fehlversuch über den Schalter „Musterlösung zeigen“ (m.sol).
+ const cur=g=>{const ok=m.done&&performance.now()<m.okT,so=m.sol&&!m.done?g.truth.map((i,k)=>({i,l:g.labels[k],sol:1})):[];
+  return fx().concat(m.sel.map((i,k)=>({i,l:g.labels[k],sub:!!g.w,set:1,ok,drag:k===DRAGK})),so)};
+ const solBtn=()=>'<button id="sol" role="switch" aria-checked="'+!!m.sol+'" class="pssw solsw"><span>Musterlösung zeigen</span><i aria-hidden="true"></i></button>';
  const render=fb=>keepView(m,()=>render0(fb)),render0=fb=>{ // keepView: kein Verrutschen beim Punktsetzen (26.11.2026)
-  const g=stages[m.s],n=g.labels.length,band=g.w?[g.lo,g.hi]:null;
+  const g=stages[m.s],n=g.labels.length,band=g.w?[g.lo,g.hi]:null;if(!fb)m.sol=false; // ohne Rückmeldung (Punkte geändert) keine Musterlösung
   $('#view').innerHTML='<p class="kick">Subwellen zählen · '+P.title+' · Schritt '+(m.s+1)+' von '+stages.length+'</p><p class="task">'+g.t+' Nächster Punkt: <span class="nextpt">'+(m.sel.length<n?L0(g.labels[m.sel.length]):'fertig')+'</span></p>'+
    '<div class="subzm" role="group" aria-label="Zoom"><span class="mut">'+(matchMedia('(hover:hover)').matches?'Ziehen verschiebt, Mausrad zoomt':'Wischen verschiebt, zwei Finger zoomen')+'</span><button data-sz="fit" aria-label="'+(g.w?'Welle zeigen':'Ganzen Chart zeigen')+'" title="'+(g.w?'Welle zeigen':'Ganzen Chart zeigen')+'">'+ICON.reset+'</button><button data-sz="-" aria-label="Herauszoomen">−</button><button data-sz="+" aria-label="Hineinzoomen">+</button></div>'+
    '<div class="chart">'+drawS(R,cur(g),band,m.vw)+'</div><div class="dock"><button class="p" id="chk" '+(m.sel.length<n||m.done?'disabled':'')+'>Prüfen</button><button id="und" '+(m.done?'disabled':'')+'>Rückgängig</button><button id="rst" '+(m.done?'disabled':'')+'>Neu setzen</button></div><div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
@@ -110,15 +125,17 @@ function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedbac
    if(z==='fit')m.vw=vfit(g);else vzoom(z==='+'?1.5:1/1.5,c);rd()});
   $('#und').onclick=()=>{m.sel.pop();render()};$('#rst').onclick=()=>{m.sel=[];render()};
   $('#chk').onclick=verify;
+  const sb=$('#sol');if(sb)sb.onclick=()=>{m.sol=!m.sol;sb.setAttribute('aria-checked',m.sol);rd()};
+  if(m.done&&performance.now()<m.okT)setTimeout(()=>{if($('#svg')===svg&&m.done)rd()},m.okT-performance.now()+30); // grüner Rand verschwindet
  };
  const fail=()=>{m.failed=true;if(st.streak)st.streak=0,stats()};
- const msg=h=>{fail();render('<p class="bad">Noch nicht ganz.</p>'+h)};
+ const msg=h=>{fail();render('<p class="bad">Noch nicht ganz.</p>'+h+solBtn())};
  const tipUI=f=>{const r=IM.rules[f[0]],pre='In den Subwellen von Welle '+stages[m.s].nm+': ';
   const lines=['Die Zählung ist noch nicht regelkonform.'];
   if(m.tips>=1)lines.push('Tipp 1: '+pre+mt(r.hint));
   if(m.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(r.name)+'“.');
   if(m.tips>=3)lines.push('Tipp 3: '+tag(IM,f[0])+'. '+r.ex);
-  render('<p class="bad">Noch nicht ganz.</p>'+lines.map(tipLine).join('')+(m.tips<3?'<button id="tip">Tipp anzeigen</button>':''));
+  render('<p class="bad">Noch nicht ganz.</p>'+lines.map(tipLine).join('')+(m.tips<3?'<button id="tip">Tipp anzeigen</button>':'')+solBtn());
   const t=$('#tip');if(t)t.onclick=()=>{m.tips++;tipUI(f)};
  };
  const tipMain=f=>{const r=P.rules[f[0]];
@@ -126,7 +143,7 @@ function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedbac
   if(m.tips>=1)lines.push('Tipp 1: '+mt(r.hint));
   if(m.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(r.name)+'“.');
   if(m.tips>=3)lines.push('Tipp 3: '+tag(P,f[0])+'. '+r.ex);
-  render('<p class="bad">Noch nicht ganz.</p>'+lines.map(tipLine).join('')+(m.tips<3?'<button id="tip">Tipp anzeigen</button>':''));
+  render('<p class="bad">Noch nicht ganz.</p>'+lines.map(tipLine).join('')+(m.tips<3?'<button id="tip">Tipp anzeigen</button>':'')+solBtn());
   const t=$('#tip');if(t)t.onclick=()=>{m.tips++;tipMain(f)};
  };
  const verify=()=>{
@@ -150,15 +167,14 @@ function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedbac
     w+=warns(IM,v).map(id=>lvlNote(IM,id)).join('');}
    else if(!(v[1]>v[0]&&v[2]<v[1]&&v[3]>v[2]))return msg('<p>Eine dreiteilige Welle läuft a in Richtung der Welle, b dagegen und c wieder in Richtung der Welle. Prüfe die Richtung deiner Punkte.</p>');
   }
-  m.done=true;const gain=Math.max(2,5-2*m.tips);m.gain+=gain;st.pts+=gain;stats();
+  m.done=true;m.sol=false;m.okT=performance.now()+2200;const gain=Math.max(2,5-2*m.tips);m.gain+=gain;st.pts+=gain;stats();
   const last=m.s===stages.length-1;
   const done=(main?'Hauptwellen':'Subwellen von Welle '+g.nm)+' regelkonform! +'+gain+' Punkte';
   if(last&&!m.failed){st.streak++;stats();}
   if(last){exSolved(P.key,(m.tt||0)+m.tips);pathMark('sub')} // Rang: Tipps aller Stufen zusammen
-  m.fixed=m.fixed.concat(m.sel.map((i,k)=>({i,l:g.labels[k],sub:!main})));
   render('<p class="ok">'+done+'</p>'+w+(last?'<p class="mut">Runde geschafft: '+m.gain+' Punkte.</p>':'')+'<button class="p" id="nxt">'+(last?'Nächster Chart':'Weiter')+'</button>');
   // nächster Schritt: automatisch in die nächste Welle zoomen bzw. schwenken
-  $('#nxt').onclick=()=>{if(last)return sub(P.key);m.s++;m.sel=[];m.tt=(m.tt||0)+m.tips;m.tips=0;m.done=false;m.vw=vfit(stages[m.s]);render();};
+  $('#nxt').onclick=()=>{if(last)return sub(P.key);m.fixed=m.fixed.concat(m.sel.map((i,k)=>({i,l:g.labels[k],sub:!main})));m.s++;m.sel=[];m.tt=(m.tt||0)+m.tips;m.tips=0;m.done=false;m.vw=vfit(stages[m.s]);render();};
  };
  fbReg({k:P.key,get:()=>({s:m.s,sel:m.sel.slice(),fixed:m.fixed}),set:a=>{m.s=a.s;m.sel=a.sel.slice();m.fixed=a.fixed;m.vw=vfit(stages[m.s]);render()}, // Feedback (30.11.2026)
   txt:()=>'Schritt '+(m.s+1)+': '+m.fixed.filter(q=>q.l!=='0').map(q=>q.l+' Kerze '+q.i).concat(m.sel.map((i,k)=>L0(stages[m.s].labels[k])+' Kerze '+i)).join(', ')});

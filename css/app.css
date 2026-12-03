@@ -660,3 +660,11 @@ button.cmwho{display:inline;min-height:0;margin:0;padding:0;border:0;background:
 .psk{display:inline-flex;vertical-align:middle;width:26px;height:26px;border-radius:8px;background:var(--chip);color:var(--accent-text);align-items:center;justify-content:center}.psk svg{width:18px;height:18px}
 .pshow .cmsh-in>button{min-height:48px}
 @media (prefers-reduced-motion:reduce){.pssw i::after{transition:none}}
+/* „Subwellen zählen“ nach dem Prüfen (03.12.2026, Lenny): richtig gezählt = eigene Labels kurz grün umrandet; Musterlösung nur über den Schalter,
+   grau, gestrichelter Rand, ohne Füllung (nie mit der eigenen Zählung zu verwechseln). Schalter im Stil der Mitteilungs-Schalter (.pssw). */
+.okr{stroke:var(--ok);stroke-width:2.5;animation:okin .35s ease-out}.okr.okm{fill:none}
+@keyframes okin{from{stroke-width:7;stroke-opacity:.3}to{stroke-width:2.5;stroke-opacity:1}}
+.wsol{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 3}.lab.wsolt{fill:var(--muted);font-weight:600}
+.wsolp{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 2}
+.pssw.solsw{margin-top:10px;background:var(--bg)}
+@media (prefers-reduced-motion:reduce){.okr{animation:none}}

@@ -32,7 +32,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Chart-Generator (`genImp` … `genCx`, `makeRound`, `partF`, `PAT.*.recog/subs/ctx`) | `js/generator/muster.js` |
 | Runden mit Subwellen (`makeSubRound`, `pickAlt`) | `js/generator/subwellen.js` |
 | Kursdaten „Wie geht es weiter?“ (`PGK`, `PGSUB`, `PGTF`, `pgData`, `pgFr`, `PGLINE`) | `js/generator/prognose-kurs.js` |
-| Kleiner Chart der Übungsmodi (`draw`, `chartSize`, `startDrag`, `ordHint`, `labX`) | `js/chart/zeichnen.js` |
+| Kleiner Chart der Übungsmodi (`draw`, `chartSize`, `startDrag`, `ordHint`, `labX`), Label-Stapel an gemeinsamen Pivots (`labStack`) | `js/chart/zeichnen.js` |
 | Punkte setzen/ziehen im kleinen Chart (`bindPoints`) | `js/chart/punkte.js` |
 | Spielstand, localStorage: Punkte/Serie, Fortsetzen, Pfad, Tagesaufgabe-Speicher, Ränge je Kapitel und je Modus (`exSolved`, `rankCheck`, `rnPush`, `MONAME`, `moRank`), Level-Rang (`lvNow`, `lvRank`, `LVR`) | `js/speicher.js` |
 | Bausteine: `$`, `keepView`/`taskMin` (Seite bleibt stehen), Icons (`ico`, `ICON`), `stufe`, `lvlNote`, `stats`, `isl`, `toast`, Weiter-Knopf in die Leiste | `js/ui/bausteine.js` |
@@ -287,6 +287,15 @@ Gilt für „Wie geht es weiter?“ Leicht/Schwer, „Eigenen Chart prüfen“, 
 - Test: `node tests/subwellen-zoom.js [Runden]` (Playwright, Handy 390 × 664/iPad/PC, `MUSTER=imp,fe`, `SHOTS=Ordner`; 5 Runden rund 4 min): Zoom je
   Schritt, Wischen, Knöpfe, zwei Finger/Mausrad, echte Tipps an den Wendepunkten, Labels (Text, Größe, Farbe, Kontrast, ≥ 9 px am Bildschirm, keine
   Überlappung, nichts abgeschnitten), Ziehen im Zoom, Rückgängig, Prüfen regelkonform. Nach Änderungen an `sub`/`drawS` laufen lassen.
+- Nach „Prüfen“ (seit 03.12.2026, Lenny, Handy-Screenshot mit einem zweiten Satz i–v neben den eigenen Labels): Ursache war keine Musterlösung, sondern
+  die eigenen Punkte doppelt (schon in `m.fixed` und noch in `m.sel`); sie kommen jetzt erst bei „Weiter“ in `m.fixed`. Richtig: eigene Labels 2,2 s grün
+  umrandet (`m.okT`, `.okr`). Falsch: Schalter „Musterlösung zeigen“ (`#sol`, `role=switch`, `m.sol`, `solBtn`) unter der Rückmeldung, Musterlösung grau
+  gestrichelt ohne Füllung (`q.sol`, `.subsol`); Punkte ändern blendet sie aus. Die anderen Modi zeigen nie Lösung und eigene Zählung zusammen
+  (Tagesaufgabe: Lösung in eigenem Chart). Gemeinsame Pivots: `labStack(py, up, gaps)` (`js/chart/zeichnen.js`) stapelt Labels an einem Punkt, kleinste
+  innen; genutzt von `drawS` (Subwelle innen, Hauptwelle außen) und `progn` (`lay`).
+- Test: `node tests/subwellen-pruefen.js [Runden]` (Playwright, Handy/PC, Impuls und Zigzag im Wechsel, `NUR`, `SHOTS`; 2 Runden rund 80 s): richtig
+  (jedes Label einmal, grüner Rand kommt und geht, kein Schalter), falsch (Schalter aus, an: Musterlösung grau/gestrichelt/ohne Füllung, aus, nach
+  Rückgängig weg), Stapel am Hoch und am Tief (untereinander, Hauptlabel außen, keine Überlappung).
 
 ## Punkte ziehen, alle Modi (seit 18.11.2026)
 Gilt für „Chart durchzählen“, „Muster erkennen – Schwer“, Tagesaufgabe (`bindPoints`), „Subwellen zählen“ (`sub`) und
