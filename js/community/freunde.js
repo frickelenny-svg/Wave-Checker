@@ -67,7 +67,7 @@ const dmHdErrSt=e=>cmMissing(e)?'setup':/network/.test(e&&e.message)?'net':/hand
 function dmHdStatus(){const H=CMS.hd;if(H.st==='ok')return['✓ @'+esc(H.val)+' ist frei','ok'];const s=DMHST[H.st]||DMHST.hint;return[s[0],s[1]]}
 function dmHandleHtml(){const H=CMS.hd||{mode:'first',st:'hint',val:''},m=CMS.me,ch=H.mode==='change',st=dmHdStatus();
  const wait=ch&&m&&m.handle_next&&new Date(m.handle_next)>new Date()?new Date(m.handle_next).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'';
- return '<div class="cmtop"><button class="pill" onclick="dmHdBack()">← Community</button></div>'+
+ return '<div class="cmtop"><button class="pill bk" onclick="dmHdBack()">← Community</button></div>'+
   '<div class="card dmhd"><p class="kick">'+(ch?'Einstellungen':'Einmalig')+'</p><h1 class="cmh1">'+(ch?'@Namen ändern':'Wähle deinen @Namen')+'</h1>'+
   '<p class="mut">Unter diesem Namen können andere dich finden und dir eine Freundschaftsanfrage schicken.</p>'+
   '<label class="cmlab" for="dmhdin">@Name</label><div class="dmhdw"><span aria-hidden="true">@</span><input id="dmhdin" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(H.val||'')+'"></div>'+
@@ -97,7 +97,7 @@ async function dmFriends(tab){CMS.v='friends';CMS.frTab=tab||CMS.frTab||'chats';
 async function dmOvLoad(){try{const o=await cmRpc('friends_overview');CMS.fr=o;dmBadgeSet(o.badge)}catch(e){CMS.err=cmErrText(e,CMS.me)}
  if(CMS.v==='friends'){const q=$('#dmq'),f=q&&document.activeElement===q;cmRender();if(f){const n=$('#dmq');n.focus();n.setSelectionRange(n.value.length,n.value.length)}}}
 function dmFriendsHtml(){const m=CMS.me,O=CMS.fr,t=CMS.frTab||'chats';
- let h='<div class="cmtop"><button class="pill" onclick="cmList()">← Community</button>'+(dmAcct()&&m.handle?'<span class="dmme">@'+esc(m.handle)+'</span>':'')+'</div>'+
+ let h='<div class="cmtop"><button class="pill bk" onclick="cmList()">← Community</button>'+(dmAcct()&&m.handle?'<span class="dmme">@'+esc(m.handle)+'</span>':'')+'</div>'+
   '<h1 class="cmh1">Freunde</h1>'+cmErrBox();
  if(!dmAcct())return h+'<div class="card dmguest"><p>Melde dich an, um Freunde hinzuzufügen.</p><p class="mut cmsmall">Mit Konto findest du andere über ihren @Namen, schickst Freundschaftsanfragen und schreibst private Nachrichten.</p><button class="p" onclick="cmSheet(\'acct\')">Anmelden</button></div>';
  const un=O?O.chats.reduce((a,c)=>a+(+c.unread||0),0):0,rq=O?O.req_in.length:0;

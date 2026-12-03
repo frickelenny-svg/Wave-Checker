@@ -7,7 +7,8 @@ let CMS={v:'list',ch:null,chans:null,posts:null,more:false,p:null,me:null,admin:
  form:{kind:'text',title:'',body:'',name:'',ch:null},img:null,rep:null,listen:false};
 // Links unter „Chart teilen“ und „Kommentieren“ (30.11.2026)
 const CM_RL='Es gelten die '+rechtA('community-regeln')+' und die '+rechtA('datenschutz')+'.';
-let CM_DRAFT=null; // geteilte Zählung {blob, url, state, text}
+let CM_DRAFT=null; // geteilte Zählung {blob, url (fertiges Bild, Rückfall), state, text, raw/rawUrl (Bild ohne Labels), data (Zählung, 03.12.2026)}
+const cmDraftDrop=()=>{if(!CM_DRAFT)return;URL.revokeObjectURL(CM_DRAFT.url);if(CM_DRAFT.rawUrl)URL.revokeObjectURL(CM_DRAFT.rawUrl);delete ZLD.draft;CM_DRAFT=null};
 
 function community(go){CMS.err='';pathMark('community');if(!CMS.listen){CMS.listen=true;cmSb().then(sb=>sb.auth.onAuthStateChange(ev=>{
   // nach dem E-Mail-Link (bzw. Abmelden) Profil neu laden; nicht mitten im Absenden
@@ -28,7 +29,7 @@ async function cmLoadMe(){const s=await cmSession();if(!s){CMS.me=null;dmStop();
 // merkt sich die App {id, handle, next, email} in waveChecker.commMe (nur Konten; Gäste und Abmelden löschen den Eintrag).
 const CM_ME='waveChecker.commMe';
 function cmMeSave(me,s){try{if(me&&!me.anon)localStorage.setItem(CM_ME,JSON.stringify({id:me.id,handle:me.handle||null,next:me.handle_next||null,email:s&&s.user&&s.user.email||cmMeLoad()&&cmMeLoad().email||null}));
- else localStorage.removeItem(CM_ME)}catch(_){}rkBtn()}
+ else localStorage.removeItem(CM_ME)}catch(_){}rkBtn();if(me&&!me.anon)fsLogin(me.id)} // Fortschritt im Konto (03.12.2026)
 const cmMeLoad=()=>{try{return JSON.parse(localStorage.getItem(CM_ME))}catch(_){return null}}; // gleicher Schlüssel wie rkAcct (js/ui/raenge.js)
 // Ziele aus dem Rang-Blatt: Anmelden (Blatt mit E-Mail-Link in der Community), @Name ändern
 async function cmGo(what){if(what==='login'){CMS.sheet={t:'acct',o:{},msg:''};return community()}
@@ -53,14 +54,21 @@ const cmLock='<svg class="cmlock" role="img" aria-label="Nur lesen" viewBox="0 0
 // Oben rechts nur noch das Freunde-Symbol (dmBtn, js/community/freunde.js). Der Namens-Knopf „Name · Level · Rang“ bzw. „Als Gast · Anmelden“ entfällt
 // seit 02.12.2026 (Lenny): Konto und Anmelden stehen im Rang-Blatt der Kopfzeile (rankSheet, js/ui/raenge.js).
 function cmMeBtn(){return '<span class="cmtopr">'+dmBtn()+'</span>'}
-function cmChk(s,big){if(!s)return '';const t=s==='ok'?'✓ Regelkonform geprüft':s==='warn'?ICON.warn+'Subwellen prüfen':'✗ Verstößt gegen eine Regel';
+// Prüfergebnis unter dem Bild (03.12.2026, Lenny): Überschrift und je Zählung eine Zeile (rows aus den Zählungsdaten); alte Beiträge: ihr Text
+function cmCheckCard(st,rows,txt){if(!st)return '';
+ const body=rows&&rows.length?'<ul class="cmrows">'+rows.map(r=>'<li class="c-'+esc(r.s||'')+'"><span class="cmrn">'+esc(r.n)+'</span><span class="cmrt">'+esc(r.t)+'</span></li>').join('')+'</ul>':
+  txt?'<p>'+esc(String(txt).replace(/^(Deine Zählung ist regelkonform\.|Deine Zählung verstößt gegen das Regelwerk\.|Prüfe die Subwellen\.)\s*/,''))+'</p>':'';
+ return '<div class="cmcheck c-'+st+'">'+cmChk(st)+body+'<p class="mut">Mit Wave Checker nach dem Regelwerk geprüft, keine Kursprognose oder Anlageempfehlung.</p></div>'}
+// Bild eines Beitrags: geteilte Zählung live (zlSvg), sonst das Bild ganz (nicht beschnitten)
+function cmZl(p){if(!p.count||!p.image)return null;ZLD[p.id]={D:p.count,url:cmImg(p.image)};return p.id}
+function cmChk(s,big){if(!s)return '';const t=s==='ok'?'✓ Zählung regelkonform':s==='warn'?ICON.warn+'Subwellen prüfen':'✗ Regelverstoß'; // Überschriften seit 03.12.2026 ohne „Deine …“
  return '<span class="cmchk c-'+s+'">'+t+'</span>'}
 
 // ---------------------------------------------------------------- Zeichnen
 function cmRender(){const v=$('#view');if(!v)return;if($('#view .recht')){CMS.stale=true;return} // Rechtliches offen: nach „← Zurück“ neu zeichnen (rechtBack)
  CMS.stale=false;
  const h=CMS.v==='feed'?cmFeedHtml():CMS.v==='post'?cmPostHtml():CMS.v==='create'?cmCreateHtml():CMS.v==='admin'?cmAdminHtml():CMS.v==='friends'?dmFriendsHtml():CMS.v==='dm'?dmChatHtml():CMS.v==='handle'?dmHandleHtml():cmListHtml();
- v.innerHTML='<div class="cmw">'+pushAskIn(h)+'</div>'+cmSheetHtml();cmBind()} // pushAskIn: Hinweis „Mitteilungen bei neuen Nachrichten?“ (02.12.2026)
+ v.innerHTML='<div class="cmw">'+pushAskIn(h)+'</div>'+cmSheetHtml();cmBind();zlFill(v)} // pushAskIn: Hinweis „Mitteilungen bei neuen Nachrichten?“ (02.12.2026)
 const cmErrBox=()=>CMS.err?'<p class="cmerr" role="alert">'+esc(CMS.err)+'</p>':'';
 const cmLoading='<p class="mut cmload">Lädt …</p>';
 
@@ -76,13 +84,13 @@ function cmListHtml(){const C=CMS.chans;
     '<span class="cmchc">'+(c.n?'<span aria-label="'+c.n+' Beiträge">'+c.n+'</span>':'')+(cmCan(c)?'':cmLock)+'</span></button>').join('')+'</section>'});
  return h+'</div>'+rechtFuss()}
 
-function cmPostCard(p){const img=p.image?'<img class="cmthumb" src="'+esc(cmImg(p.image))+'" alt="" loading="lazy">':'';
+function cmPostCard(p){const z=cmZl(p),img=z?'<span class="zl cmzl" data-zl="'+z+'" onclick="event.stopPropagation();zlOpen('+z+')" title="Vollbild mit Zoom"></span>':p.image?'<img class="cmthumb" src="'+esc(cmImg(p.image))+'" alt="" loading="lazy">':'';
  return '<button class="cmpost" data-post="'+p.id+'" onclick="cmPost('+p.id+')"><span class="cmby"><span><b>'+esc(p.author)+'</b> '+cmBadge(p.rank,p.author_anon)+'</span><span class="mut">'+cmAgo(p.created_at)+'</span></span>'+
   img+'<span class="cmtitle">'+esc(p.title)+'</span>'+(p.kind==='text'&&p.body?'<span class="cmexc">'+esc(p.body.slice(0,160))+(p.body.length>160?' …':'')+'</span>':'')+
   '<span class="cmmeta">'+cmChk(p.check_state)+(p.hidden?'<span class="cmchk hid">Ausgeblendet, wird geprüft</span>':'')+'<span class="mut">'+p.comments+(p.comments===1?' Kommentar':' Kommentare')+'</span></span></button>'}
 
 function cmFeedHtml(){const c=cmChan(CMS.ch),S=CM_SECT[c.section]||CM_SECT.all,can=cmCan(c),m=CMS.me;
- let h='<div class="cmtop"><button class="pill" onclick="cmList()">← Chats</button>'+cmMeBtn()+'</div>'+
+ let h='<div class="cmtop"><button class="pill bk" onclick="cmList()">← Chats</button>'+cmMeBtn()+'</div>'+
   '<p class="kick cmk-'+c.section+'">'+S.t+'</p><h1 class="cmh1"># '+esc(c.label)+'</h1>'+
   '<p class="cminfo">'+(c.min_rank?'Lesen: alle. Posten: Mitglieder ab Rang Gold (Level 35) oder per Uprank.':'Offen für alle, auch ohne Anmeldung.')+'</p>'+cmErrBox();
  if(!CMS.posts)h+=CMS.err?'<button onclick="cmFeed(CMS.ch)">Noch einmal versuchen</button>':cmLoading;
@@ -91,18 +99,19 @@ function cmFeedHtml(){const c=cmChan(CMS.ch),S=CM_SECT[c.section]||CM_SECT.all,c
  const lbl=can?(c.section==='lernen'?'+ Frage stellen':'+ Chart teilen'):!m||m.anon?'Anmelden, um hier zu posten':m.banned?'Gesperrt':'Posten ab Gold (Level 35)';
  return h+'<div class="dock cmdock"><button class="p cmpostbtn" id="cmnew"'+(m&&m.banned&&!can?' disabled':'')+'>'+lbl+'</button></div>'}
 
-function cmPostHtml(){const p=CMS.p,m=CMS.me;if(!p)return '<div class="cmtop"><button class="pill" onclick="cmFeed(CMS.ch)">← Chat</button></div>'+cmErrBox()+(CMS.err?'':cmLoading);
+function cmPostHtml(){const p=CMS.p,m=CMS.me;if(!p)return '<div class="cmtop"><button class="pill bk" onclick="cmFeed(CMS.ch)">← Chat</button></div>'+cmErrBox()+(CMS.err?'':cmLoading);
  const c=cmChan(p.channel),can=cmCan(c),adm=m&&m.admin,act=(id,anon,rk,mine,type,oid)=>
   (cmCanUp(rk,anon,id)?'<button class="cmup" onclick="cmUprank(\''+id+'\')">↑ Upranken</button>':'')+
   (mine||adm?'<button class="cmtx dn" onclick="cmDel(\''+type+'\','+oid+')">Löschen</button>':'')+
   (!mine?'<button class="cmtx" onclick="cmSheet(\'report\',{type:\''+type+'\',id:'+oid+'})" aria-label="'+(type==='post'?'Beitrag':'Kommentar')+' melden">Melden</button>':'')+
   (adm&&!mine?'<button class="cmtx dn" onclick="cmBan(\''+id+'\',true)">Sperren</button>':'');
- let h='<div class="cmtop"><button class="pill" onclick="cmFeed(\''+p.channel+'\')">← # '+esc(c.label||'Chat')+'</button>'+cmMeBtn()+'</div>'+cmErrBox()+
+ let h='<div class="cmtop"><button class="pill bk" onclick="cmFeed(\''+p.channel+'\')">← # '+esc(c.label||'Chat')+'</button>'+cmMeBtn()+'</div>'+cmErrBox()+
   '<article class="card cmart"><p class="cmby"><span>'+cmWho(p.author_id,p.author)+' '+cmBadge(p.rank,p.author_anon)+dmPa(p.author_id,p.author_anon,p.mine)+' <span class="mut">· '+cmAgo(p.created_at)+'</span></span></p>'+
   '<h1 class="cmh1 cmpt">'+esc(p.title)+'</h1>'+(p.hidden?'<p class="cmchk hid">Ausgeblendet, wird von der Moderation geprüft. Nur du'+(adm?' und die Moderation sehen':' siehst')+' ihn.</p>':'')+
-  (p.image?'<div class="cmimgw"><img class="cmimg" src="'+esc(cmImg(p.image))+'" alt="Bild zum Beitrag" onclick="zoom(this)"><span class="mut">Antippen zum Vergrößern</span></div>':'')+
+  (cmZl(p)?'<div class="cmimgw"><span class="zl zlbig cmzl" data-zl="'+p.id+'" role="button" tabindex="0" aria-label="Zählung im Vollbild öffnen" onclick="zlOpen('+p.id+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();zlOpen('+p.id+')}"></span><span class="mut">Antippen: Vollbild mit Zoom, beim Hineinzoomen erscheinen die Subwellen</span></div>':
+   p.image?'<div class="cmimgw"><img class="cmimg" src="'+esc(cmImg(p.image))+'" alt="Bild zum Beitrag" onclick="zoom(this)"><span class="mut">Antippen zum Vergrößern</span></div>':'')+
   (p.body?'<p class="cmbody">'+cmTxt(p.body)+'</p>':'')+
-  (p.check_state?'<div class="cmcheck c-'+p.check_state+'">'+cmChk(p.check_state)+'<p>'+esc(p.check_text||'')+'</p><p class="mut">Mit Wave Checker nach dem Regelwerk geprüft, keine Kursprognose oder Anlageempfehlung.</p></div>':'')+
+  cmCheckCard(p.check_state,p.count&&p.count.res&&p.count.res.rows,p.check_text)+
   '<div class="cmacts">'+act(p.author_id,p.author_anon,p.rank,p.mine,'post',p.id)+'</div></article>'+
   '<h2 class="cmcmh">'+p.list.length+(p.list.length===1?' Kommentar':' Kommentare')+'</h2>';
  h+=p.list.map(k=>'<div class="cmcm" data-cm="'+k.id+'"><p class="cmby"><span>'+cmWho(k.author_id,k.author)+' '+cmBadge(k.rank,k.author_anon)+dmPa(k.author_id,k.author_anon,k.mine)+' <span class="mut">· '+cmAgo(k.created_at)+'</span></span></p>'+
@@ -128,7 +137,7 @@ function cmCreateHtml(){const f=CMS.form,m=CMS.me,guest=!m||m.anon,A=CMS.chans||
  if(CMS.chpick)pick='<div class="cmchp" role="listbox" aria-label="Chat wählen">'+['lernen','all','gold'].map(s=>{const L=A.filter(x=>x.section===s);if(!L.length)return '';
   return '<p class="cmchph cms-'+s+'"><i></i>'+CM_SECT[s].t+'</p>'+L.map(x=>{const ok=cmCan(x);return '<button role="option" class="cmcho'+(x.id===f.ch?' on':'')+'" data-cho="'+x.id+'" aria-selected="'+(x.id===f.ch)+'"'+(ok?'':' disabled aria-disabled="true"')+'><span><span class="cmhash">#</span>'+esc(x.label)+'</span>'+(ok?(x.id===f.ch?'<span aria-hidden="true">✓</span>':''):cmLock)+'</button>'}).join('')}).join('')+'</div>';
  let att='';
- if(f.kind==='count')att='<div class="cmatt"><img src="'+CM_DRAFT.url+'" alt="Vorschau deiner geprüften Zählung"><span class="cmattb">'+cmChk(CM_DRAFT.state)+'</span><button class="cmattx" id="cmattx" aria-label="Geprüfte Zählung entfernen">'+ICON.x+'</button></div>';
+ if(f.kind==='count')att='<div class="cmatt">'+(CM_DRAFT.data?'<span class="zl zlsm" data-zl="draft" aria-label="Vorschau deiner geprüften Zählung"></span>':'<img src="'+CM_DRAFT.url+'" alt="Vorschau deiner geprüften Zählung">')+'<span class="cmattb">'+cmChk(CM_DRAFT.state)+'</span><button class="cmattx" id="cmattx" aria-label="Geprüfte Zählung entfernen">'+ICON.x+'</button></div>';
  else if(f.kind==='image')att='<div class="cmatt"><img src="'+CMS.img.url+'" alt="Vorschau deines Bilds"><button class="cmattx" id="cmattx" aria-label="Bild entfernen">'+ICON.x+'</button></div>';
  return '<div class="cmcw" role="dialog" aria-modal="true" aria-labelledby="cmch1"><div class="cmcbar">'+
    '<button class="cmcx" id="cmcx" aria-label="Abbrechen">'+ICON.x+'</button><h1 id="cmch1">Neuer Beitrag</h1>'+
@@ -143,7 +152,7 @@ function cmCreateHtml(){const f=CMS.form,m=CMS.me,guest=!m||m.anon,A=CMS.chans||
   '<div id="cmtsl" class="cmtsl"></div><p class="mut cmcrl">'+CM_RL+'</p></div></div>'}
 
 function cmAdminHtml(){const A=CMS.admin,t=CMS.admTab||'rep',B=CMS.banned;
- let h='<div class="cmtop"><button class="pill" onclick="cmList()">← Chats</button>'+cmMeBtn()+'</div><h1 class="cmh1">Moderation</h1>'+
+ let h='<div class="cmtop"><button class="pill bk" onclick="cmList()">← Chats</button>'+cmMeBtn()+'</div><h1 class="cmh1">Moderation</h1>'+
   // Reiter Meldungen · Gesperrt (02.12.2026, Lenny)
   '<div class="dmtabs cmatabs" role="tablist" aria-label="Moderation">'+[['rep','Meldungen'],['ban','Gesperrt'+(B&&B.length?' ('+B.length+')':'')]].map(([k,l])=>
    '<button role="tab" id="cmat-'+k+'" aria-selected="'+(t===k)+'" class="'+(t===k?'on':'')+'" onclick="cmAdmTab(\''+k+'\')">'+l+'</button>').join('')+'</div>'+
@@ -258,7 +267,7 @@ function cmUserHtml(S){const u=S.o.u;if(!u)return '<h2>Profil</h2>'+(S.msg?'':cm
 const cmDirty=()=>{const f=CMS.form;return !!((f.title||'').trim()||(f.body||'').trim()||f.kind!=='text')};
 function cmCancel(){cmKeep();if(cmDirty()&&!(CMS.sheet&&CMS.sheet.t==='discard'))return cmSheet('discard');cmDiscard()}
 function cmDiscard(){CMS.sheet=null;CMS.err='';CMS.chpick=false;if(CMS.img){URL.revokeObjectURL(CMS.img.url);CMS.img=null}
- if(CMS.form.kind==='count'&&CM_DRAFT){URL.revokeObjectURL(CM_DRAFT.url);CM_DRAFT=null}CMS.form={kind:'text',title:'',body:'',name:'',ch:null};if(CMS.ch)cmFeed(CMS.ch);else cmList()}
+ if(CMS.form.kind==='count'&&CM_DRAFT)cmDraftDrop();CMS.form={kind:'text',title:'',body:'',name:'',ch:null};if(CMS.ch)cmFeed(CMS.ch);else cmList()}
 // Textfeld wächst mit dem Text (höchstens bis zur halben Fensterhöhe, dann scrollt es)
 function cmGrow(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,Math.max(120,innerHeight*.5))+'px'}
 // Handy: Ansicht folgt dem sichtbaren Bereich (offene Tastatur), damit „Posten“ oben erreichbar bleibt
@@ -270,9 +279,13 @@ addEventListener('keydown',e=>{if(e.key!=='Escape'||CMS.v!=='create'||!$('#view 
 function cmToOwn(){cmKeep();CMS.wantCount=true;ownChart()}
 
 // geteilte Zählung aus „Eigenen Chart prüfen“ (prognose.js, Knopf „In Community teilen“): Bild mit Labels und Prüfergebnis
-function cmShareCount(blob,res){if(CM_DRAFT&&CM_DRAFT.url)URL.revokeObjectURL(CM_DRAFT.url);
- const r=res||{},state=r.state||(r.ok?'ok':'bad'),text=[r.head].concat(r.lines||[]).filter(Boolean).join(' ').replace(/\s+/g,' ').slice(0,600);
+// Seit 03.12.2026 (Lenny): live = {raw: Bild ohne Labels, data: Zählung}; geteilt wird beides, die App zeichnet die Labels im Beitrag selbst.
+// blob (fertiges Bild mit Labels) bleibt Rückfall, falls die Datenbank post_count_set noch nicht kennt.
+function cmShareCount(blob,res,live){cmDraftDrop();
+ const r=res||{},state=r.state||(r.ok?'ok':'bad'),rows=live&&live.data&&live.data.res&&live.data.res.rows,
+  text=(rows&&rows.length?rows.map(x=>x.n+': '+x.t).join('; '):[r.head].concat(r.lines||[]).filter(Boolean).join(' ')).replace(/\s+/g,' ').slice(0,600);
  CM_DRAFT={blob,url:URL.createObjectURL(blob),state,text};
+ if(live&&live.raw&&live.data){CM_DRAFT.raw=live.raw;CM_DRAFT.data=live.data;CM_DRAFT.rawUrl=URL.createObjectURL(live.raw);ZLD.draft={D:live.data,url:CM_DRAFT.rawUrl}}
  if(!CMS.wantCount)CMS.form={kind:'count',title:'',body:'',name:'',ch:CMS.ch&&!String(CMS.ch).startsWith('lernen')?CMS.ch:null};
  CMS.wantCount=false;CMS.form.kind='count';if(CMS.img){URL.revokeObjectURL(CMS.img.url);CMS.img=null}CMS.chpick=false;community('create');window.scrollTo(0,0)}
 
@@ -287,10 +300,13 @@ async function cmPublish(){if(CMS.busy)return;cmKeep();const f=CMS.form,m=CMS.me
  if(guest&&(CM_LINK.test(f.title)||CM_LINK.test(f.body)||CM_LINK.test(name)))return fail('Links sind in Gastbeiträgen nicht erlaubt.');
  CMS.busy=true;CMS.err='';cmRender();let path=null;
  try{await cmAuth();if(!CMS.me)await cmLoadMe();if(guest)cmNickSave(name);
-  if(f.kind!=='text'){const b=f.kind==='image'?CMS.img.blob:(await cmShrink(CM_DRAFT.blob)).blob;path=await cmUpload(b)}
+  // Zählung live (03.12.2026): nur wenn der Server post_count_set kennt (Probe mit 0), sonst wie früher das fertige Bild
+  let live=f.kind==='count'&&CM_DRAFT.data?await cmRpc('post_count_set',{p_post:0,p_data:{}}).then(()=>true,()=>false):false;
+  if(f.kind!=='text'){const b=f.kind==='image'?CMS.img.blob:(await cmShrink(live?CM_DRAFT.raw:CM_DRAFT.blob)).blob;path=await cmUpload(b)}
   const id=await cmWrite('post',{p_channel:f.ch,p_name:name,p_title:f.title.trim(),p_body:f.body.trim(),p_kind:f.kind,p_image:path,
    p_check_state:f.kind==='count'?CM_DRAFT.state:null,p_check_text:f.kind==='count'?CM_DRAFT.text:null});
-  if(f.kind==='count'){URL.revokeObjectURL(CM_DRAFT.url);CM_DRAFT=null}if(CMS.img){URL.revokeObjectURL(CMS.img.url);CMS.img=null}
+  if(live)try{await cmRpc('post_count_set',{p_post:id,p_data:CM_DRAFT.data})}catch(e){console.warn('[Community] Zählungsdaten:',e&&e.message)} // Bild und Ergebnis bleiben auch ohne
+  if(f.kind==='count')cmDraftDrop();if(CMS.img){URL.revokeObjectURL(CMS.img.url);CMS.img=null}
   CMS.form={kind:'text',title:'',body:'',name:'',ch:null};CMS.chpick=false;CMS.busy=false;CMS.ch=f.ch;CMS.chans=null;toast('Beitrag veröffentlicht');cmPost(id)}
  catch(e){if(path)cmUnload(path);try{await cmLoadMe()}catch(_){}fail(cmErrText(e,CMS.me))}}
 

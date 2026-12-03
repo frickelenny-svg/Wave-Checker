@@ -33,10 +33,10 @@ function drawS(R,pts,band,vw){
   else{const fs=q.set?20:LFS(),w=String(q.l).length*fs*.66+6,h=fs*1.3,by=y+(up?(q.set?-11:-6)-(q.far?13:0):(q.set?24:14)+(q.far?13:0));
    labs.push({q,t:q.l,fs,w,h,x:labX(x,q.l,fs),cy:by-fs*.35,dir:up?-1:1})}});
  // Gemeinsame Pivots (03.12.2026, Lenny, Screenshot: „v“ und „1“ nebeneinander am Tief): Subwellen- und Hauptwellen-Label am selben Punkt
- // stehen untereinander, das Subwellen-Label innen am Punkt, das Hauptlabel außen (Tief: darunter, Hoch: darüber); labStack wie in progn.
+ // stehen untereinander, das Subwellen-Label innen am Punkt, das Hauptlabel außen (Tief: darunter, Hoch: darüber); labFit wie in progn (Seite und Reihenfolge bleiben, am Rand nach innen geschoben).
  const half=b=>b.sub?b.h/2:b.fs*.5,byI={};labs.forEach(b=>{if(!b.sol)(byI[b.q.i]=byI[b.q.i]||[]).push(b)});
  Object.values(byI).forEach(A=>{if(A.length<2)return;A.sort((a,b)=>(b.sub?1:0)-(a.sub?1:0));const up=A[A.length-1].dir<0,py=Y(R.pr[A[0].q.i]),x=A[A.length-1].x;
-  const ys=labStack(py,up,A.map((b,k)=>k?half(A[k-1])+3+half(b):(b.sub?9:8)+half(b)));A.forEach((b,k)=>{b.cy=ys[k];b.x=x;b.stk=1})});
+  const ys=labFit(py,up,A.map((b,k)=>k?half(A[k-1])+3+half(b):(b.sub?9:8)+half(b)),half(A[up?A.length-1:0])+1,H-half(A[up?0:A.length-1])-1);A.forEach((b,k)=>{b.cy=ys[k];b.x=x;b.stk=1})});
  // Überlappung auflösen: Hauptwellen und Stapel stehen fest, Subwellen und Musterlösung weichen aus (erst weiter nach außen, dann schräg zur Seite)
  const box=[],hit=(b,o)=>Math.abs(b.x-o.x)<(b.w+o.w)/2+2&&Math.abs(b.cy-o.cy)<(b.h+o.h)/2+2,mv=b=>(b.sub&&!b.stk)||b.sol;
  labs.filter(b=>!mv(b)).concat(labs.filter(b=>b.sub&&!b.stk),labs.filter(b=>b.sol)).forEach(b=>{

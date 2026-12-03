@@ -37,6 +37,10 @@ const LFS=()=>innerWidth<=600?14:11;
 // erster vom Punkt, jeder weitere vom vorigen Label (Mitte zu Mitte bzw. Grundlinie zu Grundlinie). Ergebnis: y je Label.
 // Genutzt von progn (lay) und drawS („Subwellen zählen“).
 const labStack=(py,up,gaps)=>{let y=py;return gaps.map(g=>y+=(up?-1:1)*g)};
+// labFit (03.12.2026, Lenny): wie labStack, passt der Stapel nicht in lo…hi, wird er als Ganzes nach innen geschoben. Seite und Reihenfolge bleiben
+// immer (Hoch: größere Welle oben, Tief: größere unten); früher klappte progn den Stapel am Rand auf die andere Seite, dann stand z. B. (C) über 2.
+// Genutzt von progn, drawS und den geteilten Zählungen in der Community (zlSvg).
+const labFit=(py,up,gaps,lo,hi)=>{const ys=labStack(py,up,gaps);if(lo===undefined)return ys;const mn=Math.min(...ys),mx=Math.max(...ys),d=mn<lo?lo-mn:mx>hi?hi-mx:0;return ys.map(y=>y+d)};
 const labX=(x,t,fs)=>{const w=String(t).length*fs*.6;return Math.max(w/2+3,Math.min(W-w/2-3,x))};
 function draw(R,marks,showPiv,tl){ // tl: gesetzte Dreieckspunkte (0,A,B,C,D,E) für die Trendlinien, sonst null
  chartSize();const lo=Math.min(...R.pr),hi=Math.max(...R.pr),Y=p=>44+(hi-p)/(hi-lo)*(H-88),X=i=>X0+i*DX; // oben und unten Platz für die Punkt-Kreise

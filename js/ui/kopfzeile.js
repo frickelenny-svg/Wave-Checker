@@ -14,6 +14,8 @@ $('#tolearn').onclick=()=>learn($('#tolearn').dataset.kap);
 // Kalender → Tagesaufgabe, Zählen im eigenen Bild → Hochladen, Community → eine Ebene höher (Beitrag → Chat → Chat-Liste, Freunde → Chat-Liste).
 // Gemerkte Ansichten haben Vorrang: Rechtliches → rechtBack, Regelwerk aus dem Quiz → learnBack. Wäre das Ziel die Startseite (wie „Hauptmenü“),
 // gibt es den Knopf nicht; ebenso nicht neben „← Zurück zum Regelwerk“.
+// Seit 03.12.2026 (Lenny, Screenshot Community: „← Zurück“, „← Hauptmenü“ und „← # Aktien“ zugleich): Hat die Ansicht selbst einen Zurück-Knopf
+// (Klasse .bk, z. B. „← Chats“, „← # Aktien“, „← Spielmodi“, „← Zurück“ im Rechtlichen), entfällt „← Zurück“ oben. Höchstens Hauptmenü + ein Ziel.
 let SCR=null;
 function backTarget(){
  if($('#view .recht'))return rechtBack;
@@ -27,5 +29,5 @@ function backTarget(){
   case 'cm':{if(!$('#view .cmw'))return null;const v=CMS.v;
    return v==='feed'||v==='friends'||v==='admin'?cmList:v==='post'?(CMS.ch?()=>cmFeed(CMS.ch):cmList):v==='dm'?dmBack:v==='handle'?dmHdBack:null}}
  return null}
-function backSync(){const b=$('#back');if(!b)return;const on=!$('#menu').hidden&&$('#tolearn').hidden&&!!backTarget();if(b.hidden===on)b.hidden=!on}
+function backSync(){const b=$('#back');if(!b)return;const on=!$('#menu').hidden&&$('#tolearn').hidden&&!$('#view .bk')&&!!backTarget();if(b.hidden===on)b.hidden=!on}
 $('#back').onclick=()=>{const f=backTarget();if(f){window.scrollTo(0,0);f()}};

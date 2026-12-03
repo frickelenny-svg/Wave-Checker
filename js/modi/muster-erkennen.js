@@ -22,7 +22,7 @@ function recognize(){
  $('#view').innerHTML='<div class="card"><h2>Muster erkennen</h2><p class="mut">Wähle den Schwierigkeitsgrad.</p>'+
   '<p><button class="p" onclick="recogNormal()">Normal</button><br><span class="mut">Das Muster aus einer Liste wählen (+10 Punkte).</span></p>'+
   '<p><button class="p" onclick="recogHard()">Schwer: Chart selbst zählen</button><br><span class="mut">Zählweise wählen, Punkte setzen, dann das genaue Muster bestimmen (+20 Punkte, Bonus +10).</span></p>'+
-  '<p><button onclick="modes()">← Spielmodi</button></p></div>';
+  '<p><button class="bk" onclick="modes()">← Spielmodi</button></p></div>';
 }
 function recogNormal(k0){ // k0: festes Muster (Tutorial)
  fbRound('recog',{}); // Startwert der Runde (Feedback, 30.11.2026)

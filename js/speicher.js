@@ -4,13 +4,13 @@
    Modus-Dateien (Übersicht in CLAUDE.md).
    Aufgeteilt aus index.html am 26.11.2026 (Lenny). */
 // ---- 4) Spiel
-// Fortschritt (Punkte, Serie) bleibt lokal im Browser gespeichert, ohne Konto. Das Level ergibt sich aus den Punkten.
+// Fortschritt (Punkte, Serie) bleibt lokal im Browser gespeichert; seit 03.12.2026 angemeldet zusätzlich im Konto (js/community/fortschritt.js). Das Level ergibt sich aus den Punkten.
 // Erlaubt der Browser kein Speichern (z. B. privates Fenster), läuft die App ohne Speichern normal weiter (try/catch).
 const SAVE='waveChecker.progress';
 const st=(()=>{try{const s=JSON.parse(localStorage.getItem(SAVE));
  if(s&&Number.isFinite(s.pts)&&Number.isFinite(s.streak))return{pts:Math.max(0,s.pts),streak:Math.max(0,s.streak)}}catch(_){}
  return{pts:0,streak:0}})();
-const saveProgress=()=>{try{localStorage.setItem(SAVE,JSON.stringify({pts:st.pts,streak:st.streak}))}catch(_){}};
+const saveProgress=()=>{try{localStorage.setItem(SAVE,JSON.stringify({pts:st.pts,streak:st.streak}))}catch(_){};if(typeof fsSoon==='function')fsSoon()}; // fsSoon: angemeldet auch im Konto speichern (03.12.2026)
 // Unterbrechung (Lenny, 26.10.2026): Eine angefangene Quiz- oder Blitz-Runde bleibt gespeichert (waveChecker.resume, höchstens 1 Tag)
 // und kann auf der Startseite fortgesetzt werden. Die Tagesaufgabe merkt sich gesetzte Punkte selbst (dLoad).
 const RESKEY='waveChecker.resume';
@@ -25,7 +25,7 @@ const pLoad=()=>{try{return JSON.parse(localStorage.getItem(PKEY))||{}}catch(_){
 // Speicherung lokal im Browser: {last: letzter gelöster Tag, streak: Tages-Serie, day: {date, tries (Fehlversuche), tips, done, solved, bonus}}
 const DKEY='waveChecker.daily';
 const dLoad=()=>{try{return JSON.parse(localStorage.getItem(DKEY))||{}}catch(_){return{}}};
-const dSave=o=>{try{localStorage.setItem(DKEY,JSON.stringify(o))}catch(_){}};
+const dSave=o=>{try{localStorage.setItem(DKEY,JSON.stringify(o))}catch(_){};if(typeof fsSoon==='function')fsSoon()};
 const dStreak=(o,today)=>o.last===today||o.last===addDays(today,-1)?o.streak||0:0; // zählt nur, wenn gestern oder heute gelöst
 // ---- 8) Ränge pro Kategorie (Bronze, Silber, Gold, Platin) und Gesamtrang „Elliott-Meister“.
 // Quelle: Quiz-Daten (waveChecker.quiz) und gelöste Übungen (waveChecker.ranks, gezählt ab RSTART).
@@ -36,7 +36,7 @@ const RCAT={imp:'Impuls',zig:'Zigzag',fr:'Flats',fe:'Flats',fru:'Flats',trk:'Dre
 const RIN={'Grundbegriffe & Fibonacci':'in Grundbegriffen & Fibonacci','Impuls':'in Impulsen','Zigzag':'in Zigzags','Flats':'in Flats','Dreiecke':'in Dreiecken','Diagonalen':'in Diagonalen','Komplexe Korrekturen':'in komplexen Korrekturen'};
 const RNAME=['Noch kein Rang','Bronze','Silber','Gold','Platin'],REMO=['','🥉','🥈','🥇','💎'];
 const rLoad=()=>{try{return JSON.parse(localStorage.getItem(RKEY))||{}}catch(_){return{}}}; // {ex:{Kategorie:{solved,noTip,hard}}, rank:{Kategorie:1..4}, master:true}
-const rSave=o=>{try{localStorage.setItem(RKEY,JSON.stringify(o))}catch(_){}};
+const rSave=o=>{try{localStorage.setItem(RKEY,JSON.stringify(o))}catch(_){};if(typeof fsSoon==='function')fsSoon()};
 // Eine richtig abgeschlossene Runde (alle Spielmodi), zugeordnet nach dem Muster des Charts
 function exSolved(key,tips,hard){const cat=RCAT[key];if(!cat)return;const o=rLoad();o.ex=o.ex||{};
  const e=o.ex[cat]=o.ex[cat]||{solved:0,noTip:0,hard:0};e.solved++;if(!tips)e.noTip++;if(hard)e.hard++;
@@ -75,6 +75,6 @@ function rankCheck(quiet){const o=rLoad();o.rank=o.rank||{};const msgs=[];
 // Steigt eine Kategorie erneut, bevor man hingeschaut hat, wird ihr Eintrag erweitert (Bronze → Gold statt zwei Karten).
 const RNKEY='waveChecker.rankNew';
 const rnLoad=()=>{try{const o=JSON.parse(localStorage.getItem(RNKEY));if(o&&Array.isArray(o.l))return o}catch(_){}return{l:[],pop:0}};
-const rnSave=o=>{try{localStorage.setItem(RNKEY,JSON.stringify(o))}catch(_){}if(typeof rkBtn==='function')rkBtn()}; // Abzeichen am Rang-Symbol sofort aktualisieren
+const rnSave=o=>{try{localStorage.setItem(RNKEY,JSON.stringify(o))}catch(_){}if(typeof rkBtn==='function')rkBtn();if(typeof fsSoon==='function')fsSoon()}; // Abzeichen am Rang-Symbol sofort aktualisieren
 function rnPush(c,f,t){const o=rnLoad(),e=o.l.find(x=>x.c===c);if(e)e.t=Math.max(e.t,t);else o.l.push({c,f,t});rnSave(o)}
 const rnCount=()=>rnLoad().l.length;

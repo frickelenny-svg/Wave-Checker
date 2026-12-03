@@ -14,6 +14,8 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
 | Oberfläche: `community()`, Chat-Liste `cmList`, Chat `cmFeed`, Beitrag `cmPost`, Schreiben `cmCreateHtml` (eigene Ansicht, seit 01.12.2026)/`cmPublish`, Kommentare `cmComment`, Melden `cmReport`, Upranken `cmUprank`, Moderation `cmAdmin`, Blätter `cmSheet`, geteilte Zählung `cmShareCount` | `js/community/community.js` |
 | Knopf „In Community teilen“ im Ergebnis von „Eigenen Chart prüfen“ (nur mit `?community=1`) | `js/modi/prognose.js` (`#occm`) |
 | Start mit `?community=1` | `js/start.js` |
+| Geteilte Zählung live zeichnen (Feed, Beitrag, Vollbild mit Zoom/Wischen, seit 03.12.2026): `zlSvg`, `zlFill`, `zlOpen`, `ZLD` | `js/chart/zaehlung.js` |
+| Lernfortschritt im Konto (seit 03.12.2026): `fsRun`, `fsSoon`, `fsLogin`, `fsReset`, Server `progress_save` | `js/community/fortschritt.js` |
 | Freunde und Privatchats: @Name, Freunde (Chats · Anfragen · Suchen), Person+ an Beiträgen, Chat mit Echtzeit und Anhängen, gemeldete Chats in der Moderation (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
 | Edge Function Löschjob der Privatchat-Dateien (90 Tage) | `supabase/functions/dateien-aufraeumen/index.ts` |
 | Push-Mitteilungen und installierbare Web-App (seit 02.12.2026, Abschnitt unten) | `js/community/mitteilungen.js`, `sw.js`, `manifest.webmanifest`, `supabase/functions/push-senden/index.ts` |
@@ -33,8 +35,28 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
 | Allgemein | # Aktien, # Crypto, # Rohstoffe | alle | alle, auch Gäste |
 | Gold+ | # Aktien, # Crypto, # Rohstoffe | alle | nur Konten mit Rang Gold oder höher (`channels.min_rank` = 3) |
 
-Beiträge: Titel, Text und entweder ein Bild oder eine geteilte Zählung (Bild mit Labels aus `ocPng` plus Prüfergebnis `check_state` ok/warn/bad
-und `check_text`) oder nur Text. Kommentare darunter.
+Beiträge: Titel, Text und entweder ein Bild oder eine geteilte Zählung oder nur Text. Kommentare darunter.
+
+## Geteilte Zählungen live (seit 03.12.2026, Lenny)
+- Eine Zählung wird als **Bild ohne Labels** (`ocRaw`, das zugeschnittene Original) plus **Daten** (`ocData`: Punkte [id, Zählung, Größe, Label, Zeit, Preis],
+  Wellengrößen, Fehler, Invalidierungslinien, hervorgehobene Wellen, Prüfergebnis `res.state` und je Zählung eine Zeile `res.rows`) gespeichert.
+  Die Daten hängt `post_count_set(p_post, p_data)` nach dem Posten an (`posts.count_data`; nur Autor, nur Art `count`, nur einmal, binnen 15 min,
+  höchstens 16000 Zeichen, keine Links). So bleibt die Edge Function `gast-schreiben` unverändert. Kennt der Server die Funktion noch nicht
+  (Probe mit `p_post` 0 vor dem Hochladen), wird wie früher das flache PNG mit Labels geteilt.
+- Gezeichnet mit `zlSvg` (`js/chart/zaehlung.js`), denselben Labels, Farben, Stapeln (`labFit`) und Linien wie „Eigenen Chart prüfen“. Feed und Beitrag:
+  ganzes Bild, Seitenverhältnis bleibt, nur Größe 1 beschriftet. Antippen öffnet das Vollbild `.zlv` (Zoom mit zwei Fingern, Mausrad, + / −,
+  Doppeltipp, Wischen, Zurücksetzen, ✕/Esc; kein Bearbeiten); beim Reinzoomen erscheinen die Subwellen gestaffelt wie in `progn`.
+- Prüfergebnis als Karte `cmCheckCard`: „✓ Zählung regelkonform“ / „Subwellen prüfen“ / „✗ Regelverstoß“, darunter je Zählung eine Zeile
+  (`.cmrows`), ohne den Satz doppelt. Alte Beiträge (flaches Bild) werden ganz gezeigt (`object-fit:contain`).
+
+## Fortschritt im Konto (seit 03.12.2026, Lenny)
+- Angemeldet (nur Konten) werden `waveChecker.progress`, `.ranks`, `.daily`, `.rankNew` und `.quiz` (ohne Wiederholungsliste) in der Tabelle `progress`
+  gespeichert (RLS an, keine Regeln, nur über `progress_save(p_data, p_mode)`, höchstens 60000 Zeichen, nur bekannte Schlüssel). localStorage bleibt
+  Zwischenspeicher bzw. für Gäste der einzige Speicher.
+- Zusammenführen auf dem Server (`_jmax`): Zahlen das Maximum, Wahrheitswerte oder, Texte (Datum) das größere, Listen die längere, Objekte mit
+  verschiedenem `date` das neuere, sonst Schlüssel für Schlüssel. Modi: `pull` (Start der App), `save` (gebündelt 1,5 s nach jedem Speichern; Serie vom
+  Gerät, sie darf enden), `merge` (erste Anmeldung auf diesem Gerät, `waveChecker.progSync`; Hinweis „Dein Fortschritt wurde zusammengeführt.“),
+  `reset` („Fortschritt zurücksetzen“). Zwei Geräte gleichzeitig: jeder Wert behält den höheren Stand, nichts geht verloren. Nie im Tutorial.
 
 ## Gäste
 - Nur Spitzname (gemerkt in `localStorage` `waveChecker.commNick`), keine Anmeldung.
@@ -274,6 +296,12 @@ prüfen); 500 `config` = Secrets fehlen; Mitteilung kommt nicht, obwohl `sent` >
 - `node tests/konto.js` (Playwright, Handy/iPad/PC, rund 50 s, seit 02.12.2026): Rang-Symbol als Gast und angemeldet (auch nach Neuladen, Kopfzeile
   einzeilig), Rang-Blatt mit Anmelden bzw. Konto, @Name ändern (30-Tage-Sperre), Abmelden, Konto löschen, Freunde-Symbol; Admin: Profil-Blatt, Sperren mit
   Grund (Konto und Gerät), Reiter „Gesperrt“, Entsperren mit Rückfrage, Verlauf „Früher gesperrt“; Nicht-Admin sieht nichts davon.
+- `node tests/zaehlung-teilen.js` (Playwright, Handy/iPad/PC, rund 40 s, seit 03.12.2026): echtes Hochladen, fünf Zählungen in drei Größen, Stapel an
+  Hoch und Tief, Teilen und Posten mit echten Tipps, `count_data`, Seitenverhältnis, Feed/Beitrag nur Größe 1, Ergebniskarte, Vollbild (+, Wischen,
+  zwei Finger/Mausrad, Subwellen erst gezoomt, Zurücksetzen, Doppeltipp, ✕, Esc), alter Beitrag ganz, Rückfall ohne `post_count_set`; `SHOTS=Ordner`.
+- `node tests/fortschritt.js` (Playwright, zwei Geräte, rund 35 s, seit 03.12.2026): Gast-Fortschritt beim Anmelden zusammengeführt (höherer Stand je
+  Wert, Hinweis), zweites Gerät übernimmt, gleichzeitiges Speichern verliert nichts, Zurücksetzen, Gäste ohne Serveraufruf.
+- `tests/community/browser.js`: gemeinsame Supabase-Attrappe (liest `FAKE` aus `tests/community.js`).
 - Alle brauchen `npm i @electric-sql/pglite` (der UI-Test zusätzlich Playwright) im Ordner von `NODE_PATH`.
 - Nach dem Einspielen des Schemas einmal live prüfen: `?community=1` öffnen, Chat-Liste erscheint, als Gast posten und löschen.
 
@@ -282,4 +310,6 @@ prüfen); 500 `config` = Secrets fehlen; Mitteilung kommt nicht, obwohl `sent` >
 - Kein Live-Update für Beiträge (nur Privatchats haben Echtzeit): neue Beiträge erscheinen nach dem nächsten Öffnen des Chats.
 - Konto löschen gibt es seit 02.12.2026 im Rang-Blatt. Dateien aus Privatchats des gelöschten Kontos bleiben im Bucket `dm`, bis der Löschjob sie entfernt;
   die Datenschutzerklärung beschreibt das seit 02.12.2026 (Abschnitt Community; Speicherung von @Name und E-Mail im Browser).
-- „In Community teilen“ im Ergebnis von „Eigenen Chart prüfen“ ist im UI-Test nur über `cmShareCount` geprüft, nicht über den ganzen Zählablauf.
+- „In Community teilen“ ist seit 03.12.2026 über den ganzen Zählablauf geprüft (`tests/zaehlung-teilen.js`).
+- **schema.sql erneut im SQL Editor ausführen** (03.12.2026: `posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `progress_save`). Bis dahin
+  teilt die App flache Bilder und speichert den Fortschritt nur lokal (keine Fehlermeldung).

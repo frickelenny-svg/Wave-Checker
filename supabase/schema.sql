@@ -62,6 +62,9 @@ create table if not exists public.posts (
   created_at   timestamptz not null default now()
 );
 create index if not exists posts_channel_idx on public.posts (channel_id, created_at desc);
+-- Geteilte Zählung als Daten (03.12.2026, Lenny): Punkte, Labels, Wellengrößen, Prüfergebnis, Invalidierungslinien. Die App zeichnet sie live über das
+-- Bild (ohne Labels). Gesetzt nach dem Anlegen über post_count_set (so bleibt die Edge Function gast-schreiben unverändert).
+alter table public.posts add column if not exists count_data jsonb;
 
 create table if not exists public.comments (
   id           bigint generated always as identity primary key,
@@ -261,7 +264,7 @@ create or replace function public._post_json(p public.posts, pr public.profiles)
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'id', p.id, 'channel', p.channel_id, 'kind', p.kind, 'title', p.title, 'body', p.body, 'image', p.image_path,
-    'check_state', p.check_state, 'check_text', p.check_text, 'hidden', p.hidden, 'created_at', p.created_at,
+    'check_state', p.check_state, 'check_text', p.check_text, 'count', p.count_data, 'hidden', p.hidden, 'created_at', p.created_at,
     'author_id', p.author_id, 'author', case when pr.is_anon then p.author_name else coalesce(pr.name, p.author_name) end,
     'author_anon', pr.is_anon, 'rank', public.eff_rank(pr), 'mine', coalesce(p.author_id = auth.uid(), false),
     'comments', (select count(*) from public.comments c where c.post_id = p.id
@@ -388,6 +391,24 @@ begin
   if not me.is_anon then raise exception 'not_guest'; end if;
   return public._post_create(me, p_channel, p_name, p_title, p_body, p_kind, p_image, p_check_state, p_check_text);
 end $$;
+
+-- Zählungsdaten an einen eigenen, frischen Beitrag hängen (03.12.2026, Lenny). Nur Art 'count', nur einmal, höchstens 15 Minuten nach dem Anlegen,
+-- höchstens 16000 Zeichen, keine Links. p_post = 0 prüft nur, ob die Funktion da ist (die App teilt sonst wie früher ein fertiges Bild).
+create or replace function public.post_count_set(p_post bigint, p_data jsonb) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me(); p public.posts;
+begin
+  if p_post = 0 then return true; end if;
+  select * into p from public.posts where id = p_post;
+  if not found or p.author_id <> me.id then raise exception 'not_found'; end if;
+  if p.kind <> 'count' or p.count_data is not null or p.created_at < now() - interval '15 minutes' then raise exception 'not_allowed'; end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object' or char_length(p_data::text) > 16000 then raise exception 'bad_data'; end if;
+  if public.has_link(p_data::text) then raise exception 'no_links'; end if;
+  update public.posts set count_data = p_data where id = p_post;
+  return true;
+end $$;
+revoke all on function public.post_count_set(bigint, jsonb) from public, anon;
+grant execute on function public.post_count_set(bigint, jsonb) to authenticated;
 
 create or replace function public.guest_comment_create(p_uid uuid, p_post bigint, p_name text, p_body text) returns bigint
 language plpgsql security definer set search_path = public as $$
@@ -1525,6 +1546,65 @@ revoke all on function public.push_sub_save(text, text, text, text), public.push
   public.push_prefs_set(boolean, boolean, boolean), public.dm_here(bigint, boolean) from public, anon;
 grant execute on function public.push_sub_save(text, text, text, text), public.push_sub_delete(text), public.push_state(text),
   public.push_prefs_set(boolean, boolean, boolean), public.dm_here(bigint, boolean) to authenticated;
+
+-- =====================================================================================================================
+-- Lernfortschritt im Konto (03.12.2026, Lenny): Level/Punkte/Serie (progress), Ränge (ranks), Tagesaufgabe (daily), Rangaufstiege (rankNew),
+-- Quiz (quiz ohne rep). Nur Konten, Gäste speichern nur im Browser. Zusammenführen pro Wert: der höhere Stand gilt (_jmax), so geht bei zwei
+-- Geräten nie Fortschritt verloren. Modus: merge = alles höher (erste Anmeldung auf einem Gerät), save = wie merge, aber die Serie von diesem
+-- Gerät (eine Serie darf enden), pull = wie merge, aber die Serie vom Server (Start der App), reset = ersetzen (Fortschritt zurücksetzen).
+-- =====================================================================================================================
+create table if not exists public.progress (
+  user_id    uuid primary key references public.profiles(id) on delete cascade,
+  data       jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.progress enable row level security; -- keine Regeln: nur über progress_save
+
+-- Zwei Stände zusammenführen: Zahlen das Maximum, ja/nein oder, Texte der größere (Datum JJJJ-MM-TT), Objekte je Schlüssel; Objekte mit
+-- verschiedenem 'date' (Tagesaufgabe eines Tages) als Ganzes das neuere; Listen die längere.
+create or replace function public._jmax(a jsonb, b jsonb) returns jsonb
+language plpgsql immutable set search_path = public as $$
+declare k text; r jsonb; ta text := jsonb_typeof(a); tb text := jsonb_typeof(b);
+begin
+  if a is null or ta = 'null' then return b; end if;
+  if b is null or tb = 'null' then return a; end if;
+  if ta <> tb then return b; end if;
+  if ta = 'number' then return case when (a #>> '{}')::numeric >= (b #>> '{}')::numeric then a else b end; end if;
+  if ta = 'boolean' then return to_jsonb((a #>> '{}')::boolean or (b #>> '{}')::boolean); end if;
+  if ta = 'string' then return case when a #>> '{}' >= b #>> '{}' then a else b end; end if;
+  if ta = 'array' then return case when jsonb_array_length(a) >= jsonb_array_length(b) then a else b end; end if;
+  if a ? 'date' and b ? 'date' and a ->> 'date' is distinct from b ->> 'date' then
+    return case when coalesce(a ->> 'date', '') > coalesce(b ->> 'date', '') then a else b end;
+  end if;
+  r := a;
+  for k in select jsonb_object_keys(b) loop r := jsonb_set(r, array[k], public._jmax(a -> k, b -> k), true); end loop;
+  return r;
+end $$;
+
+create or replace function public.progress_save(p_data jsonb, p_mode text default 'save') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me(); old jsonb; had boolean; n jsonb;
+begin
+  if me.is_anon then raise exception 'need_account'; end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object' or char_length(p_data::text) > 60000 then raise exception 'bad_data'; end if;
+  if p_mode not in ('merge','save','pull','reset') then raise exception 'bad_mode'; end if;
+  select data into old from public.progress where user_id = me.id for update;
+  had := found and old <> '{}'::jsonb;
+  if p_mode = 'reset' or not had then n := p_data;
+  else
+    n := public._jmax(old, p_data);
+    if p_mode = 'save' and p_data #> '{progress,streak}' is not null then n := jsonb_set(n, '{progress,streak}', p_data #> '{progress,streak}');
+    elsif p_mode = 'pull' and old #> '{progress,streak}' is not null then n := jsonb_set(n, '{progress,streak}', old #> '{progress,streak}');
+    end if;
+  end if;
+  n := (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(n) e where e.key in ('progress','ranks','daily','rankNew','quiz'));
+  insert into public.progress (user_id, data, updated_at) values (me.id, n, now())
+  on conflict (user_id) do update set data = excluded.data, updated_at = now();
+  return jsonb_build_object('data', n, 'had', had);
+end $$;
+revoke all on function public._jmax(jsonb, jsonb) from public, anon, authenticated;
+revoke all on function public.progress_save(jsonb, text) from public, anon;
+grant execute on function public.progress_save(jsonb, text) to authenticated;
 
 -- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).

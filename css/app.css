@@ -352,7 +352,7 @@ button.cmpost{display:flex;flex-direction:column;gap:10px;width:100%;margin:0;pa
 button.cmpost:not(:disabled):active{background:var(--surface-hover);color:var(--text);border-color:var(--accent)}
 .cmby{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0;font-size:13px;color:var(--muted)}.cmby b{color:var(--text)}
 .cmby .badge,.cmguest{font-size:.72rem;padding:1px 8px 1px 6px;border-width:1.5px}.cmby .badge svg{width:13px;height:13px}.cmguest{padding:1px 8px;border-color:var(--line)}
-.cmthumb{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:14px;background:var(--surface-hover)}
+.cmthumb{display:block;width:100%;max-height:380px;object-fit:contain;border-radius:14px;background:var(--surface-hover)} /* ganz, nicht beschnitten (03.12.2026) */
 .cmtitle{display:block;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:700;font-size:17px;line-height:1.25;overflow-wrap:anywhere;margin:0}
 .cmexc{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
 .cmmeta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px}
@@ -365,6 +365,19 @@ button.cmpost:not(:disabled):active{background:var(--surface-hover);color:var(--
 .cmimg{display:block;width:100%;height:auto;max-height:70vh;max-height:70svh;object-fit:contain;border-radius:16px;border:1px solid var(--line-soft);background:#FFFFFF;cursor:zoom-in}
 .cmcheck{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:16px;border:1px solid var(--line-soft);font-size:14px}.cmcheck p{margin:0}
 .cmcheck.c-ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}.cmcheck.c-warn{border-color:var(--warn-line)}.cmcheck.c-bad{border-color:color-mix(in srgb,var(--bad) 45%,transparent)}.cmcheck .cmchk{align-self:flex-start}
+/* Geteilte Zählung live (03.12.2026, Lenny): Bild ganz, Labels von zlSvg, Antippen = Vollbild mit Zoom; Ergebnis-Karte mit einer Zeile je Zählung */
+.zl{display:block;width:100%;border-radius:14px;background:var(--surface-hover);overflow:hidden;cursor:zoom-in;line-height:0}.zl svg{display:block;max-width:100%}
+.zl .lab,.zlv .lab{font-size:13px}.zl .lab.pgilt,.zlv .lab.pgilt{text-anchor:start;font-size:11px;font-weight:700;fill:var(--dn);paint-order:stroke;stroke:var(--surface);stroke-width:3px}.zlvb svg{width:20px;height:20px}.zl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cmatt .zl{width:min(440px,78vw);cursor:default}
+.cmrows{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}.cmrows li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding-left:12px;position:relative}
+.cmrows li::before{content:'';position:absolute;left:0;top:.5em;width:6px;height:6px;border-radius:50%;background:var(--muted)}.cmrows li.c-ok::before{background:var(--ok)}.cmrows li.c-warn::before{background:var(--warn-text)}.cmrows li.c-bad::before{background:var(--bad)}
+.cmrn{font-weight:700}.cmrt{color:var(--text)}
+.zlv{position:fixed;inset:0;z-index:300;background:var(--bg);display:flex;flex-direction:column}html.zlvopen,html.zlvopen body{overflow:hidden}
+.zlvbar{display:flex;align-items:center;gap:10px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:var(--surface);border-bottom:1px solid var(--line-soft)}
+.zlvt{font-weight:700}.zlvh{font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zlvb{display:flex;gap:6px;margin-left:auto}
+.zlvb button{min-width:44px;min-height:44px;margin:0;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
+.zlvc{flex:1;min-height:0;position:relative;touch-action:none;overflow:hidden;cursor:grab}.zlvc:active{cursor:grabbing}.zlvc svg{display:block;position:absolute;inset:0}
+@media(max-width:480px){.zlvh{display:none}}
 .cmacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.cmacts button{margin:0}
 button.cmup{min-height:36px;padding:0 12px;border-radius:999px;color:var(--accent-text);font-size:13px;font-weight:700}
 button.cmtx{min-height:36px;padding:0 8px;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:700}button.cmtx.dn,button.cmdn{color:var(--bad)}

@@ -123,7 +123,7 @@ function progn(arg,lvl){
  const fitY=()=>{if(peek!==null){grow(peek);peek=null}};
  const truthPlan=()=>{const o=[];for(let k=cut0+1;k<P.labels.length;k++){const kid=R.tree.kids&&R.tree.kids[k-1];
   o.push({k,kind:kid?PGKOF[kid.key]:'ABC',pts:R.piv.filter(q=>q.lev===2&&q.w1===k).sort((a,b)=>a.t-b.t).map(q=>({t:q.t,p:q.p}))})}return o};
- PGS={his:()=>({u:HIS.u.length,r:HIS.r.length}),undo:()=>frUndo(),redo:()=>frRedo(),vis:()=>({...FRVIS}),P,R,cut:cut0,m,lvl,img:IMG,ocG:()=>IMG?ocG():0,setOCF:v=>{OCF=v},X:t=>X(t),Y:p=>Y(p),plot:()=>({W,H:H-BP}),tf:()=>tf,setTf:h=>{const b=document.querySelector('[data-tf="'+h+'"]');if(b)b.click()},truth:truthPlan,FR:()=>FR,mode:()=>FR&&FR.md,fadd:(z,i,t,p,c)=>{const r=frAdd(z,i,t,p,c);frRender();return r},levels:()=>{const o={};frSeries().forEach(S=>o[S.c]=S.lev);return o},fc:()=>fcAgg(fcNodes()),lbx:()=>LBX.slice(),snapAt:(px,py,o)=>snapPt(px,py,o),ring:()=>SNAPR,
+ PGS={data:()=>ocData(),his:()=>({u:HIS.u.length,r:HIS.r.length}),undo:()=>frUndo(),redo:()=>frRedo(),vis:()=>({...FRVIS}),P,R,cut:cut0,m,lvl,img:IMG,ocG:()=>IMG?ocG():0,setOCF:v=>{OCF=v},X:t=>X(t),Y:p=>Y(p),plot:()=>({W,H:H-BP}),tf:()=>tf,setTf:h=>{const b=document.querySelector('[data-tf="'+h+'"]');if(b)b.click()},truth:truthPlan,FR:()=>FR,mode:()=>FR&&FR.md,fadd:(z,i,t,p,c)=>{const r=frAdd(z,i,t,p,c);frRender();return r},levels:()=>{const o={};frSeries().forEach(S=>o[S.c]=S.lev);return o},fc:()=>fcAgg(fcNodes()),lbx:()=>LBX.slice(),snapAt:(px,py,o)=>snapPt(px,py,o),ring:()=>SNAPR,
   view:()=>({BW,sc,yr:yr.slice(),tf,W,H}),Tof:x=>Tof(x),Pof:y=>Pof(y),zoom:(f,px,py)=>{zoomAt(f,px,py);saveV();redraw($('#svg'),pic())},
   show:(t,p)=>{sc=clampSc((t+.5)*BW/tf-W/2);peek=p===undefined?null:p;fitY();redraw($('#svg'),pic())}}; // show: Stelle (und Preis) ins Bild holen
  if(!IMG)tutCtx(lvl==='schwer'?'progn-schwer':'progn',()=>progn(arg,lvl));
@@ -316,15 +316,14 @@ function progn(arg,lvl){
   const labs=[],lab=(x,py,up,t,st,c,stk,rank,gap,id,lv)=>{if(x>-30&&x<W+30)labs.push({x,py,up,t,st,c,stk,rank:rank||0,gap,id,lv})},put=()=>{const done=[],hit=(a,w)=>done.some(b=>Math.abs(b.x-a.x)<(w+b.w)/2+3&&Math.abs(b.y-a.y)<(a.c||b.c?22:17));
    const U={},ord=[];labs.forEach((a,i)=>{const k=a.stk!==undefined?'s'+a.stk:'#'+i;if(!U[k]){U[k]=[];ord.push(k)}U[k].push(a)});
    const units=ord.map(k=>U[k].sort((a,b)=>a.rank-b.rank)).sort((A,B)=>(B.some(a=>a.c)?1:0)-(A.some(a=>a.c)?1:0));
-   const wOf=a=>a.c?24:String(a.t).replace(/<[^>]*>/g,'').length*7.6,inY=y=>y>=16&&y<=H-BP-4;
+   const wOf=a=>a.c?24:String(a.t).replace(/<[^>]*>/g,'').length*7.6;
    // y-Werte eines Stapels in Richtung up, um sh weiter nach außen geschoben
-   const lay=(A,up,sh)=>labStack(A[0].py,up,A.map((a,i)=>{const g=a.gap||(a.c?[14,22]:[10,18]);return i?(a.c||A[i-1].c?19:15):(up?g[0]:g[1])})).map(y=>y+(up?-sh:sh)); // gemeinsame Funktion (03.12.2026)
+   const yLo=16,yHi=IMG?H-6:H-BP-4,lay=(A,up,sh)=>labFit(A[0].py+(up?-sh:sh),up,A.map((a,i)=>{const g=a.gap||(a.c?[14,22]:[10,18]);return i?(a.c||A[i-1].c?19:15):(up?g[0]:g[1])}),yLo,yHi); // gemeinsame Funktion (03.12.2026): Seite und Reihenfolge bleiben, am Rand nach innen geschoben
    units.forEach(A0=>{let A=A0;const big=A[A.length-1];let up=big.up;
     for(let tries=0;tries<2;tries++){
-     let ys=lay(A,up,0);if(!ys.every(inY)){const o=lay(A,!up,0);if(o.every(inY))up=!up;ys=up===big.up?ys:o}
-     let ok=-1;for(let n=0;n<8;n++){const y2=lay(A,up,15*n);if(n&&!y2.every(inY))break;if(!A.some((a,i)=>hit({x:a.x,y:y2[i],c:a.c},wOf(a)))){ok=n;break}}
+     let ys,ok=-1,pv=null;for(let n=0;n<8;n++){const y2=lay(A,up,15*n);if(n&&y2[0]===pv)break;pv=y2[0];if(!A.some((a,i)=>hit({x:a.x,y:y2[i],c:a.c},wOf(a)))){ok=n;break}}
      if(ok<0&&A.some(a=>!a.c)){if(!A.some(a=>a.c))return;A=A.filter(a=>a.c);continue} // kleine Labels weglassen, große bleiben
-     ys=lay(A,up,Math.max(0,ok));ys=ys.map(y=>Math.max(16,Math.min(H-BP-4,y)));
+     ys=lay(A,up,Math.max(0,ok));
      A.forEach((a,i)=>{a.y=ys[i];a.w=wOf(a);done.push(a);const hs=a.id!==undefined&&FR&&FR.sel===a.id&&!FR.done; // gewähltes Label hervorgehoben
       if(a.id!==undefined)LBX.push({id:a.id,x:a.x,y:a.y-4,w:Math.max(20,a.w),h:a.c?20:16});
       if(a.c)s+='<circle class="pgc1'+(a.lv?' wlv'+a.lv:'')+(hs?' pgls':'')+'" cx="'+a.x+'" cy="'+(a.y-4)+'" r="10"/>';else{if(a.lv)s+='<rect class="wlv'+a.lv+'" x="'+(a.x-a.w/2-4)+'" y="'+(a.y-15)+'" width="'+(a.w+8)+'" height="20" rx="6"/>';else if(IMG)s+='<rect class="pglbg" x="'+(a.x-a.w/2-4)+'" y="'+(a.y-15)+'" width="'+(a.w+8)+'" height="20" rx="6"/>';if(hs)s+='<rect class="pglsr" x="'+(a.x-a.w/2-4)+'" y="'+(a.y-15)+'" width="'+(a.w+8)+'" height="20" rx="6"/>'}s+='<text class="lab'+(a.c?' l1':'')+(a.lv?' wt'+a.lv:'')+'"'+(a.st?' style="'+a.st+'"':'')+' x="'+a.x+'" y="'+a.y+'">'+a.t+'</text>'});break}})};
@@ -751,7 +750,15 @@ function progn(arg,lvl){
   const notes=subN.concat(warnN,faustN),wl=a=>a.length>1?a.slice(0,-1).join(', ')+' und '+a[a.length-1]:a[0];
   // Überschrift: harter Verstoß rot (Vorrang), sonst bei Warnsignalen zur Unterteilung orange „Prüfe die Subwellen“, nur ohne sie grün
   const ok=!errs.length,state=!ok?'bad':sub.length?'warn':'ok',subS='Die Hauptwellen sind regelkonform, aber in Welle ';
-  IMG.res={ok,state,head:state==='bad'?'Deine Zählung verstößt gegen das Regelwerk.':state==='warn'?'Prüfe die Subwellen.':'Deine Zählung ist regelkonform.',
+  // Je Zählung eine Zeile (03.12.2026, Lenny): für die Ergebnis-Karte geteilter Zählungen in der Community (statt eines langen Fließtexts)
+  const rows=all.filter(S=>S.pts.some(q=>q.i>0)).sort((a,b)=>a.lev-b.lev||a.pts[0].t-b.pts[0].t).map(S=>{const a=S.pts[0],b=S.pts[S.pts.length-1],
+    n='Welle '+frTxt(S.lev,S.z,Math.max(1,a.i))+(b.i>Math.max(1,a.i)?'–'+frTxt(S.lev,S.z,b.i):'')+' ('+SIZE[S.lev]+')',
+    e=errs.find(e=>e.S===S||(e.pids||[e.pid]).some(id=>S.pts.some(q=>q.id===id)));
+   if(e){let t;if(e.Q){const fl=FLIP;FLIP=e.Q.sign(e.S.ps.map(q=>q.p))<0;t='verstößt gegen „'+mt(e.Q.rules[e.id].name)+'“';FLIP=fl}else t=String(e.msg||'');
+    return{n,s:'bad',t:t.replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim().slice(0,160)}}
+   const w=sub.filter(x=>x.c===S.c);if(w.length)return{n,s:'warn',t:'Subwellen in Welle '+wl([...new Set(w.map(x=>frTxt(S.lev,S.z,x.k)))])+' prüfen'};
+   return S.fitQ?{n,s:'ok',t:'regelkonform als '+S.fitQ.title}:{n,s:'',t:'nicht geprüft (zu wenige Punkte)'}});
+  IMG.res={rows,ok,state,head:state==='bad'?'Deine Zählung verstößt gegen das Regelwerk.':state==='warn'?'Prüfe die Subwellen.':'Deine Zählung ist regelkonform.',
    lines:(state==='warn'?[subS+wl([...new Set(subW.map(x=>x.p))])+' passt die innere Struktur nicht sicher.']:[]).concat(ok?oT:eT,notes.length?['Hinweise: '+notes.length+' (Warnsignale und Faustregeln)']:[])};
   PGS.res={ok,state,errs:errs.map(e=>e.id||'msg'),notes:notes.length,lines:m.lines.length,sub,subJ:IMG.subJ};
   FR.done=true;FR.sel=null;FR.pw=null;pathMark('own');
@@ -783,6 +790,15 @@ function progn(arg,lvl){
    g.font='700 12px '+F;g.fillStyle=col('--accent-text');g.textAlign='right';g.fillText('Wave Checker',W-16,PH+FH-9);
    cv.toBlob(b=>b?res(b):rej(new Error('png')),'image/png')};
   im.onerror=()=>rej(new Error('svg'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml)});
+ // Zählung als Daten für die Community (03.12.2026, Lenny): Punkte [id, Zählung, Zählweise, Label-Index, Zeit, Preis], Wellengröße je Zählung,
+ // Punkte mit Fehler, Invalidierungslinien, hervorgehobene Wellen, gefundene Wendepunkte, Prüfergebnis je Zählung. Zeit/Preis in Bildpixeln
+ // (wie IMG, unabhängig von der späteren Verkleinerung des Bilds). Gezeichnet von zlSvg (js/chart/zaehlung.js).
+ const ocData=()=>{const lev={},r1=v=>Math.round(v*10)/10,tx=v=>String(v||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();frSeries().forEach(S=>lev[S.c]=S.lev);
+  return{v:1,w:IMG.w,h:IMG.h,pts:FR.pts.map(q=>[q.id,q.c,q.z,q.i,r1(q.t),r1(q.p)]),lev,err:Object.keys(FR.err).map(Number),
+   lines:m.lines.map(z=>({t:r1(z.t),p:r1(z.p),txt:tx(z.txt).slice(0,90),below:!!z.below})),ew:(m.ew||[]).map(w=>[r1(w.t0),r1(w.t1)]),
+   zzw:(m.zzw||[]).map(w=>[r1(w.t0),r1(w.t1)]),zz:(m.zz||[]).map(z=>z.map(q=>[r1(q.t),r1(q.p)])),
+   res:{state:IMG.res.state,rows:(IMG.res.rows||[]).map(x=>({n:tx(x.n).slice(0,80),s:x.s,t:tx(x.t).slice(0,160)}))}}};
+ const ocRaw=()=>new Promise((res,rej)=>IMG.cv.toBlob(b=>b?res(b):rej(new Error('png')),'image/png')); // Bild ohne Labels
  const ocFile=b=>new File([b],'wave-checker-zaehlung.png',{type:'image/png'});
  const ocCanShare=()=>{try{return!!(navigator.canShare&&navigator.share&&matchMedia('(pointer:coarse)').matches&&navigator.canShare({files:[ocFile(new Blob(['x'],{type:'image/png'}))]}))}catch(_){return false}};
  const ocSave=async()=>{try{const b=await ocPng(),u=URL.createObjectURL(b),a=document.createElement('a');PGS.lastPng=b;a.href=u;a.download='wave-checker-zaehlung.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){toast('Das Bild ließ sich nicht erzeugen.')}};
@@ -935,7 +951,7 @@ function progn(arg,lvl){
     $('#pgc').scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'});const r=document.querySelector('#svg .pgwb[data-i="'+i+'"]');
     if(r){r.classList.remove('blink');void r.getBoundingClientRect();r.classList.add('blink');setTimeout(()=>r.classList.remove('blink'),1700)}};
    el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
-  if(FR.done&&IMG){$('#ocsave').onclick=ocSave;const cmb=$('#occm');if(cmb)cmb.onclick=async()=>{try{cmShareCount(await ocPng(),IMG.res)}catch(e){toast('Das Bild ließ sich nicht erzeugen.')}}; // Community (30.11.2026): Zählung mit Prüfergebnis teilen
+  if(FR.done&&IMG){$('#ocsave').onclick=ocSave;const cmb=$('#occm');if(cmb)cmb.onclick=async()=>{try{cmShareCount(await ocPng(),IMG.res,{raw:await ocRaw(),data:ocData()})}catch(e){toast('Das Bild ließ sich nicht erzeugen.')}}; // Community (30.11.2026): Zählung mit Prüfergebnis teilen
   const sh=$('#ocshare');if(sh)sh.onclick=ocShare;$('#ocedit').onclick=()=>{FR.done=false;FR.err={};m.lines=[];FR.md='sel';frRender()};$('#ocnew').onclick=()=>ownChart();return}
   if(FR.done){$('#real').onclick=()=>{m.shown=true;frRender(fb+'<p class="mut">Darübergelegt: der tatsächliche Verlauf mit der erzeugten Zählung der großen Welle. Gestrichelt darunter: deine Prognose. Nur zum Vergleich: Punkte gibt es für regelkonformes Zählen, nicht für Treffer.</p>')};$('#nxt').onclick=()=>progn(arg,lvl);return}
   document.querySelectorAll('[data-fz]').forEach(b=>b.onclick=()=>{if(FR.pw)frStartSub(b.dataset.fz);else{FR.z=b.dataset.fz;FR.ac=null;FR.i=0;FR.sel=null}FR.md='draw';frRender(fbLast)}); // Zählweise wählen: immer Zeichnen // Unterteilung der ausgewählten Welle bzw. neue Zählung

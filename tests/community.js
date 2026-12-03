@@ -343,7 +343,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       await page.evaluate(async () => { const cv = document.createElement('canvas'); cv.width = 400; cv.height = 250; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 400, 250);
         cmShareCount(await new Promise(r => cv.toBlob(r, 'image/png')), { ok: true, state: 'ok', head: 'Deine Zählung ist regelkonform.' }); });
       await page.waitForSelector('.cmatt img'); await idle();
-      ok((await page.inputValue('#cmtitle')) === 'Zählung folgt' && (await txt('.cmatt')).includes('Regelkonform') && (await txt('#cmchb')).includes('# Aktien'), 'Rückweg von der Zählung: Titel, Abzeichen, Chat');
+      ok((await page.inputValue('#cmtitle')) === 'Zählung folgt' && (await txt('.cmatt')).includes('Zählung regelkonform') && (await txt('#cmchb')).includes('# Aktien'), 'Rückweg von der Zählung: Titel, Abzeichen, Chat');
       ok(await page.$eval('#cmtcnt', b => b.getAttribute('aria-pressed') === 'true'), 'Knopf Zählung nicht markiert'); await shot('13-zaehlung');
       await tap('#cmattx'); ok(!(await page.$('.cmatt')), 'Zählung nicht entfernt');
       await tap('#cmtcnt'); await page.waitForSelector('.cmatt img'); ok(await page.evaluate(() => CMS.form.kind) === 'count', 'Zählung nicht wieder angehängt');

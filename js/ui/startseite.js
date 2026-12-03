@@ -12,7 +12,7 @@ async function resume(){const o=resLoad();if(!o)return home();
  blitz(o.opt,o.lvl,o);}
 function pathMark(id){const o=pLoad();if(o[id])return;o[id]=1;try{localStorage.setItem(PKEY,JSON.stringify(o))}catch(_){}} // erledigte Bereiche (früher Stationen am Pfad)
 // Blitz: welche Muster
-function pathBlitz(){$('#view').innerHTML='<div class="card"><h2>Blitz-Erkennen</h2><p class="mut">Muster in Sekunden erkennen. Welche Muster?</p><p><button class="p" onclick="blitz(\'easy\')">Einsteiger</button><button class="p" onclick="blitz(\'all\')">Alle Muster</button></p><p><button onclick="modes()">← Spielmodi</button></p></div>';window.scrollTo(0,0)}
+function pathBlitz(){$('#view').innerHTML='<div class="card"><h2>Blitz-Erkennen</h2><p class="mut">Muster in Sekunden erkennen. Welche Muster?</p><p><button class="p" onclick="blitz(\'easy\')">Einsteiger</button><button class="p" onclick="blitz(\'all\')">Alle Muster</button></p><p><button class="bk" onclick="modes()">← Spielmodi</button></p></div>';window.scrollTo(0,0)}
 const isPath=()=>innerWidth<700;let HOMEW=isPath();
 addEventListener('resize',()=>{const p=isPath();if(p!==HOMEW&&($('.home')||$('.hstart'))&&!G){HOMEW=p;home()}HOMEW=p;tabSync()});
 // Fußbereich der Startseite und des Spielmodi-Ordners

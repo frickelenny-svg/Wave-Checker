@@ -240,6 +240,16 @@ die Füllung des Labels).
   sein Ziel nicht die Startseite ist (sonst nur Hauptmenü) und nie neben „← Zurück zum Regelwerk“.
 - Am Handy (unter 700 px) wird Hauptmenü neben Zurück zum Haus-Symbol (44 × 40 px, `aria-label` „Hauptmenü“), damit die Kopfzeile eine Zeile bleibt.
 - Knöpfe in der Leiste unten heißen für „letzten Punkt entfernen“ immer „Rückgängig“, nie „Zurück“ (Verwechslung mit der Navigation).
+- Seit 03.12.2026 höchstens zwei Zurück-Knöpfe: „← Hauptmenü“ und ein kontextbezogenes „← <Ziel>“. Hat die Seite selbst eine Zurück-Pille (Klasse `.bk`,
+  z. B. „← Spielmodi“, „← Chats“), entfällt `#back` in der Kopfzeile.
+
+## Geteilte Zählung in der Community (seit 03.12.2026, Lenny)
+- Feed und Beitrag: ganzes Bild, Seitenverhältnis bleibt, nie beschnitten (Feed höchstens 380 px, Beitrag bis 70 % der Fensterhöhe), nur Labels der Größe 1.
+- Vollbild `.zlv`: dunkle Fläche, oben Leiste mit −, +, Zurücksetzen, ✕ (je 44 px, Symbole 20 px), kein Bearbeiten. Subwellen erst beim Reinzoomen.
+- Prüfergebnis als kompakte Karte: Kopf „✓ Zählung regelkonform“ (grün) / „Subwellen prüfen“ (orange, Warn-Icon) / „✗ Regelverstoß“ (rot), darunter
+  je Zählung eine Zeile mit farbigem Punkt (Name fett, Befund normal). Kein zweiter Satz mit derselben Aussage.
+- Stapel an gemeinsamen Pivots überall gleich (`labStack`/`labFit`): am Hoch die größte Welle oben außen, am Tief unten außen; am Rand rückt der ganze
+  Stapel nach innen, die Reihenfolge bleibt.
 
 ## Zoom in „Subwellen zählen“ (seit 02.12.2026, Lenny)
 - Über dem Chart eine Zeile: links klein der Hinweis (`--muted`, „Wischen verschiebt, zwei Finger zoomen“ bzw. am PC „Ziehen verschiebt, Mausrad

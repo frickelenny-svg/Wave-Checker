@@ -74,4 +74,5 @@ function bgChart(){const P=[[0,960],[380,610],[560,770],[1080,250],[1240,420],[1
 // Fortschritt zurücksetzen: unauffälliger Button, Sicherheitsabfrage direkt auf der Seite (kein Browser-Popup)
 const RSBTN='<button class="lnk" onclick="resetAsk()">Fortschritt zurücksetzen</button>';
 function resetAsk(){$('#rs').innerHTML='<span class="mut">Punkte, Level und Serie wirklich auf 0 setzen? Das lässt sich nicht rückgängig machen.</span><br><button onclick="resetDo()">Ja, zurücksetzen</button><button class="p" onclick="$(\'#rs\').innerHTML=RSBTN">Abbrechen</button>'}
-function resetDo(){st.pts=0;st.streak=0;stats();$('#rs').innerHTML='<span class="mut">Fortschritt zurückgesetzt.</span>'}
+function resetDo(){st.pts=0;st.streak=0;stats();if(typeof fsReset==='function')fsReset(); // im Konto ebenfalls (03.12.2026)
+ $('#rs').innerHTML='<span class="mut">Fortschritt zurückgesetzt.</span>'}

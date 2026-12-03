@@ -32,7 +32,8 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Chart-Generator (`genImp` … `genCx`, `makeRound`, `partF`, `PAT.*.recog/subs/ctx`) | `js/generator/muster.js` |
 | Runden mit Subwellen (`makeSubRound`, `pickAlt`) | `js/generator/subwellen.js` |
 | Kursdaten „Wie geht es weiter?“ (`PGK`, `PGSUB`, `PGTF`, `pgData`, `pgFr`, `PGLINE`) | `js/generator/prognose-kurs.js` |
-| Kleiner Chart der Übungsmodi (`draw`, `chartSize`, `startDrag`, `ordHint`, `labX`), Label-Stapel an gemeinsamen Pivots (`labStack`) | `js/chart/zeichnen.js` |
+| Kleiner Chart der Übungsmodi (`draw`, `chartSize`, `startDrag`, `ordHint`, `labX`), Label-Stapel an gemeinsamen Pivots (`labStack`, `labFit` = Stapel ganz im Bild) | `js/chart/zeichnen.js` |
+| Geteilte Zählung live zeichnen: Feed, Beitrag, Vollbild mit Zoom (`zlSvg`, `zlFill`, `zlOpen`, `zlClose`, `ZLD`, Testzugriff `ZLS`) | `js/chart/zaehlung.js` |
 | Punkte setzen/ziehen im kleinen Chart (`bindPoints`) | `js/chart/punkte.js` |
 | Spielstand, localStorage: Punkte/Serie, Fortsetzen, Pfad, Tagesaufgabe-Speicher, Ränge je Kapitel und je Modus (`exSolved`, `rankCheck`, `rnPush`, `MONAME`, `moRank`), Level-Rang (`lvNow`, `lvRank`, `LVR`) | `js/speicher.js` |
 | Bausteine: `$`, `keepView`/`taskMin` (Seite bleibt stehen), Icons (`ico`, `ICON`), `stufe`, `lvlNote`, `stats`, `isl`, `toast`, Weiter-Knopf in die Leiste | `js/ui/bausteine.js` |
@@ -58,6 +59,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Community: Supabase-Verbindung, Gast-Anmeldung, Bilder, Fehlertexte (`CM_CFG`, `CM_ON`, `cmSb`, `cmRpc`, `cmAuth`, `cmShrink`, `CM_LINK`) | `js/community/daten.js` |
 | Community: Oberfläche (`community`, `cmList`, `cmFeed`, `cmPost`, `cmPublish`, `cmAdmin`, `cmSheet`, `cmShareCount`), Gesperrte (`cmBannedHtml`, `cmUser`, `cmBan`), Konto (`cmMeSave`, `cmGo`, `cmLogout`, `cmAcctDelete`) | `js/community/community.js` |
 | Community: Freunde und Privatchats (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
+| Lernfortschritt im Konto abgleichen (`fsRun`, `fsSoon`, `fsLogin`, `fsReset`, `FSKEYS`) | `js/community/fortschritt.js` |
 | Push-Mitteilungen und Web-App: Hinweis, Ein-/Ausschalten, Konto-Schalter, Anleitung „Als App installieren“, Öffnen beim Antippen (`PUSH_KEY`, `pushAskShow`, `pushOn`, `pushOff`, `pushPanelFill`, `pushHowTo`, `pushGo`, `pushDeep`, `pushHere`) | `js/community/mitteilungen.js` |
 | Service Worker (nur Push und Antippen, kein Zwischenspeicher), Manifest, App-Symbole | `sw.js`, `manifest.webmanifest`, `icons/` |
 | Community: Datenbank, Regeln (RLS), Funktionen, Storage | `supabase/schema.sql` |
@@ -76,10 +78,25 @@ localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `wa
 `.rankNew` (`js/speicher.js`), `.quiz` (`js/modi/quiz.js`), `.blitz…` (`js/modi/blitz.js`), `.findLvl`, `.fehlerTexte` (`js/modi/fehler-finden.js`),
 `.guide`, `.intro` (`js/ui/wegfuehrer.js`), `.tutSeen` (`js/ui/tutorial.js`), `.pgTools`, `.ocFade` (`js/modi/prognose.js`, `eigener-chart.js`),
 `.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (Beiträge je Kanal beim letzten Besuch; `js/community/daten.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`),
-`.pushAsk` („Später“ bzw. „Alle aus“), `.pushEp` (Adresse des eigenen Push-Abos auf diesem Gerät; beide `js/community/mitteilungen.js`).
+`.pushAsk` („Später“ bzw. „Alle aus“), `.pushEp` (Adresse des eigenen Push-Abos auf diesem Gerät; beide `js/community/mitteilungen.js`),
+`.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`).
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
+
+## Geteilte Zählungen live, Stapelregel, Fortschritt im Konto, Zurück-Knöpfe (seit 03.12.2026, Lenny)
+**Details: [docs/community.md](docs/community.md), Abschnitte „Geteilte Zählungen live“ und „Fortschritt im Konto“. schema.sql muss dafür erneut im SQL Editor
+laufen** (`posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `progress_save`); die Edge Function bleibt unverändert. Ohne das: flaches Bild, Fortschritt nur lokal.
+- Teilen aus „Eigenen Chart prüfen“: Bild ohne Labels (`ocRaw`) + Daten (`ocData`, Testzugriff `PGS.data()`), gezeichnet mit `zlSvg` (`js/chart/zaehlung.js`).
+  Feed/Beitrag ganz, nur Größe 1; Antippen = Vollbild `zlOpen` mit Zoom/Wischen, Subwellen beim Reinzoomen. Karte `cmCheckCard`, je Zählung eine Zeile
+  (`IMG.res.rows` aus `imgVerify`). Alte Beiträge mit flachem Bild ganz (`object-fit:contain`).
+- Stapelregel: `labFit(py, up, gaps, lo, hi)` (`js/chart/zeichnen.js`) = `labStack` und den ganzen Stapel ins Bild schieben (Reihenfolge bleibt). Genutzt von
+  `progn` (`put`, kein Seitenwechsel und kein Einzel-Klemmen mehr), `drawS` und `zlSvg`. Hoch: größte Welle oben außen, Tief: unten außen.
+- Fortschritt (`js/community/fortschritt.js`): Konten gleichen `.progress`, `.ranks`, `.daily`, `.rankNew`, `.quiz` mit `progress_save` ab (je Wert der höhere
+  Stand); die Speicherfunktionen in `js/speicher.js`/`quiz.js` rufen `fsSoon`. Datenschutzerklärung Abschnitt 4 und Community ergänzt, `RECHT_STAND` 3. Dezember 2026.
+- Zurück: Seiten mit eigener Zurück-Pille (Klasse `.bk`) blenden `#back` aus (`backSync`); höchstens „← Hauptmenü“ + ein „← <Ziel>“.
+- Tests: `node tests/zaehlung-teilen.js` (Playwright, Handy/iPad/PC, rund 40 s; Teilen, Live-Darstellung, Vollbild, Stapel aus drei Größen an Hoch und Tief,
+  Rückfall) und `node tests/fortschritt.js` (Playwright, zwei Geräte, rund 35 s). Gemeinsame Attrappe `tests/community/browser.js`.
 
 ## Push-Mitteilungen und installierbare Web-App (seit 02.12.2026, Lenny)
 **Details, Einrichtung in Supabase (pg_net, Secrets VAPID_PRIVATE_KEY/VAPID_PUBLIC_KEY, Function `push-senden` ohne JWT-Prüfung), iPhone-Checkliste: [docs/community.md](docs/community.md), Abschnitt „Push-Mitteilungen“.**

@@ -6,7 +6,7 @@
 const QKEY='waveChecker.quiz',QPTS=5; // Punkte je richtiger Antwort (gleiches Punktekonto wie die Spielmodi)
 let QZ=null; // geladene Fragen
 const qLoad=()=>{try{return JSON.parse(localStorage.getItem(QKEY))||{}}catch(_){return{}}}; // {cats:{Kategorie:{answered,correct,last:[1,0,…]}}, rep:{id:noch nötige richtige Antworten}, seen:{Kategorie:true}}
-const qSave=o=>{try{localStorage.setItem(QKEY,JSON.stringify(o))}catch(_){}};
+const qSave=o=>{try{localStorage.setItem(QKEY,JSON.stringify(o))}catch(_){};if(typeof fsSoon==='function')fsSoon()};
 const QBEI={'Grundbegriffe & Fibonacci':'Bei den Grundbegriffen','Impuls':'Beim Impuls','Zigzag':'Beim Zigzag','Flats':'Bei den Flats','Dreiecke':'Bei Dreiecken','Diagonalen':'Bei Diagonalen','Komplexe Korrekturen':'Bei komplexen Korrekturen'};
 const qChap=cat=>(QUIZKAP.find(x=>x[1]===cat)||[])[0]; // Kapitel der Lernseite zu einer Kategorie
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);

@@ -98,6 +98,30 @@ const err = async (p, code, m) => { try { await p; ok(false, m + ' (kein Fehler,
   ok((await rpc(a, 'community_me')).rank === 3, 'Anna ist Gold');
   const pa = await rpc(a, 'post_create', { p_channel: 'gold-crypto', p_name: '', p_title: 'Jetzt in Gold', p_body: 'x', p_kind: 'count', p_image: a + '/c.jpg', p_check_state: 'warn', p_check_text: 'Prüfe die Subwellen.' });
   ok((await rpc(null, 'post_get', { p_id: pa })).check_state === 'warn', 'geteilte Zählung mit Prüfergebnis');
+  // Zählung als Daten (03.12.2026): nur eigener frischer count-Beitrag, einmal, ohne Links; Probe mit 0
+  ok((await rpc(a, 'post_count_set', { p_post: 0, p_data: {} })) === true, 'Probe post_count_set');
+  await err(rpc(null, 'post_count_set', { p_post: pa, p_data: { v: 1 } }), 'permission denied', 'Zählungsdaten ohne Anmeldung');
+  await err(rpc(b, 'post_count_set', { p_post: pa, p_data: { v: 1 } }), 'not_found', 'Zählungsdaten an fremden Beitrag');
+  await err(rpc(a, 'post_count_set', { p_post: pa, p_data: { v: 1, t: 'siehe www.beispiel.com' } }), 'no_links', 'Link in Zählungsdaten');
+  await rpc(a, 'post_count_set', { p_post: pa, p_data: { v: 1, w: 10, h: 5, pts: [[1, 1, 'N', 0, 1, 2]], res: { state: 'warn', rows: [] } } });
+  ok((await rpc(null, 'post_get', { p_id: pa })).count.w === 10 && (await rpc(null, 'post_list', { p_channel: 'gold-crypto' }))[0].count.pts.length === 1, 'Zählungsdaten in Beitrag und Liste');
+  await err(rpc(a, 'post_count_set', { p_post: pa, p_data: { v: 2 } }), 'not_allowed', 'Zählungsdaten nur einmal');
+  // Fortschritt im Konto (03.12.2026): höherer Stand gewinnt, Serie je Modus, nur Konten
+  await err(rpc(g1, 'progress_save', { p_data: { progress: { pts: 5, streak: 1 } }, p_mode: 'merge' }), 'need_account', 'Gast speichert Fortschritt');
+  let pr = await rpc(c, 'progress_save', { p_data: { progress: { pts: 2650, streak: 4 }, ranks: { mr: { count: 2 }, rank: { Impuls: 3 } }, daily: { last: '2026-12-01', streak: 2, day: { date: '2026-12-01', done: true } } }, p_mode: 'merge' });
+  ok(pr.had === false && pr.data.progress.pts === 2650, 'erster Stand');
+  pr = await rpc(c, 'progress_save', { p_data: { progress: { pts: 950, streak: 9 }, ranks: { mr: { count: 1, find: 3 }, rank: { Impuls: 1, Zigzag: 2 } }, daily: { last: '2026-12-03', streak: 1, day: { date: '2026-12-03', tries: 1 } }, foo: { x: 1 } }, p_mode: 'merge' });
+  ok(pr.had === true && pr.data.progress.pts === 2650 && pr.data.progress.streak === 9, 'zusammengeführt: Punkte und Serie je höher');
+  ok(pr.data.ranks.mr.count === 2 && pr.data.ranks.mr.find === 3 && pr.data.ranks.rank.Impuls === 3 && pr.data.ranks.rank.Zigzag === 2, 'jeder Rang einzeln der höhere');
+  ok(pr.data.daily.last === '2026-12-03' && pr.data.daily.day.date === '2026-12-03' && pr.data.daily.day.done === undefined && pr.data.daily.streak === 2, 'Tagesaufgabe: neuerer Tag, höhere Serie');
+  ok(pr.data.foo === undefined, 'nur bekannte Bereiche');
+  pr = await rpc(c, 'progress_save', { p_data: { progress: { pts: 100, streak: 0 } }, p_mode: 'save' });
+  ok(pr.data.progress.pts === 2650 && pr.data.progress.streak === 0, 'Speichern: Punkte nie weniger, Serie darf enden');
+  pr = await rpc(c, 'progress_save', { p_data: { progress: { pts: 0, streak: 7 } }, p_mode: 'pull' });
+  ok(pr.data.progress.pts === 2650 && pr.data.progress.streak === 0, 'Laden: Serie vom Server');
+  pr = await rpc(c, 'progress_save', { p_data: { progress: { pts: 0, streak: 0 } }, p_mode: 'reset' });
+  ok(pr.data.progress.pts === 0 && pr.data.ranks === undefined, 'Zurücksetzen ersetzt');
+  await err(as(c, tx => tx.query('select * from public.progress')), 'permission denied', 'Tabelle progress nicht direkt lesbar');
   ok((await as(b, tx => tx.query('select * from public.uprank_log'))).rows.length === 2, 'Upranks protokolliert');
   ok((await rpc(null, 'post_list', { p_channel: 'gold-crypto' }))[0].rank === 3, 'Rang im Beitrag');
 
@@ -162,10 +186,12 @@ const err = async (p, code, m) => { try { await p; ok(false, m + ' (kein Fehler,
   // Konto löschen (nur Konten)
   const del = await user(false, 'weg@x.de');
   await rpc(del, 'profile_set_name', { p_name: 'Wegmann' });
+  await rpc(del, 'progress_save', { p_data: { progress: { pts: 300, streak: 1 } }, p_mode: 'merge' });
   await err(rpc(g3, 'account_delete'), 'need_account', 'Gast löscht Konto');
   await err(rpc(null, 'account_delete'), 'permission denied', 'ohne Anmeldung Konto löschen');
   await rpc(del, 'account_delete');
   ok((await db.query('select 1 from auth.users where id = $1', [del])).rows.length === 0 && (await db.query('select 1 from public.profiles where id = $1', [del])).rows.length === 0, 'Konto gelöscht samt Profil');
+  ok((await db.query('select 1 from public.progress where user_id = $1', [del])).rows.length === 0, 'Fortschritt mit dem Konto gelöscht');
   // Rang zurücksetzen
   await rpc(adm, 'admin_rank', { p_user: a, p_reset: true });
   ok((await rpc(a, 'community_me')).rank === 0, 'Rang zurückgesetzt');

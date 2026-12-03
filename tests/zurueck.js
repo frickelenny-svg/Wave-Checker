@@ -3,7 +3,7 @@
 // Prüft: Zurück führt eine Ebene zurück (Spielmodus und Auswahlseite → Spielmodi-Ordner, Quiz → Lernbereich mit Reiter Quiz, Kalender →
 // Tagesaufgabe, Zählen im eigenen Bild → Hochladen, Rechtliches → vorige Ansicht, Community je Ansicht eine Ebene höher), nur ein Knopf, wo
 // Zurück und Hauptmenü dasselbe Ziel hätten (Startseite, Spielmodi, Tagesaufgabe, Lernbereich, Chat-Liste, neben „Zurück zum Regelwerk“),
-// Knöpfe mindestens 40 × 44 px, Kopfzeile am Handy einzeilig ohne Überlauf (Hauptmenü dann als Haus-Symbol), „Rückgängig“ statt „Zurück“
+// seit 03.12.2026 kein „← Zurück“ oben, wenn die Ansicht selbst einen Zurück-Knopf (.bk) hat (Auswahlseiten, Rechtliches, Community), Knöpfe mindestens 40 × 44 px, Kopfzeile am Handy einzeilig ohne Überlauf (Hauptmenü dann als Haus-Symbol), „Rückgängig“ statt „Zurück“
 // in den unteren Leisten, keine Konsolenfehler.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -29,7 +29,7 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     await page.goto(BASE + '/'); await page.waitForTimeout(500);
     const vis = sel => page.evaluate(s => { const e = document.querySelector(s); return !!e && !e.hidden && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; }, sel);
     const go = async js => { await page.evaluate(js); await page.waitForTimeout(250); };
-    const tapBack = async () => { const b = page.locator('#back'); if (touch) await b.tap(); else await b.click(); await page.waitForTimeout(350); };
+    const tapBack = async (sel) => { const b = page.locator(sel || '#back').first(); if (touch) await b.tap(); else await b.click(); await page.waitForTimeout(350); };
     const where = () => page.evaluate(() => document.querySelector('#view .smo') ? 'modes' : document.querySelector('#view .qmenu') ? 'quizmenu' : document.querySelector('#view #cal') ? 'cal'
       : document.querySelector('#view .recht') ? 'recht' : document.querySelector('#view .ocdrop, #view #ocfile') && !document.querySelector('#view #pgc') ? 'own' : document.querySelector('#view .cmw') ? 'cm:' + CMS.v
       : document.querySelector('#view .dock, #view #pgc, #view #bz, #view .qq, #view .quiz') ? 'game' : (document.querySelector('#view .hstart, #view .hnew, #view .home') ? 'home' : 'anders'));
@@ -52,10 +52,10 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
       ['Lernbereich', 'learn()', null], ['Quiz-Übersicht', 'quizMenu()', null], ['Ränge', 'ranks()', null]];
     for (const [what, js, to] of CASES) {
       await go(js); if (js.startsWith('quiz') || js === 'learn()') await page.waitForTimeout(500);
-      const b = await vis('#back'), m = await vis('#menu');
+      const b = await vis('#back'), m = await vis('#menu'), ib = await vis('#view .bk'); // seit 03.12.2026: Zurück-Knopf der Ansicht (.bk) ersetzt den oben
       if (!to) { ok(!b, what + ': Zurück sichtbar, obwohl das Ziel die Startseite wäre'); continue; }
-      ok(b && m, what + ': Zurück ' + b + ', Hauptmenü ' + m); if (!b) continue;
-      await head(what); await tapBack(); const w = await where();
+      ok(b !== ib && m, what + ': genau ein Zurück erwartet (oben ' + b + ', in der Ansicht ' + ib + '), Hauptmenü ' + m); if (!b && !ib) continue;
+      if (b) await head(what); await tapBack(ib ? '#view .bk' : '#back'); const w = await where();
       if (to === 'cal>') ok(await page.evaluate(() => !document.querySelector('#view #cal') && !!document.querySelector('#view .dock, #view [data-z], #view .daily, #view .chart')), what + ': nicht zur Tagesaufgabe, sondern ' + w);
       else ok(w === to, what + ': Zurück führt zu ' + w + ' statt ' + to);
       if (to === 'quizmenu') ok(await page.evaluate(() => !!document.querySelector('.ltabs [aria-current="page"]') && document.querySelector('.ltabs [aria-current="page"]').textContent === 'Quiz'), 'Quiz: Lernbereich ohne Reiter Quiz');
@@ -67,7 +67,7 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
       ok(!(await page.evaluate(() => [...document.querySelectorAll('#view .dock button')].some(b => b.textContent.trim() === 'Zurück'))), what + ': „Zurück“ noch in der Leiste'); }
     // Rechtliches aus einer Spielrunde: Zurück setzt die Runde wieder ein (gleiche Punkte)
     await go("pick('count');count(PAT.zig)"); await page.evaluate(() => { TUTCTX.data.m.sel = [3]; }); const d0 = await page.evaluate(() => document.querySelector('#view .task').textContent);
-    await go("recht('impressum')"); ok(await vis('#back'), 'Impressum: Zurück fehlt'); await tapBack();
+    await go("recht('impressum')"); ok(await vis('#view .bk') && !(await vis('#back')), 'Impressum: genau ein Zurück erwartet'); await tapBack('#view .bk');
     ok((await where()) === 'game' && await page.evaluate(() => document.querySelector('#view .task').textContent) === d0, 'Impressum: Zurück führt nicht in die Runde');
     ok(await vis('#back'), 'nach Rechtliches: Zurück in der Runde fehlt'); await tapBack(); ok((await where()) === 'modes', 'nach Rechtliches: Zurück führt nicht zum Ordner');
     // „Zurück zum Regelwerk“ (aus dem Lernbereich in eine Übung): kein zweiter Zurück-Knopf
