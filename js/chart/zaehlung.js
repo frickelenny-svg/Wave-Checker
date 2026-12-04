@@ -8,11 +8,13 @@
      im Schnitt 18/20/22/24/26 px Wellenbreite und die Größe darüber sichtbar). Passt ein Stapel nicht ohne Überlappung, entfällt zuerst die kleinste Größe.
    · Vollbild mit der Steuerung von „Eigenen Chart prüfen“: Mausrad = Zeitachse strecken/stauchen um die Maus, Strg/Cmd + Mausrad und + / − =
      Zoom, Ziehen = verschieben, zwei Finger = Zoom, „Ansicht zurücksetzen“, Doppelklick = hinein bzw. zurück. Zeit und Preis eigener Maßstab (sx, sy).
+   · Streifen „↔ Zeitachse ziehen“ unter der Chartfläche (axStrip/axDrag aus js/chart/zeichnen.js, dieselbe Komponente wie „Eigenen Chart prüfen“):
+     Finger bzw. Maus nach rechts strecken, nach links stauchen, Doppeltipp = Startansicht (vor allem für Handy und iPad).
    · Regler „Original ausblenden“ 0–100 % (wie „Bild blasser“, localStorage waveChecker.zlFade): weiße Fläche über dem Bild, darüber die
      nachgezeichneten Kerzen (Verlauf der Bilderkennung, path_data) und die Zählung; ab 50 % helle Farben auch im dunklen Design (.zlw).
    · Punkte außerhalb der Ansicht (auch oben/unten) bekommen kein Label. Plaketten im Stapel 22 px auseinander (20 px hoch; vorher 15 px, sie lagen
      übereinander), zwischen Stapeln mindestens 2 px Luft. Ausweichen: gezeichnet wird jetzt die geprüfte Lage (15 px je Schritt; vorher nur 1 px je Schritt).*/
-const ZLTH=[0,0,18,20,22,24,26],ZLTOP=3,ZLD={},ZLFK='waveChecker.zlFade'; // ZLD[id] = {D: Daten, url: Bild, path: Verlauf, pathLoad: () => Promise(Verlauf)}
+const ZLAX=26,ZLTH=[0,0,18,20,22,24,26],ZLTOP=3,ZLD={},ZLFK='waveChecker.zlFade'; // ZLD[id] = {D: Daten, url: Bild, path: Verlauf, pathLoad: () => Promise(Verlauf)}
 let ZLV=null; // offene Vollbild-Ansicht (Testzugriff ZLS)
 // ZLD[id].title = Überschrift im Vollbild, .act = {t, k}: Knopf „Eigene Zählung erstellen“ (glMine mit Quelle k, js/community/galerie.js, 04.12.2026)
 const zlFadeGet=()=>{const v=+localStorage.getItem(ZLFK);return v>=0&&v<=100?v:0};
@@ -83,7 +85,7 @@ function zlOpen(id){const z=ZLD[id];if(!z)return;zlClose();const D=z.D,ov=docume
   '<span class="zlvb"><button data-zv="0" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen">'+ICON.reset+'</button><button data-zv="-" aria-label="Herauszoomen">−</button><button data-zv="+" aria-label="Hineinzoomen">+</button><button class="zlvx" data-zv="x" aria-label="Schließen">'+ICON.x+'</button></span>'+
   '<label class="zlvf"><span>Original ausblenden</span><input type="range" min="0" max="100" step="5" value="'+fv+'" aria-label="Original ausblenden in Prozent"><output class="zlvfv">'+fv+' %</output></label>'+
   '<span class="mut zlvnp" hidden>Für diesen Chart gibt es keine nachgezeichneten Kerzen.</span>'+
-  (z.act?'<button class="p zlvact" data-zv="m">'+esc(z.act.t)+'</button>':'')+'</div><div class="zlvc"></div>';
+  (z.act?'<button class="p zlvact" data-zv="m">'+esc(z.act.t)+'</button>':'')+'</div><div class="zlvc"></div><svg class="zlax" height="'+ZLAX+'" aria-label="Zeitachse ziehen"></svg>';
  document.body.appendChild(ov);document.documentElement.classList.add('zlvopen');
  const c=ov.querySelector('.zlvc'),V=ZLV={id,ov,sx:0,sy:0,ox:0,oy:0,s0:0,fade:fv/100,path:z.path?zlPath(z.path,D.w):null,pl:null};
  const fit=()=>{const W=c.clientWidth,H=c.clientHeight;V.s0=Math.min(W/D.w,(H-2*ZLPAD)/D.h);V.sx=V.sy=V.s0;V.ox=(W-D.w*V.sx)/2;V.oy=(H-D.h*V.sy)/2};
@@ -92,7 +94,8 @@ function zlOpen(id){const z=ZLD[id];if(!z)return;zlClose();const D=z.D,ov=docume
   V.ox=iw<=W?(W-iw)/2:Math.max(W-iw,Math.min(0,V.ox));V.oy=ih<=H-2*ZLPAD?(H-ih)/2:Math.max(H-ZLPAD-ih,Math.min(ZLPAD,V.oy))};
  const loadPath=()=>{if(V.path||V.pl||!(V.fade>0))return;if(!z.pathLoad){np();return}V.pl=z.pathLoad().then(d=>{V.path=zlPath(d,D.w);z.path=d||null;V.pd=true;if(ZLV===V){np();draw()}},()=>{V.pd=true;if(ZLV===V)np()})};
  const np=()=>{const e=ov.querySelector('.zlvnp');if(e)e.hidden=!(V.fade>0)||!!V.path||(!!z.pathLoad&&!V.pd)};
- const draw=()=>{clamp();c.classList.toggle('zlw',V.fade>=.5);
+ const ax=ov.querySelector('.zlax'),AXS={last:0};
+ const draw=()=>{clamp();c.classList.toggle('zlw',V.fade>=.5);const aw=c.clientWidth;if(+ax.dataset.w!==aw){ax.setAttribute('width',aw);ax.setAttribute('viewBox','0 0 '+aw+' '+ZLAX);ax.innerHTML=axStrip(aw,ZLAX,ZLAX);ax.dataset.w=aw}
   c.innerHTML=zlSvg(D,{W:c.clientWidth,H:c.clientHeight,sx:V.sx,sy:V.sy,ox:V.ox,oy:V.oy,url:z.url,all:V.sx>V.s0*1.05,lt:true,fade:V.fade,path:V.path})};
  // f = Faktor; ax = nur Zeitachse (Mausrad ohne Taste)
  const zoom=(f,px,py,ax)=>{const x1=Math.max(V.s0,Math.min(V.s0*40,V.sx*f)),kx=x1/V.sx;V.ox=px-(px-V.ox)*kx;V.sx=x1;
@@ -111,6 +114,8 @@ function zlOpen(id){const z=ZLD[id];if(!z)return;zlClose();const D=z.D,ov=docume
  const up=e=>{P.delete(e.pointerId);last=null;if(e.type!=='pointerup'||!dn||P.size)return;const n=performance.now(),q=dn;dn=null;
   if(q.mv>(q.mouse?5:8)||n-q.t>350){tap=null;return}if(tap&&n-tap.t<350&&Math.hypot(q.p[0]-tap.p[0],q.p[1]-tap.p[1])<30){tap=null;if(V.sx>V.s0*1.05||V.sy>V.s0*1.05){fit();draw()}else zoom(2.5,q.p[0],q.p[1])}else tap={t:n,p:q.p}};
  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+ ax.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();const px=e.clientX-c.getBoundingClientRect().left,x0=V.sx,o0=V.ox;
+  axDrag(e,{st:AXS,move:f=>{V.sx=Math.max(V.s0,Math.min(V.s0*40,x0*f));V.ox=px-(px-o0)*V.sx/x0;draw()},reset:()=>{fit();draw()}})});
  // Mausrad: ohne Taste nur die Zeitachse um die Maus, waagerecht verschieben (Trackpad), Strg/Cmd (auch Trackpad-Zusammenziehen) = Zoom in alle Richtungen
  c.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=pos(e),k=e.deltaMode===1?16:1;if(!e.ctrlKey&&!e.metaKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)){V.ox-=e.deltaX*k;draw();return}
   zoom(Math.exp(-e.deltaY*k*.0022),x,y,!(e.ctrlKey||e.metaKey))},{passive:false});

@@ -59,6 +59,9 @@ Gilt für Feed, Beitrag, Chat-Karte und Vollbild (alles `zlSvg`/`zlOpen` in `js/
   (Trackpad) verschiebt, Strg/Cmd + Mausrad (auch Trackpad-Zusammenziehen) und + / − (Knöpfe und Tasten) zoomen in alle Richtungen, Ziehen mit der
   linken Maustaste bzw. einem Finger verschiebt, zwei Finger zoomen, „Ansicht zurücksetzen“ (Knopf, Taste 0), Doppelklick/Doppeltipp hinein bzw.
   zurück. Zeit und Preis haben eigene Maßstäbe (`ZLV.sx`, `ZLV.sy`); nie kleiner als die Startansicht, verschieben nur bis zur Bildkante.
+  Unter der Fläche der Streifen „↔ Zeitachse ziehen“ (`.zlax`, Lenny: am Handy ließ sich nicht strecken): dieselbe Komponente wie in „Eigenen Chart prüfen“
+  und „Wie geht es weiter?“ (`axStrip`, `axF`, `axDrag` in `js/chart/zeichnen.js`, seit 04.12.2026 aus `progn` herausgelöst): Finger bzw. Maus nach rechts
+  strecken, nach links stauchen (um die Stelle, an der man ansetzt), Doppeltipp = Startansicht.
 - **„Original ausblenden“** (Regler 0–100 % in der Leiste des Vollbilds, `localStorage` `waveChecker.zlFade`): weiße Fläche über dem Bild, darüber
   die nachgezeichneten Kerzen (`zlCandles`, gleiche Regeln wie `ocCandles`, aus `path_data`/`zlPath`) und die Zählung; ab 50 % helle Farben auch im
   dunklen Design (`.zlvc.zlw`, dieselben Werte wie `.ocw`). Der Verlauf kommt aus `ZLD[id].path` (Beitrag: `post_get`, Chat-Karte: `chart.path`,
@@ -366,7 +369,8 @@ prüfen); 500 `config` = Secrets fehlen; Mitteilung kommt nicht, obwohl `sent` >
   zwei Finger/Mausrad, Subwellen gezoomt, Zurücksetzen, Doppeltipp, ✕, Esc), alter Beitrag ganz, Rückfall ohne `post_count_set`; `SHOTS=Ordner`.
 - `node tests/zaehlung-ansicht.js` (Playwright, Handy/iPad/PC (dunkel), rund 30 s, seit 04.12.2026): „Vergrößern“ (Lage, Größe, Kontrast, öffnet nur das
   Vollbild), drei Größen ohne Zoom in Feed, Beitrag und Vollbild, keine Überlappung, nichts außerhalb; PC: Mausrad nur Zeitachse um die Maus, Strg + Mausrad,
-  Ziehen, + / −, Taste +, Zurücksetzen; Handy/iPad: zwei Finger, Wischen; gezoomt Größe 4; „Original ausblenden“ 100 % (weiße Fläche, Kerzen aus
+  Ziehen, + / −, Taste +, Zurücksetzen; Handy/iPad: zwei Finger, Wischen; Streifen „↔ Zeitachse ziehen“ (Lage, strecken um den Finger, stauchen,
+  Doppeltipp zurück, mit echtem Touch bzw. Maus); gezoomt Größe 4; „Original ausblenden“ 100 % (weiße Fläche, Kerzen aus
   `post_get`, Kontrast der Labels), nach Neuladen gemerkt, Hinweis ohne Verlauf; `SHOTS=Ordner`.
 - `node tests/ungelesen.js` (Playwright, Ben mit Konto am PC und am Handy, Gast am iPad, rund 10 s, seit 04.12.2026): erster Besuch ohne Zahlen, neue
   Beiträge und Gegenzählungen anderer je Chat (eigene und ausgeblendete nicht), fett nur mit Ungelesenem, Bildschirmleser-Text, Startseite „x neu“ und

@@ -32,7 +32,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Chart-Generator (`genImp` … `genCx`, `makeRound`, `partF`, `PAT.*.recog/subs/ctx`) | `js/generator/muster.js` |
 | Runden mit Subwellen (`makeSubRound`, `pickAlt`) | `js/generator/subwellen.js` |
 | Kursdaten „Wie geht es weiter?“ (`PGK`, `PGSUB`, `PGTF`, `pgData`, `pgFr`, `PGLINE`) | `js/generator/prognose-kurs.js` |
-| Kleiner Chart der Übungsmodi (`draw`, `chartSize`, `startDrag`, `ordHint`, `labX`), Label-Stapel an gemeinsamen Pivots (`labStack`, `labFit` = Stapel ganz im Bild) | `js/chart/zeichnen.js` |
+| Kleiner Chart der Übungsmodi (`draw`, `chartSize`, `startDrag`, `ordHint`, `labX`), Label-Stapel an gemeinsamen Pivots (`labStack`, `labFit` = Stapel ganz im Bild), Streifen „↔ Zeitachse ziehen“ (`axStrip`, `axF`, `axDrag`; genutzt von `progn` und `zlOpen`) | `js/chart/zeichnen.js` |
 | Geteilte Zählung live zeichnen: Feed, Beitrag, Chat-Karte, Vollbild mit Steuerung wie „Eigenen Chart prüfen“, „Original ausblenden“, drei Größen ohne Zoom (`zlSvg`, `zlFill`, `zlOpen`, `zlClose`, `zlCandles`, `zlPath`, `ZLD`, Testzugriff `ZLS`) | `js/chart/zaehlung.js` |
 | Punkte setzen/ziehen im kleinen Chart (`bindPoints`) | `js/chart/punkte.js` |
 | Spielstand, localStorage: Punkte/Serie, Fortsetzen, Pfad, Tagesaufgabe-Speicher, Ränge je Kapitel und je Modus (`exSolved`, `rankCheck`, `rnPush`, `MONAME`, `moRank`), Level-Rang (`lvNow`, `lvRank`, `LVR`) | `js/speicher.js` |
@@ -90,7 +90,8 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 SQL Editor laufen** (`channel_seen`, `channel_unread`, `channel_seen_set`); ohne das keine Zahlen neben den Chats.
 - Zahl neben einem Chat = Beiträge und Gegenzählungen anderer seit dem letzten Besuch dieses Chats (Konten im Konto, Gäste im localStorage); Chat öffnen
   setzt sie auf 0, fett nur mit Ungelesenem; Startseite „x neu“/roter Punkt = Summe (die Startseite fragt dafür zusätzlich `channel_unread` ab).
-- Vollbild `zlOpen`: Mausrad = Zeitachse, Strg/Cmd + Mausrad und + / − = Zoom, Ziehen = verschieben, zwei Finger, „Ansicht zurücksetzen“; Regler „Original
+- Vollbild `zlOpen`: Mausrad = Zeitachse, Strg/Cmd + Mausrad und + / − = Zoom, Ziehen = verschieben, zwei Finger, „Ansicht zurücksetzen“, Streifen „↔ Zeitachse
+  ziehen“ (dieselbe Komponente wie in „Eigenen Chart prüfen“: `axStrip`/`axDrag`, Doppeltipp = zurück); Regler „Original
   ausblenden“ (weiße Fläche, nachgezeichnete Kerzen aus `path_data`, `.zlFade`). Ohne Zoom die drei größten Wellengrößen, ohne Überlappung. „Vergrößern“ am Bild im Feed.
 - Tests: `node tests/ungelesen.js` (rund 10 s) und `node tests/zaehlung-ansicht.js` (Handy/iPad/PC, rund 30 s); angepasst: `navigation.js`, `konto.js`,
   `rechtliches.js`, `community.js`, `zaehlung-teilen.js`.

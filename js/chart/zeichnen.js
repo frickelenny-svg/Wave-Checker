@@ -59,3 +59,15 @@ function draw(R,marks,showPiv,tl){ // tl: gesetzte Dreieckspunkte (0,A,B,C,D,E) 
   else s+='<g class="pt'+(k===DRAGK?' drag':'')+'"><circle cx="'+Math.max(pr+2,Math.min(W-pr-2,X(i)))+'" cy="'+(Y(R.pr[i])+(up?-pr-4:pr+4))+'" r="'+pr+'"/><text x="'+Math.max(pr+2,Math.min(W-pr-2,X(i)))+'" y="'+(Y(R.pr[i])+(up?-pr-4:pr+4))+'">'+l+'</text></g>';});
  return s+'</svg>';
 }
+// Streifen „↔ Zeitachse ziehen“ unten am Chart (04.12.2026, Lenny; vorher nur in progn): eine Komponente für „Eigenen Chart prüfen“ bzw. „Wie geht es
+// weiter?“ (progn) und das Vollbild geteilter Zählungen (zlOpen, js/chart/zaehlung.js). axStrip(W, H, h) = Linie, Text und unsichtbare Fläche der Höhe h
+// am unteren Rand; axF(dx) = Faktor beim Ziehen (nach rechts strecken, nach links stauchen); axDrag(e, o) = Ziehen ab 4 px, kurzer Doppeltipp (< 400 ms)
+// = zurücksetzen; o = {move(f), reset(), end(), st (Objekt, merkt den letzten Tipp)}. Gibt die Funktion zum Abbrechen zurück.
+const axStrip=(W,H,h)=>'<g class="ocax"><line x1="0" x2="'+W+'" y1="'+(H-h+.5)+'" y2="'+(H-h+.5)+'"/><text x="'+W/2+'" y="'+(H-8)+'">↔ Zeitachse ziehen</text></g><rect class="pgax" x="0" y="'+(H-h)+'" width="'+W+'" height="'+h+'" fill="transparent" style="cursor:ew-resize"/>';
+const axF=dx=>Math.exp(dx*.006);
+function axDrag(e,o){const id=e.pointerId,x0=e.clientX,T0=performance.now(),st=o.st||{};let moved=false;
+ const mv=ev=>{if(ev.pointerId!==id)return;const dx=ev.clientX-x0;if(!moved&&Math.abs(dx)<4)return;moved=true;o.move(axF(dx))};
+ const end=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',fin);removeEventListener('pointercancel',fin);if(o.end)o.end()};
+ const fin=ev=>{if(ev.pointerId!==id)return;end();if(moved||ev.type!=='pointerup'||performance.now()-T0>500)return;
+  const now=performance.now();if(now-(st.last||0)<400){st.last=0;o.reset()}else st.last=now};
+ addEventListener('pointermove',mv);addEventListener('pointerup',fin);addEventListener('pointercancel',fin);return end}

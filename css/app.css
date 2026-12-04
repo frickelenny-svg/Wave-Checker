@@ -379,7 +379,7 @@ button.cmpost:not(:disabled):active{background:var(--surface-hover);color:var(--
 .zlvc{flex:1;min-height:0;position:relative;touch-action:none;overflow:hidden;cursor:grab}.zlvc:active{cursor:grabbing}.zlvc svg{display:block;position:absolute;inset:0}
 @media(max-width:480px){.zlvh{display:none}}
 /* 04.12.2026: Vollbild mit „Original ausblenden“, Knopf „Vergrößern“ an der Vorschau im Chat, Zahl ungelesener Beiträge je Chat */
-.zlvbar{flex-wrap:wrap}.zlvf{display:flex;align-items:center;gap:8px;font-size:13px;margin:0;min-height:44px}.zlvf input{width:150px;min-height:32px;accent-color:var(--accent);margin:0}
+.zlvbar{flex-wrap:wrap}.zlax{display:block;flex:none;width:100%;touch-action:none;background:var(--surface);margin-bottom:env(safe-area-inset-bottom)}.zlvf{display:flex;align-items:center;gap:8px;font-size:13px;margin:0;min-height:44px}.zlvf input{width:150px;min-height:32px;accent-color:var(--accent);margin:0}
 .zlvfv{min-width:3.2em;font-variant-numeric:tabular-nums;color:var(--muted)}.zlvnp{font-size:12px}
 @media(max-width:699px){.zlvf{width:100%}.zlvf input{flex:1;width:auto}}
 .zlwr{position:relative;display:block}.zlgo{position:absolute;right:8px;bottom:8px;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;

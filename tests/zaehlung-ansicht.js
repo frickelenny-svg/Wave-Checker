@@ -5,6 +5,8 @@
 //  - Vollbild ohne Zoom: Größe 1–3 (mindestens zwei davon), keine 4; keine Labels überlappen sich, keins außerhalb der Fläche
 //  - PC: Mausrad ohne Taste streckt nur die Zeitachse (um die Maus), Strg + Mausrad zoomt in beide Richtungen, Ziehen verschiebt, + / −, „Ansicht
 //    zurücksetzen“, Taste +; Handy/iPad: Wischen verschiebt, zwei Finger zoomen in beide Richtungen; gezoomt erscheint Größe 4
+//  - Streifen „↔ Zeitachse ziehen“ unter der Fläche (gleiche Komponente wie „Eigenen Chart prüfen“): Finger bzw. Maus nach rechts streckt, nach links
+//    staucht (nur Zeitachse, um die Stelle), Doppeltipp setzt zurück
 //  - „Original ausblenden“: Regler (Tastatur bzw. Tipp ans Ende) bis 100 % → weiße Fläche, nachgezeichnete Kerzen (aus post_get nachgeladen),
 //    Zählung sichtbar, helle Farben auch im dunklen Design (Kontrast der Labels ≥ 4,5:1); nach Neuladen gemerkt; Beitrag ohne Verlauf: Hinweis
 //  - keine Konsolenfehler
@@ -122,6 +124,20 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .0
         const o2 = await page.evaluate(() => [ZLV.ox, ZLV.oy]); ok(Math.abs(o2[0] - o1[0] - 80) < 6 && o2[1] - o1[1] > -1 && o2[1] - o1[1] < 56, 'Wischen verschiebt nicht ' + JSON.stringify([o1, o2]));
         await tap('.zlv [data-zv="0"]'); z = await page.evaluate(() => ZLS()); ok(Math.abs(z.sx - 1) < .01 && Math.abs(z.sy - 1) < .01, 'Ansicht zurücksetzen');
       }
+      // Streifen „↔ Zeitachse ziehen“ (dieselbe Komponente wie „Eigenen Chart prüfen“): nach rechts strecken, nach links stauchen, um die Stelle, Doppeltipp zurück
+      const ab = await page.locator('.zlv .zlax').boundingBox(), axT = await page.evaluate(() => { const t = document.querySelector('.zlax text'), r = document.querySelector('.zlax rect.pgax'); return { t: t && t.textContent, h: r && +r.getAttribute('height') }; });
+      ok(ab && ab.height >= 26 && ab.y + ab.height <= opt.viewport.height + 1 && Math.abs(ab.y - (vb.y + vb.height)) < 2 && axT.t === '↔ Zeitachse ziehen', 'Streifen fehlt oder liegt falsch ' + JSON.stringify({ ab, axT }));
+      const ay = ab.y + ab.height / 2, ax0 = ab.x + ab.width * .4, tAx = () => page.evaluate(x => (x - ZLV.ox) / ZLV.sx, ax0 - vb.x);
+      const tb = await tAx(); await swipe(ax0, ay, ax0 + 140, ay); await page.waitForTimeout(150); z = await page.evaluate(() => ZLS());
+      ok(z.sx > 1.8 && Math.abs(z.sy - 1) < .01, 'Streifen nach rechts streckt nicht (nur die Zeitachse) ' + JSON.stringify({ sx: z.sx, sy: z.sy }));
+      ok(Math.abs((await tAx()) - tb) < 1.5, 'Streifen: Strecken nicht um die Stelle des Fingers');
+      const sx1 = z.sx; await swipe(ax0, ay, ax0 - 70, ay); await page.waitForTimeout(150); z = await page.evaluate(() => ZLS());
+      ok(z.sx < sx1 * .8 && z.sx >= 1 - 1e-6, 'Streifen nach links staucht nicht ' + sx1.toFixed(2) + ' → ' + z.sx.toFixed(2));
+      const tapAx = async () => { if (touch) await page.touchscreen.tap(ax0, ay); else await page.mouse.click(ax0, ay); };
+      await tapAx(); await page.waitForTimeout(90); await tapAx(); await page.waitForTimeout(200); z = await page.evaluate(() => ZLS());
+      ok(Math.abs(z.sx - 1) < .01 && Math.abs(z.sy - 1) < .01, 'Doppeltipp auf den Streifen setzt nicht zurück ' + JSON.stringify({ sx: z.sx, sy: z.sy }));
+      ok(await page.evaluate(() => !!document.querySelector('.zlv')), 'Tipp auf den Streifen schließt das Vollbild');
+      await shot('2a-streifen');
       // gezoomt erscheint Größe 4 (Welle (3) der Größe-3-Zählung ins Bild holen)
       for (let k = 0; k < 5; k++) await tap('.zlv [data-zv="+"]');
       await page.evaluate(() => { const D = ZLD[ZLV.id].D, a = D.pts.filter(b => D.lev[b[1]] === 4), t = (a[0][4] + a[a.length - 1][4]) / 2, p = (a[0][5] + a[1][5]) / 2, c = ZLV.ov.querySelector('.zlvc');

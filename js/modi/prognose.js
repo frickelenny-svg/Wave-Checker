@@ -295,7 +295,7 @@ function progn(arg,lvl){
   const hl=EXP?null:focus();if(hl){const a=Math.max(0,X(hl[0])),b=Math.min(W,X(hl[1]));if(b>a)s+='<rect class="pgfoc" x="'+a+'" y="0" width="'+(b-a)+'" height="'+(H-BP)+'"/>'} // Welle, die gerade dran ist
   const cx=IMG?-1e9:X(c0+.5);if(cx>-2&&cx<W+2)s+='<line class="pgcut" x1="'+cx+'" x2="'+cx+'" y1="0" y2="'+(H-BP)+'"/>';
   if(!IMG)for(let y=20;y<H-BP;y+=50)s+='<line x1="0" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)" stroke-width=".6"/>';
-  if(IMG&&!EXP)s+='<g class="ocax"><line x1="0" x2="'+W+'" y1="'+(H-BP+.5)+'" y2="'+(H-BP+.5)+'"/><text x="'+W/2+'" y="'+(H-8)+'">↔ Zeitachse ziehen</text></g><rect class="pgax" x="0" y="'+(H-BP)+'" width="'+W+'" height="'+BP+'" fill="transparent" style="cursor:ew-resize"/>'; // Bild: Streifen zum Strecken/Stauchen
+  if(IMG&&!EXP)s+=axStrip(W,H,BP); // Bild: Streifen (seit 04.12.2026 gemeinsame Komponente mit dem Vollbild geteilter Zählungen, js/chart/zeichnen.js) zum Strecken/Stauchen
   if(!IMG)s+='<line x1="0" x2="'+W+'" y1="'+(H-BP+4)+'" y2="'+(H-BP+4)+'" stroke="var(--line)" stroke-width="1"/>'+axis()+'<rect class="pgax" x="0" y="'+(H-BP)+'" width="'+W+'" height="'+BP+'" fill="transparent" style="cursor:ew-resize"/>';
   // Kerzen: steigend blau gefüllt, fallend weiß mit blauem Rand (wie im Wellen-Pfad); der wahre Rest nach dem Auflösen blass
   const thin=BW<2.5; // sehr weit herausgezoomt: nur Dochte
@@ -503,7 +503,7 @@ function progn(arg,lvl){
      if(Tof(x)<lo2||Tof(x)>hi2)ordHint();
      m.pts[k]={x:Math.max(lo2,Math.min(hi2,Tof(x))),p:Pof(Math.max(6,Math.min(H-BP-2,y)))};if(y<TP+24||y>H-BP-24)grow(m.pts[k].p);redraw(svg,pic())} // am Rand: Achse erweitern
     else if(mode==='h'){sc=clampSc(s0-dx);if(zy||IMG)panY(ev.clientY-ly);upd()}
-    else if(mode==='ax'){BW=Math.max(bwMin(),Math.min(bwMax(),B0*Math.exp(dx*.006)));sc=clampSc((ta+.5)*BW/tf-px);redraw(svg,pic())} // Bild: Streifen ziehen streckt/staucht // waagerecht verschieben, hineingezoomt auch senkrecht; der Maßstab bleibt
+    else if(mode==='ax'){BW=Math.max(bwMin(),Math.min(bwMax(),B0*axF(dx)));sc=clampSc((ta+.5)*BW/tf-px);redraw(svg,pic())} // Bild: Streifen ziehen streckt/staucht // waagerecht verschieben, hineingezoomt auch senkrecht; der Maßstab bleibt
     else if(mode==='v'){scrollBy(0,ly-ev.clientY)} // senkrecht wischen: die Seite scrollt
     ly=ev.clientY;lx=ev.clientX};
    // Loslassen ohne Bewegung = Tippen (auch dicht neben einem Punkt: dann entsteht der nächste Punkt, der alte bleibt, wo er ist)
@@ -522,14 +522,11 @@ function progn(arg,lvl){
      if(!m.done)tap(px,IMG?Math.min(py,H-BP-1):py,touch,ev.altKey)}};
    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);GEST=stop;stop.touch=touch;stop.pos=()=>({id,x:lx,y:ly})};
   // Zeitachse ziehen (alle Geräte): nach rechts strecken, nach links stauchen, um die Stelle, an der man ansetzt. Doppeltipp: zurücksetzen.
-  let axLast=0,lastTap=null;
-  const axisDrag=(e,px)=>{const id=e.pointerId,x0=e.clientX,B0=BW,s0=sc,t0=Tof(px),T0=performance.now();let moved=false;
-   const mv=ev=>{if(ev.pointerId!==id)return;const dx=ev.clientX-x0;if(!moved&&Math.abs(dx)<4)return;moved=true;
-    BW=Math.max(bwMin(),Math.min(bwMax(),B0*Math.exp(dx*.006)));sc=clampSc((t0+.5)*BW/tf-px);redraw(svg,pic());endBtn()};
-   const end=()=>{GEST=null;removeEventListener('pointermove',mv);removeEventListener('pointerup',fin);removeEventListener('pointercancel',fin);saveV()};
-   const fin=ev=>{if(ev.pointerId!==id)return;end();if(moved||ev.type!=='pointerup'||performance.now()-T0>500)return;
-    const now=performance.now();if(now-axLast<400){axLast=0;resetX();saveV();upd()}else axLast=now};
-   addEventListener('pointermove',mv);addEventListener('pointerup',fin);addEventListener('pointercancel',fin);GEST=end;end.touch=e.pointerType==='touch';end.pos=()=>({id,x:x0,y:e.clientY})};
+  const AXST={last:0};let lastTap=null; // Ziehen und Doppeltipp: axDrag (js/chart/zeichnen.js, seit 04.12.2026 gemeinsam mit zlOpen)
+  const axisDrag=(e,px)=>{const B0=BW,t0=Tof(px);
+   const end=axDrag(e,{st:AXST,move:f=>{BW=Math.max(bwMin(),Math.min(bwMax(),B0*f));sc=clampSc((t0+.5)*BW/tf-px);redraw(svg,pic());endBtn()},
+    end:()=>{GEST=null;saveV()},reset:()=>{resetX();saveV();upd()}});
+   GEST=end;end.touch=e.pointerType==='touch';end.pos=()=>({id:e.pointerId,x:e.clientX,y:e.clientY})};
   // Zwei Finger: Abstand ändert den Zoom (um die Mitte zwischen den Fingern), die Mitte verschiebt den Chart
   const pinch=(a,b)=>{const r0=svg.getBoundingClientRect(),V0={BW,sc,yr:yr.slice()},cur={[a.id]:{x:a.x,y:a.y},[b.id]:{x:b.x,y:b.y}},d0=Math.hypot(a.x-b.x,a.y-b.y)||1,mx0=(a.x+b.x)/2-r0.left,my0=(a.y+b.y)/2-r0.top;
    const mv=ev=>{if(!cur[ev.pointerId])return;ev.preventDefault();cur[ev.pointerId]={x:ev.clientX,y:ev.clientY};const A=cur[a.id],B=cur[b.id],d=Math.hypot(A.x-B.x,A.y-B.y)||1;
