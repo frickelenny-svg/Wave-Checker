@@ -108,7 +108,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok(secs.length === 3 && secs[0].startsWith('Elliott-Wellen lernen') && secs[1].startsWith('Allgemein') && secs[2].startsWith('Gold+'), 'Bereiche: ' + secs.join(' | '));
       ok((await page.$$('.cmch')).length === 7, 'nicht 7 Kanäle');
       ok((await page.$$('.cms-gold .cmlock')).length === 3 && (await page.$$('.cms-all .cmlock')).length === 0, 'Schloss nur in Gold+ (Gast)');
-      ok((await txt('.cmch[data-ch="all-crypto"] .cmchc')).trim() === '1', 'Zähler # Crypto');
+      ok((await txt('.cmch[data-ch="all-crypto"] .cmchc')).trim() === '', 'Zähler # Crypto: erster Besuch ohne Zahl (seit 04.12.2026 = ungelesen, siehe tests/ungelesen.js)');
       ok(!(await page.$('.cmme')) && !(await page.$('#rkb .rkhn')) && /^Lv \d+$/.test((await txt('#rkb')).trim()), 'Gast: kein Namens-Knopf, Rang-Symbol nur Lv: ' + await txt('#rkb')); // seit 02.12.2026
       ok(await page.evaluate(() => document.querySelector('.cmfrb').getAttribute('aria-label') === 'Freunde' && document.querySelector('.cmfrb').title === 'Freunde'), 'Freunde-Symbol: aria-label/Tooltip');
       await noScroll('Chats'); await shot('1-chats');

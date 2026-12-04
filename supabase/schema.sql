@@ -1863,6 +1863,74 @@ grant execute on function public.chart_list(), public.chart_get(bigint),
   to anon, authenticated;
 
 -- =====================================================================================================================
+-- Ungelesen je Chat (seit 04.12.2026, Lenny): Die Zahl neben einem Chat = Beiträge und Gegenzählungen anderer seit dem letzten Besuch dieses
+-- Chats. Konten speichern den letzten Besuch je Chat hier (stimmt auf allen Geräten), Gäste nur im Browser (localStorage waveChecker.commSeen,
+-- als p_seen mitgeschickt). Ein Chat ohne bekannten Besuch zählt ab dem ersten Start der Community auf diesem Gerät (p_init; beim allerersten Mal
+-- ist nichts neu). Der erste Start ist kein Besuch: Er überdeckt nie den Stand im Konto (sonst wäre auf einem neuen Gerät nach der Anmeldung alles gelesen).
+-- =====================================================================================================================
+create table if not exists public.channel_seen (
+  user_id    uuid not null references public.profiles(id) on delete cascade,
+  channel_id text not null references public.channels(id) on delete cascade,
+  seen_at    timestamptz not null default now(),
+  primary key (user_id, channel_id)
+);
+alter table public.channel_seen enable row level security; -- keine Regeln: nur über channel_unread / channel_seen_set
+create index if not exists post_counts_post_idx on public.post_counts (post_id, created_at);
+
+-- Zeitpunkt aus dem Browser lesen (ungültig = null, Zukunft = jetzt; least/greatest übergehen null, darum hier)
+create or replace function public._seen_ts(v text) returns timestamptz
+language plpgsql stable set search_path = public as $$
+begin
+  return case when v is null then null else least(v::timestamptz, now()) end;
+exception when others then return null;
+end $$;
+
+-- p_seen = {Chat: Zeitpunkt des letzten Besuchs} aus dem Browser, p_init = erster Start auf dem Gerät. Ergebnis {u: {Chat: Anzahl ungelesen},
+-- seen: {Chat: Besuch} (nur echte Besuche bzw. der Stand im Konto, den der Browser übernimmt), init: jetzt (für den ersten Start)}.
+-- Konten: je Chat der spätere Zeitpunkt aus Browser und Konto, gespeichert im Konto.
+drop function if exists public.channel_unread(jsonb);
+create or replace function public.channel_unread(p_seen jsonb default null, p_init text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); acct boolean; c record; s timestamptz; v timestamptz; n int; ru jsonb := '{}'::jsonb; rs jsonb := '{}'::jsonb;
+begin
+  acct := u is not null and not coalesce((select is_anon from public.profiles where id = u), true);
+  if jsonb_typeof(p_seen) is distinct from 'object' then p_seen := '{}'::jsonb; end if;
+  for c in select id from public.channels order by sort loop
+    v := public._seen_ts(p_seen->>c.id);
+    if acct then v := greatest(v, (select seen_at from public.channel_seen where user_id = u and channel_id = c.id)); end if;
+    s := coalesce(v, public._seen_ts(p_init), now());
+    if acct then
+      insert into public.channel_seen (user_id, channel_id, seen_at) values (u, c.id, s)
+      on conflict (user_id, channel_id) do update set seen_at = greatest(public.channel_seen.seen_at, excluded.seen_at);
+    end if;
+    select (select count(*) from public.posts p where p.channel_id = c.id and not p.hidden and p.created_at > s
+              and p.author_id is distinct from u)
+         + (select count(*) from public.post_counts k join public.posts p on p.id = k.post_id
+             where p.channel_id = c.id and not p.hidden and not k.hidden and k.created_at > s and k.author_id is distinct from u)
+      into n;
+    if n > 0 then ru := ru || jsonb_build_object(c.id, n); end if;
+    if acct or v is not null then rs := rs || jsonb_build_object(c.id, s); end if;
+  end loop;
+  return jsonb_build_object('u', ru, 'seen', rs, 'init', now());
+end $$;
+
+-- Chat geöffnet: Zähler auf 0. Gibt den Zeitpunkt des Servers zurück (der Browser merkt ihn sich); Konten speichern ihn im Konto.
+create or replace function public.channel_seen_set(p_channel text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); t timestamptz := now();
+begin
+  if not exists (select 1 from public.channels where id = p_channel) then raise exception 'no_channel'; end if;
+  if u is not null and not coalesce((select is_anon from public.profiles where id = u), true) then
+    insert into public.channel_seen (user_id, channel_id, seen_at) values (u, p_channel, t)
+    on conflict (user_id, channel_id) do update set seen_at = greatest(public.channel_seen.seen_at, excluded.seen_at);
+  end if;
+  return to_jsonb(t);
+end $$;
+
+revoke all on function public._seen_ts(text) from public, anon, authenticated;
+grant execute on function public.channel_unread(jsonb, text), public.channel_seen_set(text) to anon, authenticated;
+
+-- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).
 -- Zeile ohne die zwei Striche am Anfang ausführen und deine E-Mail-Adresse einsetzen:
 -- update public.profiles set is_admin = true where id = (select id from auth.users where email = 'DEINE@EMAIL.DE');

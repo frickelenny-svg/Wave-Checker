@@ -26,7 +26,7 @@ const OWNPV='<span class="ownpv" aria-hidden="true"><svg viewBox="0 0 300 70" pr
 let CMNEU=0;
 function cmTeaseHtml(r){const p=r.post,c=r.chan;if(!p)return '';
  return '<span class="cmzby"><b>'+esc(p.author||'')+'</b> '+(p.author_anon?'<span class="cmzg">Gast</span>':p.rank?'<span class="cmzr r'+p.rank+'">'+RNAME[p.rank]+'</span>':'')+' · # '+esc(c.label||'')+'</span><span class="cmzt">'+esc(p.title||'')+'</span>'}
-function cmTeaseFill(){if(!CM_ON)return;cmTeaser().then(r=>{CMNEU=cmNewCount(r.ch);tabDot();const h=cmTeaseHtml(r);
+function cmTeaseFill(){if(!CM_ON)return;cmTeaser().then(r=>{CMNEU=cmUnSum(r.u);tabDot();const h=cmTeaseHtml(r);
   const z=$('#view .hstart #cmz');if(z&&h){z.innerHTML='<p class="hsec">Neu in der Community</p><button class="cmzc" onclick="community();cmPost('+(+r.post.id)+')">'+h+'</button>';z.hidden=false}
   const i=$('#view .home .icm');if(i){const pv=i.querySelector('.cmpv'),nb=i.querySelector('.cmnb');if(h){pv.innerHTML=h;pv.hidden=false}if(CMNEU){nb.textContent=CMNEU+' neu';nb.hidden=false}
    i.setAttribute('aria-label','Community'+(CMNEU?', '+CMNEU+' neue Beiträge':'')+(r.post?'. Neuester Beitrag: '+r.post.title:''))}

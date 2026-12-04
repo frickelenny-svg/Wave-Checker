@@ -50,6 +50,7 @@ const ICON={
  reset:ico('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>'),
  chat:ico('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14.5h4"/>'), // Feedback (30.11.2026)
  x:ico('<path d="M6 6l12 12M18 6L6 18"/>'),
+ expand:ico('<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>'), // „Vergrößern“ (04.12.2026)
  scan:ico('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><polyline points="7,15 10,11 12,13 16,8"/>'), // Eigenen Chart prüfen (30.11.2026)
  pad:ico('<rect x="3" y="6" width="18" height="12" rx="4"/><path d="M8 10v4M6 12h4"/><circle cx="15.5" cy="11" r=".8"/><circle cx="17.5" cy="13" r=".8"/>'), // Spielmodi
  users:ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.5a6.5 6.5 0 0 1 3 5.5"/>'), // Community (30.11.2026)

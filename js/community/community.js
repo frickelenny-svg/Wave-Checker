@@ -61,9 +61,10 @@ function cmCheckCard(st,rows,txt){if(!st)return '';
   txt?'<p>'+esc(String(txt).replace(/^(Deine Zählung ist regelkonform\.|Deine Zählung verstößt gegen das Regelwerk\.|Prüfe die Subwellen\.)\s*/,''))+'</p>':'';
  return '<div class="cmcheck c-'+st+'">'+cmChk(st)+body+'<p class="mut">Mit Wave Checker nach dem Regelwerk geprüft, keine Kursprognose oder Anlageempfehlung.</p></div>'}
 // Bild eines Beitrags: geteilte Zählung live (zlSvg), sonst das Bild ganz (nicht beschnitten)
-function cmZl(p){if(!p.count||!p.image)return null;ZLD[p.id]={D:p.count,url:cmImg(p.image)};return p.id}
+function cmZl(p){if(!p.count||!p.image)return null;ZLD[p.id]={D:p.count,url:cmImg(p.image),path:p.path, // Verlauf für „Original ausblenden“ (04.12.2026): in der Übersicht erst beim Bedarf
+  pathLoad:p.path===undefined?()=>cmRpc('post_get',{p_id:p.id}).then(x=>x&&x.path):null};return p.id}
 // Beitragsansicht: Reiter und die gewählte Zählung (Original bzw. Gegenzählung) im großen Chart, im Vollbild der Knopf „Eigene Zählung erstellen“
-function cmPostZl(p){const K=cmCtab(p),m=CMS.me;ZLD[p.id]={D:K?K.count:p.count,url:cmImg(p.image),title:K?'Gegenzählung von '+cmKn(K):'Zählung von '+(p.handle?'@'+p.handle:p.author),
+function cmPostZl(p){const K=cmCtab(p),m=CMS.me;ZLD[p.id]={D:K?K.count:p.count,url:cmImg(p.image),path:p.path||null,title:K?'Gegenzählung von '+cmKn(K):'Zählung von '+(p.handle?'@'+p.handle:p.author),
   act:(K?K.mine:p.mine)?null:{t:'Eigene Zählung erstellen',k:'p'+p.id+'-'+(K?K.id:0)}};return cmTabs(p)}
 // Gegenzählungen (04.12.2026, Lenny): Reiter „Original · @Name …“ über dem Chart; CMS.ptab = 0 (Original), Id einer Gegenzählung oder 'me' (eigene, nach dem Posten)
 function cmCtab(p){const L=p.counter_list||[];if(CMS.ptab==='me'){const k=L.find(x=>x.mine);CMS.ptab=k?k.id:0}if(CMS.ptab&&!L.some(x=>x.id===CMS.ptab))CMS.ptab=0;return CMS.ptab?L.find(x=>x.id===CMS.ptab):null}
@@ -97,11 +98,13 @@ function cmListHtml(){const C=CMS.chans;
  h+='<div class="card cmchats">';
  ['lernen','all','gold'].forEach(s=>{const L=C.filter(c=>c.section===s);if(!L.length)return;
   h+='<section class="cmsec cms-'+s+'"><h2 class="cmsh"><i></i>'+CM_SECT[s].t+' <span>'+CM_SECT[s].h+'</span></h2>'+
-   L.map(c=>'<button class="cmch'+(c.n?' has':'')+'" data-ch="'+c.id+'" onclick="cmFeed(\''+c.id+'\')"><span class="cmchn"><span class="cmhash">#</span>'+esc(c.label)+'</span>'+
-    '<span class="cmchc">'+(c.n?'<span aria-label="'+c.n+' Beiträge">'+c.n+'</span>':'')+(cmCan(c)?'':cmLock)+'</span></button>').join('')+'</section>'});
+   L.map(c=>{const u=(CMS.unread||{})[c.id]||0; // Zahl = ungelesen seit dem letzten Besuch (04.12.2026), fett nur mit Ungelesenem
+    return '<button class="cmch'+(u?' has':'')+'" data-ch="'+c.id+'" onclick="cmFeed(\''+c.id+'\')"><span class="cmchn"><span class="cmhash">#</span>'+esc(c.label)+'</span>'+
+    '<span class="cmchc">'+(u?'<span class="cmun" aria-label="'+u+(u===1?' neuer Beitrag':' neue Beiträge')+'">'+u+'</span>':'')+(cmCan(c)?'':cmLock)+'</span></button>'}).join('')+'</section>'});
  return h+'</div>'+rechtFuss()}
 
-function cmPostCard(p){const z=cmZl(p),img=z?'<span class="zl cmzl" data-zl="'+z+'" onclick="event.stopPropagation();zlOpen('+z+')" title="Vollbild mit Zoom"></span>':p.image?'<img class="cmthumb" src="'+esc(cmImg(p.image))+'" alt="" loading="lazy">':'';
+function cmPostCard(p){const z=cmZl(p),img=z?'<span class="zlwr"><span class="zl cmzl" data-zl="'+z+'" onclick="event.stopPropagation();zlOpen('+z+')" title="Vollbild mit Zoom"></span>'+
+  '<span class="zlgo" title="Chart vergrößern" onclick="event.stopPropagation();zlOpen('+z+')">'+ICON.expand+'Vergrößern</span></span>':p.image?'<img class="cmthumb" src="'+esc(cmImg(p.image))+'" alt="" loading="lazy">':'';
  return '<button class="cmpost" data-post="'+p.id+'" onclick="cmPost('+p.id+')"><span class="cmby"><span><b>'+esc(p.author)+'</b> '+cmBadge(p.rank,p.author_anon)+'</span><span class="mut">'+cmAgo(p.created_at)+'</span></span>'+
   img+'<span class="cmtitle">'+esc(p.title)+'</span>'+(p.kind==='text'&&p.body?'<span class="cmexc">'+esc(p.body.slice(0,160))+(p.body.length>160?' …':'')+'</span>':'')+
   '<span class="cmmeta">'+cmChk(p.check_state)+(p.hidden?'<span class="cmchk hid">Ausgeblendet, wird geprüft</span>':'')+'<span class="mut">'+p.comments+(p.comments===1?' Kommentar':' Kommentare')+(p.counters?' · '+p.counters+(p.counters===1?' Gegenzählung':' Gegenzählungen'):'')+'</span></span></button>'}
@@ -239,10 +242,10 @@ function cmBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
 function cmKeep(){const g=id=>{const e=$(id);return e?e.value:null},f=CMS.form,t=g('#cmtitle'),b=g('#cmbody'),n=g('#cmname');if(t!==null)f.title=t;if(b!==null)f.body=b;if(n!==null)f.name=n}
 
 async function cmList(){CMS.v='list';CMS.err='';cmRender();window.scrollTo(0,0);
- try{const[c]=await Promise.all([cmRpc('channel_list'),cmLoadMe().catch(()=>null)]);CMS.chans=c;cmSeenSave(c);CMNEU=0;tabDot()}catch(e){CMS.err=cmErrText(e)}
+ try{const[c]=await Promise.all([cmRpc('channel_list'),cmLoadMe().catch(()=>null)]);CMS.chans=c;CMS.unread=await cmUnread();CMNEU=cmUnSum(CMS.unread);tabDot()}catch(e){CMS.err=cmErrText(e)}
  if(CMS.v==='list'&&CMS.me&&!CMS.me.anon&&CMS.me.handle===null&&!CMS.hdAsked){CMS.hdAsked=true;return dmHandle('first')} // @Name einmal abfragen (01.12.2026)
- cmRender()} // gesehen: kein roter Punkt mehr (30.11.2026)
-async function cmFeed(id){CMS.v='feed';CMS.ch=id;CMS.posts=null;CMS.err='';cmRender();window.scrollTo(0,0);
+ cmRender()}
+async function cmFeed(id){CMS.v='feed';CMS.ch=id;CMS.posts=null;CMS.err='';cmRender();window.scrollTo(0,0);cmSeenNow(id); // Zähler dieses Chats auf 0 (04.12.2026)
  try{const[L]=await Promise.all([cmRpc('post_list',{p_channel:id}),CMS.chans?null:cmRpc('channel_list').then(c=>CMS.chans=c),CMS.me?null:cmLoadMe().catch(()=>null)]);
   if(CMS.ch!==id)return;CMS.posts=L;CMS.more=L.length>=30}catch(e){CMS.err=cmErrText(e)}cmRender()}
 async function cmMore(){try{const L=await cmRpc('post_list',{p_channel:CMS.ch,p_before:CMS.posts[CMS.posts.length-1].id});CMS.posts=CMS.posts.concat(L);CMS.more=L.length>=30}catch(e){CMS.err=cmErrText(e)}cmRender()}
@@ -303,7 +306,7 @@ function cmShareCount(blob,res,live){cmDraftDrop();
  const r=res||{},state=r.state||(r.ok?'ok':'bad'),rows=live&&live.data&&live.data.res&&live.data.res.rows,
   text=(rows&&rows.length?rows.map(x=>x.n+': '+x.t).join('; '):[r.head].concat(r.lines||[]).filter(Boolean).join(' ')).replace(/\s+/g,' ').slice(0,600);
  CM_DRAFT={blob,url:URL.createObjectURL(blob),state,text};
- if(live&&live.raw&&live.data){CM_DRAFT.raw=live.raw;CM_DRAFT.data=live.data;CM_DRAFT.path=live.path||null;CM_DRAFT.rawUrl=URL.createObjectURL(live.raw);ZLD.draft={D:live.data,url:CM_DRAFT.rawUrl}}
+ if(live&&live.raw&&live.data){CM_DRAFT.raw=live.raw;CM_DRAFT.data=live.data;CM_DRAFT.path=live.path||null;CM_DRAFT.rawUrl=URL.createObjectURL(live.raw);ZLD.draft={D:live.data,url:CM_DRAFT.rawUrl,path:CM_DRAFT.path}}
  if(!CMS.wantCount)CMS.form={kind:'count',title:'',body:'',name:'',ch:CMS.ch&&!String(CMS.ch).startsWith('lernen')?CMS.ch:null};
  CMS.wantCount=false;CMS.form.kind='count';if(CMS.img){URL.revokeObjectURL(CMS.img.url);CMS.img=null}CMS.chpick=false;community('create');window.scrollTo(0,0)}
 

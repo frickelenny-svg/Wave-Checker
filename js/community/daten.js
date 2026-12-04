@@ -34,18 +34,30 @@ function cmSb(){if(CMSB)return Promise.resolve(CMSB);if(window.CM_FAKE_SB)return
   s.onerror=()=>{CMSBP=null;s.remove();rej(new Error('network'))};document.head.appendChild(s)}))}
 
 // ---- Startseite (30.11.2026): neuester Beitrag und neue Beiträge seit dem letzten Besuch der Chat-Liste. Ohne supabase-js: zwei kleine Abfragen
-// per REST (channel_list, post_list mit 1 Beitrag), höchstens einmal pro Minute. Gesehen = Anzahl je Kanal (localStorage waveChecker.commSeen).
+// per REST (channel_list, post_list mit 1 Beitrag), höchstens einmal pro Minute.
+// Ungelesen (seit 04.12.2026, Lenny): letzter Besuch je Chat als Zeitpunkt (localStorage waveChecker.commSeen = {t: {Chat: Zeitpunkt}};
+// das alte Format {n: Anzahl} wird nicht mehr gelesen), Konten zusätzlich im Konto (channel_unread führt beides zusammen, channel_seen_set beim Öffnen).
 const CM_SEEN='waveChecker.commSeen';let CMTZ=null;
 async function cmRest(fn,args){if(window.CM_FAKE_SB){const r=await window.CM_FAKE_SB.rpc(fn,args||{});if(r.error)throw new Error(r.error.message||'error');return r.data}
- const r=await fetch(CM_CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CM_CFG.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+ const H={apikey:CM_CFG.key,'Content-Type':'application/json'},tk=cmTok();if(tk)H.Authorization='Bearer '+tk; // mit Anmeldung: Ungelesen aus dem Konto (04.12.2026)
+ const r=await fetch(CM_CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:H,body:JSON.stringify(args||{})});
  if(!r.ok)throw new Error('network');return r.json()}
-const cmSeenLoad=()=>{try{return JSON.parse(localStorage.getItem(CM_SEEN))}catch(_){return null}};
-function cmSeenSave(ch){try{const n={};(ch||[]).forEach(c=>n[c.id]=c.n||0);localStorage.setItem(CM_SEEN,JSON.stringify({n}))}catch(_){}}
-// beim allerersten Mal: Stand merken, nichts als neu zählen
-function cmNewCount(ch){const s=cmSeenLoad();if(!s||!s.n){cmSeenSave(ch);return 0}return(ch||[]).reduce((a,c)=>a+Math.max(0,(c.n||0)-(s.n[c.id]||0)),0)}
+// gespeicherte Sitzung (supabase-js) für die REST-Abfragen der Startseite, nur solange gültig
+function cmTok(){try{const s=JSON.parse(localStorage.getItem(CM_AUTHKEY)||'null');return s&&s.access_token&&(s.expires_at||0)*1000>Date.now()+6e4?s.access_token:null}catch(_){return null}}
+// {t: Besuche je Chat, i: erster Start auf diesem Gerät} – der erste Start ist kein Besuch (überdeckt nie den Stand im Konto)
+function cmSeenRaw(){try{const s=JSON.parse(localStorage.getItem(CM_SEEN)||'null');return s&&typeof s==='object'?s:{}}catch(_){return{}}}
+function cmSeenMap(){const s=cmSeenRaw();return s.t&&typeof s.t==='object'?s.t:{}}
+function cmSeenPut(m,set,init){try{const s=cmSeenRaw(),t=cmSeenMap();Object.keys(m||{}).forEach(k=>{if(set||!t[k]||Date.parse(m[k])>Date.parse(t[k]))t[k]=m[k]});
+  localStorage.setItem(CM_SEEN,JSON.stringify({t,i:typeof s.i==='string'?s.i:init||undefined}))}catch(_){}}
+// Ungelesen je Chat holen: {Chat: Anzahl}; Server ohne channel_unread (schema.sql noch nicht ausgeführt) → keine Zahlen
+async function cmUnread(rest){try{const i=cmSeenRaw().i,r=await(rest?cmRest:cmRpc)('channel_unread',{p_seen:cmSeenMap(),p_init:typeof i==='string'?i:null});if(r)cmSeenPut(r.seen||{},false,r.init);return r&&r.u||{}}catch(e){return{}}}
+const cmUnSum=u=>Object.values(u||{}).reduce((a,n)=>a+(+n||0),0);
+// Chat geöffnet: sofort im Browser (Uhr des Geräts), dann der Zeitpunkt des Servers (Konten: im Konto gespeichert)
+function cmSeenNow(ch){cmSeenPut({[ch]:new Date().toISOString()},true);if(CMS.unread)delete CMS.unread[ch];CMNEU=cmUnSum(CMS.unread);tabDot();
+ cmRpc('channel_seen_set',{p_channel:ch}).then(t=>{if(t)cmSeenPut({[ch]:t},true)},()=>{})}
 function cmTeaser(){if(CMTZ&&Date.now()-CMTZ.t<6e4)return CMTZ.p;
- const p=(async()=>{const ch=await cmRest('channel_list'),last=(ch||[]).filter(c=>c.last).sort((a,b)=>a.last<b.last?1:-1)[0];
-  const post=last?((await cmRest('post_list',{p_channel:last.id,p_limit:1}))||[])[0]||null:null;return{ch:ch||[],post,chan:last}})();
+ const p=(async()=>{const[ch,u]=await Promise.all([cmRest('channel_list'),cmUnread(true)]),last=(ch||[]).filter(c=>c.last).sort((a,b)=>a.last<b.last?1:-1)[0];
+  const post=last?((await cmRest('post_list',{p_channel:last.id,p_limit:1}))||[])[0]||null:null;return{ch:ch||[],post,chan:last,u}})();
  CMTZ={t:Date.now(),p};p.catch(()=>{CMTZ=null});return p}
 
 // Fehler der Datenbank (Code aus raise exception) bzw. von Supabase in einen Satz für die Oberfläche

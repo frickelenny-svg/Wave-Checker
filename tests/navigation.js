@@ -13,7 +13,7 @@ const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.sp
   s.writeHead(200, { 'Content-Type': require('./typ')(p), 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(s); });
 const DEV = [['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['iPad', { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }],
   ['PC', { viewport: { width: 1366, height: 860 } }]];
-const SB = /^https:\/\/yepybpgsnlxfeaqidkqj\.supabase\.co\/rest\/v1\/rpc\/(channel_list|post_list)$/;
+const SB = /^https:\/\/yepybpgsnlxfeaqidkqj\.supabase\.co\/rest\/v1\/rpc\/(channel_list|post_list|channel_unread|channel_seen_set)$/; // seit 04.12.2026 auch Ungelesen je Chat
 let bad = 0, checks = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m); } };
 (async () => {
@@ -25,6 +25,8 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     const ctx = await browser.newContext(opt), page = await ctx.newPage(), errs = [];
     let nPosts = 3, sbDown = false;
     await ctx.route(SB, r => { if (sbDown) return r.abort(); const fn = r.request().url().split('/').pop();
+      if (fn === 'channel_unread') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ u: nPosts > 1 ? { 'all-crypto': nPosts - 1 } : {}, seen: {}, init: '2026-11-30T09:00:00Z' }) });
+      if (fn === 'channel_seen_set') return r.fulfill({ status: 200, contentType: 'application/json', body: '"2026-11-30T11:00:00Z"' });
       r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(fn === 'channel_list' ? [{ id: 'all-crypto', section: 'all', label: 'Crypto', min_rank: 0, n: nPosts, last: '2026-11-30T10:00:00Z' }, { id: 'gold-aktien', section: 'gold', label: 'Aktien', min_rank: 3, n: 0, last: null }]
         : [{ id: 7, author: 'WaveHunter', rank: 3, author_anon: false, title: 'Welle 4 schon fertig?', channel: 'all-crypto', created_at: '2026-11-30T10:00:00Z', comments: 0, kind: 'text', body: 'x' }]) }); });
     await ctx.addInitScript(() => { if (sessionStorage.getItem('nav0')) return; sessionStorage.setItem('nav0', '1'); localStorage.clear(); localStorage.setItem('waveChecker.guide', '1'); sessionStorage.setItem('waveChecker.intro', '1');
@@ -95,9 +97,9 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
       // Lernen mit Reitern
       await tap('#tabs [data-tab="learn"]'); await page.locator('.learn .ltabs').waitFor(); ok(await active() === 'learn' && await tabsOn(), 'Lernen: Reiter');
       await tap('.ltabs button:has-text("Quiz")'); await page.locator('.qmenu').waitFor(); ok(await active() === 'learn' && await tabsOn(), 'Quiz: Reiter Lernen nicht aktiv');
-      // Community: Punkt weg nach dem Besuch
+      // Community: Punkt bleibt beim Besuch der Chat-Liste (seit 04.12.2026 setzt erst das Öffnen eines Chats die Zahl auf 0, siehe tests/ungelesen.js)
       await tap('#tabs [data-tab="community"]'); await page.waitForTimeout(600); ok(await active() === 'community', 'Reiter Community nicht aktiv');
-      ok(!(await page.locator('#tabs .tdot').isVisible()), 'roter Punkt nach dem Besuch noch da');
+      ok(await page.locator('#tabs .tdot').isVisible(), 'roter Punkt verschwindet schon beim Öffnen der Chat-Liste');
       // kein Layout-Springen: Inhalt über der Vorschau bleibt stehen, wenn sie nachlädt; Kopfzeile/Tab-Leiste gleich in allen Reitern
       nPosts = 3; await page.evaluate(() => { CMTZ = null; }); await page.evaluate(() => home());
       const a = await page.evaluate(() => [...document.querySelectorAll('.hstart h1,.hstart .dmini,.hstart .ownc')].map(e => Math.round(e.getBoundingClientRect().top)));

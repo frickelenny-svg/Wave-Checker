@@ -113,7 +113,7 @@ const stackOk = (labs, hl) => { const s = labs.slice().sort((a, b) => a.lev - b.
         return { svg: !!svg, levs: [...(svg ? svg.querySelectorAll('text[data-lev]') : [])].map(t => +t.dataset.lev), head: card && card.querySelector('.cmchk').textContent, rows: card ? card.querySelectorAll('.cmrows li').length : 0,
           txt: card && card.textContent, after: z && card && !!(z.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING),
           fits: svg && (() => { const im = svg.querySelector('image'), r = z.getBoundingClientRect(), b = im.getBoundingClientRect(); return b.left >= r.left - 1 && b.right <= r.right + 1 && b.top >= r.top - 1 && b.bottom <= r.bottom + 1; })() }; });
-      ok(det.svg && det.levs.length === 5 && det.levs.every(l => l === 1), 'Beitrag: nur die fünf großen Labels erwartet ' + JSON.stringify(det.levs));
+      ok(det.svg && det.levs.filter(l => l === 1).length === 5 && det.levs.every(l => l <= 3), 'Beitrag: fünf große Labels und nur Größe 1–3 erwartet ' + JSON.stringify(det.levs));
       ok(det.fits, 'Beitrag: Bild nicht ganz sichtbar');
       ok(/^.?\s*(Zählung regelkonform|Subwellen prüfen|Regelverstoß)$/.test((det.head || '').trim()) && det.rows === 5 && det.after, 'Ergebnis-Karte: ' + JSON.stringify([det.head, det.rows, det.after]));
       ok(!/Deine Zählung/.test(det.txt || ''), 'Ergebnis-Karte nennt „Deine Zählung“');
@@ -123,14 +123,14 @@ const stackOk = (labs, hl) => { const s = labs.slice().sort((a, b) => a.lev - b.
       await bk('Beitrag'); await page.evaluate(() => document.querySelector('.cmart .zl').scrollIntoView({ block: 'start' })); await shot('1-beitrag');
       // ---- 3) Vollbild: zoomen, Subwellen, Stapel, Wischen, Schließen
       await tap('.cmart .zl.zlbig'); await page.waitForSelector('.zlv .zlvc svg');
-      ok((await page.evaluate(() => ZLS().labs.filter(l => l.lev > 1).length)) === 0, 'Vollbild: Subwellen schon vor dem Zoomen sichtbar');
+      ok((await page.evaluate(() => ZLS().labs.filter(l => l.lev > 3).length)) === 0, 'Vollbild: mehr als drei Größen vor dem Zoomen sichtbar');
       const vb = await page.locator('.zlvc').boundingBox();
       for (let k = 0; k < 3; k++) await tap('.zlv [data-zv="+"]');
       let z = await page.evaluate(() => ZLS());
       ok(z.s > 3 && z.labs.some(l => l.lev === 2) && z.labs.some(l => l.lev === 3), 'Vollbild: Subwellen erscheinen nicht beim Hineinzoomen ' + JSON.stringify({ s: z.s, levs: [...new Set(z.labs.map(l => l.lev))] }));
       // Stapel in der Vollbild-Ansicht: Hoch von Welle 3 und Tief von Welle 4 jeweils ins Bild wischen
       for (const [i, hl, w] of [[3, 'h', 'Hoch'], [4, 'l', 'Tief']]) {
-        const px = () => page.evaluate(i => { const D = ZLD[ZLV.id].D, a = D.pts.find(b => b[3] === i && D.lev[b[1]] === 1); return [ZLV.ox + (a[4] + .5) * ZLV.s, ZLV.oy + (D.h - a[5]) * ZLV.s]; }, i);
+        const px = () => page.evaluate(i => { const D = ZLD[ZLV.id].D, a = D.pts.find(b => b[3] === i && D.lev[b[1]] === 1); return [ZLV.ox + (a[4] + .5) * ZLV.sx, ZLV.oy + (D.h - a[5]) * ZLV.sy]; }, i);
         let [tx, ty] = await px(); const cx = vb.x + vb.width / 2, cy = vb.y + vb.height / 2, cl = (v, m) => Math.max(-m, Math.min(m, v));
         await swipe(cx, cy, cx + cl(vb.width / 2 - tx, vb.width * .45), cy + cl(vb.height / 2 - ty, vb.height * .4)); await page.waitForTimeout(200);
         [tx, ty] = await px(); z = await page.evaluate(() => ZLS());
@@ -144,7 +144,7 @@ const stackOk = (labs, hl) => { const s = labs.slice().sort((a, b) => a.lev - b.
       await page.waitForTimeout(150); const s2 = (await page.evaluate(() => ZLS())).s;
       ok(s2 < s1 * .8, (touch ? 'Zwei Finger' : 'Mausrad') + ' zoomt nicht heraus: ' + s1.toFixed(2) + ' → ' + s2.toFixed(2));
       await tap('.zlv [data-zv="0"]'); z = await page.evaluate(() => ZLS());
-      ok(Math.abs(z.s - 1) < .01 && z.labs.every(l => l.lev === 1), 'Zurücksetzen blendet die Subwellen nicht aus');
+      ok(Math.abs(z.s - 1) < .01 && Math.abs(z.sy - 1) < .01 && z.labs.every(l => l.lev <= 3), 'Zurücksetzen stellt die Startansicht nicht her');
       // Doppeltipp zoomt hinein
       await tapXY(vb.x + vb.width / 2, vb.y + vb.height / 2); await page.waitForTimeout(90); await tapXY(vb.x + vb.width / 2, vb.y + vb.height / 2); await page.waitForTimeout(200);
       ok((await page.evaluate(() => ZLS().s)) > 2, 'Doppeltipp zoomt nicht');
@@ -154,7 +154,7 @@ const stackOk = (labs, hl) => { const s = labs.slice().sort((a, b) => a.lev - b.
       const feed = await page.evaluate(id => { const card = document.querySelector('.cmpost[data-post="' + id + '"]'), z = card.querySelector('.zl'), svg = z.querySelector('svg'), im = svg.querySelector('image'), r = z.getBoundingClientRect(), b = im.getBoundingClientRect();
         return { levs: [...svg.querySelectorAll('text[data-lev]')].map(t => +t.dataset.lev), fits: b.left >= r.left - 1 && b.right <= r.right + 1 && b.top >= r.top - 1 && b.bottom <= r.bottom + 1, ratio: b.width / b.height }; }, row.id);
       await page.evaluate(id => document.querySelector('.cmpost[data-post="' + id + '"]').scrollIntoView({ block: 'start' }), row.id); await shot('3-uebersicht');
-      ok(feed.levs.length === 5 && feed.levs.every(l => l === 1), 'Übersicht: nur Größe 1 erwartet ' + JSON.stringify(feed.levs));
+      ok(feed.levs.filter(l => l === 1).length === 5 && feed.levs.every(l => l <= 3), 'Übersicht: Größe 1–3 erwartet ' + JSON.stringify(feed.levs));
       ok(feed.fits && Math.abs(feed.ratio - imgWH[0] / imgWH[1]) < .02, 'Übersicht: Bild beschnitten oder verzerrt ' + JSON.stringify(feed));
       await tap('.cmpost[data-post="' + row.id + '"] .zl'); ok(!!(await page.waitForSelector('.zlv', { timeout: 3000 }).catch(() => null)), 'Übersicht: Antippen öffnet kein Vollbild');
       await page.keyboard.press('Escape'); await page.waitForTimeout(100); ok(await page.evaluate(() => !document.querySelector('.zlv') && !!document.querySelector('.cmposts')), 'Esc schließt das Vollbild nicht');

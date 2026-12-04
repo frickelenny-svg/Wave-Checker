@@ -173,7 +173,7 @@ function dmMsgHtml(m){const f=m.file;let a='';
 function dmChartHtml(m){const f=m.file,C=m.chart,k='dm'+m.id,ok=!C.gone&&C.count&&C.count.w&&f&&f.path&&!f.gone;let a;
  if(!ok)a='<span class="dmgone">Chart „'+esc(C.title||'Chart')+'“ gelöscht (90 Tage ohne Aktivität)</span>';
  else{const by=CMS.dm&&CMS.dm.user&&CMS.dm.user.handle||'',src={kind:'dm',id:m.id,title:C.title,by,url:dmUrl(f.path),D:C.count,path:C.path||null};
-  ZLD[k]={D:C.count,url:dmUrl(f.path),title:C.title,act:m.mine?null:{t:'Eigene Zählung erstellen',k}};if(!m.mine)GLSRC[k]=src;
+  ZLD[k]={D:C.count,url:dmUrl(f.path),path:C.path||null,title:C.title,act:m.mine?null:{t:'Eigene Zählung erstellen',k}};if(!m.mine)GLSRC[k]=src;
   a='<span class="zl zlsm dmzl" data-zl="'+k+'" role="button" tabindex="0" aria-label="Chart „'+esc(C.title)+'“ im Vollbild öffnen" onclick="zlOpen(\''+k+'\')" onkeydown="if(event.key===\'Enter\')zlOpen(\''+k+'\')"></span>'+
    '<span class="dmct"><b>'+esc(C.title)+'</b>'+cmChk(C.state||'none')+'</span>'+(m.mine?'':glMineBtn(k,src))}
  return '<div class="dmm '+(m.mine?'me':'you')+'" data-m="'+m.id+'"><div class="dmb dmchart">'+a+(m.body?'<span class="dmt">'+cmTxt(m.body)+'</span>':'')+'<span class="dmtm">'+dmTime(m.at)+'</span></div></div>'}

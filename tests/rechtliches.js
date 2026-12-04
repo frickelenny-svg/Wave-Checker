@@ -14,7 +14,7 @@ const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.sp
 const DEV = [['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['PC', { viewport: { width: 1280, height: 900 } }]];
 // kleine Supabase-Attrappe: ein Kanal, keine Sitzung
 const FAKE = `localStorage.setItem('waveChecker.guide','1');sessionStorage.setItem('waveChecker.intro','1');window.CM_FAKE_SB={auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
- rpc:async n=>({data:n==='channel_list'?[{id:'all-crypto',section:'all',label:'Crypto',min_rank:0,n:0}]:n==='post_list'?[]:null,error:null})};`;
+ rpc:async n=>({data:n==='channel_list'?[{id:'all-crypto',section:'all',label:'Crypto',min_rank:0,n:0}]:n==='post_list'?[]:n==='channel_unread'?{u:{},seen:{},init:'2026-12-04T00:00:00Z'}:null,error:null})};`;
 let bad = 0, checks = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m); } };
 
@@ -31,7 +31,7 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     const tap = async sel => { const el = page.locator(sel).first(); await el.scrollIntoViewIfNeeded(); await el.waitFor({ state: 'visible' });
       if (touch) await el.tap(); else await el.click(); await page.waitForTimeout(150); };
     // seit 30.11.2026 holt die Startseite „Neu in der Community“ per REST von Supabase (channel_list, post_list), sonst nichts Fremdes
-    const SBOK = /^https:\/\/yepybpgsnlxfeaqidkqj\.supabase\.co\/rest\/v1\/rpc\/(channel_list|post_list)$/;
+    const SBOK = /^https:\/\/yepybpgsnlxfeaqidkqj\.supabase\.co\/rest\/v1\/rpc\/(channel_list|post_list|channel_unread)$/;
     await page.route(SBOK, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
     const foreign = () => req.filter(u => !u.startsWith(BASE) && !/^(data|blob):/.test(u) && !SBOK.test(u));
 

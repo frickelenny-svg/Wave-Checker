@@ -14,7 +14,7 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
 | Oberfläche: `community()`, Chat-Liste `cmList`, Chat `cmFeed`, Beitrag `cmPost`, Schreiben `cmCreateHtml` (eigene Ansicht, seit 01.12.2026)/`cmPublish`, Kommentare `cmComment`, Melden `cmReport`, Upranken `cmUprank`, Moderation `cmAdmin`, Blätter `cmSheet`, geteilte Zählung `cmShareCount` | `js/community/community.js` |
 | Knopf „In Community teilen“ im Ergebnis von „Eigenen Chart prüfen“ (nur mit `?community=1`) | `js/modi/prognose.js` (`#occm`) |
 | Start mit `?community=1` | `js/start.js` |
-| Geteilte Zählung live zeichnen (Feed, Beitrag, Vollbild mit Zoom/Wischen, seit 03.12.2026): `zlSvg`, `zlFill`, `zlOpen`, `ZLD` | `js/chart/zaehlung.js` |
+| Geteilte Zählung live zeichnen (Feed, Beitrag, Chat-Karte, Vollbild mit Steuerung wie „Eigenen Chart prüfen“ und „Original ausblenden“): `zlSvg`, `zlFill`, `zlOpen`, `zlCandles`, `zlPath`, `ZLD`, Testzugriff `ZLS` | `js/chart/zaehlung.js` |
 | Lernfortschritt im Konto (seit 03.12.2026): `fsRun`, `fsSoon`, `fsLogin`, `fsReset`, Server `progress_save` | `js/community/fortschritt.js` |
 | Freunde und Privatchats: @Name, Freunde (Chats · Anfragen · Suchen), Person+ an Beiträgen, Chat mit Echtzeit und Anhängen, gemeldete Chats in der Moderation (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
 | Edge Function Löschjob der Privatchat-Dateien (90 Tage) | `supabase/functions/dateien-aufraeumen/index.ts` |
@@ -44,10 +44,42 @@ Beiträge: Titel, Text und entweder ein Bild oder eine geteilte Zählung oder nu
   höchstens 16000 Zeichen, keine Links). So bleibt die Edge Function `gast-schreiben` unverändert. Kennt der Server die Funktion noch nicht
   (Probe mit `p_post` 0 vor dem Hochladen), wird wie früher das flache PNG mit Labels geteilt.
 - Gezeichnet mit `zlSvg` (`js/chart/zaehlung.js`), denselben Labels, Farben, Stapeln (`labFit`) und Linien wie „Eigenen Chart prüfen“. Feed und Beitrag:
-  ganzes Bild, Seitenverhältnis bleibt, nur Größe 1 beschriftet. Antippen öffnet das Vollbild `.zlv` (Zoom mit zwei Fingern, Mausrad, + / −,
-  Doppeltipp, Wischen, Zurücksetzen, ✕/Esc; kein Bearbeiten); beim Reinzoomen erscheinen die Subwellen gestaffelt wie in `progn`.
+  ganzes Bild, Seitenverhältnis bleibt. Antippen öffnet das Vollbild `.zlv` (✕/Esc; kein Bearbeiten). Stand 04.12.2026 siehe nächster Abschnitt.
 - Prüfergebnis als Karte `cmCheckCard`: „✓ Zählung regelkonform“ / „Subwellen prüfen“ / „✗ Regelverstoß“, darunter je Zählung eine Zeile
   (`.cmrows`), ohne den Satz doppelt. Alte Beiträge (flaches Bild) werden ganz gezeigt (`object-fit:contain`).
+
+## Geteilte Charts besser lesbar (seit 04.12.2026, Lenny, Video: fremde Zeichnungen im Bild überdeckten die Zählung)
+Gilt für Feed, Beitrag, Chat-Karte und Vollbild (alles `zlSvg`/`zlOpen` in `js/chart/zaehlung.js`).
+- **Drei Größen ohne Zoom** (`ZLTOP` = 3): Vorschau und Vollbild beschriften Größe 1–3; Größe 4–6 erscheinen erst beim Hineinzoomen im Vollbild
+  (gestaffelt wie in `progn`: Wellenbreite im Schnitt 18/20/22/24/26 px, Größe darüber sichtbar). Keine Überlappung: Plaketten im Stapel 22 px
+  auseinander (20 px hoch), zwischen Stapeln Luft; passt ein Stapel nicht, entfällt zuerst die kleinste Größe (Größe 1 bleibt), Subwellen weichen
+  höchstens 30 px aus. Punkte außerhalb der Ansicht (auch oben/unten) bekommen kein Label (im Video sammelten sie sich am Rand). Behoben: Die
+  Ausweichlage wurde mit 15 px je Schritt geprüft, aber nur mit 1 px je Schritt gezeichnet.
+- **Steuerung im Vollbild wie „Eigenen Chart prüfen“**: Mausrad ohne Taste streckt/staucht nur die Zeitachse um die Maus, waagerechtes Wischen
+  (Trackpad) verschiebt, Strg/Cmd + Mausrad (auch Trackpad-Zusammenziehen) und + / − (Knöpfe und Tasten) zoomen in alle Richtungen, Ziehen mit der
+  linken Maustaste bzw. einem Finger verschiebt, zwei Finger zoomen, „Ansicht zurücksetzen“ (Knopf, Taste 0), Doppelklick/Doppeltipp hinein bzw.
+  zurück. Zeit und Preis haben eigene Maßstäbe (`ZLV.sx`, `ZLV.sy`); nie kleiner als die Startansicht, verschieben nur bis zur Bildkante.
+- **„Original ausblenden“** (Regler 0–100 % in der Leiste des Vollbilds, `localStorage` `waveChecker.zlFade`): weiße Fläche über dem Bild, darüber
+  die nachgezeichneten Kerzen (`zlCandles`, gleiche Regeln wie `ocCandles`, aus `path_data`/`zlPath`) und die Zählung; ab 50 % helle Farben auch im
+  dunklen Design (`.zlvc.zlw`, dieselben Werte wie `.ocw`). Der Verlauf kommt aus `ZLD[id].path` (Beitrag: `post_get`, Chat-Karte: `chart.path`,
+  Vorschau beim Verfassen) bzw. wird erst bei Bedarf geholt (`ZLD[id].pathLoad`: Feed über `post_get`, Galerie über `chart_get`). Ohne Verlauf (ältere
+  Beiträge) steht „Für diesen Chart gibt es keine nachgezeichneten Kerzen.“
+- **„Vergrößern“** (`.zlgo`, Symbol `ICON.expand`) unten rechts am Bild in der Feed-Vorschau öffnet das Vollbild (nicht den Beitrag).
+
+## Zahl neben den Chats = ungelesen (seit 04.12.2026, Lenny)
+**schema.sql muss dafür erneut im SQL Editor laufen** (Tabelle `channel_seen`, `channel_unread`, `channel_seen_set`, `_seen_ts`). Ohne das: keine Zahlen.
+- Zahl neben einem Chat = Beiträge und Gegenzählungen **anderer** seit dem letzten Besuch dieses Chats (ausgeblendete zählen nicht); keine neuen = keine
+  Zahl; nur Chats mit Ungelesenem sind fett (`.cmch.has`, Zahl `.cmun`). Startseite „x neu“ bzw. roter Punkt am Reiter = Summe (`CMNEU`).
+- Chat öffnen (`cmFeed` → `cmSeenNow`) setzt die Zahl auf 0: sofort im Browser, dann `channel_seen_set` (Zeit des Servers; Konten speichern sie in
+  `channel_seen`). Die Chat-Liste allein setzt nichts mehr zurück (vorher: Besuch der Liste = alles gesehen).
+- `channel_unread(p_seen, p_init)`: `p_seen` = Besuche aus dem Browser (`waveChecker.commSeen` = `{t: {Chat: Zeitpunkt}, i: erster Start}`; das alte
+  Format `{n: Anzahl}` wird nicht mehr gelesen), Konten: je Chat der spätere Zeitpunkt aus Browser und Konto, im Konto gespeichert, also auf allen
+  Geräten gleich. Chat ohne bekannten Besuch zählt ab dem ersten Start auf dem Gerät (`p_init`; beim allerersten Mal ist nichts neu). Der erste Start
+  ist kein Besuch und überdeckt nie den Stand im Konto (sonst wäre auf einem neuen Gerät nach der Anmeldung alles gelesen). Gäste: nur der Browser.
+- Startseite: dieselbe Abfrage per REST (`cmUnread(true)`), mit gespeicherter Sitzung (`cmTok`, nur solange gültig) als Bearer, damit Konten ihren
+  Stand aus dem Konto bekommen. Damit fragt die Startseite `channel_list`, `post_list` und `channel_unread` ab.
+- Fallstrick (behoben vor dem Veröffentlichen): `least(NULL, now())` ist in Postgres `now()`, nicht NULL; deshalb klemmt `_seen_ts` die Zukunft selbst.
+- Datenschutz: Für Konten wird je Chat der Zeitpunkt des letzten Besuchs gespeichert (gelöscht mit dem Konto).
 
 ## Chart-Galerie, Teilen und Gegenzählungen (seit 04.12.2026, Lenny)
 **schema.sql muss dafür erneut im SQL Editor laufen** (neue Tabellen `charts` und `post_counts`, Spalten `posts.path_data` und `dm_messages.chart`,
@@ -329,8 +361,15 @@ prüfen); 500 `config` = Secrets fehlen; Mitteilung kommt nicht, obwohl `sent` >
   einzeilig), Rang-Blatt mit Anmelden bzw. Konto, @Name ändern (30-Tage-Sperre), Abmelden, Konto löschen, Freunde-Symbol; Admin: Profil-Blatt, Sperren mit
   Grund (Konto und Gerät), Reiter „Gesperrt“, Entsperren mit Rückfrage, Verlauf „Früher gesperrt“; Nicht-Admin sieht nichts davon.
 - `node tests/zaehlung-teilen.js` (Playwright, Handy/iPad/PC, rund 40 s, seit 03.12.2026): echtes Hochladen, fünf Zählungen in drei Größen, Stapel an
-  Hoch und Tief, Teilen und Posten mit echten Tipps, `count_data`, Seitenverhältnis, Feed/Beitrag nur Größe 1, Ergebniskarte, Vollbild (+, Wischen,
-  zwei Finger/Mausrad, Subwellen erst gezoomt, Zurücksetzen, Doppeltipp, ✕, Esc), alter Beitrag ganz, Rückfall ohne `post_count_set`; `SHOTS=Ordner`.
+  Hoch und Tief, Teilen und Posten mit echten Tipps, `count_data`, Seitenverhältnis, Feed/Beitrag Größe 1–3, Ergebniskarte, Vollbild (+, Wischen,
+  zwei Finger/Mausrad, Subwellen gezoomt, Zurücksetzen, Doppeltipp, ✕, Esc), alter Beitrag ganz, Rückfall ohne `post_count_set`; `SHOTS=Ordner`.
+- `node tests/zaehlung-ansicht.js` (Playwright, Handy/iPad/PC (dunkel), rund 30 s, seit 04.12.2026): „Vergrößern“ (Lage, Größe, Kontrast, öffnet nur das
+  Vollbild), drei Größen ohne Zoom in Feed, Beitrag und Vollbild, keine Überlappung, nichts außerhalb; PC: Mausrad nur Zeitachse um die Maus, Strg + Mausrad,
+  Ziehen, + / −, Taste +, Zurücksetzen; Handy/iPad: zwei Finger, Wischen; gezoomt Größe 4; „Original ausblenden“ 100 % (weiße Fläche, Kerzen aus
+  `post_get`, Kontrast der Labels), nach Neuladen gemerkt, Hinweis ohne Verlauf; `SHOTS=Ordner`.
+- `node tests/ungelesen.js` (Playwright, Ben mit Konto am PC und am Handy, Gast am iPad, rund 10 s, seit 04.12.2026): erster Besuch ohne Zahlen, neue
+  Beiträge und Gegenzählungen anderer je Chat (eigene und ausgeblendete nicht), fett nur mit Ungelesenem, Bildschirmleser-Text, Startseite „x neu“ und
+  roter Punkt, Chat öffnen (echter Tipp) = 0, zweites Gerät kennt den Besuch, Gast im localStorage auch nach Neuladen, ungültige/zukünftige Zeitpunkte.
 - `node tests/fortschritt.js` (Playwright, zwei Geräte, rund 35 s, seit 03.12.2026): Gast-Fortschritt beim Anmelden zusammengeführt (höherer Stand je
   Wert, Hinweis), zweites Gerät übernimmt, gleichzeitiges Speichern verliert nichts, Zurücksetzen, Gäste ohne Serveraufruf.
 - `node tests/galerie-db.js` (ohne Browser, rund 2 s, seit 04.12.2026): Speichern nur Konten, Titel, Bild im eigenen Ordner, Grenze 50, Umbenennen, Löschen, RLS (Dritte lesen nichts), Teilen an Freunde (Karte, nach dem Löschjob nur Titel), Gegenzählungen (nur zum eigenen Chart dieses Beitrags, gleiches Bild, ersetzen, melden, löschen, Admin), Konto löschen.

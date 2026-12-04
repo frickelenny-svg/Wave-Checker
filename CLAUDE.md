@@ -33,7 +33,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Runden mit Subwellen (`makeSubRound`, `pickAlt`) | `js/generator/subwellen.js` |
 | Kursdaten „Wie geht es weiter?“ (`PGK`, `PGSUB`, `PGTF`, `pgData`, `pgFr`, `PGLINE`) | `js/generator/prognose-kurs.js` |
 | Kleiner Chart der Übungsmodi (`draw`, `chartSize`, `startDrag`, `ordHint`, `labX`), Label-Stapel an gemeinsamen Pivots (`labStack`, `labFit` = Stapel ganz im Bild) | `js/chart/zeichnen.js` |
-| Geteilte Zählung live zeichnen: Feed, Beitrag, Vollbild mit Zoom (`zlSvg`, `zlFill`, `zlOpen`, `zlClose`, `ZLD`, Testzugriff `ZLS`) | `js/chart/zaehlung.js` |
+| Geteilte Zählung live zeichnen: Feed, Beitrag, Chat-Karte, Vollbild mit Steuerung wie „Eigenen Chart prüfen“, „Original ausblenden“, drei Größen ohne Zoom (`zlSvg`, `zlFill`, `zlOpen`, `zlClose`, `zlCandles`, `zlPath`, `ZLD`, Testzugriff `ZLS`) | `js/chart/zaehlung.js` |
 | Punkte setzen/ziehen im kleinen Chart (`bindPoints`) | `js/chart/punkte.js` |
 | Spielstand, localStorage: Punkte/Serie, Fortsetzen, Pfad, Tagesaufgabe-Speicher, Ränge je Kapitel und je Modus (`exSolved`, `rankCheck`, `rnPush`, `MONAME`, `moRank`), Level-Rang (`lvNow`, `lvRank`, `LVR`) | `js/speicher.js` |
 | Bausteine: `$`, `keepView`/`taskMin` (Seite bleibt stehen), Icons (`ico`, `ICON`), `stufe`, `lvlNote`, `stats`, `isl`, `toast`, Weiter-Knopf in die Leiste | `js/ui/bausteine.js` |
@@ -78,12 +78,22 @@ Oberfläche (`frRender`, `toolBar`, `tipUI`, `verify`). Mit `grep -n "const name
 localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `waveChecker.progress`, `.resume`, `.path`, `.daily`, `.ranks`,
 `.rankNew` (`js/speicher.js`), `.quiz` (`js/modi/quiz.js`), `.blitz…` (`js/modi/blitz.js`), `.findLvl`, `.fehlerTexte` (`js/modi/fehler-finden.js`),
 `.guide`, `.intro` (`js/ui/wegfuehrer.js`), `.tutSeen` (`js/ui/tutorial.js`), `.pgTools`, `.ocFade` (`js/modi/prognose.js`, `eigener-chart.js`),
-`.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (Beiträge je Kanal beim letzten Besuch; `js/community/daten.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`),
+`.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (letzter Besuch je Chat `{t, i}`, seit 04.12.2026; vorher Anzahl je Kanal; `js/community/daten.js`), `.zlFade` („Original ausblenden“ im Vollbild; `js/chart/zaehlung.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`),
 `.pushAsk` („Später“ bzw. „Alle aus“), `.pushEp` (Adresse des eigenen Push-Abos auf diesem Gerät; beide `js/community/mitteilungen.js`),
 `.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`). Die Galerie speichert nichts im localStorage (nur Supabase).
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
+
+## Ungelesen je Chat, geteilte Charts besser lesbar (seit 04.12.2026 abends, Lenny)
+**Details: [docs/community.md](docs/community.md), Abschnitte „Geteilte Charts besser lesbar“ und „Zahl neben den Chats = ungelesen“. schema.sql muss dafür erneut im
+SQL Editor laufen** (`channel_seen`, `channel_unread`, `channel_seen_set`); ohne das keine Zahlen neben den Chats.
+- Zahl neben einem Chat = Beiträge und Gegenzählungen anderer seit dem letzten Besuch dieses Chats (Konten im Konto, Gäste im localStorage); Chat öffnen
+  setzt sie auf 0, fett nur mit Ungelesenem; Startseite „x neu“/roter Punkt = Summe (die Startseite fragt dafür zusätzlich `channel_unread` ab).
+- Vollbild `zlOpen`: Mausrad = Zeitachse, Strg/Cmd + Mausrad und + / − = Zoom, Ziehen = verschieben, zwei Finger, „Ansicht zurücksetzen“; Regler „Original
+  ausblenden“ (weiße Fläche, nachgezeichnete Kerzen aus `path_data`, `.zlFade`). Ohne Zoom die drei größten Wellengrößen, ohne Überlappung. „Vergrößern“ am Bild im Feed.
+- Tests: `node tests/ungelesen.js` (rund 10 s) und `node tests/zaehlung-ansicht.js` (Handy/iPad/PC, rund 30 s); angepasst: `navigation.js`, `konto.js`,
+  `rechtliches.js`, `community.js`, `zaehlung-teilen.js`.
 
 ## Chart-Galerie, Teilen, Gegenzählungen (seit 04.12.2026, Lenny)
 **Details: [docs/community.md](docs/community.md), Abschnitt „Chart-Galerie, Teilen und Gegenzählungen“. schema.sql muss dafür erneut im SQL Editor laufen**

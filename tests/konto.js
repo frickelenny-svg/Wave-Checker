@@ -68,7 +68,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       // ---- 1) Gast: Rang-Symbol nur Lv, Rang-Blatt mit „Anmelden“
       await page.goto(url); await page.waitForSelector('#rkb');
       ok((await txt('#rkb')) === 'Lv 10' && !(await page.$('#rkb .rkhn')), 'Gast: Rang-Symbol „' + await txt('#rkb') + '“');
-      ok(!rpcs.some(n => n !== 'channel_list' && n !== 'post_list'), 'Startseite fragt mehr als die Vorschau ab: ' + rpcs.join()); // Vorschau „Neu in der Community“ ist erlaubt
+      ok(!rpcs.some(n => n !== 'channel_list' && n !== 'post_list' && n !== 'channel_unread'), 'Startseite fragt mehr als die Vorschau ab: ' + rpcs.join()); // Vorschau „Neu in der Community“ ist erlaubt
       await hdrOne('Gast');
       await tap('#rkb'); ok(await sheetOpen(), 'Rang-Blatt öffnet nicht');
       ok((await txt('.rks .rkacct')).includes('Konto') && !!(await page.$('#rklogin')) && !(await page.$('#rkout')), 'Gast: Konto-Teil mit Anmelden: ' + await txt('.rks .rkacct'));
