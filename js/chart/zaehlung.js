@@ -6,6 +6,7 @@
    18/20/22/24/26 px Wellenbreite im Schnitt und nur, wenn die Größe darüber sichtbar ist). In der Übersicht nur Größe 1. */
 const ZLTH=[0,0,18,20,22,24,26],ZLD={}; // ZLD[id] = {D: Daten, url: Bild}
 let ZLV=null; // offene Vollbild-Ansicht (Testzugriff ZLS)
+// ZLD[id].title = Überschrift im Vollbild, .act = {t, k}: Knopf „Eigene Zählung erstellen“ (glMine mit Quelle k, js/community/galerie.js, 04.12.2026)
 // D = Daten, o = {W, H, s (Bildschirmpixel je Bildpixel), ox, oy (Lage der linken oberen Bildecke), url, all (Unterteilungen erlaubt), lt (Text an Linien)}
 function zlSvg(D,o){const s=o.s,W=o.W,H=o.H,X=t=>o.ox+(t+.5)*s,Y=p=>o.oy+(D.h-p)*s,f1=v=>(+v).toFixed(1),iw=D.w*s,ih=D.h*s;
  let g='<svg class="zlsvg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Chart mit Wellenzählung">'+
@@ -49,7 +50,7 @@ function zlFill(root){(root||document).querySelectorAll('.zl[data-zl]').forEach(
 addEventListener('resize',()=>{clearTimeout(zlFill.t);zlFill.t=setTimeout(()=>document.querySelectorAll('.zl[data-zl]').forEach(el=>{if(+el.dataset.w!==el.clientWidth)zlFill(el.parentNode)}),150)});
 // Vollbild-Ansicht: Zoom (zwei Finger, Mausrad, + / −), Wischen (ein Finger, Maus), Doppeltipp = hineinzoomen bzw. zurück; keine Bearbeitung
 function zlOpen(id){const z=ZLD[id];if(!z)return;zlClose();const D=z.D,ov=document.createElement('div');ov.className='zlv';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Zählung im Vollbild');
- ov.innerHTML='<div class="zlvbar"><span class="zlvt">Zählung</span><span class="mut zlvh">Hineinzoomen zeigt die Subwellen</span><span class="zlvb"><button data-zv="-" aria-label="Herauszoomen">−</button><button data-zv="+" aria-label="Hineinzoomen">+</button><button data-zv="0" aria-label="Ansicht zurücksetzen">'+ICON.reset+'</button><button class="zlvx" data-zv="x" aria-label="Schließen">'+ICON.x+'</button></span></div><div class="zlvc"></div>';
+ ov.innerHTML='<div class="zlvbar"><span class="zlvt">'+esc(z.title||'Zählung')+'</span><span class="mut zlvh">Hineinzoomen zeigt die Subwellen</span><span class="zlvb"><button data-zv="-" aria-label="Herauszoomen">−</button><button data-zv="+" aria-label="Hineinzoomen">+</button><button data-zv="0" aria-label="Ansicht zurücksetzen">'+ICON.reset+'</button><button class="zlvx" data-zv="x" aria-label="Schließen">'+ICON.x+'</button></span>'+(z.act?'<button class="p zlvact" data-zv="m">'+esc(z.act.t)+'</button>':'')+'</div><div class="zlvc"></div>';
  document.body.appendChild(ov);document.documentElement.classList.add('zlvopen');
  const c=ov.querySelector('.zlvc'),V=ZLV={id,ov,s:0,ox:0,oy:0,s0:0};
  const fit=()=>{const W=c.clientWidth,H=c.clientHeight;V.s0=Math.min(W/D.w,(H-2*ZLPAD)/D.h);V.s=V.s0;V.ox=(W-D.w*V.s)/2;V.oy=(H-D.h*V.s)/2};
@@ -58,7 +59,7 @@ function zlOpen(id){const z=ZLD[id];if(!z)return;zlClose();const D=z.D,ov=docume
  const draw=()=>{clamp();c.innerHTML=zlSvg(D,{W:c.clientWidth,H:c.clientHeight,s:V.s,ox:V.ox,oy:V.oy,url:z.url,all:V.s>V.s0*1.05,lt:true})}; // Startansicht wie die Übersicht (nur Größe 1), Subwellen erst beim Hineinzoomen
  const zoom=(f,px,py)=>{const s1=Math.max(V.s0,Math.min(V.s0*16,V.s*f)),k=s1/V.s;V.ox=px-(px-V.ox)*k;V.oy=py-(py-V.oy)*k;V.s=s1;draw()};
  V.zoom=zoom;V.draw=draw;fit();draw();
- ov.querySelectorAll('[data-zv]').forEach(b=>b.onclick=()=>{const a=b.dataset.zv,W=c.clientWidth/2,H=c.clientHeight/2;if(a==='x')zlClose();else if(a==='0'){fit();draw()}else zoom(a==='+'?1.6:1/1.6,W,H)});
+ ov.querySelectorAll('[data-zv]').forEach(b=>b.onclick=()=>{const a=b.dataset.zv,W=c.clientWidth/2,H=c.clientHeight/2;if(a==='x')zlClose();else if(a==='m')glMine(z.act.k);else if(a==='0'){fit();draw()}else zoom(a==='+'?1.6:1/1.6,W,H)});
  const P=new Map();let last=null,tap=null,dn=null; // tap: letzter kurzer Tipp ohne Bewegung (Doppeltipp)
  const pos=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);P.set(e.pointerId,pos(e));last=null;dn=P.size===1?{t:performance.now(),p:pos(e),mv:0}:null});

@@ -134,7 +134,7 @@ if (require.main === module) (async () => {
       // ---- 1) Hochladen und Zuschneiden ----
       await page.evaluate(() => ownChart()); await page.waitForSelector('#ocfile', { state: 'attached' });
       const txt = await page.evaluate(() => document.querySelector('#view').textContent);
-      if (!/erkennt keine Wellen selbst/.test(txt) || !/keine Kursprognose oder Anlageempfehlung/.test(txt) || !/nicht hochgeladen/.test(txt)) fail('Hinweistext fehlt auf der Startseite des Bereichs');
+      if (!/erkennt keine Wellen selbst/.test(txt) || !/keine Kursprognose oder Anlageempfehlung/.test(txt) || !/nicht hochgeladen|außer du speicherst/.test(txt)) fail('Hinweistext fehlt auf der Startseite des Bereichs');
       const buf = Buffer.from(img.url.split(',')[1], 'base64');
       await page.setInputFiles('#ocfile', { name: o.photo ? 'foto.jpg' : 'chart.png', mimeType: o.photo ? 'image/jpeg' : 'image/png', buffer: buf });
       await page.waitForSelector('#occv'); await page.waitForTimeout(150);

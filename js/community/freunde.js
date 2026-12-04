@@ -45,7 +45,8 @@ function dmLive(){const m=CMS.me;if(!m||m.anon||!m.handle){dmStop();return}if(DM
   DMRT={uid,ch}}).catch(()=>{})}
 function dmStop(){if(!DMRT)return;const c=DMRT.ch;DMRT=null;cmSb().then(sb=>{try{sb.removeChannel(c)}catch(_){}}).catch(()=>{})}
 const dmRow=r=>({id:r.id,chat:r.chat_id,mine:!!(CMS.me&&r.sender_id===CMS.me.id),sender:r.sender_id,body:r.body||'',at:r.created_at,
- file:r.file_type?{path:r.file_gone?null:r.file_path,name:r.file_name,type:r.file_type,size:r.file_size,gone:r.file_gone}:null});
+ file:r.file_type?{path:r.file_gone?null:r.file_path,name:r.file_name,type:r.file_type,size:r.file_size,gone:r.file_gone}:null,
+ chart:r.chart?(r.file_gone?{title:r.chart.title,gone:true}:r.chart):null}); // geteilter Chart (04.12.2026)
 function dmOnMsg(r){if(!r||!CMS.me)return;const D=CMS.dm;
  if(CMS.v==='dm'&&D&&D.chat===r.chat_id&&$('#view .cmdm')){dmAppend(dmRow(r));if(r.sender_id!==CMS.me.id&&document.visibilityState==='visible')cmRpc('dm_read',{p_chat:D.chat}).catch(()=>{});return} // gelesen nur, wenn sichtbar (sonst kommt eine Push-Mitteilung, 02.12.2026)
  if(r.sender_id!==CMS.me.id){dmBadge();dmOvSoon()}}
@@ -105,7 +106,7 @@ function dmFriendsHtml(){const m=CMS.me,O=CMS.fr,t=CMS.frTab||'chats';
   '<button role="tab" id="dmt-'+k+'" aria-selected="'+(t===k)+'" class="'+(t===k?'on':'')+'" onclick="dmTab(\''+k+'\')">'+l+'</button>').join('')+'</div><div class="dmpane" role="tabpanel" aria-labelledby="dmt-'+t+'">';
  if(t==='search')h+='<input id="dmq" class="dmq" type="search" placeholder="@Name suchen" aria-label="@Name suchen" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(CMS.frQ||'')+'"><div id="dmres">'+dmResHtml()+'</div>';
  else if(!O)h+=CMS.err?'':cmLoading;
- else if(t==='chats')h+=O.chats.length?O.chats.map(c=>{const l=c.last,lt=!l?'Neuer Chat':(l.mine?'Du: ':'')+(l.type==='image'?'Bild':l.type==='pdf'?'PDF':esc(l.body));
+ else if(t==='chats')h+=O.chats.length?O.chats.map(c=>{const l=c.last,lt=!l?'Neuer Chat':(l.mine?'Du: ':'')+(l.type==='chart'?'Chart':l.type==='image'?'Bild':l.type==='pdf'?'PDF':esc(l.body));
    return '<button class="dmrow" data-chat="'+c.chat+'" onclick="dmChat('+c.chat+')">'+dmAv(c)+'<span class="dmrt"><span class="dmrn"><b>'+dmH(c)+'</b>'+dmRk(c.rank)+'</span><span class="dmrl">'+lt+'</span></span>'+
     (c.unread?'<span class="dmun" aria-label="'+c.unread+' ungelesen">'+(c.unread>99?'99+':c.unread)+'</span>':'')+'</button>'}).join(''):'<p class="mut cmempty dmempty">Noch keine Freunde. Such nach einem @Namen.</p>';
  else{h+=O.req_in.length?O.req_in.map(u=>'<div class="dmrow dmreq" data-req="'+u.id+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b>'+dmH(u)+'</b>'+dmRk(u.rank)+'</span><span class="dmrl">möchte mit dir befreundet sein</span></span>'+
@@ -161,11 +162,21 @@ async function dmSign(list){const P=(list||[]).map(m=>m.file&&m.file.path).filte
  try{const sb=await cmSb(),r=await sb.storage.from(DM_BUCKET).createSignedUrls(P,3600);(r.data||[]).forEach(x=>{if(x&&x.signedUrl)DMURL.set(x.path,{u:x.signedUrl,t:Date.now()+3600e3})})}catch(_){}}
 const dmUrl=p=>p&&DMURL.has(p)?DMURL.get(p).u:'';
 function dmMsgHtml(m){const f=m.file;let a='';
+ if(m.chart)return dmChartHtml(m); // geteilter Chart (04.12.2026)
  if(f&&(f.gone||!f.path))a='<span class="dmgone">'+(f.type==='pdf'?'PDF':'Bild')+' gelöscht (90 Tage ohne Aktivität)</span>';
  else if(f&&f.type==='image')a='<img class="dmimg" src="'+esc(dmUrl(f.path))+'" alt="Bild von '+(m.mine?'dir':esc(CMS.dm&&CMS.dm.user?dmH(CMS.dm.user):''))+'" loading="lazy" onclick="zoom(this)">';
  else if(f)a='<a class="dmpdf" href="'+esc(dmUrl(f.path))+'" target="_blank" rel="noopener" download="'+esc(f.name||'Datei.pdf')+'">'+DMI.file+'<span>'+esc(f.name||'Datei.pdf')+' · '+dmSize(f.size||0)+'</span></a>';
  return '<div class="dmm '+(m.mine?'me':'you')+'" data-m="'+m.id+'"><div class="dmb'+(f&&f.type==='image'&&!f.gone&&f.path?' pic':'')+'">'+a+(m.body?'<span class="dmt">'+cmTxt(m.body)+'</span>':'')+
   '<span class="dmtm">'+dmTime(m.at)+'</span></div></div>'}
+// Geteilter Chart (04.12.2026, Lenny): Karte mit Vorschau (Labels live, zlSvg), Titel und Prüfstatus; Antippen = Vollbild mit Zoom/Wischen,
+// bei fremden Charts „Eigene Zählung erstellen“. Nach dem Löschjob (90 Tage) bleibt nur der Titel.
+function dmChartHtml(m){const f=m.file,C=m.chart,k='dm'+m.id,ok=!C.gone&&C.count&&C.count.w&&f&&f.path&&!f.gone;let a;
+ if(!ok)a='<span class="dmgone">Chart „'+esc(C.title||'Chart')+'“ gelöscht (90 Tage ohne Aktivität)</span>';
+ else{const by=CMS.dm&&CMS.dm.user&&CMS.dm.user.handle||'',src={kind:'dm',id:m.id,title:C.title,by,url:dmUrl(f.path),D:C.count,path:C.path||null};
+  ZLD[k]={D:C.count,url:dmUrl(f.path),title:C.title,act:m.mine?null:{t:'Eigene Zählung erstellen',k}};if(!m.mine)GLSRC[k]=src;
+  a='<span class="zl zlsm dmzl" data-zl="'+k+'" role="button" tabindex="0" aria-label="Chart „'+esc(C.title)+'“ im Vollbild öffnen" onclick="zlOpen(\''+k+'\')" onkeydown="if(event.key===\'Enter\')zlOpen(\''+k+'\')"></span>'+
+   '<span class="dmct"><b>'+esc(C.title)+'</b>'+cmChk(C.state||'none')+'</span>'+(m.mine?'':glMineBtn(k,src))}
+ return '<div class="dmm '+(m.mine?'me':'you')+'" data-m="'+m.id+'"><div class="dmb dmchart">'+a+(m.body?'<span class="dmt">'+cmTxt(m.body)+'</span>':'')+'<span class="dmtm">'+dmTime(m.at)+'</span></div></div>'}
 function dmChatHtml(){const D=CMS.dm||{},u=D.user||{},busy=D.busy;
  let h='<div class="cmdm" role="region" aria-label="Chat'+(D.user?' mit '+dmH(u):'')+'"><div class="dmhead"><button class="cmcx" id="dmback" aria-label="Zurück">'+DMI.back+'</button>'+
   (D.user?dmAv(u)+'<span class="dmht"><b>'+dmH(u)+'</b>'+dmRk(u.rank)+'</span>':'<span class="dmht"></span>')+
@@ -186,7 +197,7 @@ function dmChatHtml(){const D=CMS.dm||{},u=D.user||{},busy=D.busy;
 function dmBottom(){const l=$('#dmlist');if(l)l.scrollTop=l.scrollHeight}
 function dmAppend(m){const D=CMS.dm;if(!D||!D.list||D.list.some(x=>x.id===m.id))return;D.list.push(m);
  const add=()=>{const l=$('#dmlist');if(!l||l.querySelector('[data-m="'+m.id+'"]'))return;const near=m.mine||l.scrollHeight-l.scrollTop-l.clientHeight<120;
-  l.insertAdjacentHTML('beforeend',dmMsgHtml(m));if(near)dmBottom();const im=l.querySelector('[data-m="'+m.id+'"] img');if(im&&near)im.onload=dmBottom};
+  l.insertAdjacentHTML('beforeend',dmMsgHtml(m));if(m.chart)zlFill(l.querySelector('[data-m="'+m.id+'"]'));if(near)dmBottom();const im=l.querySelector('[data-m="'+m.id+'"] img');if(im&&near)im.onload=dmBottom};
  if(m.file&&m.file.path&&!dmUrl(m.file.path))dmSign([m]).then(add);else add()}
 function dmErr(t){const D=CMS.dm;if(D)D.err=t||'';const e=$('#dmerr');if(e){e.textContent=t||'';e.hidden=!t}}
 function dmBusy(t){const D=CMS.dm;if(!D)return;D.busy=t||false;const i=$('#dmin');if(i)D.draft=i.value;const f=i&&document.activeElement===i;cmRender();dmBottom();if(f){const n=$('#dmin');if(n)n.focus()}}

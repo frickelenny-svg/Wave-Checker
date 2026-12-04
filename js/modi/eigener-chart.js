@@ -7,7 +7,7 @@ function ownChart(){TUTCTX=null;
  $('#view').innerHTML='<p class="kick">Eigenen Chart prüfen</p><p class="task">Lade einen Screenshot oder ein Foto deines Charts hoch (PNG oder JPG). Danach schneidest du den Chartbereich zu und zählst ihn selbst, so wie in „Wie geht es weiter?“ auf Schwer.</p>'+
   '<label class="ocdrop" id="ocdrop"><input type="file" id="ocfile" accept="image/png,image/jpeg"><span class="ico">'+ICON.image+'</span><b>Bild wählen</b><span class="mut">'+(matchMedia('(pointer:coarse)').matches?'aus deinen Fotos oder Dateien':'oder hierher ziehen')+'</span></label>'+
   '<p class="mut octip">Beste Ergebnisse: In TradingView vorher alle Zeichnungen ausblenden (Augen-Symbol links) und nur den Chart abfotografieren.</p>'+
-  '<p class="mut">Das Bild bleibt auf deinem Gerät. Es wird nicht hochgeladen.</p>'+OCNOTE;
+  '<p class="mut">Das Bild bleibt auf deinem Gerät'+(CM_ON?', außer du speicherst es in „Meine Charts“ oder teilst es':'. Es wird nicht hochgeladen')+'.</p>'+OCNOTE+(CM_ON?'<p class="glopen"><button onclick="charts()">'+ICON.image+'Meine Charts</button> <span class="mut">gespeicherte Charts öffnen und teilen</span></p>':''); // Galerie (04.12.2026, Lenny)
  const inp=$('#ocfile'),dz=$('#ocdrop');
  const load=f=>{if(!f)return;if(!/^image\/(png|jpe?g)$/i.test(f.type||'')&&!/\.(png|jpe?g)$/i.test(f.name||''))return toast('Bitte ein PNG- oder JPG-Bild wählen.');
   const u=URL.createObjectURL(f),im=new Image();im.onload=()=>ocCrop(im,u);im.onerror=()=>{URL.revokeObjectURL(u);toast('Das Bild ließ sich nicht öffnen.')};im.src=u};

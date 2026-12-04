@@ -59,6 +59,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Community: Supabase-Verbindung, Gast-Anmeldung, Bilder, Fehlertexte (`CM_CFG`, `CM_ON`, `cmSb`, `cmRpc`, `cmAuth`, `cmShrink`, `CM_LINK`) | `js/community/daten.js` |
 | Community: Oberfläche (`community`, `cmList`, `cmFeed`, `cmPost`, `cmPublish`, `cmAdmin`, `cmSheet`, `cmShareCount`), Gesperrte (`cmBannedHtml`, `cmUser`, `cmBan`), Konto (`cmMeSave`, `cmGo`, `cmLogout`, `cmAcctDelete`) | `js/community/community.js` |
 | Community: Freunde und Privatchats (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
+| Chart-Galerie „Meine Charts“, Teilen als Kopie, eigene Zählung mit Vorlage, Gegenzählungen (`charts`, `glSave`, `glOpen`, `glMine`, `glTpl`, `glPathOut`, `GLSRC`) | `js/community/galerie.js` |
 | Lernfortschritt im Konto abgleichen (`fsRun`, `fsSoon`, `fsLogin`, `fsReset`, `FSKEYS`) | `js/community/fortschritt.js` |
 | Push-Mitteilungen und Web-App: Hinweis, Ein-/Ausschalten, Konto-Schalter, Anleitung „Als App installieren“, Öffnen beim Antippen (`PUSH_KEY`, `pushAskShow`, `pushOn`, `pushOff`, `pushPanelFill`, `pushHowTo`, `pushGo`, `pushDeep`, `pushHere`) | `js/community/mitteilungen.js` |
 | Service Worker (nur Push und Antippen, kein Zwischenspeicher), Manifest, App-Symbole | `sw.js`, `manifest.webmanifest`, `icons/` |
@@ -79,10 +80,24 @@ localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `wa
 `.guide`, `.intro` (`js/ui/wegfuehrer.js`), `.tutSeen` (`js/ui/tutorial.js`), `.pgTools`, `.ocFade` (`js/modi/prognose.js`, `eigener-chart.js`),
 `.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (Beiträge je Kanal beim letzten Besuch; `js/community/daten.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`),
 `.pushAsk` („Später“ bzw. „Alle aus“), `.pushEp` (Adresse des eigenen Push-Abos auf diesem Gerät; beide `js/community/mitteilungen.js`),
-`.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`).
+`.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`). Die Galerie speichert nichts im localStorage (nur Supabase).
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
+
+## Chart-Galerie, Teilen, Gegenzählungen (seit 04.12.2026, Lenny)
+**Details: [docs/community.md](docs/community.md), Abschnitt „Chart-Galerie, Teilen und Gegenzählungen“. schema.sql muss dafür erneut im SQL Editor laufen**
+(Tabellen `charts`, `post_counts`, Spalten `posts.path_data`, `dm_messages.chart`, privater Bucket `charts`, `chart_*`, `counter_*`, geänderte `post_count_set`
+und `dm_send`); Edge Functions unverändert.
+- `js/community/galerie.js`: „Speichern“ in „Eigenen Chart prüfen“ (`glSave`, nur Konten, Gäste „Melde dich an, um Charts zu speichern“), Galerie `charts()`
+  (aus „Eigenen Chart prüfen“ und dem Rang-Blatt `#rkgal`; höchstens 50, Hinweis ab 45), Öffnen `glOpen` ohne neue Bilderkennung (`glPathOut`/`glPathIn`,
+  Zählung über `progn({img, count})`), Teilen als Kopie (Freund: `dm_send` mit `p_chart`, Karte `dmChartHtml`; Beitrag: `cmShareCount` mit `path`),
+  „Eigene Zählung erstellen“ / „Gegenzählung posten“ (`glMine`, `GLSRC`, Vorlage `IMG.tmpl` mit Schalter `#chtpl`, `glTpl`), Gegenzählungen als Reiter
+  im Beitrag (`cmTabs`, `CMS.ptab`, `counter_set`/`counter_delete`, Melden Typ `counter`). Vollbild `zlOpen` mit Titel und Knopf (`ZLD[id].title/.act`).
+- Datenschutzerklärung: Absatz „Chart-Galerie“ (Text 1:1 von Lenny) im Abschnitt Community, Abschnitt „Eigenen Chart prüfen“ um die Ausnahme ergänzt,
+  `RECHT_STAND` 4. Dezember 2026.
+- Tests: `node tests/galerie-db.js` (ohne Browser, rund 2 s) und `node tests/galerie.js` (Playwright, zwei Konten, Handy/iPad/PC, rund 100 s). Nach Änderungen
+  an `js/community/`, `schema.sql`, `ocData` oder der Galerie zusammen mit `tests/freunde.js`, `tests/zaehlung-teilen.js` und `tests/community.js` laufen lassen.
 
 ## Geteilte Zählungen live, Stapelregel, Fortschritt im Konto, Zurück-Knöpfe (seit 03.12.2026, Lenny)
 **Details: [docs/community.md](docs/community.md), Abschnitte „Geteilte Zählungen live“ und „Fortschritt im Konto“. schema.sql muss dafür erneut im SQL Editor

@@ -251,6 +251,24 @@ die Füllung des Labels).
 - Stapel an gemeinsamen Pivots überall gleich (`labStack`/`labFit`): am Hoch die größte Welle oben außen, am Tief unten außen; am Rand rückt der ganze
   Stapel nach innen, die Reihenfolge bleibt.
 
+## Chart-Galerie „Meine Charts“, Teilen, Gegenzählungen (seit 04.12.2026, Lenny)
+- Galerie `.glw`: Kopf wie die Community (Zurück-Pille „← Eigenen Chart prüfen“, Kicker, Titel), darunter „n von 50 gespeichert“; ab 45 ein oranger
+  Hinweis mit Warn-Icon (`.ocwarn`), bei 50 rot „Lösche alte Charts, um neue zu speichern.“. Kacheln `.glt` im Raster (ab 260 px je Spalte, Handy eine
+  Spalte): Vorschau 200 px hoch mit Labels der Größe 1 (`.zl.zlsm`), Titel fett, Datum grau, Status-Chip (`.cmchk`, „Nicht geprüft“ grau), Knöpfe
+  Öffnen (primär) · Teilen · Umbenennen · Löschen (rot), je mindestens 44 px. Meldungen unten lassen Tipps durch.
+- Blätter (`.cmsheet.glsheet`) wie die Community-Blätter: Speichern (Titel mit Vorschlag), Umbenennen, Teilen (oben „Als Community-Beitrag“, darunter
+  „An einen Freund“ als Liste wie die Chat-Liste mit „Senden“ rechts), Anmelden. Beim Öffnen eines Blatts verschwindet eine Meldung unten (sie lag am
+  Handy über den Knöpfen).
+- „Speichern“ in der Leiste von „Eigenen Chart prüfen“ als normaler Knopf neben „Prüfen“ bzw. „Als Bild speichern“; bei Gegenzählungen heißt er nach dem
+  Prüfen „Gegenzählung posten“, darüber eine graue Zeile „Gegenzählung zu „…“: …“.
+- Vorlage: Schalter im Stil der Mitteilungs-Schalter (`.pssw.glsw`) „Zählung von @Name als Vorlage einblenden“, standardmäßig aus. Die Vorlage ist grau
+  (`--muted`), gestrichelt, blass (Deckkraft 0,75), Labels ohne Plakette, nicht anklickbar, liegt unter der eigenen Zählung.
+- Chat-Karte `.dmb.dmchart` (höchstens 340 px breit): Vorschau, Titel fett, Status-Chip (in eigenen blauen Blasen weiß auf halbtransparent), bei fremden
+  Charts darunter „Eigene Zählung erstellen“ über die ganze Breite.
+- Beitrag: Reiter `.cmtabs` (Stil der Freunde-Reiter, waagerecht scrollbar) „Original · @Name …“ direkt über dem Chart; die Ergebnis-Karte folgt dem
+  Reiter, bei Gegenzählungen darunter „Gegenzählung von @Name“ mit Löschen/Melden. Unter fremden Charts „Eigene Zählung erstellen“ und (primär)
+  „Gegenzählung posten“. Vollbild: Titel in der Leiste, bei fremden Zählungen Knopf „Eigene Zählung erstellen“ (am Handy in eigener Zeile).
+
 ## Zoom in „Subwellen zählen“ (seit 02.12.2026, Lenny)
 - Über dem Chart eine Zeile: links klein der Hinweis (`--muted`, „Wischen verschiebt, zwei Finger zoomen“ bzw. am PC „Ziehen verschiebt, Mausrad
   zoomt“), rechts die Knöpfe wie in „Wie geht es weiter?“: Ansicht zurücksetzen (Symbol, „Welle zeigen“), −, + (44 × 40 px, Ecken 12 px).

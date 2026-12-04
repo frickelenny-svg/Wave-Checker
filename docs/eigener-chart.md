@@ -29,6 +29,14 @@ Testzugriff: `PGS.img`, `PGS.res`, `PGS.ocG()`, `PGS.snapAt`, `PGS.X/Y`, `PGS.To
 - **Rückgängig/Wiederherstellen** (`frDo`, `frUndo`, `frRedo`, `HIS`): Pfeil-Knöpfe `[data-ur="u|r"]` in der Werkzeugleiste am Chart (in „Wie geht es weiter?“ Schwer in der Leiste unten, `urBtns`), ausgegraut ohne Schritt; Strg/Cmd+Z, Strg/Cmd+Y bzw. Strg/Cmd+Umschalt+Z. Schnappschuss des ganzen Stands (Punkte, Größen `FR.cm`, laufende Zählung, Verlauf `IMG.path`), gemerkt nur wenn sich etwas ändert. Erfasst: Strich, Punkt setzen, verschieben, umbenennen, Unterteilung beginnen, Größe ändern, Zählung löschen (auch „Rückgängig“ im Hinweis danach), Neu setzen, Erkannten Verlauf wiederherstellen. Bis 100 Schritte, gilt bis zum nächsten Bild (bzw. in „Wie geht es weiter?“ Schwer bis zur nächsten Runde). „Zurück“ in der unteren Leiste ist entfallen. Testzugriff `PGS.his()`, `PGS.undo()`, `PGS.redo()`.
 - Test: `node tests/rueckgaengig.js` (Playwright, Handy/iPad/PC, rund 30 s je Gerät).
 
+## Speichern, Öffnen, Vorlage (seit 04.12.2026, Lenny; Details in docs/community.md, „Chart-Galerie“)
+- „Speichern“ (`#ocgal`, nur mit `CM_ON`) legt den Chart in „Meine Charts“ ab: Bild ohne Labels, `ocData()` (vor dem Prüfen ohne Befunde, `res` null),
+  Verlauf und Kerzen als Daten (`glPathOut`). Öffnen (`glOpen`) baut `IMG` aus dem gespeicherten Bild in der Größe der Zählung (w × h), übernimmt
+  Verlauf und Kerzen (`glPathIn`; nur ohne gespeicherten Verlauf läuft `ocPath`) und stellt die Zählung über `progn({img, count})` wieder her
+  (am Ende von `progn`, über `frLoad`; Richtung Hoch/Tief aus dem Nachbarpunkt, Größen aus `lev`).
+- `IMG.gal` = {id, title, counter, origin}: geöffneter Chart (Speichern ersetzt ihn; `backTarget` führt zurück zur Galerie), `IMG.tmpl` = {D, by, on}:
+  Vorlage einer fremden Zählung, gezeichnet von `glTpl` in `pic()` vor den eigenen Labels.
+
 ## Kerzensuche (`ocKerzen`, seit 25.11.2026)
 
 Anlass: Discord-Feedback (CoreWeave in Originalgröße, `tests/faelle/coreweave-original.png`): waagerechte Treppen entlang von Fibonacci-Boxen, flacher Verlauf auf Fib-Linien. Ursache im alten Weg: Kerzen in halbtransparenten Boxen verschwanden mit der Zonenfarbe, übrig blieben Box-Kanten und Fib-Texte in Kerzenrot.

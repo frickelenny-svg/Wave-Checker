@@ -78,6 +78,43 @@ create table if not exists public.comments (
 );
 create index if not exists comments_post_idx on public.comments (post_id, created_at);
 
+-- Chart-Galerie, Teilen und Gegenzählungen (04.12.2026, Lenny). Tabellen hier oben, weil post_get/_post_json sie lesen; Regeln und Funktionen im
+-- Abschnitt „Chart-Galerie“ weiter unten. Kerzen bzw. Verlauf der Bilderkennung (path_data) werden mitgeteilt, damit eine eigene Zählung auf demselben
+-- Bild ohne neue Erkennung beginnt.
+alter table public.posts add column if not exists path_data jsonb;
+-- „Meine Charts“: nur für den Besitzer lesbar (RLS). Geteilt wird immer eine Kopie (Privatchat: dm_messages.chart, Beitrag: posts), nie diese Zeile.
+create table if not exists public.charts (
+  id           bigint generated always as identity primary key,
+  user_id      uuid not null references public.profiles(id) on delete cascade,
+  title        text not null check (char_length(title) between 1 and 80),
+  image_path   text not null check (char_length(image_path) <= 200),     -- Bucket „charts“, <Nutzer-ID>/<Datei>, Bild ohne Labels (verkleinert)
+  count_data   jsonb not null default '{}'::jsonb,                       -- Zählung (wie posts.count_data)
+  path_data    jsonb,                                                    -- erkannter Verlauf und Kerzen
+  check_state  text check (check_state is null or check_state in ('ok','warn','bad')),
+  tmpl_data    jsonb,                                                    -- Zählung des Originals als Vorlage („Eigene Zählung erstellen“)
+  tmpl_by      text check (tmpl_by is null or char_length(tmpl_by) <= 40),
+  origin_kind  text check (origin_kind is null or origin_kind in ('dm','post','counter')),
+  origin_id    bigint,
+  origin_title text check (origin_title is null or char_length(origin_title) <= 120),
+  counter_post bigint references public.posts(id) on delete set null,   -- Gegenzählung zu diesem Beitrag
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists charts_user_idx on public.charts (user_id, updated_at desc);
+-- Gegenzählungen unter einem Beitrag mit Zählung: je Konto und Beitrag eine (erneutes Speichern ersetzt sie), löschbar und meldbar wie Kommentare
+create table if not exists public.post_counts (
+  id           bigint generated always as identity primary key,
+  post_id      bigint not null references public.posts(id) on delete cascade,
+  author_id    uuid not null references public.profiles(id) on delete cascade,
+  count_data   jsonb not null,
+  check_state  text check (check_state is null or check_state in ('ok','warn','bad')),
+  hidden       boolean not null default false,
+  report_count int not null default 0,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  unique (post_id, author_id)
+);
+
 create table if not exists public.reports (
   id           bigint generated always as identity primary key,
   target_type  text not null check (target_type in ('post','comment')),
@@ -89,6 +126,9 @@ create table if not exists public.reports (
   created_at   timestamptz not null default now(),
   unique (target_type, target_id, reporter_id)
 );
+-- seit 04.12.2026 auch Gegenzählungen (post_counts)
+alter table public.reports drop constraint if exists reports_target_type_check;
+alter table public.reports add constraint reports_target_type_check check (target_type in ('post','comment','counter'));
 
 -- Zähler je Tag (Löschen setzt das Limit nicht zurück)
 create table if not exists public.usage_day (
@@ -268,7 +308,11 @@ language sql stable security definer set search_path = public as $$
     'author_id', p.author_id, 'author', case when pr.is_anon then p.author_name else coalesce(pr.name, p.author_name) end,
     'author_anon', pr.is_anon, 'rank', public.eff_rank(pr), 'mine', coalesce(p.author_id = auth.uid(), false),
     'comments', (select count(*) from public.comments c where c.post_id = p.id
-                   and (not c.hidden or c.author_id = auth.uid() or public.is_admin())))
+                   and (not c.hidden or c.author_id = auth.uid() or public.is_admin())),
+    -- seit 04.12.2026: @Name des Verfassers (Vorlage „Zählung von @Name“) und Anzahl der Gegenzählungen
+    'handle', case when pr.is_anon then null else to_jsonb(pr)->>'handle' end, -- to_jsonb: Spalte handle entsteht erst weiter unten (Freunde)
+    'counters', (select count(*) from public.post_counts k where k.post_id = p.id
+                   and (not k.hidden or k.author_id = auth.uid() or public.is_admin())))
 $$;
 
 -- =====================================================================================================================
@@ -303,7 +347,17 @@ language sql stable security definer set search_path = public as $$
           'author_anon', cp.is_anon, 'rank', public.eff_rank(cp), 'mine', coalesce(c.author_id = auth.uid(), false))
         order by c.id)
       from public.comments c join public.profiles cp on cp.id = c.author_id
-      where c.post_id = p.id and (not c.hidden or c.author_id = auth.uid() or public.is_admin())), '[]'::jsonb))
+      where c.post_id = p.id and (not c.hidden or c.author_id = auth.uid() or public.is_admin())), '[]'::jsonb),
+    -- seit 04.12.2026: Verlauf/Kerzen (für „Eigene Zählung erstellen“) und Gegenzählungen (Reiter über dem Chart)
+    'path', p.path_data,
+    'counter_list', coalesce((
+      select jsonb_agg(jsonb_build_object(
+          'id', k.id, 'author_id', k.author_id, 'handle', to_jsonb(kp)->>'handle', 'author', coalesce(kp.name, to_jsonb(kp)->>'handle', 'Mitglied'), 'rank', public.eff_rank(kp),
+          'count', k.count_data, 'check_state', k.check_state, 'hidden', k.hidden, 'mine', coalesce(k.author_id = auth.uid(), false),
+          'created_at', k.created_at, 'updated_at', k.updated_at)
+        order by k.id)
+      from public.post_counts k join public.profiles kp on kp.id = k.author_id
+      where k.post_id = p.id and (not k.hidden or k.author_id = auth.uid() or public.is_admin())), '[]'::jsonb))
   from public.posts p join public.profiles pr on pr.id = p.author_id
   where p.id = p_id and (not p.hidden or p.author_id = auth.uid() or public.is_admin())
 $$;
@@ -394,7 +448,9 @@ end $$;
 
 -- Zählungsdaten an einen eigenen, frischen Beitrag hängen (03.12.2026, Lenny). Nur Art 'count', nur einmal, höchstens 15 Minuten nach dem Anlegen,
 -- höchstens 16000 Zeichen, keine Links. p_post = 0 prüft nur, ob die Funktion da ist (die App teilt sonst wie früher ein fertiges Bild).
-create or replace function public.post_count_set(p_post bigint, p_data jsonb) returns boolean
+-- Seit 04.12.2026 optional p_path: erkannter Verlauf und Kerzen (höchstens 200000 Zeichen), damit andere „Eigene Zählung erstellen“ ohne neue Erkennung können.
+drop function if exists public.post_count_set(bigint, jsonb);
+create or replace function public.post_count_set(p_post bigint, p_data jsonb, p_path jsonb default null) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles := public._me(); p public.posts;
 begin
@@ -403,12 +459,13 @@ begin
   if not found or p.author_id <> me.id then raise exception 'not_found'; end if;
   if p.kind <> 'count' or p.count_data is not null or p.created_at < now() - interval '15 minutes' then raise exception 'not_allowed'; end if;
   if p_data is null or jsonb_typeof(p_data) <> 'object' or char_length(p_data::text) > 16000 then raise exception 'bad_data'; end if;
+  if p_path is not null and (jsonb_typeof(p_path) <> 'object' or char_length(p_path::text) > 200000) then raise exception 'bad_data'; end if;
   if public.has_link(p_data::text) then raise exception 'no_links'; end if;
-  update public.posts set count_data = p_data where id = p_post;
+  update public.posts set count_data = p_data, path_data = p_path where id = p_post;
   return true;
 end $$;
-revoke all on function public.post_count_set(bigint, jsonb) from public, anon;
-grant execute on function public.post_count_set(bigint, jsonb) to authenticated;
+revoke all on function public.post_count_set(bigint, jsonb, jsonb) from public, anon;
+grant execute on function public.post_count_set(bigint, jsonb, jsonb) to authenticated;
 
 create or replace function public.guest_comment_create(p_uid uuid, p_post bigint, p_name text, p_body text) returns bigint
 language plpgsql security definer set search_path = public as $$
@@ -428,6 +485,7 @@ begin
   if p.author_id <> me.id and not public.is_admin() then raise exception 'not_allowed'; end if;
   delete from public.reports where target_type = 'comment' and target_id in (select c.id from public.comments c where c.post_id = p_id);
   delete from public.reports where target_type = 'post' and target_id = p_id;
+  delete from public.reports where target_type = 'counter' and target_id in (select k.id from public.post_counts k where k.post_id = p_id);
   delete from public.posts where id = p_id;
   if p.author_id <> me.id then
     insert into public.admin_log (admin_id, action, target) values (me.id, 'post_delete', p_id::text || ' ' || p.title);
@@ -457,6 +515,7 @@ begin
   if me.banned then raise exception 'banned'; end if;
   if p_type = 'post' then select author_id into a from public.posts where id = p_id;
   elsif p_type = 'comment' then select author_id into a from public.comments where id = p_id;
+  elsif p_type = 'counter' then select author_id into a from public.post_counts where id = p_id; -- Gegenzählung (04.12.2026)
   else raise exception 'bad_type'; end if;
   if a is null then raise exception 'no_target'; end if;
   if a = me.id then raise exception 'own_content'; end if;
@@ -465,6 +524,7 @@ begin
   on conflict (target_type, target_id, reporter_id) do nothing;
   select count(*) into n from public.reports where target_type = p_type and target_id = p_id and not resolved;
   if p_type = 'post' then update public.posts set report_count = n, hidden = hidden or n >= 3 where id = p_id;
+  elsif p_type = 'counter' then update public.post_counts set report_count = n, hidden = hidden or n >= 3 where id = p_id;
   else update public.comments set report_count = n, hidden = hidden or n >= 3 where id = p_id; end if;
   return jsonb_build_object('count', n, 'hidden', n >= 3);
 end $$;
@@ -559,6 +619,17 @@ begin
         'last', (select max(created_at) from public.reports where target_type = 'comment' and target_id = c.id)) x
     from public.comments c join public.posts p on p.id = c.post_id
     where c.hidden or exists (select 1 from public.reports r where r.target_type = 'comment' and r.target_id = c.id and not r.resolved)
+    union all
+    -- Gegenzählungen (04.12.2026): Bild des Beitrags, Zählung zum Ansehen über „Ansehen“
+    select jsonb_build_object('type', 'counter', 'id', k.id, 'post_id', k.post_id, 'channel', p.channel_id, 'title', p.title,
+        'body', 'Gegenzählung', 'image', p.image_path, 'hidden', k.hidden, 'created_at', k.created_at,
+        'author', coalesce(kp.name, to_jsonb(kp)->>'handle', 'Mitglied'), 'user', public._user_json(k.author_id),
+        'reasons', (select jsonb_object_agg(r.reason, r.n) from (select reason, count(*) n from public.reports
+                     where target_type = 'counter' and target_id = k.id and not resolved group by reason) r),
+        'notes', (select jsonb_agg(note) from public.reports where target_type = 'counter' and target_id = k.id and not resolved and note is not null),
+        'last', (select max(created_at) from public.reports where target_type = 'counter' and target_id = k.id)) x
+    from public.post_counts k join public.posts p on p.id = k.post_id join public.profiles kp on kp.id = k.author_id
+    where k.hidden or exists (select 1 from public.reports r where r.target_type = 'counter' and r.target_id = k.id and not r.resolved)
   ) q), '[]'::jsonb);
 end $$;
 
@@ -569,6 +640,7 @@ declare me public.profiles := public._admin();
 begin
   update public.reports set resolved = true where target_type = p_type and target_id = p_id;
   if p_type = 'post' then update public.posts set hidden = false, report_count = 0 where id = p_id;
+  elsif p_type = 'counter' then update public.post_counts set hidden = false, report_count = 0 where id = p_id;
   else update public.comments set hidden = false, report_count = 0 where id = p_id; end if;
   insert into public.admin_log (admin_id, action, target) values (me.id, 'release', p_type || ' ' || p_id);
 end $$;
@@ -734,6 +806,9 @@ create table if not exists public.dm_messages (
 );
 create index if not exists dm_messages_chat_idx on public.dm_messages (chat_id, id desc);
 create index if not exists dm_messages_sender_idx on public.dm_messages (sender_id, created_at desc);
+-- Geteilter Chart (04.12.2026, Lenny): Momentaufnahme {title, count, path, state}; das Bild ohne Labels ist die Datei der Nachricht (Bucket dm, 90-Tage-Regel).
+-- Nach dem Löschen der Datei bleibt nur der Titel ({title, gone}).
+alter table public.dm_messages add column if not exists chart jsonb;
 
 create table if not exists public.dm_reports (
   id          bigint generated always as identity primary key,
@@ -857,6 +932,7 @@ language sql stable as $$
   select jsonb_build_object('id', m.id, 'chat', m.chat_id, 'mine', m.sender_id = me, 'sender', m.sender_id, 'body', m.body,
     'file', case when m.file_type is null then null else jsonb_build_object('path', case when m.file_gone then null else m.file_path end,
       'name', m.file_name, 'type', m.file_type, 'size', m.file_size, 'gone', m.file_gone) end,
+    'chart', case when m.chart is null then null when m.file_gone then jsonb_build_object('title', m.chart->>'title', 'gone', true) else m.chart end,
     'at', m.created_at)
 $$;
 
@@ -1020,7 +1096,7 @@ begin
         select public._user_mini(case when c.a = me.id then c.b else c.a end) || jsonb_build_object('chat', c.id,
           'unread', (select count(*) from public.dm_messages m where m.chat_id = c.id and m.sender_id <> me.id
                        and m.id > case when c.a = me.id then c.a_read else c.b_read end),
-          'last', (select jsonb_build_object('body', m.body, 'type', m.file_type, 'mine', m.sender_id = me.id, 'at', m.created_at)
+          'last', (select jsonb_build_object('body', m.body, 'type', case when m.chart is not null then 'chart' else m.file_type end, 'mine', m.sender_id = me.id, 'at', m.created_at)
                      from public.dm_messages m where m.chat_id = c.id order by m.id desc limit 1)) j,
           greatest(c.last_at, f.created_at) t
         from public.friendships f join public.dm_chats c on c.a = f.a and c.b = f.b
@@ -1074,8 +1150,10 @@ begin
 end $$;
 
 -- Senden: nur zwischen Freunden ohne Blockierung, höchstens 60 je Minute; Datei vorher in den Bucket dm hochgeladen
+-- Seit 04.12.2026 p_chart: geteilter Chart (nur mit Bild als Datei, höchstens 250000 Zeichen)
+drop function if exists public.dm_send(bigint, text, text, text, text, int);
 create or replace function public.dm_send(p_chat bigint, p_body text, p_file_path text default null, p_file_name text default null,
-  p_file_type text default null, p_file_size int default null) returns jsonb
+  p_file_type text default null, p_file_size int default null, p_chart jsonb default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles := public._acct(); c public.dm_chats := public._chat_of(me.id, p_chat);
   other uuid := case when c.a = me.id then c.b else c.a end; txt text := btrim(coalesce(p_body, '')); m public.dm_messages;
@@ -1090,12 +1168,15 @@ begin
     if p_file_path not like c.id::text || '/' || me.id::text || '/%' then raise exception 'bad_file'; end if;
     if not exists (select 1 from storage.objects o where o.bucket_id = 'dm' and o.name = p_file_path) then raise exception 'bad_file'; end if;
   end if;
+  if p_chart is not null and (p_file_path is null or p_file_type <> 'image' or jsonb_typeof(p_chart) <> 'object'
+      or char_length(p_chart::text) > 250000 or jsonb_typeof(p_chart->'count') <> 'object') then raise exception 'bad_data'; end if;
   if (select count(*) from public.dm_messages where sender_id = me.id and created_at > now() - interval '1 minute') >= 60 then
     raise exception 'limit_dm';
   end if;
-  insert into public.dm_messages (chat_id, sender_id, body, file_path, file_name, file_type, file_size)
+  insert into public.dm_messages (chat_id, sender_id, body, file_path, file_name, file_type, file_size, chart)
   values (c.id, me.id, txt, p_file_path, case when p_file_path is null then null else left(coalesce(nullif(btrim(p_file_name), ''), 'Datei'), 120) end,
-          case when p_file_path is null then null else p_file_type end, case when p_file_path is null then null else p_file_size end)
+          case when p_file_path is null then null else p_file_type end, case when p_file_path is null then null else p_file_size end,
+          case when p_chart is null then null else p_chart || jsonb_build_object('title', left(coalesce(nullif(btrim(p_chart->>'title'), ''), 'Chart'), 80)) end)
   returning * into m;
   update public.dm_chats set last_at = now(),
     a_read = case when a = me.id then m.id else a_read end, b_read = case when b = me.id then m.id else b_read end
@@ -1213,7 +1294,8 @@ create or replace function public.dm_files_gone(p_paths text[]) returns int
 language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
-  update public.dm_messages set file_gone = true where file_path = any(coalesce(p_paths, '{}')) and not file_gone;
+  update public.dm_messages set file_gone = true, chart = case when chart is null then null else jsonb_build_object('title', chart->>'title') end
+   where file_path = any(coalesce(p_paths, '{}')) and not file_gone; -- geteilter Chart: nur der Titel bleibt (04.12.2026)
   get diagnostics n = row_count;
   return n;
 end $$;
@@ -1225,7 +1307,7 @@ revoke all on function public._acct(), public._blocked(uuid, uuid), public._frie
 grant execute on function public.handle_check(text), public.handle_set(text), public.user_search(text), public.user_rel(uuid[]),
   public.friend_request(uuid), public.friend_accept(uuid), public.friend_decline(uuid), public.friend_remove(uuid),
   public.user_block(uuid), public.user_unblock(uuid), public.friends_badge(), public.friends_overview(), public.dm_open(uuid),
-  public.dm_list(bigint, bigint), public.dm_read(bigint), public.dm_send(bigint, text, text, text, text, int),
+  public.dm_list(bigint, bigint), public.dm_read(bigint), public.dm_send(bigint, text, text, text, text, int, jsonb),
   public.dm_report(bigint, text, text), public.admin_dm_reports(), public.admin_dm_resolve(bigint),
   public.dm_upload_ok(text), public.dm_file_ok(text), public._handle_ok(text)
   to anon, authenticated;
@@ -1605,6 +1687,180 @@ end $$;
 revoke all on function public._jmax(jsonb, jsonb) from public, anon, authenticated;
 revoke all on function public.progress_save(jsonb, text) from public, anon;
 grant execute on function public.progress_save(jsonb, text) to authenticated;
+
+-- =====================================================================================================================
+-- Chart-Galerie „Meine Charts“, Teilen und Gegenzählungen (04.12.2026, Lenny). Übersicht: docs/community.md, Abschnitt „Chart-Galerie“.
+-- · Nur Konten. Höchstens 50 Charts je Konto (limit_charts). Lesen nur eigene (RLS), geschrieben wird nur über die Funktionen unten.
+-- · Bilder im privaten Bucket „charts“ (<Nutzer-ID>/<Datei>, höchstens 400 KB, JPEG/PNG/WebP); lesen nur der Besitzer (signierte Links).
+-- · Teilen ist immer eine Kopie (Momentaufnahme): an Freunde über dm_send(p_chart) mit dem Bild als Datei im Bucket dm (90-Tage-Regel der
+--   Privatchats), als Beitrag über post_create + post_count_set (Bild im Bucket community). Spätere Änderungen in der Galerie ändern Geteiltes nicht.
+-- · Gegenzählungen (post_counts, Tabelle oben): eine eigene Zählung auf dem Bild eines Beitrags mit Zählung; counter_set kopiert sie aus einem
+--   eigenen Chart, der als Gegenzählung zu diesem Beitrag angelegt wurde (charts.counter_post). Löschen: eigene oder Admin; Melden wie Kommentare.
+-- =====================================================================================================================
+alter table public.charts      enable row level security;
+alter table public.post_counts enable row level security;
+revoke all on public.charts, public.post_counts from anon, authenticated;
+grant select on public.charts to authenticated;
+grant select on public.post_counts to anon, authenticated;
+drop policy if exists charts_read on public.charts;
+create policy charts_read on public.charts for select to authenticated using (user_id = auth.uid());
+drop policy if exists post_counts_read on public.post_counts;
+create policy post_counts_read on public.post_counts for select using (not hidden or author_id = auth.uid() or public.is_admin());
+
+create or replace function public._chart_json(c public.charts, p_full boolean) returns jsonb
+language sql stable as $$
+  select jsonb_build_object('id', c.id, 'title', c.title, 'image', c.image_path, 'count', c.count_data, 'check_state', c.check_state,
+    'tmpl_by', c.tmpl_by, 'origin_kind', c.origin_kind, 'origin_id', c.origin_id, 'origin_title', c.origin_title, 'counter_post', c.counter_post,
+    'created_at', c.created_at, 'updated_at', c.updated_at, 'has_path', c.path_data is not null)
+    || case when p_full then jsonb_build_object('path', c.path_data, 'tmpl', c.tmpl_data) else '{}'::jsonb end
+$$;
+
+-- Galerie: alle eigenen Charts, zuletzt geändert zuerst (ohne Verlauf und Vorlage)
+create or replace function public.chart_list() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct();
+begin
+  return jsonb_build_object('max', 50, 'list', coalesce((select jsonb_agg(public._chart_json(c, false) order by c.updated_at desc, c.id desc)
+    from public.charts c where c.user_id = me.id), '[]'::jsonb));
+end $$;
+
+-- Ein eigener Chart ganz (zum Öffnen und Teilen)
+create or replace function public.chart_get(p_id bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct(); c public.charts;
+begin
+  select * into c from public.charts where id = p_id and user_id = me.id;
+  if not found then raise exception 'no_chart'; end if;
+  return public._chart_json(c, true);
+end $$;
+
+-- Speichern: p_id null = neu anlegen (höchstens 50, Bild vorher in den eigenen Ordner des Buckets charts hochgeladen), sonst Zählung, Verlauf und
+-- Prüfergebnis des eigenen Charts ersetzen (Titel nur, wenn angegeben). Ergebnis {id, n = Anzahl Charts}.
+create or replace function public.chart_save(p_id bigint, p_title text, p_image text, p_count jsonb, p_path jsonb, p_state text,
+  p_tmpl jsonb default null, p_tmpl_by text default null, p_origin_kind text default null, p_origin_id bigint default null,
+  p_origin_title text default null, p_counter_post bigint default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct(); c public.charts; n int; t text := left(btrim(coalesce(p_title, '')), 80);
+begin
+  if p_count is null or jsonb_typeof(p_count) <> 'object' or char_length(p_count::text) > 60000 then raise exception 'bad_data'; end if;
+  if p_path is not null and (jsonb_typeof(p_path) <> 'object' or char_length(p_path::text) > 200000) then raise exception 'bad_data'; end if;
+  if p_state is not null and p_state not in ('ok','warn','bad') then raise exception 'bad_data'; end if;
+  if p_id is not null then
+    select * into c from public.charts where id = p_id and user_id = me.id for update;
+    if not found then raise exception 'no_chart'; end if;
+    update public.charts set count_data = p_count, path_data = coalesce(p_path, path_data), check_state = p_state,
+      title = case when t = '' then title else t end, updated_at = now() where id = c.id;
+    select count(*) into n from public.charts where user_id = me.id;
+    return jsonb_build_object('id', c.id, 'n', n);
+  end if;
+  if t = '' then raise exception 'need_title'; end if;
+  perform 1 from public.profiles where id = me.id for update; -- gleichzeitiges Speichern zählt nacheinander
+  select count(*) into n from public.charts where user_id = me.id;
+  if n >= 50 then raise exception 'limit_charts'; end if;
+  if p_image is null or p_image not like me.id::text || '/%'
+     or not exists (select 1 from storage.objects o where o.bucket_id = 'charts' and o.name = p_image)
+     or exists (select 1 from public.charts x where x.image_path = p_image) then raise exception 'bad_image'; end if;
+  if p_tmpl is not null and (jsonb_typeof(p_tmpl) <> 'object' or char_length(p_tmpl::text) > 60000) then raise exception 'bad_data'; end if;
+  if p_origin_kind is not null and p_origin_kind not in ('dm','post','counter') then raise exception 'bad_data'; end if;
+  if p_counter_post is not null and not exists (select 1 from public.posts where id = p_counter_post and kind = 'count' and count_data is not null)
+    then raise exception 'no_post'; end if;
+  insert into public.charts (user_id, title, image_path, count_data, path_data, check_state, tmpl_data, tmpl_by, origin_kind, origin_id, origin_title, counter_post)
+  values (me.id, t, p_image, p_count, p_path, p_state, p_tmpl, left(nullif(btrim(p_tmpl_by), ''), 40), p_origin_kind, p_origin_id,
+          left(nullif(btrim(p_origin_title), ''), 120), p_counter_post)
+  returning * into c;
+  return jsonb_build_object('id', c.id, 'n', n + 1);
+end $$;
+
+create or replace function public.chart_rename(p_id bigint, p_title text) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct(); t text := left(btrim(coalesce(p_title, '')), 80);
+begin
+  if t = '' then raise exception 'need_title'; end if;
+  update public.charts set title = t, updated_at = now() where id = p_id and user_id = me.id;
+  if not found then raise exception 'no_chart'; end if;
+end $$;
+
+-- Löschen: gibt den Bildpfad zurück (die Datei löscht der Browser über die Storage-API, wie bei Beiträgen)
+create or replace function public.chart_delete(p_id bigint) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me(); c public.charts;
+begin
+  delete from public.charts where id = p_id and user_id = me.id returning * into c;
+  if not found then raise exception 'no_chart'; end if;
+  return c.image_path;
+end $$;
+
+-- Gegenzählung an einen Beitrag hängen bzw. ersetzen (je Konto und Beitrag eine). Zählung aus dem eigenen Chart p_chart, der als Gegenzählung zu
+-- diesem Beitrag angelegt wurde; gleiches Bild (Breite/Höhe), mindestens ein Punkt, Rechte des Chats wie beim Kommentieren, zählt beim ersten Mal
+-- als Kommentar (Tageslimit).
+create or replace function public.counter_set(p_post bigint, p_chart bigint) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct(); p public.posts; c public.charts; kid bigint;
+begin
+  select * into p from public.posts where id = p_post and (not hidden or public.is_admin());
+  if not found then raise exception 'no_post'; end if;
+  if p.kind <> 'count' or p.count_data is null or p.image_path is null then raise exception 'not_allowed'; end if;
+  perform public._may_write(me, p.channel_id);
+  select * into c from public.charts where id = p_chart and user_id = me.id;
+  if not found then raise exception 'no_chart'; end if;
+  if c.counter_post is distinct from p_post then raise exception 'not_allowed'; end if;
+  if jsonb_typeof(c.count_data->'pts') <> 'array' or jsonb_array_length(c.count_data->'pts') = 0 then raise exception 'need_points'; end if;
+  if (c.count_data->>'w') is distinct from (p.count_data->>'w') or (c.count_data->>'h') is distinct from (p.count_data->>'h') then raise exception 'bad_data'; end if;
+  if char_length(c.count_data::text) > 60000 then raise exception 'bad_data'; end if;
+  if public.has_link(c.count_data::text) then raise exception 'no_links'; end if;
+  if not exists (select 1 from public.post_counts where post_id = p_post and author_id = me.id) then
+    perform public._count(me.id, 'comment', 100);
+  end if;
+  insert into public.post_counts (post_id, author_id, count_data, check_state) values (p_post, me.id, c.count_data, c.check_state)
+  on conflict (post_id, author_id) do update set count_data = excluded.count_data, check_state = excluded.check_state, updated_at = now()
+  returning id into kid;
+  return kid;
+end $$;
+
+create or replace function public.counter_delete(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me(); k public.post_counts;
+begin
+  select * into k from public.post_counts where id = p_id;
+  if not found then raise exception 'no_counter'; end if;
+  if k.author_id <> me.id and not public.is_admin() then raise exception 'not_allowed'; end if;
+  delete from public.reports where target_type = 'counter' and target_id = p_id;
+  delete from public.post_counts where id = p_id;
+  if k.author_id <> me.id then
+    insert into public.admin_log (admin_id, action, target) values (me.id, 'counter_delete', p_id::text || ' zu Beitrag ' || k.post_id);
+  end if;
+end $$;
+
+-- Bilder der Galerie: privater Bucket „charts“
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('charts', 'charts', false, 409600, array['image/jpeg','image/webp','image/png'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+-- Hochladen: nur Konten, nicht gesperrt, eigener Ordner, höchstens 55 Dateien im Ordner (50 Charts + Reste abgebrochener Speicherungen), 100 am Tag
+create or replace function public.chart_upload_ok(p_name text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and split_part(coalesce(p_name, ''), '/', 1) = auth.uid()::text
+     and not coalesce((select banned or is_anon from public.profiles where id = auth.uid()), true)
+     and (select count(*) from storage.objects o where o.bucket_id = 'charts' and o.name like auth.uid()::text || '/%') < 55
+     and (select count(*) from storage.objects o where o.bucket_id = 'charts' and o.name like auth.uid()::text || '/%'
+            and o.created_at > now() - interval '1 day') < 100
+$$;
+
+drop policy if exists charts_files_upload on storage.objects;
+create policy charts_files_upload on storage.objects for insert to authenticated with check (bucket_id = 'charts' and public.chart_upload_ok(name));
+drop policy if exists charts_files_read on storage.objects;
+create policy charts_files_read on storage.objects for select to authenticated
+  using (bucket_id = 'charts' and split_part(name, '/', 1) = auth.uid()::text);
+drop policy if exists charts_files_delete on storage.objects;
+create policy charts_files_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'charts' and split_part(name, '/', 1) = auth.uid()::text);
+
+revoke all on function public._chart_json(public.charts, boolean) from public, anon, authenticated;
+grant execute on function public.chart_list(), public.chart_get(bigint),
+  public.chart_save(bigint, text, text, jsonb, jsonb, text, jsonb, text, text, bigint, text, bigint), public.chart_rename(bigint, text),
+  public.chart_delete(bigint), public.counter_set(bigint, bigint), public.counter_delete(bigint), public.chart_upload_ok(text)
+  to anon, authenticated;
 
 -- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).

@@ -166,13 +166,13 @@ const stackOk = (labs, hl) => { const s = labs.slice().sort((a, b) => a.lev - b.
       ok(oldD.fit === 'contain' && /Subwellen prüfen/.test(oldD.h) && /^Die Hauptwellen/.test(oldD.p), 'alter Beitrag: ' + JSON.stringify(oldD));
       await bk('alter Beitrag');
       // ---- 5) Rückfall: Server ohne post_count_set → fertiges Bild
-      await D.db.query('alter function public.post_count_set(bigint, jsonb) rename to post_count_set_weg');
+      await D.db.query('alter function public.post_count_set(bigint, jsonb, jsonb) rename to post_count_set_weg');
       await page.evaluate(() => { const cv = document.createElement('canvas'); cv.width = 200; cv.height = 100; return Promise.all([new Promise(r => cv.toBlob(r, 'image/png')), new Promise(r => cv.toBlob(r, 'image/png'))]).then(([a, b]) =>
         cmShareCount(a, { ok: true, state: 'ok', head: 'Deine Zählung ist regelkonform.', lines: [] }, { raw: b, data: { v: 1, w: 200, h: 100, pts: [], lev: {}, res: { state: 'ok', rows: [] } } })); });
       await page.waitForSelector('.cmcw'); await tap('#cmchb'); await tap('.cmcho[data-cho="all-crypto"]'); await tap('#cmtitle'); await page.fill('#cmtitle', 'Rückfall'); await tap('#cmpub'); await page.waitForSelector('.cmart'); await idle();
       const fb = (await D.db.query("select count_data from public.posts where title = 'Rückfall'")).rows[0];
       ok(fb && fb.count_data === null && await page.evaluate(() => !!document.querySelector('.cmart img.cmimg') && !document.querySelector('.cmart .zl')), 'Rückfall ohne post_count_set');
-      await D.db.query('alter function public.post_count_set_weg(bigint, jsonb) rename to post_count_set');
+      await D.db.query('alter function public.post_count_set_weg(bigint, jsonb, jsonb) rename to post_count_set');
       ok(!errs.filter(e => !/post_count_set|Zählungsdaten/.test(e)).length, 'Fehler in der Konsole: ' + errs.join(' | '));
     } catch (e) { fail('Abbruch: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' ')); }
     await ctx.close(); console.log(name + ': fertig (' + ((Date.now() - T) / 1000).toFixed(0) + ' s)');

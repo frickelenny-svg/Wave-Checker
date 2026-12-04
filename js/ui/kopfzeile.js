@@ -25,7 +25,8 @@ function backTarget(){
   case 'sel':case 'game':return modes;
   case 'quiz':return quizMenu;
   case 'cal':return daily;
-  case 'own2':return ownChart;
+  case 'own2':return PGS&&PGS.img&&PGS.img.gal?charts:ownChart; // geöffneter Chart aus „Meine Charts“ (04.12.2026): zurück zur Galerie
+  case 'gal':return ownChart;
   case 'cm':{if(!$('#view .cmw'))return null;const v=CMS.v;
    return v==='feed'||v==='friends'||v==='admin'?cmList:v==='post'?(CMS.ch?()=>cmFeed(CMS.ch):cmList):v==='dm'?dmBack:v==='handle'?dmHdBack:null}}
  return null}

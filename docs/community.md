@@ -49,6 +49,38 @@ Beiträge: Titel, Text und entweder ein Bild oder eine geteilte Zählung oder nu
 - Prüfergebnis als Karte `cmCheckCard`: „✓ Zählung regelkonform“ / „Subwellen prüfen“ / „✗ Regelverstoß“, darunter je Zählung eine Zeile
   (`.cmrows`), ohne den Satz doppelt. Alte Beiträge (flaches Bild) werden ganz gezeigt (`object-fit:contain`).
 
+## Chart-Galerie, Teilen und Gegenzählungen (seit 04.12.2026, Lenny)
+**schema.sql muss dafür erneut im SQL Editor laufen** (neue Tabellen `charts` und `post_counts`, Spalten `posts.path_data` und `dm_messages.chart`,
+privater Bucket `charts`, neue Funktionen `chart_*`, `counter_set`, `counter_delete`, `chart_upload_ok`, geänderte `post_count_set` (dritter Parameter
+`p_path`) und `dm_send` (siebter Parameter `p_chart`), `post_get` mit `path` und `counter_list`, `report_create`/`admin_reports`/`admin_release` mit
+Typ `counter`). Edge Functions bleiben unverändert (Push bei einem geteilten Chart: „hat ein Bild gesendet“). Ohne neues Schema: „Diese Funktion ist auf
+dem Server noch nicht eingerichtet“ beim Speichern, Beiträge werden wie bisher geteilt (ohne Verlauf).
+- **Meine Charts** (`js/community/galerie.js`, nur Konten): Knopf „Speichern“ in „Eigenen Chart prüfen“ vor und nach dem Prüfen (`#ocgal`, `glSave`).
+  Gespeichert werden das Bild ohne Labels (JPEG ≤ 380 KB, Bucket `charts`, `<Nutzer-ID>/<Datei>`), die Zählung (`ocData`, vor dem Prüfen ohne `res`),
+  der erkannte Verlauf samt Kerzen (`glPathOut`: Hoch/Tief als Int16 base64, nachgezeichnete Spalten, Kerzen als Zahlenreihen), Prüfstatus, Titel
+  (Vorschlag „<Muster> · <Datum>“), Datum. Ein geöffneter Chart (`IMG.gal`) wird beim Speichern ersetzt, nicht neu angelegt. Gäste: Blatt „Melde dich an,
+  um Charts zu speichern“.
+- Galerie `charts()` (aus „Eigenen Chart prüfen“ und dem Konto-Teil des Rang-Blatts `#rkgal`): Kacheln mit Live-Vorschau (`ZLD['g'+id]`, `zlSvg`),
+  Titel, Datum, Status (`cmChk`, „Nicht geprüft“ = `none`), Öffnen (`glOpen`: Bild laden, `glPathIn`, keine neue Bilderkennung, Zählung über
+  `progn({img, count})` wiederhergestellt; eine unfertige letzte Zählung läuft weiter), Teilen, Umbenennen, Löschen. Höchstens 50 (`limit_charts`;
+  Upload-Regel höchstens 55 Dateien), ab 45 Hinweis, bei 50 „Lösche alte Charts, um neue zu speichern“. Blätter der Galerie liegen über der Seite
+  (`glSheet`, Klasse `.cmsheet .glsheet`), die laufende Zählung bleibt.
+- Rechte: `charts` nur für den Besitzer lesbar (RLS), geschrieben nur über `chart_save`/`chart_rename`/`chart_delete`; Bilder nur über signierte Links des
+  Besitzers. Geteilt wird **immer eine Kopie**: an Freunde `dm_send(…, p_chart = {title, count, path, state})` mit dem Bild als Datei im Bucket `dm`
+  (90-Tage-Regel; danach bleibt nur der Titel, `dm_files_gone`), als Beitrag über „Neuer Beitrag“ (`cmShareCount` mit `path`, `post_count_set(…, p_path)`).
+- Chat-Karte `dmChartHtml` (`.dmb.dmchart`): Vorschau mit Labels, Titel, Status; Antippen = Vollbild `zlOpen` (gleiche Komponente wie bei Beiträgen,
+  mit Titel und bei fremden Charts Knopf „Eigene Zählung erstellen“ über `ZLD[id].act`).
+- **Eigene Zählung erstellen** (`glMine`, Quelle in `GLSRC`): Chat-Karte, Beitrag, Gegenzählung, Vollbild. Legt eine Kopie in der eigenen Galerie an
+  (gleiches Bild, leere Zählung, `tmpl_data` = fremde Zählung, `tmpl_by` = @Name, `origin_*`, Titel „<Original> · meine Zählung“) und öffnet sie in
+  „Eigenen Chart prüfen“; Kerzen des Originals werden übernommen (`path`). Schalter `#chtpl` „Zählung von @Name als Vorlage einblenden“ (aus beim Öffnen):
+  `glTpl` zeichnet sie grau, gestrichelt, blass, `pointer-events:none`.
+- **Gegenzählungen** (`post_counts`, je Konto und Beitrag eine): „Gegenzählung posten“ unter fremden Beiträgen mit Zählung (Konten, die dort kommentieren
+  dürfen) legt die Kopie mit `counter_post` an; nach dem Prüfen hängt „Gegenzählung posten“ (`#ocgal`) sie mit `counter_set` an (zählt wie ein
+  Kommentar zum Tageslimit) und öffnet den Beitrag mit ihrem Reiter. Reiter `cmTabs` „Original · @Name …“ (`CMS.ptab`), Chart und Ergebnis-Karte je Reiter.
+  Löschen (eigene, Admin mit Protokoll) und Melden wie Kommentare (`target_type` `counter`, ab 3 Meldungen ausgeblendet, Moderation zeigt „Gegenzählung“).
+- Konto löschen entfernt auch die Bilder im Bucket `charts` (Browser) und die Zeilen (`on delete cascade`).
+- Tests: `node tests/galerie-db.js` (ohne Browser, rund 2 s) und `node tests/galerie.js` (Playwright, zwei Konten, Handy/iPad/PC, rund 100 s).
+
 ## Fortschritt im Konto (seit 03.12.2026, Lenny)
 - Angemeldet (nur Konten) werden `waveChecker.progress`, `.ranks`, `.daily`, `.rankNew` und `.quiz` (ohne Wiederholungsliste) in der Tabelle `progress`
   gespeichert (RLS an, keine Regeln, nur über `progress_save(p_data, p_mode)`, höchstens 60000 Zeichen, nur bekannte Schlüssel). localStorage bleibt
@@ -301,6 +333,8 @@ prüfen); 500 `config` = Secrets fehlen; Mitteilung kommt nicht, obwohl `sent` >
   zwei Finger/Mausrad, Subwellen erst gezoomt, Zurücksetzen, Doppeltipp, ✕, Esc), alter Beitrag ganz, Rückfall ohne `post_count_set`; `SHOTS=Ordner`.
 - `node tests/fortschritt.js` (Playwright, zwei Geräte, rund 35 s, seit 03.12.2026): Gast-Fortschritt beim Anmelden zusammengeführt (höherer Stand je
   Wert, Hinweis), zweites Gerät übernimmt, gleichzeitiges Speichern verliert nichts, Zurücksetzen, Gäste ohne Serveraufruf.
+- `node tests/galerie-db.js` (ohne Browser, rund 2 s, seit 04.12.2026): Speichern nur Konten, Titel, Bild im eigenen Ordner, Grenze 50, Umbenennen, Löschen, RLS (Dritte lesen nichts), Teilen an Freunde (Karte, nach dem Löschjob nur Titel), Gegenzählungen (nur zum eigenen Chart dieses Beitrags, gleiches Bild, ersetzen, melden, löschen, Admin), Konto löschen.
+- `node tests/galerie.js` (Playwright, zwei Konten Anna und Ben, Handy/iPad/PC, rund 100 s, seit 04.12.2026): Gast-Hinweis, Speichern mit Titelvorschlag, Galerie aus Rang-Blatt und „Eigenen Chart prüfen“, Umbenennen, Öffnen ohne neue Erkennung, Grenze 45/50 und Löschen, an Freund senden, Chat-Karte und Vollbild, eigene Zählung mit/ohne Vorlage, Beitrag mit Verlauf, Gegenzählung, Reiter umschalten, melden, löschen, Dritte sehen nichts, Datenschutz-Absatz.
 - `tests/community/browser.js`: gemeinsame Supabase-Attrappe (liest `FAKE` aus `tests/community.js`).
 - Alle brauchen `npm i @electric-sql/pglite` (der UI-Test zusätzlich Playwright) im Ordner von `NODE_PATH`.
 - Nach dem Einspielen des Schemas einmal live prüfen: `?community=1` öffnen, Chat-Liste erscheint, als Gast posten und löschen.
@@ -311,5 +345,5 @@ prüfen); 500 `config` = Secrets fehlen; Mitteilung kommt nicht, obwohl `sent` >
 - Konto löschen gibt es seit 02.12.2026 im Rang-Blatt. Dateien aus Privatchats des gelöschten Kontos bleiben im Bucket `dm`, bis der Löschjob sie entfernt;
   die Datenschutzerklärung beschreibt das seit 02.12.2026 (Abschnitt Community; Speicherung von @Name und E-Mail im Browser).
 - „In Community teilen“ ist seit 03.12.2026 über den ganzen Zählablauf geprüft (`tests/zaehlung-teilen.js`).
-- **schema.sql erneut im SQL Editor ausführen** (03.12.2026: `posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `progress_save`). Bis dahin
+- **schema.sql erneut im SQL Editor ausführen** (04.12.2026: Chart-Galerie und Gegenzählungen, siehe oben; 03.12.2026: `posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `progress_save`). Bis dahin
   teilt die App flache Bilder und speichert den Fortschritt nur lokal (keine Fehlermeldung).
