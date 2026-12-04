@@ -79,7 +79,8 @@ Gilt für Feed, Beitrag, Chat-Karte und Vollbild (alles `zlSvg`/`zlOpen` in `js/
 - Startseite: dieselbe Abfrage per REST (`cmUnread(true)`), mit gespeicherter Sitzung (`cmTok`, nur solange gültig) als Bearer, damit Konten ihren
   Stand aus dem Konto bekommen. Damit fragt die Startseite `channel_list`, `post_list` und `channel_unread` ab.
 - Fallstrick (behoben vor dem Veröffentlichen): `least(NULL, now())` ist in Postgres `now()`, nicht NULL; deshalb klemmt `_seen_ts` die Zukunft selbst.
-- Datenschutz: Für Konten wird je Chat der Zeitpunkt des letzten Besuchs gespeichert (gelöscht mit dem Konto).
+- Datenschutz: Für Konten wird je Chat der Zeitpunkt des letzten Besuchs gespeichert (gelöscht mit dem Konto). Steht in der Datenschutzerklärung,
+  Abschnitt Community, Absatz zur Startseite (04.12.2026, Lenny; Stand bleibt 4. Dezember 2026).
 
 ## Chart-Galerie, Teilen und Gegenzählungen (seit 04.12.2026, Lenny)
 **schema.sql muss dafür erneut im SQL Editor laufen** (neue Tabellen `charts` und `post_counts`, Spalten `posts.path_data` und `dm_messages.chart`,
