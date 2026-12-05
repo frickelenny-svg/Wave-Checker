@@ -708,9 +708,9 @@ function progn(arg,lvl){
   all.forEach(S=>{const e=frCheck(S,all);if(e)errs.push(e)});return errs};
  const frVerify=()=>{if(IMG){nsHit('chart');return imgVerify()} // Nutzungsstatistik: geprüfte eigene Charts (05.12.2026)
  const all=frSeries(),errs=frErrs(all);FR.err={};m.lines=[];
-  if(errs.length){m.failed=true;if(st.streak)st.streak=0,stats();FR.errs=errs;errs.forEach(e=>{(e.pids||[e.pid]).forEach(id=>FR.err[id]=1);if(e.Q)m.lines.push(...frLines(e))});FR.tips=0;return frTips()}
+  if(errs.length){m.failed=true;if(st.streak)st.streak=0,stats();FR.errs=errs;lsFail(m,{p:P.key,...lsErrs(errs),c:lsMini(R.c.slice(0,c0+1),R.mp.slice(0,cut0+1),P.labels)});/* Lernstand (05.12.2026) */errs.forEach(e=>{(e.pids||[e.pid]).forEach(id=>FR.err[id]=1);if(e.Q)m.lines.push(...frLines(e))});FR.tips=0;return frTips()}
   const lv=new Set(all.map(S=>S.lev)).size,gain=Math.min(40,4+FR.pts.length+3*(lv-1))-(m.failed?3:0);
-  m.done=FR.done=true;if(!m.failed)st.streak++;st.pts+=gain;stats();exSolved(key,FR.tips||0);pathMark('progn');
+  m.done=FR.done=true;if(!m.failed)st.streak++;st.pts+=gain;stats();exSolved(key,FR.tips||0);m.ls=lsRec({id:m.ls,p:P.key,r:m.failed||FR.tips?'t':'e',fin:true})||m.ls;pathMark('progn');
   frRender('<p class="ok">Regelkonform! +'+gain+' Punkte</p><p>Deine Zählung: '+FR.pts.length+' Punkte in '+(lv>1?lv+' Wellengrößen':'einer Wellengröße')+'. Mehr korrekt gezählte Wellen und feinere Unterteilungen geben mehr Punkte. Generiert wurde übrigens: <b>'+P.title+'</b>.</p>')};
  // ---- Eigenen Chart prüfen (20.11.2026, Lenny): alle Befunde auf einmal, ohne Tipps, Punkte, Serie oder Ränge. Harte Regeln = Fehler
  // (rot markiert, Grenzlinien), Warnsignale und Faustregeln = Hinweise. Formulierung: regelkonform bzw. verstößt gegen, nie „richtige Zählung“.
@@ -762,6 +762,9 @@ function progn(arg,lvl){
    lines:(state==='warn'?[subS+wl([...new Set(subW.map(x=>x.p))])+' passt die innere Struktur nicht sicher.']:[]).concat(ok?oT:eT,notes.length?['Hinweise: '+notes.length+' (Warnsignale und Faustregeln)']:[])};
   PGS.res={ok,state,errs:errs.map(e=>e.id||'msg'),notes:notes.length,lines:m.lines.length,sub,subJ:IMG.subJ};
   FR.done=true;FR.sel=null;FR.pw=null;pathMark('own');
+  // Lernstand (05.12.2026): je geprüfter Zählung ein Eintrag mit Gewicht LS_CFG.gewichtEigen; erneutes Prüfen ersetzt ihn (gleiche ID je Zählung)
+  m.lsown=m.lsown||lsId();all.forEach(S=>{const e=errs.find(e=>e.S===S&&e.Q),p=e?e.Q.key:S.fitQ&&S.fitQ.key;if(!p||!S.ps)return;
+   lsRec({id:m.lsown+'-'+S.c,m:'own',p,r:e?'f':'e',xs:true,...(e?lsErrs([e]):{})})});
   frRender((ok?(state==='warn'?'<p class="ocwarn">'+ICON.warn+'<span>Prüfe die Subwellen</span></p><p>'+subS+wl([...new Set(subW.map(x=>x.h))])+' passt die innere Struktur nicht sicher.</p>':'<p class="ok">Deine Zählung ist regelkonform.</p>')+okS.map(S=>'<p><b>'+frName(S)+'</b> ('+PGK[S.z].t+', '+SIZE[S.lev]+') verletzt keine harte Regel des Musters „'+S.fitQ.title+'“'+(fam(S)>1?' (oder eines anderen Musters mit dieser Beschriftung)':'')+'.</p>').join('')
     :'<p class="bad">Deine Zählung verstößt gegen das Regelwerk.</p>'+eH.join('')+(okS.length?'<p class="mut">Regelkonform: '+okS.map(S=>frName(S)+' ('+S.fitQ.title+')').join(', ')+'.</p>':''))+
    (notes.length?'<p><b>Hinweise</b> <span class="mut">(kein Fehler)</span></p>'+notes.join(''):ok?'<p class="mut">Keine Warnsignale, und die geprüften Wellen liegen in den Faustregel-Bereichen.</p>':'')+
@@ -1017,6 +1020,8 @@ function progn(arg,lvl){
  const verify=()=>{const gs=segs(),mp=mainP(),res=fam().map(Q=>({Q,r:evalQ(Q,gs,mp)})),ok=res.filter(x=>!x.r);m.lines=[];
   if(!ok.length){ // Befund des Musters, das am weitesten kommt (bei Gleichstand das generierte)
    const x=res.sort((a,b)=>(b.r.st+(b.Q===P?.5:0))-(a.r.st+(a.Q===P?.5:0)))[0],r=x.r,v=norm(x.Q,mp);fail();
+   { const rid=r.kind==='unt'?'SUB-K':r.kind==='alt'?'W4-3':r.id||null; // Lernstand (05.12.2026): Unterteilung je Welle (Welle aus r.g), Muster = generiertes
+    lsFail(m,{p:P.key,x:rid?[rid]:null,w:r.g?wn(r.g.k):rid?lsWave(rid,x.Q.key):null,c:lsMini(R.c.slice(0,c0+1),R.mp.slice(0,cut0+1),P.labels)});}
    if(r.kind==='unt')m.chErr=true;
    if(r.kind==='struct')return render('<p class="bad">Noch nicht ganz.</p><p>'+(x.Q.structMsg||'Die Hauptwellen wechseln von Welle zu Welle die Richtung. Prüfe, wo deine Wellen enden.')+'</p>');
    if(r.kind==='dir'||(r.kind==='sub'&&!r.id)){render('<p class="bad">Noch nicht ganz.</p><p>Welle '+wn(r.g.k)+' als '+PGK[r.g.kind].t+': Die erste Subwelle läuft in dieselbe Richtung wie Welle '+wn(r.g.k)+' selbst, danach wechselt die Richtung von Punkt zu Punkt. Prüfe die Richtung deiner Punkte.</p>'+redoBtn(r.g));return bindRedo()}
@@ -1024,7 +1029,7 @@ function progn(arg,lvl){
   // angenommen: das Muster, zu dem die Planung passt (das generierte, wenn es passt). Die Grenzlinien gehören zu diesem Muster.
   const Q=(ok.find(x=>x.Q===P)||ok[0]).Q,v=norm(Q,mp);m.lines=lines(Q,mp,gs);
   const h=hints(Q,v,gs),gain=Math.max(4,10-3*m.tips)-(m.failed?2:0),bF=h.inR?5:0,bC=m.chErr?0:5;
-  m.done=true;if(!m.failed)st.streak++;st.pts+=gain+bF+bC;stats();exSolved(key,m.tips);pathMark('progn'); // zählt für die Ränge
+  m.done=true;if(!m.failed)st.streak++;st.pts+=gain+bF+bC;stats();exSolved(key,m.tips);lsOk(m,{p:P.key});pathMark('progn'); // zählt für die Ränge und den Lernstand
   render('<p class="ok">Regelkonform! +'+gain+' Punkte</p><p>Deine Fortsetzung passt zum Muster <b>'+Q.title+'</b>. Generiert wurde übrigens: '+P.title+'.</p>'+
    (bF?'<p class="ok">Bonus +5: Keine Warnsignale, alle gezeichneten Wellen liegen in den Faustregel-Bereichen.</p>':'')+(bC?'<p class="ok">Bonus +5: Zählweise aller Wellen beim ersten Versuch passend.</p>':'')+
    h.html+plan(Q,v)+(m.lines.length?'<p class="mut">Gestrichelte Linien: Grenzen aus den harten Regeln des Musters „'+Q.title+'“.</p>':''));

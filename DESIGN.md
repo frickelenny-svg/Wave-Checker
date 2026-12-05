@@ -326,6 +326,28 @@ die Füllung des Labels).
   2 px `--muted` mit grauem Knopf, an = `--accent` mit weißem Knopf, `role="switch"`), darunter ein Satz in `--muted` und „Alle Mitteilungen aus“ (rot). Ohne Abo ein
   Satz und „Mitteilungen einschalten“ (blau). „Als App installieren“ als Zeile wie „@Name“ mit Knopf „Anleitung“ bzw. „Installieren“.
 - Anleitung als Blatt von unten über allem: Überschrift, ein Satz, nummerierte Schritte (Symbole Teilen bzw. Installieren im getönten Kästchen 26 px), „Verstanden“.
+- Seit 05.12.2026 fünfter Schalter „Wochenrückblick am Sonntagabend“ (gleiche Zeile, anfangs aus), siehe „Mein Lernstand“.
+
+## Mein Lernstand (seit 05.12.2026, Lenny)
+Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicker „NUR FÜR DICH SICHTBAR“, Überschrift Bricolage 800.
+- Stufen nie nur über Farbe: Chip (`.lsch`, Ecken 999 px, Rand 1,5 px, Icon 15 px) mit Strich-Icon und Namen: neu = gestrichelter Kreis, `--chip`/`--muted`; lernend =
+  Spross, `--warn-bg`/`--warn-text`; sicher = Haken im Kreis, `--accent-soft`/`--accent-text`; gemeistert = Stern, `--ok` getönt. Daneben Prozent (Bricolage 800,
+  Ziffern gleich breit) und Trend (`.lstr`: Pfeil + „besser“/„gleich“/„schlechter“, grün/grau/rot gemischt mit `--text`). Zu wenig Daten: „Noch zu wenig Runden (3 von 5)“ in `--muted`.
+- Zusammenfassung: drei Kacheln (`.lstile`, weiße Karte) Stärkstes Muster · Größte Baustelle · Runden, am Handy 2 + 1. Blauer Knopf „Schwächstes Muster üben“ mit Trend-Icon.
+- Musterbaum: je Kategorie eine weiße Karte (Ecken 20 px), Kopfzeile auf `--bg` mit Durchschnitt, darunter Muster als Zeilen (mind. 52 px, eingerückt, Trennlinie
+  `--line-soft`, Hover `--surface-hover`); Einzelmuster (Impuls, Zigzag) ohne Kopfzeile.
+- Detail: „← Mein Lernstand“ (`.bk`), Abschnitte als Karten mit Überschrift Bricolage 700: Verlauf (Linie `--accent`, gestrichelte Hilfslinien bei 0, 60, 85, 100),
+  Häufigste Fehler (Liste mit „Warum? Regel ansehen →“), Problem-Welle (groß), Verwechslungen, Letzte Fehler als Raster kleiner Charts (Kurs `--text`, Problem-Welle
+  rot 3 px, Punkte `--accent`); Antippen = Vollbild wie das Feedback-Fenster mit großem Chart und „Diese Runde nachspielen“.
+- Serie „Gezielt üben“/„Heute fällig“: Leiste oben (`.lsub`, klebt beim Scrollen, `--accent-soft`, Ecken 16 px) mit Text, Punkten je Runde (grün richtig, orange mit
+  Tipps, rot falsch, blauer Rand = jetzt) und „Beenden“. Ende: Vorher → Nachher (zwei Spalten mit Chip und Prozent, Pfeil in `--muted`) bzw. bei „Heute fällig“
+  eine Liste je Muster mit Ergebnis, „nächste Wiederholung in 3 Tagen“, Chip und Prozent.
+- „Heute fällig“ (`.lsdue`): weiße Karte (Ecken 16 px, Rand `--line`), links Uhr-Icon + „HEUTE FÄLLIG“ (12 px Großbuchstaben `--accent-text`), fett „2 Muster
+  wiederholen“, darunter die Muster in `--muted`; rechts blauer Knopf „Wiederholen“ mit „2 Runden“ klein darunter (44 px). Handy direkt unter der blauen
+  Tagesaufgabe (weiß, damit sie sich davon abhebt), PC/iPad im Rang-Blatt über „Mein Lernstand“, außerdem im Lernstand. Nichts fällig = keine Karte.
+- „Deine Woche“ (`.lswk`): weiße Karte, drei Felder auf `--bg` (Ecken 14 px): Runden mit „Vorwoche: 8“, „beim 1. Versuch richtig“, „am meisten geübt“; darunter
+  „Aufgestiegen: …“ (Pfeil hoch, grün) bzw. „Abgerutscht: …“ (Pfeil runter, rot), angemeldet ein Satz zum Wochenrückblick in `--muted`.
+- Rang-Blatt: Zeile „Mein Lernstand“ (wie „@Name“, kleiner Kicker „Nur für dich sichtbar“, Knopf „Ansehen“) unter „Alle Ränge ansehen“.
 
 ## Rang-Symbol und Rang-Blatt (seit 30.11.2026, Vorlage „RangStats“)
 - Kopfzeile rechts, statt der Pillen Level/Punkte/Serie: Pille (Rand 1,5 px in Rangfarbe `--r1…--r4`, Schrift `--r1t…--r4t`, ohne Rang `--line`/`--muted`)

@@ -10,3 +10,20 @@ const APP_CFG={
  // Steht in der Datenschutzerklärung (Abschnitt 4). false = nichts wird erfasst.
  statistik:true
 };
+// „Mein Lernstand“ (05.12.2026, Lenny): Werte der Bewertung, hier anpassen. Verwendet in js/lernstand/erfassung.js (lsStats) und js/lernstand/anzeige.js.
+const LS_CFG={
+ punkte:{e:1,t:.5,f:0},  // Punktwert je Ergebnis: e = richtig beim 1. Versuch, t = richtig mit Tipps bzw. nach Fehlversuch, f = falsch
+ gewichtEigen:.3,        // Gewicht der Ergebnisse aus „Eigenen Chart prüfen“ (normale Runden zählen 1)
+ fenster:30,             // die letzten so vielen Ergebnisse je Muster zählen für den Prozentwert
+ abfall:.94,             // je Ergebnis weiter zurück zählt es so viel weniger (1 = alle gleich; 0,94: das 30. zählt noch rund 17 % des neuesten)
+ neuUnter:5,             // weniger Ergebnisse: Stufe „neu“ („Noch zu wenig Runden“)
+ sicherAb:60,            // ab so viel Prozent „sicher“, darunter „lernend“
+ gemeistertUeber:85,     // über so viel Prozent und …
+ gemeistertMin:20,       // … mindestens so viele Ergebnisse: „gemeistert“
+ trendTage:30,           // Trend: letzte 30 Tage gegen die 30 Tage davor
+ trendMin:3,             // Trend erst ab so vielen Ergebnissen in beiden Zeiträumen
+ trendSchwelle:5,        // Unterschied in Prozentpunkten, ab dem „besser“ bzw. „schlechter“ gilt
+ serie:5,                // Runden je Serie „Gezielt üben“
+ wiederholung:[1,3,7,14,30], // „Heute fällig“: Abstände in Tagen je Stufe; ein Fehler setzt auf die erste Stufe zurück (05.12.2026)
+ faelligMax:5            // höchstens so viele fällige Muster je gemischter Serie (eine Runde je Muster)
+};

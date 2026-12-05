@@ -71,7 +71,7 @@ function fbLoad(code){let o;try{o=JSON.parse(fbUnB64(code))}catch(_){toast('Char
  const set=()=>{if(o.p!=null&&FBREG&&FBREG.set)FBREG.set(o.p)};
  try{switch(o.m){
   case 'count':count(PAT[a.k]);break;
-  case 'find':case 'find-schwer':findSub(a.k,a.l);break;
+  case 'find':case 'find-schwer':findSub(a.k,a.l,a.w);break;
   case 'recog':recogNormal();break;
   case 'blitz':recogNormal(a.k);break; // Blitz-Chart in Ruhe ansehen (gleicher Startwert, gleiches Muster)
   case 'recog-schwer':recogHard();break;

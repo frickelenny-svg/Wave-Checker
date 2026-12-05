@@ -29,7 +29,7 @@ async function cmLoadMe(){const s=await cmSession();if(!s){CMS.me=null;dmStop();
 // merkt sich die App {id, handle, next, email} in waveChecker.commMe (nur Konten; Gäste und Abmelden löschen den Eintrag).
 const CM_ME='waveChecker.commMe';
 function cmMeSave(me,s){try{if(me&&!me.anon)localStorage.setItem(CM_ME,JSON.stringify({id:me.id,adm:!!me.admin||undefined,handle:me.handle||null,next:me.handle_next||null,email:s&&s.user&&s.user.email||cmMeLoad()&&cmMeLoad().email||null}));
- else localStorage.removeItem(CM_ME)}catch(_){}rkBtn();if(me&&!me.anon)fsLogin(me.id);nsPing()} // Nutzungsstatistik: nach Anmeldung „aktiv“ mit Konto (05.12.2026) // Fortschritt im Konto (03.12.2026)
+ else localStorage.removeItem(CM_ME)}catch(_){}rkBtn();if(me&&!me.anon)fsLogin(me.id);if(typeof lsAcct==='function')lsAcct();nsPing()} // lsAcct: Lernstand dem Konto zuordnen bzw. nach Abmelden aus dem Browser entfernen (05.12.2026) // Nutzungsstatistik: nach Anmeldung „aktiv“ mit Konto (05.12.2026) // Fortschritt im Konto (03.12.2026)
 const cmMeLoad=()=>{try{return JSON.parse(localStorage.getItem(CM_ME))}catch(_){return null}}; // gleicher Schlüssel wie rkAcct (js/ui/raenge.js)
 // Ziele aus dem Rang-Blatt: Anmelden (Blatt mit E-Mail-Link in der Community), @Name ändern
 async function cmGo(what){if(what==='login'){CMS.sheet={t:'acct',o:{},msg:''};return community()}

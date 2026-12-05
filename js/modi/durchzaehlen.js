@@ -10,20 +10,20 @@ function count(P){fbRound('count',{k:P.key}); // Startwert der Runde (Feedback, 
   $('#und').onclick=()=>{m.sel.pop();render()};$('#rst').onclick=()=>{m.sel=[];render()};
   $('#chk').onclick=verify;
  };
- const fail=html=>{m.failed=true;if(st.streak)st.streak=0,stats();return html};
+ const fail=(html,o)=>{m.failed=true;if(st.streak)st.streak=0,stats();lsFail(m,{p:P.key,c:lsMini(R.pr,R.piv,P.labels),...o});return html}; // Lernstand (05.12.2026): Fehlversuch sofort als „falsch“ merken
  const verify=()=>{
   m.tl=true; // Trendlinien (nur Dreiecke) erscheinen ab dem ersten Prüfen
   // Platzierung und Richtung sind App-Vorgaben (keine Regelwerk-Regeln) und werden vor den Regeln geprüft.
   // Jeder Wendepunkt muss am echten Extrem sitzen (Toleranz TOL Kerzen), sonst ergibt die Zählung keinen Sinn (z. B. A zu früh gesetzt).
   const bad=m.sel.findIndex((i,k)=>k>0&&Math.abs(i-R.piv[k])>TOL);
-  if(bad===n-1)return render(fail('<p class="bad">Noch nicht ganz.</p><p>'+P.endMsg+'</p>'));
-  if(bad>0)return render(fail('<p class="bad">Noch nicht ganz.</p><p>Punkt '+P.labels[bad]+' sitzt nicht am relevanten Wendepunkt. Setze ihn an das Hoch bzw. Tief, wo die Bewegung wirklich dreht, nicht an eine kleinere Zwischenspitze.</p>'));
+  if(bad===n-1)return render(fail('<p class="bad">Noch nicht ganz.</p><p>'+P.endMsg+'</p>',{w:P.labels[n-1]}));
+  if(bad>0)return render(fail('<p class="bad">Noch nicht ganz.</p><p>Punkt '+P.labels[bad]+' sitzt nicht am relevanten Wendepunkt. Setze ihn an das Hoch bzw. Tief, wo die Bewegung wirklich dreht, nicht an eine kleinere Zwischenspitze.</p>',{w:P.labels[bad]}));
   const v=norm(P,m.sel.map(i=>R.pr[i]));
   if(P.struct&&!P.struct(v))return render(fail('<p class="bad">Noch nicht ganz.</p><p>'+P.structMsg+'</p>'));
   const f=hardFails(P,v);
-  if(f.length){fail();return tipUI(f)}
+  if(f.length){fail('',{x:f,w:lsWave(f[0],P.key)});return tipUI(f)}
   m.done=true;const gain=Math.max(4,10-3*m.tips)-(m.failed?2:0);
-  if(!m.failed)st.streak++;st.pts+=gain;stats();exSolved(P.key,m.tips);pathMark('count'); // zählt für die Ränge
+  if(!m.failed)st.streak++;st.pts+=gain;stats();exSolved(P.key,m.tips);lsOk(m,{p:P.key});pathMark('count'); // zählt für die Ränge und den Lernstand
   const w=warns(P,v).map(id=>lvlNote(P,id)).join('');
   render('<p class="ok">Regelkonform! +'+gain+' Punkte</p><p class="mut">Die App prüft die Regeln. Die Wendepunkte müssen dafür an den echten Extremen sitzen.</p>'+w+P.info(v)+'<button class="p" id="nxt">Nächster Chart</button>');
   $('#nxt').onclick=()=>tutNext(()=>count(P));

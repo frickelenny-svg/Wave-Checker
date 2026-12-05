@@ -128,8 +128,8 @@ function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedbac
   const sb=$('#sol');if(sb)sb.onclick=()=>{m.sol=!m.sol;sb.setAttribute('aria-checked',m.sol);rd()};
   if(m.done&&performance.now()<m.okT)setTimeout(()=>{if($('#svg')===svg&&m.done)rd()},m.okT-performance.now()+30); // grüner Rand verschwindet
  };
- const fail=()=>{m.failed=true;if(st.streak)st.streak=0,stats()};
- const msg=h=>{fail();render('<p class="bad">Noch nicht ganz.</p>'+h+solBtn())};
+ const fail=o=>{m.failed=true;if(st.streak)st.streak=0,stats();lsFail(m,{p:P.key,c:lsMini(R.pr,R.mp,P.labels),...o})}; // Lernstand (05.12.2026): Regeln der Subwellen als s:…
+ const msg=(h,o)=>{fail(o);render('<p class="bad">Noch nicht ganz.</p>'+h+solBtn())};
  const tipUI=f=>{const r=IM.rules[f[0]],pre='In den Subwellen von Welle '+stages[m.s].nm+': ';
   const lines=['Die Zählung ist noch nicht regelkonform.'];
   if(m.tips>=1)lines.push('Tipp 1: '+pre+mt(r.hint));
@@ -151,27 +151,27 @@ function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedbac
   // Platzierung ist eine App-Vorgabe: jeder Punkt muss am echten Wendepunkt sitzen (Toleranz TOL Kerzen)
   const bad=m.sel.findIndex((i,k)=>(main?k>0:true)&&Math.abs(i-g.truth[k])>TOL);
   if(bad>=0){
-   if(main&&bad===n-1)return msg('<p>'+P.endMsg+'</p>');
-   return msg('<p>Punkt '+g.labels[bad]+' sitzt nicht am relevanten Wendepunkt. Setze ihn an das Hoch bzw. Tief, wo die Bewegung wirklich dreht, nicht an eine kleinere Zwischenspitze.</p>');}
+   if(main&&bad===n-1)return msg('<p>'+P.endMsg+'</p>',{w:P.labels[n-1]});
+   return msg('<p>Punkt '+g.labels[bad]+' sitzt nicht am relevanten Wendepunkt. Setze ihn an das Hoch bzw. Tief, wo die Bewegung wirklich dreht, nicht an eine kleinere Zwischenspitze.</p>',{w:main?P.labels[bad+(bad?0:1)]:g.nm});}
   let v,f=[],w='';
   if(main){v=norm(P,m.sel.map(i=>R.pr[i]));
    if(P.struct&&!P.struct(v))return msg('<p>'+P.structMsg+'</p>');
-   f=hardFails(P,v);if(f.length){fail();return tipMain(f)}
+   f=hardFails(P,v);if(f.length){fail({x:f,w:lsWave(f[0],P.key)});return tipMain(f)}
    w=warns(P,v).map(id=>lvlNote(P,id)).join('')+P.info(v);
   }else{
    const pts=[g.lo].concat(m.sel),sg=Math.sign(R.pr[g.hi]-R.pr[g.lo]);v=pts.map(i=>sg*(R.pr[i]-R.pr[pts[0]])); // in Richtung der Welle gemessen
    // Diagonale möglich (Impuls Welle 1/5, Zigzag-/Flat-C): Überlappung IMP-3 ist dort kein Fehler, die Diagonalen-Regeln prüft diese Stufe noch nicht
    const diag=(key==='imp'?(g.w===1||g.w===5):key==='dl'?false:P.waves[g.w-1]==='C'),olap=!IM.rules['IMP-3'].ok(v);
-   if(g.five){f=hardFails(IM,v).filter(id=>!(diag&&id==='IMP-3'));if(f.length){fail();return tipUI(f)}
+   if(g.five){f=hardFails(IM,v).filter(id=>!(diag&&id==='IMP-3'));if(f.length){fail({x:f.map(id=>'s:'+id),w:g.nm});return tipUI(f)}
     if(diag&&olap)w+='<p class="mut">Welle '+g.nm+' überlappt sich: Das wäre nur als Diagonale zulässig (Ending Diagonale in C bzw. Diagonale in Welle 1 oder 5). Die Diagonalen-Regeln prüft diese Stufe noch nicht.</p>';
     w+=warns(IM,v).map(id=>lvlNote(IM,id)).join('');}
-   else if(!(v[1]>v[0]&&v[2]<v[1]&&v[3]>v[2]))return msg('<p>Eine dreiteilige Welle läuft a in Richtung der Welle, b dagegen und c wieder in Richtung der Welle. Prüfe die Richtung deiner Punkte.</p>');
+   else if(!(v[1]>v[0]&&v[2]<v[1]&&v[3]>v[2]))return msg('<p>Eine dreiteilige Welle läuft a in Richtung der Welle, b dagegen und c wieder in Richtung der Welle. Prüfe die Richtung deiner Punkte.</p>',{w:g.nm});
   }
   m.done=true;m.sol=false;m.okT=performance.now()+2200;const gain=Math.max(2,5-2*m.tips);m.gain+=gain;st.pts+=gain;stats();
   const last=m.s===stages.length-1;
   const done=(main?'Hauptwellen':'Subwellen von Welle '+g.nm)+' regelkonform! +'+gain+' Punkte';
   if(last&&!m.failed){st.streak++;stats();}
-  if(last){exSolved(P.key,(m.tt||0)+m.tips);pathMark('sub')} // Rang: Tipps aller Stufen zusammen
+  if(last){exSolved(P.key,(m.tt||0)+m.tips);m.ls=lsRec({id:m.ls,p:P.key,r:m.failed||(m.tt||0)+m.tips?'t':'e',fin:true})||m.ls;pathMark('sub')} // Rang: Tipps aller Stufen zusammen; Lernstand
   render('<p class="ok">'+done+'</p>'+w+(last?'<p class="mut">Runde geschafft: '+m.gain+' Punkte.</p>':'')+'<button class="p" id="nxt">'+(last?'Nächster Chart':'Weiter')+'</button>');
   // nächster Schritt: automatisch in die nächste Welle zoomen bzw. schwenken
   $('#nxt').onclick=()=>{if(last)return tutNext(()=>sub(P.key));m.fixed=m.fixed.concat(m.sel.map((i,k)=>({i,l:g.labels[k],sub:!main})));m.s++;m.sel=[];m.tt=(m.tt||0)+m.tips;m.tips=0;m.done=false;m.vw=vfit(stages[m.s]);render();};

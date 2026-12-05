@@ -45,6 +45,7 @@ function quizAsk(R){quizKeep(R,R.i);if(R.i===0)nsHit('r:quiz'); // Nutzungsstati
    c.answered++;if(ok)c.correct++;c.last=c.last.concat(ok?1:0).slice(-30); // letzte 30 für die Ränge, die Schwäche nutzt die letzten 10
    if(!ok)o.rep[q.id]=2;else if(o.rep[q.id]&&!--o.rep[q.id])delete o.rep[q.id]; // bis zweimal richtig beantwortet
    qSave(o);if(ok){st.streak++;st.pts+=QPTS}else st.streak=0;stats();R.res.push({q,ok});quizKeep(R,R.i+1);rankCheck();
+   const qp=lsQuizPat(q);if(qp)lsRec({p:qp,r:ok?'e':'f',x:!ok&&q.regel?[q.regel]:null,w:!ok&&q.welle?q.welle:null,fin:true}); // Lernstand (05.12.2026): Felder muster/regel/welle der Frage
    render((ok?'<p class="ok">Richtig! +'+QPTS+' Punkte</p>':'<p class="bad">Leider falsch.</p><p>'+(q.typ==='rf'?'Die Aussage ist <b>'+esc(q.antworten[q.richtig]).toLowerCase()+'</b>.':'Richtig ist: <b>'+esc(q.antworten[q.richtig])+'</b>')+'</p>')+
     '<p>'+esc(q.erklaerung)+'</p><p><a href="#" id="qr" class="qlink">Im Regelwerk nachlesen →</a></p>');};
  };

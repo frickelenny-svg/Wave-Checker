@@ -21,6 +21,7 @@ function backTarget(){
  if($('#view .recht'))return rechtBack;
  if($('#view .learn'))return PEEK?learnBack:null;
  if($('#view .rku'))return null; // Aufstiegs-Karten haben eigene Knöpfe
+ if(typeof LSU!=='undefined'&&LSU&&SCR==='game')return ()=>{const p=LSU.p,mx=LSU.mix;lsuStop();mx?lernstand():lsShow(p)}; // Runde aus „Gezielt üben“ (05.12.2026): zurück zum Lernstand
  switch(SCR){
   case 'sel':case 'game':return modes;
   case 'quiz':return quizMenu;

@@ -1424,6 +1424,9 @@ create table if not exists public.push_prefs (
   reply   boolean not null default true    -- Antworten (Kommentare) auf meine Beiträge
 );
 alter table public.push_prefs add column if not exists fc boolean not null default true; -- eigene Prognose ausgewertet (05.12.2026)
+-- Wochenrückblick „Mein Lernstand“ (05.12.2026): anfangs aus; wk_at = letzter Versand (höchstens einmal je Woche, learn_week_kick)
+alter table public.push_prefs add column if not exists wk boolean not null default false;
+alter table public.push_prefs add column if not exists wk_at timestamptz;
 
 -- „Chat gerade offen“: die App meldet alle 15 Sekunden, solange ein Privatchat sichtbar ist (dm_here); 35 Sekunden gilt er als offen
 create table if not exists public.push_here (
@@ -1446,7 +1449,7 @@ create table if not exists public.push_queue (
 create index if not exists push_queue_open_idx on public.push_queue (created_at) where claimed_at is null;
 -- seit 05.12.2026 auch 'fc' (eigene Prognose ausgewertet; ref = Prognose)
 alter table public.push_queue drop constraint if exists push_queue_kind_check;
-alter table public.push_queue add constraint push_queue_kind_check check (kind in ('dm','req','acc','reply','fc'));
+alter table public.push_queue add constraint push_queue_kind_check check (kind in ('dm','req','acc','reply','fc','wk')); -- wk: Wochenrückblick (05.12.2026)
 
 create table if not exists public.push_cfg (
   id  int primary key check (id = 1),
@@ -1506,17 +1509,20 @@ begin
   select * into pr from public.push_prefs where user_id = me.id;
   return jsonb_build_object('on', exists (select 1 from public.push_subs where user_id = me.id and endpoint = p_endpoint),
     'devices', (select count(*) from public.push_subs where user_id = me.id),
-    'dm', coalesce(pr.dm, true), 'req', coalesce(pr.req, true), 'reply', coalesce(pr.reply, true), 'fc', coalesce(pr.fc, true));
+    'dm', coalesce(pr.dm, true), 'req', coalesce(pr.req, true), 'reply', coalesce(pr.reply, true), 'fc', coalesce(pr.fc, true), 'wk', coalesce(pr.wk, false));
 end $$;
 
 -- p_fc (05.12.2026): Prognose ausgewertet; null = unverändert (ältere App-Versionen schicken nur drei Werte)
+-- p_wk (05.12.2026): Wochenrückblick „Mein Lernstand“; null = unverändert
 drop function if exists public.push_prefs_set(boolean, boolean, boolean);
-create or replace function public.push_prefs_set(p_dm boolean, p_req boolean, p_reply boolean, p_fc boolean default null) returns void
+drop function if exists public.push_prefs_set(boolean, boolean, boolean, boolean);
+create or replace function public.push_prefs_set(p_dm boolean, p_req boolean, p_reply boolean, p_fc boolean default null, p_wk boolean default null) returns void
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles := public._acct();
 begin
-  insert into public.push_prefs (user_id, dm, req, reply, fc) values (me.id, coalesce(p_dm, true), coalesce(p_req, true), coalesce(p_reply, true), coalesce(p_fc, true))
-  on conflict (user_id) do update set dm = excluded.dm, req = excluded.req, reply = excluded.reply, fc = coalesce(p_fc, public.push_prefs.fc);
+  insert into public.push_prefs (user_id, dm, req, reply, fc, wk) values (me.id, coalesce(p_dm, true), coalesce(p_req, true), coalesce(p_reply, true), coalesce(p_fc, true), coalesce(p_wk, false))
+  on conflict (user_id) do update set dm = excluded.dm, req = excluded.req, reply = excluded.reply, fc = coalesce(p_fc, public.push_prefs.fc),
+    wk = coalesce(p_wk, public.push_prefs.wk);
 end $$;
 
 -- Privatchat sichtbar (p_on) bzw. verlassen
@@ -1605,7 +1611,7 @@ begin
       (array_agg(actor order by id desc))[1] actor
     from live group by user_id, kind, ref),
   x as (
-    select g.*, pr.dm, pr.req, pr.reply, pr.fc, ch.a, ch.b, ch.a_read, ch.b_read, h.at here_at
+    select g.*, pr.dm, pr.req, pr.reply, pr.fc, pr.wk, ch.a, ch.b, ch.a_read, ch.b_read, h.at here_at
     from g
     left join public.push_prefs pr on pr.user_id = g.user_id
     left join public.dm_chats ch on g.kind = 'dm' and ch.id = g.ref
@@ -1624,11 +1630,19 @@ begin
       'fc', case when x.kind = 'fc' then (select jsonb_build_object('symbol', f.symbol, 'market', f.market, 'status', f.status, 'post', f.post_id, 'private', f.private,
                                                  'target', f.target, 'inval', f.inval) -- Werte für den Text mit Währung (05.12.2026)
                                           from public.forecasts f where f.id = x.ref) end,
+      -- Wochenrückblick (05.12.2026): Runden seit Montag (Berlin) und in der Vorwoche, davon beim 1. Versuch richtig, meistgeübtes Muster; ohne eigene Charts
+      'wk', case when x.kind = 'wk' then (select jsonb_build_object('n', count(*) filter (where l.at >= w.a), 'prev', count(*) filter (where l.at < w.a),
+                   'e', count(*) filter (where l.at >= w.a and l.data ->> 'r' = 'e'),
+                   'top', (select l2.data ->> 'p' from public.learn_results l2 where l2.user_id = x.user_id and l2.at >= w.a and coalesce(l2.data ->> 'm', '') <> 'own'
+                           group by 1 order by count(*) desc, 1 limit 1))
+                 from (select (date_trunc('week', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin') a) w
+                 left join public.learn_results l on l.user_id = x.user_id and l.at >= w.a - interval '7 days' and coalesce(l.data ->> 'm', '') <> 'own'
+                 group by w.a) end,
       'subs', (select jsonb_agg(jsonb_build_object('id', s.id, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth))
                from public.push_subs s where s.user_id = x.user_id)) it
     from x
     where exists (select 1 from public.push_subs s where s.user_id = x.user_id)
-      and case x.kind when 'dm' then coalesce(x.dm, true) when 'reply' then coalesce(x.reply, true) when 'fc' then coalesce(x.fc, true) else coalesce(x.req, true) end
+      and case x.kind when 'dm' then coalesce(x.dm, true) when 'reply' then coalesce(x.reply, true) when 'fc' then coalesce(x.fc, true) when 'wk' then coalesce(x.wk, false) else coalesce(x.req, true) end
       and (x.kind <> 'dm' or (
             x.item > case when x.a = x.user_id then x.a_read else x.b_read end          -- noch nicht gelesen
         and (x.here_at is null or x.here_at < now() - interval '35 seconds')))        -- Chat nicht gerade offen
@@ -1653,9 +1667,9 @@ revoke all on function public._push_add(uuid, text, bigint, uuid, bigint), publi
   public.push_gone(text, bigint[], bigint[]) from public, anon, authenticated;
 grant execute on function public.push_claim(text), public.push_gone(text, bigint[], bigint[]) to service_role;
 revoke all on function public.push_sub_save(text, text, text, text), public.push_sub_delete(text), public.push_state(text),
-  public.push_prefs_set(boolean, boolean, boolean, boolean), public.dm_here(bigint, boolean) from public, anon;
+  public.push_prefs_set(boolean, boolean, boolean, boolean, boolean), public.dm_here(bigint, boolean) from public, anon;
 grant execute on function public.push_sub_save(text, text, text, text), public.push_sub_delete(text), public.push_state(text),
-  public.push_prefs_set(boolean, boolean, boolean, boolean), public.dm_here(bigint, boolean) to authenticated;
+  public.push_prefs_set(boolean, boolean, boolean, boolean, boolean), public.dm_here(bigint, boolean) to authenticated;
 
 -- =====================================================================================================================
 -- Lernfortschritt im Konto (03.12.2026, Lenny): Level/Punkte/Serie (progress), Ränge (ranks), Tagesaufgabe (daily), Rangaufstiege (rankNew),
@@ -2484,6 +2498,100 @@ grant execute on function public.admin_stats() to authenticated;
 do $$ begin
   perform cron.schedule('statistik-verdichten', '40 2 * * *', 'select public.stat_rollup()');
 exception when others then raise notice 'Zeitplan für die Statistik nicht angelegt: %', sqlerrm;
+end $$;
+
+-- =====================================================================================================================
+-- Mein Lernstand (05.12.2026, Lenny): Übungsergebnisse je Runde für die persönliche Statistik (js/lernstand/, js/community/lernstand-konto.js).
+-- Nur Konten; Gäste speichern im Browser. Sichtbar ausschließlich für den Nutzer selbst (RLS: nur eigene Zeilen lesen, schreiben nur über
+-- die Funktionen). Ein Eintrag = JSON wie im Browser ({i, t, m, p, w, r, x, g, c, k}), Schlüssel (Nutzer, ID); erneutes Speichern ersetzt ihn.
+-- Mit dem Konto gelöscht (on delete cascade). Höchstens 5000 Einträge je Konto (die ältesten fallen weg).
+-- Funktionen rufen _me() auf (kann das Profil anlegen) und sind deshalb nie stable.
+-- =====================================================================================================================
+create table if not exists public.learn_results (
+  user_id    uuid not null references public.profiles(id) on delete cascade,
+  id         text not null,
+  at         timestamptz not null,
+  data       jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+create index if not exists learn_results_upd on public.learn_results (user_id, updated_at);
+alter table public.learn_results enable row level security;
+drop policy if exists learn_results_own on public.learn_results;
+create policy learn_results_own on public.learn_results for select to authenticated using (user_id = auth.uid());
+
+create or replace function public.learn_save(p_rows jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me(); r jsonb; n int := 0; t timestamptz;
+begin
+  if me.id is null or me.is_anon then raise exception 'need_account'; end if;
+  if p_rows is null or jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 500 then raise exception 'bad_data'; end if;
+  for r in select value from jsonb_array_elements(p_rows) loop
+    if jsonb_typeof(r) <> 'object' or coalesce(r ->> 'i', '') !~ '^[A-Za-z0-9-]{4,60}$' or char_length(r::text) > 6000
+       or coalesce(r ->> 'p', '') !~ '^[a-z]{2,4}$' or coalesce(r ->> 'r', '') not in ('e','t','f') then continue; end if;
+    t := least(now(), to_timestamp(coalesce((r ->> 't')::numeric, extract(epoch from now()) * 1000) / 1000));
+    insert into public.learn_results (user_id, id, at, data, updated_at) values (me.id, r ->> 'i', t, r, now())
+    on conflict (user_id, id) do update set data = excluded.data, at = excluded.at, updated_at = now();
+    n := n + 1;
+  end loop;
+  delete from public.learn_results where user_id = me.id and id in
+    (select id from public.learn_results where user_id = me.id order by at desc offset 5000);
+  return n;
+end $$;
+
+-- Eigene Einträge, die sich seit p_since geändert haben (null = alle); liefert {rows, now}
+create or replace function public.learn_list(p_since timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me();
+begin
+  if me.id is null or me.is_anon then raise exception 'need_account'; end if;
+  return jsonb_build_object('now', now(), 'rows', coalesce((select jsonb_agg(data order by at) from (select data, at from public.learn_results
+    where user_id = me.id and (p_since is null or updated_at > p_since) order by at desc limit 5000) q), '[]'::jsonb));
+end $$;
+
+create or replace function public.learn_reset() returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._me();
+begin
+  if me.id is null or me.is_anon then raise exception 'need_account'; end if;
+  delete from public.learn_results where user_id = me.id;
+end $$;
+
+revoke all on function public.learn_save(jsonb), public.learn_list(timestamptz), public.learn_reset() from public, anon;
+grant execute on function public.learn_save(jsonb), public.learn_list(timestamptz), public.learn_reset() to authenticated;
+revoke all on public.learn_results from anon;
+grant select on public.learn_results to authenticated;
+
+-- Wochenrückblick (Teil 2, 05.12.2026): sonntags 18 Uhr UTC (19 Uhr MEZ, 20 Uhr MESZ) je Konto mit Schalter „Wochenrückblick“ (push_prefs.wk, anfangs aus),
+-- Push-Abo und mindestens einem Eintrag im Lernstand eine Zeile 'wk' in push_queue, dann einmal die Edge Function push-senden anstoßen.
+-- wk_at verhindert einen zweiten Versand in derselben Woche (z. B. Zeitplan doppelt oder Funktion von Hand aufgerufen). Text: push-senden (message, kind 'wk').
+create or replace function public.learn_week_kick() returns int
+language plpgsql security definer set search_path = public as $$
+declare n int; cfg public.push_cfg;
+begin
+  with u as (
+    update public.push_prefs pr set wk_at = now()
+    where pr.wk and (pr.wk_at is null or pr.wk_at < now() - interval '6 days')
+      and exists (select 1 from public.push_subs s where s.user_id = pr.user_id)
+      and exists (select 1 from public.learn_results l where l.user_id = pr.user_id)
+    returning pr.user_id)
+  insert into public.push_queue (user_id, kind) select user_id, 'wk' from u;
+  get diagnostics n = row_count;
+  if n > 0 then
+    select * into cfg from public.push_cfg where id = 1;
+    begin
+      perform net.http_post(url := cfg.url, body := '{}'::jsonb,
+        headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-key', cfg.key), timeout_milliseconds := 3000);
+    exception when others then null;
+    end;
+  end if;
+  return n;
+end $$;
+revoke all on function public.learn_week_kick() from public, anon, authenticated;
+
+do $$ begin
+  perform cron.schedule('lernstand-woche', '0 18 * * 0', 'select public.learn_week_kick()');
+exception when others then raise notice 'Zeitplan für den Wochenrückblick nicht angelegt: %', sqlerrm;
 end $$;
 
 -- =====================================================================================================================

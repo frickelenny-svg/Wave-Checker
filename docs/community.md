@@ -515,6 +515,12 @@ Kommentare, Prognosen, geprüfte Charts.
   zählt nicht, Neuladen ohne zweiten Aufruf, Admin über Moderation und Rang-Blatt (echte Tipps): Kacheln, Online, Linie 30/90 mit Fadenkreuz, Balken 7/30, Geräte, Woche, Handy ohne
   waagerechte Scrollleiste, Ben sieht nichts, Datenschutz-Absatz; `SHOTS=Ordner` speichert Bildschirmfotos hell/dunkel.
 
+## Mein Lernstand und Wochenrückblick (seit 05.12.2026, Lenny)
+Alles Weitere: [docs/lernstand.md](lernstand.md). Server-Teil: Tabelle `learn_results` (nur eigene Zeilen lesbar, schreiben über `learn_save`, Abruf `learn_list`,
+`learn_reset`; Funktionen nie `stable`), Push-Art `wk` mit Schalter `push_prefs.wk` (anfangs aus, `push_prefs_set(…, p_wk)`, `push_state` liefert `wk`),
+`learn_week_kick()` per pg_cron `lernstand-woche` sonntags 18:00 UTC, Text in `push-senden` (`message`, Art `wk`). **Einrichtung:** schema.sql erneut ausführen,
+Function `push-senden` neu deployen. Datenschutzerklärung Abschnitt 4, Absatz „Lernstand“ (Text 1:1 von Lenny).
+
 ## Tests
 - `node tests/community-db.js` (ohne Browser, rund 2 s): `supabase/schema.sql` in PGlite (Postgres im Node-Prozess) mit Supabase-Nachbau
   (`tests/community/supabase-stub.sql`, `tests/community/pg.js`), 109 Prüfungen (seit 02.12.2026 auch Sperr-Verlauf, Liste der Gesperrten, Konto löschen): Gäste schreiben nur über die Service-Rolle (direkt `need_captcha`), Lesen ohne Anmeldung, Gast postet/löscht, Links, Limits,
@@ -555,5 +561,5 @@ Kommentare, Prognosen, geprüfte Charts.
 - Konto löschen gibt es seit 02.12.2026 im Rang-Blatt. Dateien aus Privatchats des gelöschten Kontos bleiben im Bucket `dm`, bis der Löschjob sie entfernt;
   die Datenschutzerklärung beschreibt das seit 02.12.2026 (Abschnitt Community; Speicherung von @Name und E-Mail im Browser).
 - „In Community teilen“ ist seit 03.12.2026 über den ganzen Zählablauf geprüft (`tests/zaehlung-teilen.js`).
-- **schema.sql erneut im SQL Editor ausführen** (05.12.2026 nachts: Nutzungsstatistik, siehe „Statistik“; 05.12.2026: Prognosen, siehe oben, dazu pg_cron, Secret und Function `prognosen`; 04.12.2026: Chart-Galerie und Gegenzählungen, siehe oben; 03.12.2026: `posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `progress_save`). Bis dahin
+- **schema.sql erneut im SQL Editor ausführen** (05.12.2026: Mein Lernstand und Wochenrückblick, dazu `push-senden` neu deployen, siehe docs/lernstand.md; 05.12.2026 nachts: Nutzungsstatistik, siehe „Statistik“; 05.12.2026: Prognosen, siehe oben, dazu pg_cron, Secret und Function `prognosen`; 04.12.2026: Chart-Galerie und Gegenzählungen, siehe oben; 03.12.2026: `posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `progress_save`). Bis dahin
   teilt die App flache Bilder und speichert den Fortschritt nur lokal (keine Fehlermeldung).

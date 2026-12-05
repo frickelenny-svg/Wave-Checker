@@ -32,7 +32,7 @@ function tutNorm(mode){const v=tutLs()[mode],k=typeof v==='string'&&PAT[v]?v:'im
 function tutPre(mode,back){TUTNX=null;const v=tutLs()[mode];
  const key=mode==='find'?(FLV()==='schwer'?'find-schwer':'find'):mode==='recog'?(v==='s'?'recog-schwer':'recog'):mode==='progn'?(v&&v.l==='schwer'?'progn-schwer':'progn'):mode;
  TUTCTX={key,pre:mode,back,restart:()=>tutNorm(mode)(),data:{}}}
-function tutNext(f){const g=TUTNX;TUTNX=null;(g||f)()}
+function tutNext(f){if(typeof lsuNext==='function'&&lsuNext())return;const g=TUTNX;TUTNX=null;(g||f)()} // lsuNext: „Gezielt üben“ im Lernstand führt zur nächsten Runde der Serie (05.12.2026)
 const tutFin=()=>{const n=$('#view #nxt');return !!(n&&/Nächster/.test(n.textContent))}; // Runde abgeschlossen („Nächster Chart“ steht da)
 const tutCont=T=>TUTCONT.includes(T.ctx.key)&&!tutFin();
 const TD=()=>(TUTCTX&&TUTCTX.data)||{},tutOn=s=>!!$('#view '+s);

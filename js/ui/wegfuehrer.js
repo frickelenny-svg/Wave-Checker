@@ -74,6 +74,6 @@ function bgChart(){const P=[[0,960],[380,610],[560,770],[1080,250],[1240,420],[1
 // Fortschritt zurücksetzen (seit 05.12.2026, Lenny: nicht mehr auf der Startseite, sondern ganz unten im Rang-Blatt, rkResetHtml in js/ui/raenge.js).
 // Setzt alles zurück, was zum Lernfortschritt gehört: Punkte/Serie, Ränge, Rangaufstiege, Tagesaufgabe, Quiz, Fortsetzen, Pfad, Blitz. Einstellungen
 // (Design, Wegführer, Tutorials, Schwierigkeit, Community) bleiben. Angemeldet wird auch der Fortschritt im Konto überschrieben (fsReset → progress_save 'reset').
-const RSKEYS=['progress','ranks','rankNew','daily','quiz','resume','path'];
+const RSKEYS=['progress','ranks','rankNew','daily','quiz','resume','path','lernstand']; // lernstand seit 05.12.2026 („Mein Lernstand“, im Konto über lsResetAcct)
 async function resetDo(){try{Object.keys(localStorage).forEach(k=>{const n=k.replace(/^waveChecker./,'');if(n!==k&&(RSKEYS.includes(n)||/^blitz/.test(n)))localStorage.removeItem(k)})}catch(_){}
- st.pts=0;st.streak=0;stats();if(typeof fsReset==='function')await fsReset()}
+ st.pts=0;st.streak=0;stats();if(typeof lsResetAcct==='function')await lsResetAcct();if(typeof fsReset==='function')await fsReset()}

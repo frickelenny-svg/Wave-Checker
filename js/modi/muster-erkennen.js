@@ -35,6 +35,7 @@ function recogNormal(k0){ // k0: festes Muster (Tutorial)
   document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{m.sel=b.dataset.k;render()});
   $('#go').onclick=()=>{pathMark('recog');const Q=PAT[m.sel],same=m.sel===P.key,why=same?null:misfit(Q,R),ok=!why;
    if(ok){st.streak++;st.pts+=10;exSolved(P.key,0)}else st.streak=0;stats(); // Rang: zählt für das generierte Muster
+   lsRec({p:P.key,r:ok?'e':'f',g:ok?null:m.sel,c:ok?null:lsMini(R.pr,R.piv,P.labels),fin:true}); // Lernstand (05.12.2026): gewählt vs. richtig
    render({v:same?'<p class="ok">Richtig! +10 Punkte</p>':ok?'<p class="ok">Richtig! +10 Punkte. Alternativ passt auch: '+P.title+'.</p>':'<p class="bad">Nicht ganz. Das war ein '+P.title+'.</p>',
     d:(same?'':'<p>'+(ok?diffMsg(P,Q):why)+'</p>')+'<p>'+P.recog+'</p>'+(same?'':'<p class="mut">Deine Wahl war: '+Q.recog+'</p>')});
    $('#nxt').onclick=()=>tutNext(recogNormal);};
@@ -65,7 +66,7 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
  const keys=Object.keys(PAT).filter(k=>!PAT[k].noRecog),P=D?D.P:PAT[typeof k0==='string'&&PAT[k0]?k0:keys[Math.floor(Math.random()*keys.length)]],R=D?D.R:makeRound(P,null),
   m={z:D&&D.z!=null?D.z:null,sel:D&&D.sel?D.sel.slice():[],tips:D?D.tips:0,failed:D?D.tries>0:false,done:false};
  const Z=()=>ZW[m.z],pic=()=>draw({...R,P:{labels:Z()?Z().labels:[]}},m.sel,false,null);tutCtx(D?'daily':'recog-schwer',D?daily:()=>recogHard(),{R,m,P}); // nackter Chart, Beschriftung nur an gesetzten Punkten
- const fail=html=>{m.failed=true;m.sig=JSON.stringify([m.z,m.sel]);if(st.streak)st.streak=0,stats();if(D){D.tries++;D.save()}return html}; // m.sig: Prüfen bleibt gesperrt, bis sich etwas ändert (Doppeltipp kostet keinen Versuch) // Tagesaufgabe: jeder Fehlversuch zählt
+ const fail=(html,o)=>{m.failed=true;m.sig=JSON.stringify([m.z,m.sel]);if(st.streak)st.streak=0,stats();if(D){D.tries++;D.save()}lsFail(m,{p:P.key,c:lsMini(R.pr,R.piv,P.labels),...o});return html}; // Lernstand (05.12.2026) // m.sig: Prüfen bleibt gesperrt, bis sich etwas ändert (Doppeltipp kostet keinen Versuch) // Tagesaufgabe: jeder Fehlversuch zählt
  const render=fb=>keepView(m,()=>render0(fb)),render0=(fb)=>{ // keepView: kein Verrutschen beim Punktsetzen (26.11.2026)
   const z=Z(),n=z?z.labels.length:0;
   if(D&&!m.done){D.z=m.z;D.sel=m.sel.slice();D.fb=(fb||'').replace(/<button id="tip">[^<]*<\/button>/,'');D.save()} // Stand der Tagesaufgabe merken
@@ -89,14 +90,15 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
   if(!z.pats.some(k=>!fitPts(PAT[k],R,R.piv)))return render(fail('<p class="bad">Noch nicht ganz.</p><p>Die Zählweise '+z.name+' passt nicht zu diesem Chart. Achte auf den Aufbau der Wellen: Welche sind dreiteilig, welche fünfteilig? Wähle dann eine andere Zählweise.</p>'));
   // Platzierung wie in „Chart durchzählen“: jeder Punkt am echten Extrem (Toleranz TOL Kerzen)
   const bad=m.sel.findIndex((i,k)=>k>0&&Math.abs(i-R.piv[k])>TOL);
-  if(bad===n-1)return render(fail('<p class="bad">Noch nicht ganz.</p><p>Der Chart endet im Extrem der letzten Welle. Setze Punkt '+z.labels[n-1]+' an das letzte Hoch bzw. Tief des Charts.</p>'));
-  if(bad>0)return render(fail('<p class="bad">Noch nicht ganz.</p><p>Punkt '+z.labels[bad]+' sitzt nicht am relevanten Wendepunkt. Setze ihn an das Hoch bzw. Tief, wo die Bewegung wirklich dreht, nicht an eine kleinere Zwischenspitze.</p>'));
+  if(bad===n-1)return render(fail('<p class="bad">Noch nicht ganz.</p><p>Der Chart endet im Extrem der letzten Welle. Setze Punkt '+z.labels[n-1]+' an das letzte Hoch bzw. Tief des Charts.</p>',{w:P.labels[n-1]}));
+  if(bad>0)return render(fail('<p class="bad">Noch nicht ganz.</p><p>Punkt '+z.labels[bad]+' sitzt nicht am relevanten Wendepunkt. Setze ihn an das Hoch bzw. Tief, wo die Bewegung wirklich dreht, nicht an eine kleinere Zwischenspitze.</p>',{w:P.labels[bad]}));
   const res=z.pats.map(k=>({Q:PAT[k],r:fitPts(PAT[k],R,m.sel)})),okQ=res.filter(x=>!x.r).map(x=>x.Q);
   if(!okQ.length){ // Tipps zum Muster, das am nächsten dran ist (zuerst Teilstruktur, dann Richtung, dann wenigste Regelverstöße)
-   fail();const rank=x=>({subs:300,struct:200,rules:100})[x.r.kind]+(x.r.f?x.r.f.length:0)-(x.Q===P?.5:0);
-   return tipUI(res.sort((a,b)=>rank(a)-rank(b))[0]);}
+   const rank=x=>({subs:300,struct:200,rules:100})[x.r.kind]+(x.r.f?x.r.f.length:0)-(x.Q===P?.5:0),bst=res.sort((a,b)=>rank(a)-rank(b))[0];
+   fail('',bst.r.f&&bst.Q===P?{x:bst.r.f,w:lsWave(bst.r.f[0],P.key)}:{}); // Lernstand: Regeln nur, wenn sie zum generierten Muster gehören
+   return tipUI(bst);}
   m.done=true;m.ok=okQ;if(D)D.solvedNow(m.tips);const gain=Math.max(8,20-6*m.tips)-(m.failed?4:0);
-  if(!m.failed)st.streak++;st.pts+=gain;stats();exSolved(P.key,m.tips,true);if(!D)pathMark('recog'); // Rang: Schwer bzw. Tagesaufgabe
+  if(!m.failed)st.streak++;st.pts+=gain;stats();exSolved(P.key,m.tips,true);lsOk(m,{p:P.key});if(!D)pathMark('recog'); // Rang: Schwer bzw. Tagesaufgabe; Lernstand
   bonus('<p class="ok">Regelkonform! +'+gain+' Punkte</p>');
  };
  const tipUI=({Q,r})=>{const z=Z();
@@ -120,7 +122,7 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
   if(z.pats.length===1){st.pts+=10;stats();return end(head+'<p class="ok">Bonus +10: Die Zählweise '+z.name+' gehört nur zum Muster „'+PAT[z.pats[0]].title+'“.</p>',true)}
   render(head+'<p><b>Bonusfrage (+10): Welches Muster genau?</b></p>'+z.pats.map(k=>'<button data-b="'+k+'">'+PAT[k].title+'</button>').join(''));
   document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const Q=PAT[b.dataset.b],ok=m.ok.includes(Q);
-   if(ok){st.pts+=10;stats()}
+   if(ok){st.pts+=10;stats()}else lsRec({id:m.ls,p:P.key,g:Q.key}); // Lernstand: falsche Bonus-Antwort ist eine Verwechslung
    end(head+(Q===P?'<p class="ok">Bonus richtig! +10 Punkte</p>':ok?'<p class="ok">Bonus richtig! +10 Punkte. Alternativ passt auch: '+P.title+'.</p><p>'+diffMsg(P,Q)+'</p>':'<p class="bad">Bonus leider falsch.</p><p>'+fitWhy(Q,fitPts(Q,R,m.sel),P)+'</p>'),ok);});
  };
  // Erst am Ende verraten, welches Muster generiert wurde (sonst wäre die Bonusfrage vorweggenommen)

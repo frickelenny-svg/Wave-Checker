@@ -32,7 +32,7 @@ function cmTeaseFill(){if(!CM_ON)return;cmTeaser().then(r=>{CMNEU=cmUnSum(r.u);t
    i.setAttribute('aria-label','Community'+(CMNEU?', '+CMNEU+' neue Beiträge':'')+(r.post?'. Neuester Beitrag: '+r.post.title:''))}
  },()=>{})}
 function phoneStart(){
- $('#view').innerHTML='<section class="hstart"><h1>Hallo! Was steht heute an?</h1>'+dailyMini()+resumeCard()+
+ $('#view').innerHTML='<section class="hstart"><h1>Hallo! Was steht heute an?</h1>'+dailyMini()+lsDueHtml()+resumeCard()+ // „Heute fällig“ (Mein Lernstand, 05.12.2026): nur wenn etwas fällig ist
   '<button class="ownc" data-g="own" onclick="ownChart()"><span class="ownh"><span class="ownic">'+ICON.scan+'</span><b>'+(CM_ON?'Meine Charts &amp; Prognosen':'Eigenen Chart prüfen')+'</b></span>'+OWNPV+'<span class="mut">'+(CM_ON?'Chart prüfen, speichern, Prognosen verfolgen':'Lade einen Screenshot hoch und lass deine Zählung prüfen.')+'</span></button>'+
   '<div id="cmz" class="cmz" hidden></div>'+
   '<p class="hreset"><button class="lnk" onclick="guideStart()">Einführung erneut ansehen</button></p>'+startFuss()+'</section>'; // „Fortschritt zurücksetzen“ seit 05.12.2026 im Rang-Blatt (rkResetAsk)

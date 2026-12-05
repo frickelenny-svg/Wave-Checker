@@ -1,5 +1,6 @@
 // Supabase Edge Function „push-senden“ (02.12.2026, Lenny): schickt Push-Mitteilungen (Web Push mit VAPID) bei neuer Privatnachricht,
-// Freundschaftsanfrage, angenommener Anfrage und Kommentar unter einem eigenen Beitrag, seit 05.12.2026 auch, wenn eine eigene Prognose ausgewertet ist.
+// Freundschaftsanfrage, angenommener Anfrage und Kommentar unter einem eigenen Beitrag, seit 05.12.2026 auch, wenn eine eigene Prognose ausgewertet ist,
+// und sonntagabends den Wochenrückblick „Mein Lernstand“ (Schalter wk, anfangs aus; angestoßen von learn_week_kick).
 // Ablauf: Ein Trigger in der Datenbank (supabase/schema.sql, Abschnitt „Push-Mitteilungen“) legt einen Eintrag in push_queue an und ruft
 // diese Function über pg_net mit dem Schlüssel aus push_cfg auf (Kopfzeile x-push-key). Die Function holt mit push_claim alles ab, was
 // mindestens 4 Sekunden alt ist (schnelle Folgen werden so zusammengefasst; Einstellungen, „schon gelesen“ und „Chat gerade offen“ prüft die
@@ -15,7 +16,12 @@ type Opt = { sleep?: (ms: number) => Promise<void>, now?: () => number, maxMs?: 
 type Sub = { id: number, endpoint: string, p256dh: string, auth: string };
 type Item = { kind: string, ref: number | null, n: number, actors: number, actor: string | null, unread: number | null, body: string | null,
   file: string | null, who: string | null, title: string | null, chat: number | null, subs: Sub[],
-  fc?: { symbol: string, market: string, status: string, post: number | null, target?: number | null, inval?: number | null, private?: boolean } | null }; // fc: eigene Prognose ausgewertet (05.12.2026)
+  fc?: { symbol: string, market: string, status: string, post: number | null, target?: number | null, inval?: number | null, private?: boolean } | null, // fc: eigene Prognose ausgewertet (05.12.2026)
+  wk?: { n: number, prev: number, e: number, top: string | null } | null }; // wk: Wochenrückblick „Mein Lernstand“ (05.12.2026)
+// Namen der Muster für den Wochenrückblick (wie PAT[…].title in der App)
+const MUSTER: Record<string, string> = { imp: 'Impuls', zig: 'Zigzag', dl: 'Leading Diagonale', db: 'Beendende Diagonale', de: 'Expandierende Diagonale',
+  fr: 'Regular Flat', fe: 'Expanded Flat', fru: 'Running Flat', trk: 'Kontrahierendes Dreieck', tre: 'Expandierendes Dreieck',
+  dz: 'Double Zigzag (W-X-Y)', tz: 'Dreifache Form (W-X-Y-X-Z)' };
 
 const SUBJECT = 'mailto:wavechecker.info@gmail.com'; // Kontakt für die Push-Dienste (steht auch im Impressum)
 const enc = new TextEncoder();
@@ -91,6 +97,13 @@ export function message(it: Item): { title: string, body: string, tag: string, u
       : f.status === 'expired' && t ? 'Frist vorbei, Ziel ' + t + ' nicht erreicht. Tippe, um den Beitrag zu öffnen.' : 'Tippe, um den Beitrag zu öffnen.';
     return { title: 'Deine ' + s + '-Prognose ' + what, body,
       tag: 'fc-' + it.ref, url: f.post ? '/?community=1&post=' + f.post : f.private ? '/?prognosen=1' : '/?community=1' }; // private ohne Beitrag: Reiter „Prognosen“ (05.12.2026 abends)
+  }
+  if (it.kind === 'wk') { // Wochenrückblick (05.12.2026): „12 Runden, 75 % beim 1. Versuch richtig (Vorwoche: 8). Am meisten geübt: Impuls.“
+    const w = it.wk || { n: 0, prev: 0, e: 0, top: null }, n = Number(w.n) || 0, name = w.top ? MUSTER[w.top] : '';
+    const body = n ? (n === 1 ? '1 Runde' : n + ' Runden') + ', ' + Math.round((Number(w.e) || 0) / n * 100) + ' % beim 1. Versuch richtig' +
+      (w.prev ? ' (Vorwoche: ' + w.prev + ')' : '') + '.' + (name ? ' Am meisten geübt: ' + name + '.' : '')
+      : 'Diese Woche hast du nicht geübt. Schau, welche Muster heute fällig sind.';
+    return { title: 'Deine Woche im Lernstand', body, tag: 'wk', url: '/?lernstand=1' };
   }
   const t = '„' + cut(it.title, 60) + '“';
   return { title: it.n > 1 ? it.n + ' neue Antworten auf ' + t : (it.who || 'Jemand') + ' hat geantwortet', body: it.n > 1 ? 'Zuletzt ' + (it.who || '') + ': ' + cut(it.body, 100) : t + ': ' + cut(it.body, 100),

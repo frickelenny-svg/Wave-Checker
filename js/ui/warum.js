@@ -24,7 +24,7 @@ function chartPng(svg){if(!svg)return Promise.resolve(null);
 function whyShot(){try{const p=$('#view #pgc')&&typeof PGS!=='undefined'&&PGS.share?PGS.share():null;if(p)return p; // „Eigenen Chart prüfen“ nach dem Prüfen: wie „In Community teilen“
   const s=$('#view #pgc svg')||$('#view .chart svg')||$('#view svg');return s?chartPng(s).then(b=>b&&{blob:b}):Promise.resolve(null)}catch(_){return Promise.resolve(null)}}
 // Tipp auf den Link: Zählung aufheben, Lernseite öffnen, Stelle hervorheben
-async function whyGo(id,o){o=o||{};const shot=o.from==='post'?null:whyShot();await whyLoad();
+async function whyGo(id,o){o=o||{};const shot=o.from==='post'||o.from==='ls'?null:whyShot(); // Lernstand (05.12.2026): kein Chart anhängenawait whyLoad();
  const v=$('#view'),f=document.createDocumentFragment();while(v.firstChild)f.appendChild(v.firstChild);
  PEEK={f,y:window.scrollY,why:{id,p:o.p,lv:o.lv||'r',from:o.from,shot}};if(!LEARN)LEARN={f:document.createDocumentFragment(),menu:false,tolearn:true,y:0,why:1}; // showLearn braucht LEARN
  const a=whyAnc(id,o.p);await showLearn();if(!PEEK||!PEEK.why)return;whyHL(a)}

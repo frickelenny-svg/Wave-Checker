@@ -84,11 +84,11 @@ function fehlerTexte(){
 }
 addEventListener('hashchange',()=>{if(location.hash==='#fehlertexte')fehlerTexte()});
 document.addEventListener('keydown',e=>{if(e.code==='KeyF'&&e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();fehlerTexte()}});
-function findSub(key,lvl){
+function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben“ im Lernstand, 05.12.2026), sonst zufällig
  const hard=(lvl||FLV())==='schwer';
  if(hard&&!FFJ){$('#view').innerHTML='<p class="kick">Fehler finden · Schwer</p><p class="mut">Lädt …</p>';
-  return ffLoad().then(ok=>ok?findSub(key,'schwer'):($('#view').innerHTML='<div class="card"><p class="bad">Die Begriffsliste für „Schwer“ konnte nicht geladen werden.</p><p>Prüfe die Internetverbindung oder spiele „Leicht“.</p><p><button class="p" id="ffl">Leicht spielen</button><button onclick="home()">Zurück</button></p></div>',$('#ffl').onclick=()=>findSub(key,'leicht')))}
- fbRound(hard?'find-schwer':'find',{k:key,l:hard?'schwer':'leicht'}); // Startwert der Runde (Feedback, 30.11.2026)
+  return ffLoad().then(ok=>ok?findSub(key,'schwer',want):($('#view').innerHTML='<div class="card"><p class="bad">Die Begriffsliste für „Schwer“ konnte nicht geladen werden.</p><p>Prüfe die Internetverbindung oder spiele „Leicht“.</p><p><button class="p" id="ffl">Leicht spielen</button><button onclick="home()">Zurück</button></p></div>',$('#ffl').onclick=()=>findSub(key,'leicht')))}
+ fbRound(hard?'find-schwer':'find',want?{k:key,l:hard?'schwer':'leicht',w:want}:{k:key,l:hard?'schwer':'leicht'}); // Startwert der Runde (Feedback, 30.11.2026)
  const P=PAT[key],IM=PAT.imp,sub5=['IMP-1','IMP-2','IMP-3'],imp=key==='imp';
  const SR={}; // alle möglichen Regeln: Hauptebene unter der Regel-ID, Teilstruktur mit Präfix „s:“
  P.viol.forEach(id=>SR[id]=P.rules[id]);
@@ -125,10 +125,12 @@ function findSub(key,lvl){
  mainOpts.slice().forEach(x=>(FFPS[x.id]||[]).forEach(p=>{if(P.waves.includes(p)&&x.id!=='W4-3')mainOpts.push({...x,wave:p,partner:true})})); // Regelauswahl auch bei der Partnerwelle
  const all=mainOpts.concat(opts).concat(key==='imp'?[{id:'W4-3',wave:'2'}]:[]),pickFrom=a=>a[Math.floor(Math.random()*a.length)];
  // Genau ein Verstoß (15.11.2026, Lenny): die ganze Runde (Haupt- und Subwellen) prüfen, bei weiteren Verstößen neu erzeugen
- let o,R,tries=0;const mainO=mainOpts.filter(x=>!x.partner);
- for(;tries<4000;tries++){if(tries%200===0)o=(!opts.length||Math.random()<.4)?pickFrom(mainO):pickFrom(opts);
+ let o,R,tries=0;const mainO=mainOpts.filter(x=>!x.partner),wantO=want?mainO.concat(opts).filter(x=>x.id===want):[];
+ for(;tries<4000;tries++){if(tries%200===0)o=wantO.length?pickFrom(wantO):(!opts.length||Math.random()<.4)?pickFrom(mainO):pickFrom(opts);
   R=o.main?makeSubRound(P,{},o.id,true):makeSubRound(P,{[o.k]:o.plan},null,true);if(findOk(P,R,o))break}
  const id=o.id,m={w:null,r:null},wv=o.main?(R.vwave||o.wave):o.wave,inv=ffInv(P,R,o,wv); // inv: alle beteiligten Wellen, jede zählt als richtig
+ // Lernstand (05.12.2026): gefunden = richtig, übersehen (falsch, „Ich weiß nicht“, „Lag daneben“) = falsch mit der gesuchten Regel; „Das meinte ich“ = mit Tipps
+ const lsF=r=>lsRec({id:m.ls||(m.ls=lsId()),p:P.key,r,x:r==='e'?null:[id],n:PAT[key].rules[id]?null:{[id]:mt(SR[id].name)},w:r==='e'?null:wv,c:r==='e'?null:lsMini(R.pr,R.mp,P.labels),fin:r!=='?'});
  // Beschriftung: alle Hauptpunkte (weiter außen) und alle Subpunkte jeder Welle, einschließlich des letzten ((v) bzw. (c)); Subwellen in Größe 4 der Schreibweise (seit 27.11.2026)
  const pts=R.mp.map((i,q)=>({i,l:R.lab?R.lab[q]:P.labels[q],far:true}));
  Object.keys(R.spAll).forEach(q=>{const t=R.spAll[q],lab=t.length===5?(R.tri[q]?['(a)','(b)','(c)','(d)','(e)']:['(i)','(ii)','(iii)','(iv)','(v)']):R.wxy[q]?['(w)','(x)','(y)']:['(a)','(b)','(c)'];t.forEach((i,j)=>pts.push({i,l:lab[j],sub:true}))});
@@ -147,7 +149,7 @@ function findSub(key,lvl){
   if(fb)return;
   document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{m.w=b.dataset.w;if(!all.some(x=>(x.wave===m.w||x.wave==='*')&&x.id===m.r))m.r=null;render()});
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{m.r=b.dataset.r;render()});
-  $('#dk').onclick=()=>{pathMark('find');render('<p class="mut">Kein Problem, hier die Auflösung (keine Punkte, deine Serie bleibt).</p><p>'+(hard?hsol():solution())+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl));};
+  $('#dk').onclick=()=>{pathMark('find');lsF('f');render('<p class="mut">Kein Problem, hier die Auflösung (keine Punkte, deine Serie bleibt).</p><p>'+(hard?hsol():solution())+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl));};
   if(hard){const ta=$('#fft');if(!ta)return;
    const upd=()=>{m.txt=ta.value;$('#go').disabled=!canGo();const g=$('#fftgo');if(g)g.disabled=!canGo()};upd();
    ta.oninput=upd;ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(canGo())goHard()}};
@@ -155,7 +157,7 @@ function findSub(key,lvl){
    $('#fftgo').onpointerdown=e=>e.preventDefault(); // Tastatur bleibt offen, bis ausgewertet ist
    $('#fftgo').onclick=$('#go').onclick=()=>{if(canGo())goHard()};return}
   $('#go').onclick=()=>{pathMark('find');const wOk=inv.includes(m.w),rOk=m.r===id,ok=wOk&&rOk;
-   if(ok){st.streak++;st.pts+=10;exSolved(P.key,0)}else st.streak=0;stats();
+   if(ok){st.streak++;st.pts+=10;exSolved(P.key,0)}else st.streak=0;stats();lsF(ok?'e':'f');
    render('<p class="'+(ok?'ok':'bad')+'">'+(ok?'Richtig! +10 Punkte':wOk?'Die Welle stimmt, die Regel nicht.':rOk?'Die Regel stimmt, die Welle nicht.':'Leider daneben.')+'</p><p>'+solution()+'</p><button class="p" id="nxt">Nächster Chart</button>');
    $('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl));};
  };
@@ -171,15 +173,16 @@ function findSub(key,lvl){
   const k0=o.main?1:o.k,dir=R.pr[R.mp[k0]]>R.pr[R.mp[k0-1]]?'auf':'ab',wOk=inv.includes(m.w);
   const ok=FFT.check(FFJ,id,txt,{welle:wv,partner:inv.slice(1),bezug:FFPS[id]||[],gewaehlt:m.w,dir}).ok,you='<p class="mut">Deine Antwort: „'+esc(txt)+'“</p>',nx='<button class="p" id="nxt">Nächster Chart</button>';
   const done=h=>{render(h);$('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl))};
-  if(!wOk){st.streak=0;stats();return done('<p class="bad">'+(ok?'Die Regel stimmt, die Welle nicht.':'Leider daneben.')+'</p>'+you+'<p>'+hsol()+'</p>'+nx)}
-  if(ok){st.streak++;st.pts+=10;stats();exSolved(P.key,0);return done('<p class="ok">Richtig erkannt! +10 Punkte</p>'+you+'<p>Die Regel in einfachen Worten: <b>'+esc(einf())+'</b> <span class="mut">('+tag({rules:SR},id)+')</span>'+whyLink(id,{Q:P})+'</p>'+anders()+nx)}
+  if(!wOk){st.streak=0;stats();lsF('f');return done('<p class="bad">'+(ok?'Die Regel stimmt, die Welle nicht.':'Leider daneben.')+'</p>'+you+'<p>'+hsol()+'</p>'+nx)}
+  if(ok){st.streak++;st.pts+=10;stats();exSolved(P.key,0);lsF('e');return done('<p class="ok">Richtig erkannt! +10 Punkte</p>'+you+'<p>Die Regel in einfachen Worten: <b>'+esc(einf())+'</b> <span class="mut">('+tag({rules:SR},id)+')</span>'+whyLink(id,{Q:P})+'</p>'+anders()+nx)}
   // nicht sicher zugeordnet: richtige Regel zeigen, der Spieler entscheidet selbst; die Antwort wird für die Begriffslisten gemerkt
   const log=ffLogGet(),e={d:new Date().toISOString(),m:P.title,w:m.w,id,th:FFT.thema(FFJ,id)||SR[id].name,t:txt,e:'offen'};log.push(e);ffLogSet(log);
   const mark=v=>{const a=ffLogGet(),x=a.find(q=>q.d===e.d&&q.t===e.t);if(x){x.e=v;ffLogSet(a)}};
   const ask='<p class="bad">Das konnte ich nicht sicher zuordnen.</p>'+you+'<p>Gesucht war in Welle '+wtxt()+': <b>'+esc(einf())+'</b> <span class="mut">('+tag({rules:SR},id)+')</span>'+whyLink(id,{Q:P})+'</p>';
+  lsRec({id:m.ls||(m.ls=lsId()),p:P.key,r:'f',x:[id],n:PAT[key].rules[id]?null:{[id]:mt(SR[id].name)},w:wv,c:lsMini(R.pr,R.mp,P.labels)}); // vorläufig falsch, bis der Spieler entscheidet
   render(ask+'<p>Hast du das gemeint?</p><p class="ffb"><button class="p" id="ffy">Das meinte ich</button><button id="ffn">Lag daneben</button></p>');
-  $('#ffy').onclick=()=>{mark('meinte');st.pts+=5;stats();done(ask+'<p class="ok">Halbe Punkte: +5</p>'+nx)};
-  $('#ffn').onclick=()=>{mark('daneben');st.streak=0;stats();done(ask+'<p class="mut">Keine Punkte. Schau dir die Regel oben noch einmal an.</p>'+nx)};
+  $('#ffy').onclick=()=>{mark('meinte');st.pts+=5;stats();lsRec({id:m.ls,p:P.key,r:'t',fin:true});done(ask+'<p class="ok">Halbe Punkte: +5</p>'+nx)};
+  $('#ffn').onclick=()=>{mark('daneben');st.streak=0;stats();lsF('f');done(ask+'<p class="mut">Keine Punkte. Schau dir die Regel oben noch einmal an.</p>'+nx)};
  }
  window.FFS={id,wv,inv,hard,P,R,o,tries};tutCtx(hard?'find-schwer':'find',()=>findSub(key,lvl)); // Testzugriff (tests/fehler-schwer-ui.js): gesuchte Regel und Welle der laufenden Runde
  fbReg({k:key,get:()=>({w:m.w,r:m.r}),set:a=>{m.w=a.w;m.r=a.r;render()},txt:()=>m.w?'Welle '+m.w+' gewählt'+(m.r?', Regel '+m.r:''):''}); // Feedback (30.11.2026): Freitext wird nicht mitgeschickt

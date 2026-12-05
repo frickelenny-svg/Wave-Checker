@@ -21,10 +21,12 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Bereich | Datei |
 |---|---|
 | Gerüst (Kopfzeile, `#view`), Design sofort setzen, Liste der Skripte | `index.html` |
-| Schalter der App (`APP_CFG`, z. B. `feedback` für Tally), erstes Skript | `js/konfig.js` |
+| Schalter der App (`APP_CFG`, z. B. `feedback` für Tally), Werte „Mein Lernstand“ (`LS_CFG`), erstes Skript | `js/konfig.js` |
 | Schriften (woff2, Latin, OFL-Lizenz), `@font-face` oben in `css/app.css` | `fonts/` |
 | Impressum, Datenschutz, Community-Regeln (`RECHT`, `recht`, `rechtBack`, `rechtFuss`, `rechtA`) | `js/ui/rechtliches.js` |
 | Feedback (Tally), Zufall mit Startwert, `?chart=` (`fbOpen`, `fbData`, `fbRound`, `fbReg`, `fbLoad`, `FBRND`) | `js/ui/feedback.js` |
+| „Mein Lernstand“: Erfassen (`lsRec`, `lsFail`, `lsOk`, `lsErrs`), Bewertung (`lsStats`, `lsPat`, `lsDetail`, `lsTopRule`), „Heute fällig“ (`lsDue`, `lsDueList`), Woche (`lsWeek`), Musterbaum `LSTREE` | `js/lernstand/erfassung.js` |
+| „Mein Lernstand“: Ansicht (`lernstand`, `lsShow`, `lsZoom`), Karten „Heute fällig“/„Deine Woche“ (`lsDueHtml`, `lsDueStart`, `lsWeekHtml`), Serien „Gezielt üben“/gemischt (`LSU`, `lsuStart`, `lsuNext`, `lsuEnd`) | `js/lernstand/anzeige.js` |
 | Alle Styles, Design-Tokens (CSS-Variablen hell/dunkel in `:root`) | `css/app.css` |
 | Regeln Impuls, Zigzag + Grundlagen (`L`, `FLIP`, `mt`, `pct`, `PAT`) | `js/regeln/impuls-zigzag.js` |
 | Regeln Flats / Dreiecke / Diagonalen / komplexe Korrekturen | `js/regeln/flat.js`, `dreieck.js`, `diagonale.js`, `kombination.js` |
@@ -62,6 +64,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Community: Freunde und Privatchats (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
 | Chart-Galerie „Meine Charts“, Teilen als Kopie, eigene Zählung mit Vorlage, Gegenzählungen (`charts`, `glSave`, `glOpen`, `glMine`, `glTpl`, `glPathOut`, `GLSRC`) | `js/community/galerie.js` |
 | Lernfortschritt im Konto abgleichen (`fsRun`, `fsSoon`, `fsLogin`, `fsReset`, `FSKEYS`) | `js/community/fortschritt.js` |
+| „Mein Lernstand“ im Konto abgleichen (`lsAcct`, `lsSync`, `lsSoon`, `lsResetAcct`) | `js/community/lernstand-konto.js` |
 | Bereich „Meine Charts & Prognosen“: Reiter (`mcTabs`), private Prognosen (`prognosen`, `fpNew`, `fpShare`, `fpDel`, `mcFcFromCheck`), Karte im Privatchat (`dmFcHtml`), Konto-Schalter (`mcPrivFill`) | `js/community/meine.js` |
 | Prognosen: Schalter und Felder in „Neuer Beitrag“ (`fcFormHtml`, `fcBind`, `fcCheck`, `fcCreate`, `fcErr`), Kasten (`fcBox`), Profil mit Trefferquote (`fcProfile`, `fcStatsHtml`) | `js/community/prognosen.js` |
 | Nutzungsstatistik, Erfassung: „aktiv“ einmal pro Tag und Gerät, Zähler ohne Personenbezug, „Gerade online“ per Presence (`NS_ON`, `nsHit`, `nsSend`, `nsPing`, `nsOnline`, `nsStart`, `NS`) | `js/community/erfassung.js` |
@@ -86,10 +89,26 @@ localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `wa
 `.guide`, `.intro` (`js/ui/wegfuehrer.js`), `.tutSeen`, `.tutLast` (zuletzt gewählte Einstellung je Modus, seit 05.12.2026; beide `js/ui/tutorial.js`), `.pgTools`, `.ocFade` (`js/modi/prognose.js`, `eigener-chart.js`),
 `.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (letzter Besuch je Chat `{t, i}`, seit 04.12.2026; vorher Anzahl je Kanal; `js/community/daten.js`), `.zlFade` („Original ausblenden“ im Vollbild; `js/chart/zaehlung.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`),
 `.pushAsk` („Später“ bzw. „Alle aus“), `.pushEp` (Adresse des eigenen Push-Abos auf diesem Gerät; beide `js/community/mitteilungen.js`),
-`.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`), `.statDev` (zufällige Geräte-Kennung der Statistik), `.statDay` (Tag und Konto des letzten „aktiv“), `.statQ` (noch nicht geschickte Zähler; alle drei `js/community/erfassung.js`). Die Galerie speichert nichts im localStorage (nur Supabase).
+`.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`), `.lernstand` („Mein Lernstand“: Ergebnisse je Runde, Konto, Warteschlange; `js/lernstand/erfassung.js`, seit 05.12.2026), `.statDev` (zufällige Geräte-Kennung der Statistik), `.statDay` (Tag und Konto des letzten „aktiv“), `.statQ` (noch nicht geschickte Zähler; alle drei `js/community/erfassung.js`). Die Galerie speichert nichts im localStorage (nur Supabase).
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
+
+## „Mein Lernstand“ (seit 05.12.2026, Lenny)
+**Details: [docs/lernstand.md](docs/lernstand.md). Dafür muss Lenny schema.sql erneut ausführen und die Function `push-senden` neu deployen** (Tabelle `learn_results`,
+`learn_save`/`learn_list`/`learn_reset`, `learn_week_kick` mit pg_cron `lernstand-woche`, Spalten `push_prefs.wk`/`wk_at`, Art `wk`). Ohne das: Lernstand nur im Browser, kein Schalter „Wochenrückblick“.
+- Erfassung: jeder Modus ruft nach einem Ergebnis `lsRec` (bzw. `lsFail`/`lsOk`) mit Muster, Welle, Ergebnis `e`/`t`/`f`, Regel-IDs, gewähltem Muster; eine Runde = eine ID
+  (Fehlversuch sofort `f`, Lösen danach `t`). Nie in der Übungsrunde. Quiz nur Fragen mit `muster` in `quiz/fragen.json`. Eigene Charts Gewicht 0,3, erneut prüfen ersetzt.
+  **Neuer Modus bzw. neue Prüfung: `lsRec` aufrufen, sonst fehlt er im Lernstand.**
+- Bewertung und Grenzen nur in `LS_CFG` (`js/konfig.js`): Punkte 1/0,5/0, letzte 30, jüngere stärker, Stufen neu/lernend/sicher/gemeistert, Trend 30 gegen 30 Tage,
+  Wiederholung 1/3/7/14/30 Tage (aus dem Verlauf berechnet, `lsDue`, kein eigener Speicher).
+- Ansicht über das Rang-Blatt (`#rkls`), „Heute fällig“ (Handy Startseite unter der Tagesaufgabe, PC/iPad im Rang-Blatt, Lernstand; nichts fällig = keine Karte),
+  Mitteilung „Wochenrückblick“ (`?lernstand=1`, sonntags 18 Uhr UTC, Schalter anfangs aus). Serien: `LSU` (gleiche Funktion für „Gezielt üben“ und gemischt), „Nächster
+  Chart“ über `tutNext` → `lsuNext`; `#back` während einer Serien-Runde → Lernstand. `findSub(key, lvl, regel)` erzeugt seit Teil 1 auch eine gewünschte Regel.
+- Konto: Gäste nur lokal, Konten über `learn_save`/`learn_list`; Anmelden übernimmt alle lokalen Einträge, Abmelden/anderes Konto löscht sie im Browser (`lsAcct` aus
+  `cmMeSave`). „Fortschritt zurücksetzen“ leert auch den Lernstand. Datenschutzerklärung Abschnitt 4, Absatz „Lernstand“ (Text 1:1 von Lenny), `RECHT_STAND` 6. Dezember 2026.
+- Tests: `node tests/lernstand-db.js` (ohne Browser, rund 2 s) und `node tests/lernstand.js` (Playwright, Handy/iPad/PC, rund 95 s). Nach Änderungen an Prüfungen
+  oder Ergebnissen eines Modus, an `lsRec`, an Push oder am Konto zusammen mit `tests/push-db.js`, `tests/fortschritt.js` und `tests/konto.js`.
 
 ## „Warum? Regel ansehen →“ (seit 05.12.2026, Lenny)
 - Zuordnung jeder Regel-ID (PAT, W4-3, Subwellen-Regeln `s:…` aus „Fehler finden“, interne `SUB-3`/`SUB-5`/`SUB-K` der Unterteilungsprüfung, `IMP-4` für

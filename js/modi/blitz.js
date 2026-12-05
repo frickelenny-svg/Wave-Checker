@@ -46,6 +46,7 @@ function blitz(opt,lvl,saved){
  };
  const answer=(P,R,sel,t)=>{if(!alive())return;
   const ok=sel===P.key||!misfit(PAT[sel],R),fast=ok&&t<2,gain=ok?BZPTS+(fast?BZFAST:0):0;m.times.push(t);
+  lsRec({p:P.key,r:ok?'e':'f',g:ok?null:sel,c:ok?null:lsMini(R.pr,R.piv,P.labels),fin:true}); // Lernstand (05.12.2026): gewählt vs. richtig
   document.querySelectorAll('[data-bz]').forEach(b=>{b.disabled=true;if(b.dataset.bz===sel)b.classList.add(ok?'qok':'qbad');if(b.dataset.bz===P.key)b.classList.add('qok')});
   if(ok){m.ok++;m.pts+=gain;st.streak++;st.pts+=gain;stats();exSolved(P.key,0); // zählt für die Ränge
    if(++m.row>=3){m.row=0;m.dur=Math.max(LV.min,m.dur-.5)}
