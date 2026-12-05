@@ -19,6 +19,7 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
 | Freunde und Privatchats: @Name, Freunde (Chats · Anfragen · Suchen), Person+ an Beiträgen, Chat mit Echtzeit und Anhängen, gemeldete Chats in der Moderation (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
 | Edge Function Löschjob der Privatchat-Dateien (90 Tage) | `supabase/functions/dateien-aufraeumen/index.ts` |
 | Push-Mitteilungen und installierbare Web-App (seit 02.12.2026, Abschnitt unten) | `js/community/mitteilungen.js`, `sw.js`, `manifest.webmanifest`, `supabase/functions/push-senden/index.ts` |
+| Prognosen mit Auswertung und Trefferquote (seit 05.12.2026, Abschnitt unten) | `js/community/prognosen.js`, `supabase/functions/prognosen/index.ts` |
 | Tägliche Abfrage gegen die Inaktivitäts-Pause, seit 01.12.2026 auch der Löschjob | `.github/workflows/supabase-ping.yml` |
 
 - supabase-js (2.115.0, seit 30.11.2026 im Projekt als `js/community/supabase-js.js`, kein CDN mehr) wird erst geladen, wenn die Community geöffnet wird. Der übrige Teil der App bleibt ohne Server.
@@ -26,7 +27,7 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
   `profile_set_name`, `sync_level`, `uprank`, `admin_*`). RLS ist auf jeder Tabelle an, es gibt nur Lese-Regeln; direkte Schreibzugriffe über
   die API sind für alle verboten. Gelesen wird über `channel_list`, `post_list`, `post_get`, `community_me` (Hidden-Regeln gelten auch dort).
 - Fehler kommen als Code aus `raise exception` (`limit_post`, `need_rank`, `no_links` …) und werden in `cmErrText` zu Sätzen.
-- Im Browser nur der öffentliche Publishable Key, geschützt durch RLS. Edge Functions (eigene Secrets): `gast-schreiben` (Turnstile), `dateien-aufraeumen`, `push-senden` (seit 02.12.2026, Push-Mitteilungen).
+- Im Browser nur der öffentliche Publishable Key, geschützt durch RLS. Edge Functions (eigene Secrets): `gast-schreiben` (Turnstile), `dateien-aufraeumen`, `push-senden` (seit 02.12.2026, Push-Mitteilungen), `prognosen` (seit 05.12.2026, Kursquellen und Auswertung, Secret `TWELVEDATA_KEY`).
 
 ## Bereiche und Rechte
 | Bereich | Kanäle | Lesen | Posten und Kommentieren |
@@ -349,6 +350,72 @@ prüfen); 500 `config` = Secrets fehlen; Mitteilung kommt nicht, obwohl `sent` >
 8. Rang-Symbol → Mitteilungen: „Privatnachrichten“ aus → keine Mitteilung mehr; „Alle Mitteilungen aus“ → nichts mehr.
 9. In Safari (nicht vom Home-Bildschirm): Privatchat → Hinweis zeigt „So geht’s“ statt der Abfrage.
 
+## Prognosen mit Auswertung und Trefferquote (seit 05.12.2026, Lenny)
+Grundgerüst; weitere Datenquellen (z. B. Rohstoffe) kommen später. Keine Kurs-Charts, keine Live-Kurse in der App.
+
+| Teil | Datei |
+|---|---|
+| Schalter und Felder in „Neuer Beitrag“ (`fcFormHtml`, `fcBind`, `fcSug`, `fcCheck`), Anlegen (`fcCreate` → Edge Function), Fehlertexte (`fcErr`), Kasten (`fcBox`), Profil mit Trefferquote (`fcProfile`, `fcStatsHtml`, `fcProfileHtml`) | `js/community/prognosen.js` |
+| Kursquellen (Schnittstelle `Kursquelle`: Symbolsuche, Kurs, Tages- und Stundenkerzen; `binance`, `twelvedata`, `QUELLEN`, `MARKT`), Auswertung (`evalFc`, `run`), Aktionen `search`, `create`, `run` (`handle`) | `supabase/functions/prognosen/index.ts` |
+| Tabellen `forecasts`, `fc_cache`, `fc_rate`, `fc_cfg`; `forecast_post_create`, `forecast_stats`, `fc_due`, `fc_save`, `fc_take`, `fc_kick`, pg_cron-Eintrag `prognosen-auswerten`; Prognose im Beitrag (`_fc_of` in `_post_json`), Zurückziehen in `post_delete` | `supabase/schema.sql`, Abschnitt „Prognosen“ |
+| Mitteilung „Deine BTC-Prognose hat das Ziel erreicht“ (Art `fc`, Schalter „Meine Prognosen ausgewertet“) | `supabase/functions/push-senden/index.ts`, `push_claim`, `push_prefs.fc` |
+
+**Erstellen (nur Konten, nur # Aktien und # Crypto, auch Gold+):** Schalter „Als Prognose markieren“ unter den Werkzeugen; in Rohstoffe gesperrt mit „Für Rohstoffe bald“,
+Gäste gesperrt mit „Nur mit Konto“. Felder: Symbol (Suche mit Vorschlägen: sofort aus einer festen Liste `FC_POP`, nach 350 ms zusätzlich aus der Symbolsuche der Function),
+Richtung steigt/fällt, Ziel, Invalidierung (Zahlen mit Komma oder Punkt), Frist 1 Woche · 1 Monat · 3 Monate · 6 Monate · 1 Jahr · 2 Jahre. Beim Posten ruft
+der Browser die Function `prognosen` (Aktion `create`) auf: Sie prüft die Anmeldung, holt den aktuellen Kurs (60 s zwischengespeichert), prüft „steigt: Ziel > Kurs >
+Invalidierung“ bzw. umgekehrt (sonst `fc_order` mit Kurs → „Bei „steigt“ muss das Ziel über dem aktuellen Kurs (100.000) liegen …“) und legt Beitrag und Prognose
+in einem Schritt an (`forecast_post_create`, nur Service-Rolle). Der Startkurs kommt also immer vom Server. Symbol, Richtung, Ziel, Invalidierung und Frist sind danach
+nicht änderbar (keine Funktion dafür, RLS ohne Schreibregeln); Text und Chart bleiben wie bisher.
+
+**Kasten im Beitrag:** „PROGNOSE“, Symbol, Name, Richtung, Status (offen · Ziel erreicht · invalidiert · abgelaufen · unklar · zurückgezogen), Startkurs, Ziel,
+Invalidierung, Frist, Ergebnis mit Datum, „Meinung des Verfassers, keine Anlageberatung.“ In der Chat-Liste eine kleine Fassung.
+
+**Auswertung (Aktion `run`):** pg_cron ruft alle 15 Minuten zwischen 21:00 und 03:45 UTC (nach US-Börsenschluss) `fc_kick` auf → pg_net → Function mit dem Schlüssel
+aus `fc_cfg` (Kopfzeile `x-fc-key`). `fc_due` liefert offene Prognosen, die seit 20 Stunden nicht geprüft wurden, gruppiert nach Symbol: **je Symbol eine Abfrage der
+Tageskerzen** seit dem ältesten `checked_to`. Steigt: Hoch ≥ Ziel → Ziel erreicht, Tief ≤ Invalidierung → invalidiert (fällt spiegelbildlich). Beides am selben Tag
+(oder Treffer am Tag des Postens, der nur ab dem Posten zählt) → Stundenkerzen dieses Tages; geht das nicht oder beides in derselben Stunde → unklar. Frist vorbei
+ohne beides → abgelaufen. Twelve Data: höchstens 8 Abfragen je Minute und 790 am Tag (`fc_rate`, `fc_take`); ist das Tageslimit erreicht, bleiben die übrigen Symbole
+für den nächsten Lauf, beim Minutenlimit wartet der Lauf bzw. der nächste Anstoß 15 Minuten später macht weiter. Statuswechsel → `fc_save` → Mitteilung an den Verfasser.
+
+**Kursquellen** (austauschbar, Schnittstelle `Kursquelle` in der Function; neue Quelle = Objekt mit `search`, `price`, `daily`, `hourly`, `toSym`, Eintrag in
+`QUELLEN` und `MARKT`): Krypto über die öffentliche Binance-API ohne Schlüssel (`data-api.binance.vision`, Rückfall `api.binance.com`; USDT-Paare gelten als USD,
+BTCUSD = BTCUSDT); US-Aktien, ETFs und Forex über Twelve Data (Secret `TWELVEDATA_KEY`, nur US-Börsen, Stammaktien/ETF, Forex ohne Edelmetalle). Abfragen nur in
+der Function, nie im Browser; Zwischenspeicher `fc_cache` (Kurs 60 s, Suche 7 Tage, Binance-Liste 1 Tag, Stundenkerzen je Tag).
+
+**Trefferquote:** Tipp auf den Namen eines Kontos (Beitrag, Kommentar, Gegenzählung) öffnet für alle das Profil-Blatt (`fcProfile`, `forecast_stats`), eigenes über
+Rang-Blatt → „Meine Trefferquote“. Je Zeitraum kurz (bis 1 Monat), mittel (bis 6 Monate), lang (länger): „7 von 10 · 70 %“ erst ab 5 ausgewerteten, sonst „Noch zu
+wenige ausgewertet (3 von 5)“; dazu „x offen · x zurückgezogen“ (und „x unklar“). Treffer = Ziel erreicht, invalidiert und abgelaufen = kein Treffer, unklar zählt
+nicht. Löschen eines Beitrags mit offener Prognose: Beitrag weg, Prognose bleibt als „zurückgezogen“ (für alle sichtbar). Der Admin sieht die Quote zusätzlich im
+Moderations-Profil. Konto löschen löscht auch die Prognosen.
+
+**Rechtliches:** Community-Regel „Prognosen sind Meinungen. Keine Kauf- oder Verkaufsaufforderungen, keine Versprechen.“ Die Datenschutzerklärung ist (Texte 1:1 von
+Lenny) noch nicht ergänzt; Vorschlag in der Antwort vom 05.12.2026 (Binance und Twelve Data bekommen nur das Symbol, keine personenbezogenen Daten, Abfragen vom Server).
+
+### Einrichtung in Supabase (einmalig, Lenny)
+1. **Erweiterungen:** Database → Extensions → „pg_cron“ und „pg_net“ einschalten (das Schema versucht es selbst; ohne pg_cron läuft keine Auswertung).
+2. **Schema:** SQL Editor → `supabase/schema.sql` erneut ausführen (Tabellen, Funktionen, zufälliger Schlüssel in `fc_cfg`, Zeitplan `prognosen-auswerten`).
+   Prüfen: `select jobname, schedule from cron.job;` zeigt `prognosen-auswerten`.
+3. **Secret:** Twelve Data (kostenloser Plan) → Konto → API Keys → Schlüssel kopieren → Supabase → Edge Functions → Secrets → Add new secret: Name `TWELVEDATA_KEY`,
+   Wert = der Schlüssel. Nie in den Browser-Code oder ins Repo. Ohne Schlüssel gehen nur Krypto-Prognosen (Aktien/Forex: „Der aktuelle Kurs ließ sich gerade nicht abrufen“).
+4. **Function:** Edge Functions → Deploy a new function → Via Editor → Name `prognosen` → Inhalt von `supabase/functions/prognosen/index.ts` → Deploy → „Verify JWT“
+   **ausschalten** (pg_net schickt kein JWT; die Function prüft Anmeldung bzw. Schlüssel selbst). Nach Änderungen an `push-senden/index.ts` auch diese neu deployen.
+5. Prüfen: In # Crypto eine Prognose BTCUSD posten (Kasten mit Startkurs erscheint). Auswertung von Hand: SQL `select public.fc_kick();`, dann Edge Functions →
+   prognosen → Logs bzw. `select * from net._http_response order by id desc limit 5;`.
+Fehlerbilder: Posten mit Prognose scheitert mit Verbindungsfehler = Function nicht deployt; keine Auswertung, aber Posten geht = „Verify JWT“ noch an oder pg_cron fehlt;
+401 bei `run` = Schlüssel in `fc_cfg` passt nicht (Schema erneut ausführen); Aktien „Kurs ließ sich nicht abrufen“ = Secret fehlt (Logs: `config`); Binance 451 = Region (die Function wird mit
+`x-region: eu-central-1` aufgerufen).
+
+### Tests
+- `node tests/prognosen-db.js` (ohne Browser, rund 2 s, 77 Prüfungen): Erstellen gültig/ungültig (Reihenfolge steigt und fällt, Gast, ohne Anmeldung, Rohstoffe,
+  Lernen, Gold, unbekanntes Symbol, Gold/Silber), Startkurs vom Server, nicht änderbar, Symbolsuche mit Filter und Zwischenspeicher; Auswertung mit historischen
+  Testdaten (Ziel erreicht, invalidiert, fällt, beides am selben Tag mit Stundenkerzen, Stundenkerzen nicht abrufbar = unklar, gleiche Stunde = unklar, Tag des
+  Postens, abgelaufen), jedes Symbol einmal je Lauf, Tageslimit → Rest beim nächsten Lauf, Push-Texte, Schalter, Zurückziehen, Trefferquote, Konto löschen, pg_cron.
+  Kursquellen-Attrappe: `tests/prognosen/markt.js`.
+- `node tests/prognosen.js` (Playwright, Handy/iPad/PC, rund 30 s, 74 Prüfungen): echte Tipps durch das Formular, Hinweise (Browser und Server mit Kurs),
+  Kasten im Beitrag und in der Liste, Datenbank, Rohstoffe/Lernen/Gast, Profil ab 5 bzw. „Noch zu wenige“, Rang-Blatt, Zurückziehen, Community-Regel, Kontrast hell/dunkel.
+  `SHOTS=Ordner` speichert Bildschirmfotos. Die gemeinsame Attrappe `tests/community/browser.js` nimmt dafür optional Edge Functions an (`attach(…, fn)`).
+
 ## Tests
 - `node tests/community-db.js` (ohne Browser, rund 2 s): `supabase/schema.sql` in PGlite (Postgres im Node-Prozess) mit Supabase-Nachbau
   (`tests/community/supabase-stub.sql`, `tests/community/pg.js`), 109 Prüfungen (seit 02.12.2026 auch Sperr-Verlauf, Liste der Gesperrten, Konto löschen): Gäste schreiben nur über die Service-Rolle (direkt `need_captcha`), Lesen ohne Anmeldung, Gast postet/löscht, Links, Limits,
@@ -389,5 +456,5 @@ prüfen); 500 `config` = Secrets fehlen; Mitteilung kommt nicht, obwohl `sent` >
 - Konto löschen gibt es seit 02.12.2026 im Rang-Blatt. Dateien aus Privatchats des gelöschten Kontos bleiben im Bucket `dm`, bis der Löschjob sie entfernt;
   die Datenschutzerklärung beschreibt das seit 02.12.2026 (Abschnitt Community; Speicherung von @Name und E-Mail im Browser).
 - „In Community teilen“ ist seit 03.12.2026 über den ganzen Zählablauf geprüft (`tests/zaehlung-teilen.js`).
-- **schema.sql erneut im SQL Editor ausführen** (04.12.2026: Chart-Galerie und Gegenzählungen, siehe oben; 03.12.2026: `posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `progress_save`). Bis dahin
+- **schema.sql erneut im SQL Editor ausführen** (05.12.2026: Prognosen, siehe oben, dazu pg_cron, Secret und Function `prognosen`; 04.12.2026: Chart-Galerie und Gegenzählungen, siehe oben; 03.12.2026: `posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `progress_save`). Bis dahin
   teilt die App flache Bilder und speichert den Fortschritt nur lokal (keine Fehlermeldung).

@@ -209,6 +209,16 @@ die Füllung des Labels).
 - Moderation: „Gemeldete Privatchats“ als Karten wie andere Meldungen, Nachrichten in einem Kasten (`--bg`, bis 340 px hoch, scrollt), Knöpfe „Erledigt“ und
   „@Name sperren“ (rot).
 
+## Prognosen (seit 05.12.2026, Lenny)
+- In „Neuer Beitrag“ unter den Werkzeugen (Trennlinie) ein Schalter wie bei den Mitteilungen (`.pssw`, Fläche `--bg`, Titel fett, ein Satz `--muted`);
+  gesperrt (Rohstoffe, Gäste) mit grauem Schalter. Darunter Symbol (Eingabe, Vorschläge als Zeilen mit Symbol fett, Name `--muted`, Markt als Chip;
+  gewählt: Fläche `--bg` mit „Ändern“), Richtung als zwei gleich breite Pillen (gewählt blau gefüllt), Ziel/Invalidierung nebeneinander, Frist als Pillen.
+  Alle Tippflächen ≥ 44 px.
+- Kasten im Beitrag: Fläche `--bg`, Rand `--line`, Ecken 16 px; Kicker „PROGNOSE“ in `--accent-text`, Symbol fett, Richtung grün (`--okt`) bzw. rot (`--badt`),
+  Status als Pille (offen blau getönt, Ziel erreicht grün, invalidiert rot, abgelaufen/unklar orange wie Warnungen, zurückgezogen grau), vier Werte im Raster
+  (Handy zwei Spalten), klein „Meinung des Verfassers, keine Anlageberatung.“. Keine Kurs-Charts. In der Chat-Liste eine kleine Fassung.
+- Profil-Blatt: drei Kacheln (Handy untereinander) kurz · mittel · lang mit „7 von 10 · 70 %“ bzw. „Noch zu wenige ausgewertet“, darunter offen/zurückgezogen.
+
 ## Rechtliches (seit 30.11.2026)
 - Impressum, Datenschutzerklärung, Community-Regeln als eine Karte (`.card.recht`, höchstens 760 px breit): oben „← Zurück“, Titel `h1`
   (Bricolage), Abschnitte `h2` Bricolage 700 1,05 rem (Datenschutz nummeriert), Fließtext wie überall, Links `--accent-text` unterstrichen.

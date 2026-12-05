@@ -34,7 +34,8 @@ const cmMeLoad=()=>{try{return JSON.parse(localStorage.getItem(CM_ME))}catch(_){
 // Ziele aus dem Rang-Blatt: Anmelden (Blatt mit E-Mail-Link in der Community), @Name ändern
 async function cmGo(what){if(what==='login'){CMS.sheet={t:'acct',o:{},msg:''};return community()}
  community();try{await cmLoadMe()}catch(_){}
- if(what==='handle'&&CMS.me&&!CMS.me.anon){CMS.hdAsked=true;CMS.sheet=null;dmHandle(CMS.me.handle?'change':'first')}}
+ if(what==='handle'&&CMS.me&&!CMS.me.anon){CMS.hdAsked=true;CMS.sheet=null;dmHandle(CMS.me.handle?'change':'first')}
+ if(what==='fc'&&CMS.me&&!CMS.me.anon)fcProfile(CMS.me.id)} // eigene Trefferquote (05.12.2026)
 async function cmLogout(){try{await pushLeave()}catch(_){} // Push-Abo dieses Geräts löschen (02.12.2026), solange die Sitzung noch gilt
  try{const sb=await cmSb();await sb.auth.signOut()}catch(_){}
  pushHereOff();pushAskDone();
@@ -106,7 +107,7 @@ function cmListHtml(){const C=CMS.chans;
 function cmPostCard(p){const z=cmZl(p),img=z?'<span class="zlwr"><span class="zl cmzl" data-zl="'+z+'" onclick="event.stopPropagation();zlOpen('+z+')" title="Vollbild mit Zoom"></span>'+
   '<span class="zlgo" title="Chart vergrößern" onclick="event.stopPropagation();zlOpen('+z+')">'+ICON.expand+'Vergrößern</span></span>':p.image?'<img class="cmthumb" src="'+esc(cmImg(p.image))+'" alt="" loading="lazy">':'';
  return '<button class="cmpost" data-post="'+p.id+'" onclick="cmPost('+p.id+')"><span class="cmby"><span><b>'+esc(p.author)+'</b> '+cmBadge(p.rank,p.author_anon)+'</span><span class="mut">'+cmAgo(p.created_at)+'</span></span>'+
-  img+'<span class="cmtitle">'+esc(p.title)+'</span>'+(p.kind==='text'&&p.body?'<span class="cmexc">'+esc(p.body.slice(0,160))+(p.body.length>160?' …':'')+'</span>':'')+
+  img+'<span class="cmtitle">'+esc(p.title)+'</span>'+fcBox(p.forecast,true)+(p.kind==='text'&&p.body?'<span class="cmexc">'+esc(p.body.slice(0,160))+(p.body.length>160?' …':'')+'</span>':'')+
   '<span class="cmmeta">'+cmChk(p.check_state)+(p.hidden?'<span class="cmchk hid">Ausgeblendet, wird geprüft</span>':'')+'<span class="mut">'+p.comments+(p.comments===1?' Kommentar':' Kommentare')+(p.counters?' · '+p.counters+(p.counters===1?' Gegenzählung':' Gegenzählungen'):'')+'</span></span></button>'}
 
 function cmFeedHtml(){const c=cmChan(CMS.ch),S=CM_SECT[c.section]||CM_SECT.all,can=cmCan(c),m=CMS.me;
@@ -126,16 +127,16 @@ function cmPostHtml(){const p=CMS.p,m=CMS.me,K=p?cmCtab(p):null;if(!p)return '<d
   (!mine?'<button class="cmtx" onclick="cmSheet(\'report\',{type:\''+type+'\',id:'+oid+'})" aria-label="'+(type==='post'?'Beitrag':type==='counter'?'Gegenzählung':'Kommentar')+' melden">Melden</button>':'')+
   (adm&&!mine?'<button class="cmtx dn" onclick="cmBan(\''+id+'\',true)">Sperren</button>':'');
  let h='<div class="cmtop"><button class="pill bk" onclick="cmFeed(\''+p.channel+'\')">← # '+esc(c.label||'Chat')+'</button>'+cmMeBtn()+'</div>'+cmErrBox()+
-  '<article class="card cmart"><p class="cmby"><span>'+cmWho(p.author_id,p.author)+' '+cmBadge(p.rank,p.author_anon)+dmPa(p.author_id,p.author_anon,p.mine)+' <span class="mut">· '+cmAgo(p.created_at)+'</span></span></p>'+
-  '<h1 class="cmh1 cmpt">'+esc(p.title)+'</h1>'+(p.hidden?'<p class="cmchk hid">Ausgeblendet, wird von der Moderation geprüft. Nur du'+(adm?' und die Moderation sehen':' siehst')+' ihn.</p>':'')+
+  '<article class="card cmart"><p class="cmby"><span>'+cmWho(p.author_id,p.author,p.author_anon)+' '+cmBadge(p.rank,p.author_anon)+dmPa(p.author_id,p.author_anon,p.mine)+' <span class="mut">· '+cmAgo(p.created_at)+'</span></span></p>'+
+  '<h1 class="cmh1 cmpt">'+esc(p.title)+'</h1>'+fcBox(p.forecast)+(p.hidden?'<p class="cmchk hid">Ausgeblendet, wird von der Moderation geprüft. Nur du'+(adm?' und die Moderation sehen':' siehst')+' ihn.</p>':'')+
   (cmZl(p)?cmPostZl(p)+'<div class="cmimgw"><span class="zl zlbig cmzl" data-zl="'+p.id+'" role="button" tabindex="0" aria-label="Zählung im Vollbild öffnen" onclick="zlOpen('+p.id+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();zlOpen('+p.id+')}"></span><span class="mut">Antippen: Vollbild mit Zoom, beim Hineinzoomen erscheinen die Subwellen</span></div>':
    p.image?'<div class="cmimgw"><img class="cmimg" src="'+esc(cmImg(p.image))+'" alt="Bild zum Beitrag" onclick="zoom(this)"><span class="mut">Antippen zum Vergrößern</span></div>':'')+
   (p.body?'<p class="cmbody">'+cmTxt(p.body)+'</p>':'')+
-  (K?cmCheckCard(K.check_state||'none',K.count&&K.count.res&&K.count.res.rows,'')+'<p class="cmby cmkby"><span>Gegenzählung von '+cmWho(K.author_id,cmKn(K))+' '+cmBadge(K.rank)+' <span class="mut">· '+cmAgo(K.created_at)+'</span></span></p>'+(K.hidden?'<p class="cmchk hid">Ausgeblendet, wird geprüft</p>':'')+'<div class="cmacts">'+act(K.author_id,false,K.rank,K.mine,'counter',K.id)+'</div>'
+  (K?cmCheckCard(K.check_state||'none',K.count&&K.count.res&&K.count.res.rows,'')+'<p class="cmby cmkby"><span>Gegenzählung von '+cmWho(K.author_id,cmKn(K),false)+' '+cmBadge(K.rank)+' <span class="mut">· '+cmAgo(K.created_at)+'</span></span></p>'+(K.hidden?'<p class="cmchk hid">Ausgeblendet, wird geprüft</p>':'')+'<div class="cmacts">'+act(K.author_id,false,K.rank,K.mine,'counter',K.id)+'</div>'
    :cmCheckCard(p.check_state,p.count&&p.count.res&&p.count.res.rows,p.check_text))+cmMineBtns(p,K)+
   '<div class="cmacts">'+act(p.author_id,p.author_anon,p.rank,p.mine,'post',p.id)+'</div></article>'+
   '<h2 class="cmcmh">'+p.list.length+(p.list.length===1?' Kommentar':' Kommentare')+'</h2>';
- h+=p.list.map(k=>'<div class="cmcm" data-cm="'+k.id+'"><p class="cmby"><span>'+cmWho(k.author_id,k.author)+' '+cmBadge(k.rank,k.author_anon)+dmPa(k.author_id,k.author_anon,k.mine)+' <span class="mut">· '+cmAgo(k.created_at)+'</span></span></p>'+
+ h+=p.list.map(k=>'<div class="cmcm" data-cm="'+k.id+'"><p class="cmby"><span>'+cmWho(k.author_id,k.author,k.author_anon)+' '+cmBadge(k.rank,k.author_anon)+dmPa(k.author_id,k.author_anon,k.mine)+' <span class="mut">· '+cmAgo(k.created_at)+'</span></span></p>'+
   (k.hidden?'<p class="cmchk hid">Ausgeblendet, wird geprüft</p>':'')+'<p class="cmbody">'+cmTxt(k.body)+'</p><div class="cmacts">'+act(k.author_id,k.author_anon,k.rank,k.mine,'comment',k.id)+'</div></div>').join('');
  if(p.hidden&&!adm)return h;
  if(can&&!(m&&m.banned)){const guest=!m||m.anon;
@@ -168,7 +169,7 @@ function cmCreateHtml(){const f=CMS.form,m=CMS.me,guest=!m||m.anon,A=CMS.chans||
   '<input id="cmtitle" class="cmctitle" maxlength="120" placeholder="Titel" aria-label="Titel" value="'+esc(f.title)+'">'+
   '<textarea id="cmbody" class="cmcbody" rows="3" maxlength="4000" placeholder="Beschreib deine Zählung oder Frage …" aria-label="Text">'+esc(f.body)+'</textarea>'+att+
   '<div class="cmtools" role="toolbar" aria-label="Anhang"><label class="cmtool" for="cmfile" id="cmtimg" role="button" tabindex="0">'+ICON.image+'<span>Bild</span></label>'+
-   '<button class="cmtool" id="cmtcnt"'+(f.kind==='count'?' aria-pressed="true"':'')+'>'+ICON.count+'<span>Geprüfte Zählung</span></button></div>'+
+   '<button class="cmtool" id="cmtcnt"'+(f.kind==='count'?' aria-pressed="true"':'')+'>'+ICON.count+'<span>Geprüfte Zählung</span></button></div>'+fcFormHtml(f)+ // Prognose (05.12.2026)
   '<input type="file" id="cmfile" accept="image/png,image/jpeg,image/webp" hidden>'+
   '<div id="cmtsl" class="cmtsl"></div><p class="mut cmcrl">'+CM_RL+'</p></div></div>'}
 
@@ -210,6 +211,7 @@ function cmSheetHtml(){const S=CMS.sheet;if(!S)return '';const m=CMS.me;let h=''
  else if(S.t==='discard')h='<h2>Beitrag verwerfen?</h2><p class="mut">Dein Entwurf geht verloren.</p><div class="cmrow"><button id="cmkeepw" onclick="cmSheet()">Weiter schreiben</button><button class="cmdn p" id="cmdisc" onclick="cmDiscard()">Verwerfen</button></div>';
  else if(S.t==='dmrep')h=dmSheetHtml(S);
  else if(S.t==='user')h=cmUserHtml(S);
+ else if(S.t==='fcp')h=fcProfileHtml(S); // Profil mit Trefferquote (05.12.2026)
  else if(S.t==='ban')h='<h2>'+(S.o.u&&S.o.u.anon?'Gerät':'Mitglied')+' sperren?</h2><p class="mut">Gesperrt kann man nichts mehr posten, kommentieren, melden oder privat schreiben. Lesen bleibt möglich.</p>'+
   '<label class="cmlab" for="cmbanr">Grund (optional, nur für dich sichtbar)</label><input id="cmbanr" maxlength="200" placeholder="z. B. Spam in mehreren Chats">'+
   '<div class="cmrow"><button onclick="'+(S.o.from?'cmUser(\''+S.o.from+'\')':'cmSheet()')+'">Abbrechen</button><button class="cmdn p" id="cmbango"'+(CMS.busy?' disabled':'')+'>Sperren</button></div>';
@@ -238,7 +240,7 @@ function cmBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
  const fi=$('#cmfile');if(fi)fi.onchange=async()=>{const f=fi.files&&fi.files[0];if(!f)return;cmKeep();CMS.err='';
   try{const r=await cmShrink(f);if(CMS.img)URL.revokeObjectURL(CMS.img.url);CMS.img={blob:r.blob,url:URL.createObjectURL(r.blob)};CMS.form.kind='image'}catch(_){CMS.err='Dieses Bild ließ sich nicht lesen. Nimm bitte ein PNG oder JPG.'}cmRender()};
  const cb=$('#cmcbody');if(cb)cb.oninput=()=>{CMS.form.cbody=cb.value}
- on('#cmhdchg',()=>{CMS.sheet=null;dmHandle(CMS.me&&CMS.me.handle?'change':'first')});dmBind()}
+ on('#cmhdchg',()=>{CMS.sheet=null;dmHandle(CMS.me&&CMS.me.handle?'change':'first')});dmBind();if($('#view .cmcw'))fcBind()}
 function cmKeep(){const g=id=>{const e=$(id);return e?e.value:null},f=CMS.form,t=g('#cmtitle'),b=g('#cmbody'),n=g('#cmname');if(t!==null)f.title=t;if(b!==null)f.body=b;if(n!==null)f.name=n}
 
 async function cmList(){CMS.v='list';CMS.err='';cmRender();window.scrollTo(0,0);
@@ -262,7 +264,9 @@ const cmDate=ts=>ts?new Date(ts).toLocaleDateString('de-DE',{day:'numeric',month
 // Name eines Mitglieds: Konto = @Name (sonst Anzeigename), Gerät = Kennung (erste 8 Zeichen der Geräte-ID) und zuletzt benutzter Name
 const cmUName=u=>u.anon?'Gerät '+String(u.id||'').slice(0,8):u.handle?'@'+esc(u.handle):esc(u.name||'Konto');
 // Name im Beitrag bzw. in der Moderation: für den Admin ein Knopf zum Profil, für alle anderen nur Text
-const cmWho=(id,name)=>CMS.me&&CMS.me.admin&&id?'<button class="cmwho" data-uid="'+id+'" onclick="cmUser(\''+id+'\')" aria-label="Profil von '+esc(name)+'"><b>'+esc(name)+'</b></button>':'<b>'+esc(name)+'</b>';
+// Seit 05.12.2026 (Prognosen): Namen von Konten sind für alle ein Knopf zum Profil mit Trefferquote (fcProfile); der Admin öffnet weiter cmUser (dort auch die Trefferquote)
+const cmWho=(id,name,anon)=>CMS.me&&CMS.me.admin&&id?'<button class="cmwho" data-uid="'+id+'" onclick="cmUser(\''+id+'\')" aria-label="Profil von '+esc(name)+'"><b>'+esc(name)+'</b></button>':
+ id&&anon===false?'<button class="cmwho" data-uid="'+id+'" onclick="fcProfile(\''+id+'\')" aria-label="Profil von '+esc(name)+'"><b>'+esc(name)+'</b></button>':'<b>'+esc(name)+'</b>';
 function cmBannedHtml(){const B=CMS.banned;
  if(B==='missing')return '<p class="cminfo">Diese Funktion ist auf dem Server noch nicht eingerichtet (schema.sql im SQL Editor ausführen).</p>';
  if(!B)return CMS.err?'':cmLoading;if(!B.length)return '<p class="mut cmempty">Niemand ist gesperrt.</p>';
@@ -272,7 +276,8 @@ function cmBannedHtml(){const B=CMS.banned;
   '<div class="cmacts"><button class="cmunban" onclick="cmBan(\''+u.id+'\',false)">Entsperren</button></div></div>').join('')}
 const cmWhoU=u=>'<button class="cmwho" data-uid="'+u.id+'" onclick="cmUser(\''+u.id+'\')"><b>'+cmUName(u)+'</b></button>';
 async function cmUser(id){if(!(CMS.me&&CMS.me.admin))return;CMS.sheet={t:'user',o:{id,u:null},msg:''};cmRender();
- try{const u=await cmRpc('admin_user',{p_user:id});if(CMS.sheet&&CMS.sheet.t==='user'&&CMS.sheet.o.id===id){CMS.sheet.o.u=u||{id,gone:true};cmRender()}}
+ try{const u=await cmRpc('admin_user',{p_user:id});if(CMS.sheet&&CMS.sheet.t==='user'&&CMS.sheet.o.id===id){CMS.sheet.o.u=u||{id,gone:true};cmRender()}
+  if(u&&!u.anon){const fs=await cmRpc('forecast_stats',{p_user:id}).catch(()=>null);if(fs&&CMS.sheet&&CMS.sheet.t==='user'&&CMS.sheet.o.id===id){CMS.sheet.o.fc=fs;cmRender()}}}
  catch(e){if(CMS.sheet&&CMS.sheet.t==='user'){CMS.sheet.msg=cmErrText(e);cmRender()}}}
 function cmUserHtml(S){const u=S.o.u;if(!u)return '<h2>Profil</h2>'+(S.msg?'':cmLoading)+'<button class="cmtx" onclick="cmSheet()">Schließen</button>';
  if(u.gone)return '<h2>Profil</h2><p class="mut">Dieses Mitglied gibt es nicht mehr.</p><button class="cmtx" onclick="cmSheet()">Schließen</button>';
@@ -281,11 +286,11 @@ function cmUserHtml(S){const u=S.o.u;if(!u)return '<h2>Profil</h2>'+(S.msg?'':cm
   '<div class="cmbanh"><p class="cmsmall mut">Nur für dich als Admin sichtbar</p>'+
   (u.banned?'<p class="cmbanst"><b class="bad">Gesperrt seit '+cmDate(cur&&cur.since)+'</b>'+(cur&&cur.reason?'<br><span class="cmsmall">Grund: '+esc(cur.reason)+'</span>':'')+'</p>':'')+
   old.map(b=>'<p class="cmbanold">Früher gesperrt ('+cmDate(b.since)+' bis '+cmDate(b.until)+')'+(b.reason?'<br><span class="cmsmall mut">Grund: '+esc(b.reason)+'</span>':'')+'</p>').join('')+
-  (!u.banned&&!old.length?'<p class="cmsmall">Nie gesperrt.</p>':'')+'</div>'+
+  (!u.banned&&!old.length?'<p class="cmsmall">Nie gesperrt.</p>':'')+'</div>'+(S.o.fc?'<p class="rkh fch">Prognosen</p>'+fcStatsHtml(S.o.fc.k):'')+
   (CMS.me&&u.id!==CMS.me.id?'<button class="'+(u.banned?'cmunban':'cmdn')+'" id="cmuban" onclick="cmBan(\''+u.id+'\','+!u.banned+')">'+(u.banned?'Entsperren':u.anon?'Gerät sperren':'Konto sperren')+'</button>':'')+
   '<button class="cmtx" onclick="cmSheet()">Schließen</button>'}
 // Abbrechen: mit Eingaben erst kurz nachfragen (Blatt „Beitrag verwerfen?“), dann Entwurf weg (01.12.2026)
-const cmDirty=()=>{const f=CMS.form;return !!((f.title||'').trim()||(f.body||'').trim()||f.kind!=='text')};
+const cmDirty=()=>{const f=CMS.form;return !!((f.title||'').trim()||(f.body||'').trim()||f.kind!=='text'||(f.fc&&f.fc.on))};
 function cmCancel(){cmKeep();if(cmDirty()&&!(CMS.sheet&&CMS.sheet.t==='discard'))return cmSheet('discard');cmDiscard()}
 function cmDiscard(){CMS.sheet=null;CMS.err='';CMS.chpick=false;if(CMS.img){URL.revokeObjectURL(CMS.img.url);CMS.img=null}
  if(CMS.form.kind==='count'&&CM_DRAFT)cmDraftDrop();CMS.form={kind:'text',title:'',body:'',name:'',ch:null};if(CMS.ch)cmFeed(CMS.ch);else cmList()}
@@ -319,18 +324,21 @@ async function cmPublish(){if(CMS.busy)return;cmKeep();const f=CMS.form,m=CMS.me
  if(f.kind==='image'&&!CMS.img)return fail('Wähle noch ein Bild.');
  if(f.kind==='count'&&!CM_DRAFT)return fail('Noch keine geprüfte Zählung. Prüfe zuerst deinen Chart.');
  if(guest&&(CM_LINK.test(f.title)||CM_LINK.test(f.body)||CM_LINK.test(name)))return fail('Links sind in Gastbeiträgen nicht erlaubt.');
+ const useFc=!!(f.fc&&f.fc.on&&FC_CH.includes(f.ch)); // Prognose (05.12.2026): Anlegen über die Edge Function prognosen (Kurs, Reihenfolge)
+ if(useFc){const x=fcCheck(f);if(x)return fail(x)}
  CMS.busy=true;CMS.err='';cmRender();let path=null;
  try{await cmAuth();if(!CMS.me)await cmLoadMe();if(guest)cmNickSave(name);
   // Zählung live (03.12.2026): nur wenn der Server post_count_set kennt (Probe mit 0), sonst wie früher das fertige Bild
   let live=f.kind==='count'&&CM_DRAFT.data?await cmRpc('post_count_set',{p_post:0,p_data:{}}).then(()=>true,()=>false):false;
   if(f.kind!=='text'){const b=f.kind==='image'?CMS.img.blob:(await cmShrink(live?CM_DRAFT.raw:CM_DRAFT.blob)).blob;path=await cmUpload(b)}
-  const id=await cmWrite('post',{p_channel:f.ch,p_name:name,p_title:f.title.trim(),p_body:f.body.trim(),p_kind:f.kind,p_image:path,
-   p_check_state:f.kind==='count'?CM_DRAFT.state:null,p_check_text:f.kind==='count'?CM_DRAFT.text:null});
+  const pa={p_channel:f.ch,p_name:name,p_title:f.title.trim(),p_body:f.body.trim(),p_kind:f.kind,p_image:path,
+   p_check_state:f.kind==='count'?CM_DRAFT.state:null,p_check_text:f.kind==='count'?CM_DRAFT.text:null};
+  const id=useFc?await fcCreate(pa,f):await cmWrite('post',pa);
   if(live)try{await cmRpc('post_count_set',{p_post:id,p_data:CM_DRAFT.data,p_path:CM_DRAFT.path||null})}catch(e){ // mit Verlauf (04.12.2026); alter Server: ohne
    if(cmMissing(e))try{await cmRpc('post_count_set',{p_post:id,p_data:CM_DRAFT.data})}catch(e2){console.warn('[Community] Zählungsdaten:',e2&&e2.message)}else console.warn('[Community] Zählungsdaten:',e&&e.message)} // Bild und Ergebnis bleiben auch ohne
   if(f.kind==='count')cmDraftDrop();if(CMS.img){URL.revokeObjectURL(CMS.img.url);CMS.img=null}
   CMS.form={kind:'text',title:'',body:'',name:'',ch:null};CMS.chpick=false;CMS.busy=false;CMS.ch=f.ch;CMS.chans=null;toast('Beitrag veröffentlicht');cmPost(id)}
- catch(e){if(path)cmUnload(path);try{await cmLoadMe()}catch(_){}fail(cmErrText(e,CMS.me))}}
+ catch(e){if(path)cmUnload(path);try{await cmLoadMe()}catch(_){}fail(fcErr(e)||cmErrText(e,CMS.me))}}
 
 async function cmComment(){if(CMS.busy)return;const t=$('#cmcbody'),n=$('#cmcname'),body=(t.value||'').trim(),m=CMS.me,guest=!m||m.anon,name=n?n.value.trim():'';
  const fail=x=>{CMS.err=x;CMS.busy=false;CMS.form.cbody=t.value;cmRender();const e=$('.cmerr');if(e)e.scrollIntoView({block:'center'})};

@@ -164,9 +164,9 @@ const FAKEPUSH = ua => `(()=>{const K='__fakeSub',ua=${JSON.stringify(ua)};
       // ---- 5) Anna schaltet im Rang-Blatt ein
       await A.page.goto(ORIGIN + '/?community=1'); await A.page.waitForSelector('.cmchats'); await A.login('anna@x.de');
       await A.tap('#rkb'); await A.page.waitForSelector('#rkpush #pson'); await A.tap('#rkpush #pson');
-      ok(await A.wait(() => document.querySelectorAll('#rkpush .pssw').length === 3), 'Schalter nach dem Einschalten fehlen');
+      ok(await A.wait(() => document.querySelectorAll('#rkpush .pssw').length === 4), 'Schalter nach dem Einschalten fehlen');
       ok((await subs(anna)).length === 1, 'Abo Anna fehlt');
-      ok((await A.page.locator('#rkpush .pssw').allTextContents()).join('|') === 'Privatnachrichten|Freundschaftsanfragen|Antworten auf meine Beiträge', 'Schalter-Texte');
+      ok((await A.page.locator('#rkpush .pssw').allTextContents()).join('|') === 'Privatnachrichten|Freundschaftsanfragen|Antworten auf meine Beiträge|Meine Prognosen ausgewertet', 'Schalter-Texte');
       await A.page.keyboard.press('Escape');
 
       // ---- 6) Cleo nimmt Bens Anfrage an → Mitteilung → Antippen öffnet den Chat mit Cleo

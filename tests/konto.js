@@ -127,9 +127,9 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok(!(await page.$('#rkb .rkhn')) && !(await page.$('.rks')), 'nach dem Löschen noch angemeldet angezeigt');
       ok((await page.evaluate(() => JSON.parse(localStorage.getItem('waveChecker.progress')).pts)) === 450, 'Spielstand verändert');
 
-      // ---- 5) Nicht-Admin sieht keine Profil-Knöpfe und keine Sperr-Hinweise
+      // ---- 5) Nicht-Admin sieht keine Moderations-Knöpfe (cmUser) und keine Sperr-Hinweise; seit 05.12.2026 öffnen Namen von Konten für alle das Prognose-Profil
       await page.evaluate(() => CM_FAKE_SB.__login('ben@x.de')); await page.evaluate(id => cmPost(id), post); await page.waitForSelector('.cmart'); await idle();
-      ok(!(await page.$('.cmwho')) && !/gesperrt/i.test(await txt('.cmw')), 'Nicht-Admin sieht Profil-Knopf bzw. Sperr-Hinweis');
+      ok(!(await page.$('.cmwho[onclick*="cmUser"]')) && !/gesperrt/i.test(await txt('.cmw')), 'Nicht-Admin sieht Profil-Knopf bzw. Sperr-Hinweis');
 
       // ---- 6) Admin: Profil, Sperren mit Grund, Liste „Gesperrt“, Entsperren
       await page.evaluate(() => CM_FAKE_SB.__login('lenny@x.de')); await page.waitForTimeout(200); await page.evaluate(id => cmPost(id), post); await page.waitForSelector('.cmart'); await idle();

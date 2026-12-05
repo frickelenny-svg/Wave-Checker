@@ -84,7 +84,7 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     await page.goto(BASE + '/?a=1#impressum'); await page.locator('.recht h1').waitFor();
     ok(await page.locator('.recht h1').textContent() === 'Impressum', '#impressum öffnet nicht');
     await page.goto(BASE + '/?a=2#community-regeln'); await page.locator('.recht h1').waitFor();
-    ok((await page.locator('.recht li').count()) === 5, 'Community-Regeln: nicht fünf Punkte');
+    ok((await page.locator('.recht li').count()) === 6, 'Community-Regeln: nicht sechs Punkte (seit 05.12.2026 mit Prognosen)');
 
     // 6) Community (Attrappe): Fußbereich, Anmelde-Blatt, Formulare; kein Turnstile beim Öffnen
     const p2 = await ctx.newPage(), req2 = []; p2.on('request', r => req2.push(r.url())); p2.on('pageerror', e => errs.push(String(e)));

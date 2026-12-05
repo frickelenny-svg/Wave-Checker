@@ -33,6 +33,7 @@ const RECHT={
    '<li>Respektvoll bleiben: keine Beleidigungen, keine persönlichen Angriffe.</li>'+
    '<li>Keine Werbung, kein Spam, keine Links zu Signal-Gruppen oder Bezahl-Angeboten.</li>'+
    '<li>Keine Anlageversprechen („garantiert“, „sicherer Gewinn“). Zählungen sind Meinungen, keine Empfehlungen.</li>'+
+   '<li>Prognosen sind Meinungen. Keine Kauf- oder Verkaufsaufforderungen, keine Versprechen.</li>'+
    '<li>Nur eigene Charts oder Bilder, die du teilen darfst (z. B. eigene TradingView-Screenshots).</li>'+
    '<li>Verstöße bitte melden. Ich kann Beiträge löschen und Geräte oder Konten sperren.</li></ol>']]}};
 // Link auf eine der Seiten (für Fließtext, z. B. „Mit der Anmeldung akzeptierst du …“)

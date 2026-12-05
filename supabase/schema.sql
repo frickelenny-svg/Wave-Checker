@@ -299,6 +299,14 @@ begin
   return n;
 end $$;
 
+-- Prognose eines Beitrags (05.12.2026, Lenny; Tabelle forecasts im Abschnitt „Prognosen“ weiter unten). plpgsql, damit die Tabelle erst beim Aufruf da sein muss.
+create or replace function public._fc_of(p_post bigint) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  return (select public._fc_json(f) from public.forecasts f where f.post_id = p_post);
+exception when undefined_table or undefined_function then return null;
+end $$;
+
 -- Ein Beitrag als JSON (für Listen und Detail)
 create or replace function public._post_json(p public.posts, pr public.profiles) returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -312,7 +320,8 @@ language sql stable security definer set search_path = public as $$
     -- seit 04.12.2026: @Name des Verfassers (Vorlage „Zählung von @Name“) und Anzahl der Gegenzählungen
     'handle', case when pr.is_anon then null else to_jsonb(pr)->>'handle' end, -- to_jsonb: Spalte handle entsteht erst weiter unten (Freunde)
     'counters', (select count(*) from public.post_counts k where k.post_id = p.id
-                   and (not k.hidden or k.author_id = auth.uid() or public.is_admin())))
+                   and (not k.hidden or k.author_id = auth.uid() or public.is_admin())),
+    'forecast', public._fc_of(p.id)) -- Prognose (05.12.2026)
 $$;
 
 -- =====================================================================================================================
@@ -486,6 +495,11 @@ begin
   delete from public.reports where target_type = 'comment' and target_id in (select c.id from public.comments c where c.post_id = p_id);
   delete from public.reports where target_type = 'post' and target_id = p_id;
   delete from public.reports where target_type = 'counter' and target_id in (select k.id from public.post_counts k where k.post_id = p_id);
+  -- Prognose (05.12.2026): offene bleibt in der Statistik als „zurückgezogen“, ausgewertete behalten ihren Status (post_id wird null)
+  begin
+    update public.forecasts set status = 'withdrawn', resolved_at = now() where post_id = p_id and status = 'open';
+  exception when undefined_table then null;
+  end;
   delete from public.posts where id = p_id;
   if p.author_id <> me.id then
     insert into public.admin_log (admin_id, action, target) values (me.id, 'post_delete', p_id::text || ' ' || p.title);
@@ -1405,6 +1419,7 @@ create table if not exists public.push_prefs (
   req     boolean not null default true,   -- Freundschaftsanfragen und angenommene Anfragen
   reply   boolean not null default true    -- Antworten (Kommentare) auf meine Beiträge
 );
+alter table public.push_prefs add column if not exists fc boolean not null default true; -- eigene Prognose ausgewertet (05.12.2026)
 
 -- „Chat gerade offen“: die App meldet alle 15 Sekunden, solange ein Privatchat sichtbar ist (dm_here); 35 Sekunden gilt er als offen
 create table if not exists public.push_here (
@@ -1425,6 +1440,9 @@ create table if not exists public.push_queue (
   claimed_at timestamptz
 );
 create index if not exists push_queue_open_idx on public.push_queue (created_at) where claimed_at is null;
+-- seit 05.12.2026 auch 'fc' (eigene Prognose ausgewertet; ref = Prognose)
+alter table public.push_queue drop constraint if exists push_queue_kind_check;
+alter table public.push_queue add constraint push_queue_kind_check check (kind in ('dm','req','acc','reply','fc'));
 
 create table if not exists public.push_cfg (
   id  int primary key check (id = 1),
@@ -1484,15 +1502,17 @@ begin
   select * into pr from public.push_prefs where user_id = me.id;
   return jsonb_build_object('on', exists (select 1 from public.push_subs where user_id = me.id and endpoint = p_endpoint),
     'devices', (select count(*) from public.push_subs where user_id = me.id),
-    'dm', coalesce(pr.dm, true), 'req', coalesce(pr.req, true), 'reply', coalesce(pr.reply, true));
+    'dm', coalesce(pr.dm, true), 'req', coalesce(pr.req, true), 'reply', coalesce(pr.reply, true), 'fc', coalesce(pr.fc, true));
 end $$;
 
-create or replace function public.push_prefs_set(p_dm boolean, p_req boolean, p_reply boolean) returns void
+-- p_fc (05.12.2026): Prognose ausgewertet; null = unverändert (ältere App-Versionen schicken nur drei Werte)
+drop function if exists public.push_prefs_set(boolean, boolean, boolean);
+create or replace function public.push_prefs_set(p_dm boolean, p_req boolean, p_reply boolean, p_fc boolean default null) returns void
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles := public._acct();
 begin
-  insert into public.push_prefs (user_id, dm, req, reply) values (me.id, coalesce(p_dm, true), coalesce(p_req, true), coalesce(p_reply, true))
-  on conflict (user_id) do update set dm = excluded.dm, req = excluded.req, reply = excluded.reply;
+  insert into public.push_prefs (user_id, dm, req, reply, fc) values (me.id, coalesce(p_dm, true), coalesce(p_req, true), coalesce(p_reply, true), coalesce(p_fc, true))
+  on conflict (user_id) do update set dm = excluded.dm, req = excluded.req, reply = excluded.reply, fc = coalesce(p_fc, public.push_prefs.fc);
 end $$;
 
 -- Privatchat sichtbar (p_on) bzw. verlassen
@@ -1574,13 +1594,14 @@ begin
     where (c.kind <> 'req' or exists (select 1 from public.friend_requests r where r.from_id = c.actor and r.to_id = c.user_id))
       and (c.kind <> 'acc' or public._friends(c.user_id, c.actor))
       and (c.kind <> 'reply' or exists (select 1 from public.comments m where m.id = c.item and not m.hidden))
-      and (c.kind <> 'dm' or not public._blocked(c.user_id, c.actor))),
+      and (c.kind <> 'dm' or not public._blocked(c.user_id, c.actor))
+      and (c.kind <> 'fc' or exists (select 1 from public.forecasts f where f.id = c.ref and f.status <> 'open'))),
   g as (
     select user_id, kind, ref, count(*) n, count(distinct actor) actors, max(item) item,
       (array_agg(actor order by id desc))[1] actor
     from live group by user_id, kind, ref),
   x as (
-    select g.*, pr.dm, pr.req, pr.reply, ch.a, ch.b, ch.a_read, ch.b_read, h.at here_at
+    select g.*, pr.dm, pr.req, pr.reply, pr.fc, ch.a, ch.b, ch.a_read, ch.b_read, h.at here_at
     from g
     left join public.push_prefs pr on pr.user_id = g.user_id
     left join public.dm_chats ch on g.kind = 'dm' and ch.id = g.ref
@@ -1596,11 +1617,13 @@ begin
       'who', case when x.kind = 'reply' then (select m.author_name from public.comments m where m.id = x.item) end,
       'title', case when x.kind = 'reply' then (select left(p.title, 80) from public.posts p where p.id = x.ref) end,
       'chat', case when x.kind = 'acc' then public._chat(x.user_id, x.actor) end,
+      'fc', case when x.kind = 'fc' then (select jsonb_build_object('symbol', f.symbol, 'market', f.market, 'status', f.status, 'post', f.post_id)
+                                          from public.forecasts f where f.id = x.ref) end,
       'subs', (select jsonb_agg(jsonb_build_object('id', s.id, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth))
                from public.push_subs s where s.user_id = x.user_id)) it
     from x
     where exists (select 1 from public.push_subs s where s.user_id = x.user_id)
-      and case x.kind when 'dm' then coalesce(x.dm, true) when 'reply' then coalesce(x.reply, true) else coalesce(x.req, true) end
+      and case x.kind when 'dm' then coalesce(x.dm, true) when 'reply' then coalesce(x.reply, true) when 'fc' then coalesce(x.fc, true) else coalesce(x.req, true) end
       and (x.kind <> 'dm' or (
             x.item > case when x.a = x.user_id then x.a_read else x.b_read end          -- noch nicht gelesen
         and (x.here_at is null or x.here_at < now() - interval '35 seconds')))        -- Chat nicht gerade offen
@@ -1625,9 +1648,9 @@ revoke all on function public._push_add(uuid, text, bigint, uuid, bigint), publi
   public.push_gone(text, bigint[], bigint[]) from public, anon, authenticated;
 grant execute on function public.push_claim(text), public.push_gone(text, bigint[], bigint[]) to service_role;
 revoke all on function public.push_sub_save(text, text, text, text), public.push_sub_delete(text), public.push_state(text),
-  public.push_prefs_set(boolean, boolean, boolean), public.dm_here(bigint, boolean) from public, anon;
+  public.push_prefs_set(boolean, boolean, boolean, boolean), public.dm_here(bigint, boolean) from public, anon;
 grant execute on function public.push_sub_save(text, text, text, text), public.push_sub_delete(text), public.push_state(text),
-  public.push_prefs_set(boolean, boolean, boolean), public.dm_here(bigint, boolean) to authenticated;
+  public.push_prefs_set(boolean, boolean, boolean, boolean), public.dm_here(bigint, boolean) to authenticated;
 
 -- =====================================================================================================================
 -- Lernfortschritt im Konto (03.12.2026, Lenny): Level/Punkte/Serie (progress), Ränge (ranks), Tagesaufgabe (daily), Rangaufstiege (rankNew),
@@ -1929,6 +1952,235 @@ end $$;
 
 revoke all on function public._seen_ts(text) from public, anon, authenticated;
 grant execute on function public.channel_unread(jsonb, text), public.channel_seen_set(text) to anon, authenticated;
+
+-- =====================================================================================================================
+-- Prognosen mit automatischer Auswertung und Trefferquote (05.12.2026, Lenny). Übersicht und Einrichtung: docs/community.md, Abschnitt „Prognosen“.
+-- · Nur Konten, nur in # Aktien und # Crypto (Allgemein und Gold+). Angelegt wird ein Beitrag mit Prognose ausschließlich über die Edge Function
+--   prognosen (Aktion create): Sie fragt den aktuellen Kurs bei der Kursquelle ab und ruft forecast_post_create als Service-Rolle auf. So kann
+--   niemand einen erfundenen Startkurs speichern. Symbol, Richtung, Ziel, Invalidierung und Frist lassen sich danach nicht mehr ändern
+--   (es gibt keine Funktion dafür; RLS ohne Regeln = kein direkter Zugriff).
+-- · Auswertung: dieselbe Edge Function (Aktion run, per pg_cron nach US-Börsenschluss) holt mit fc_due die offenen Prognosen je Symbol (jedes
+--   Symbol einmal pro Lauf), prüft die Tageskerzen seit checked_to und schreibt mit fc_save das Ergebnis. Statuswechsel → Push an den Verfasser.
+-- · Löscht der Verfasser den Beitrag einer offenen Prognose, bleibt sie als „zurückgezogen“ in der Statistik (post_delete).
+-- · Trefferquote je Zeitraum: kurz (1 Woche, 1 Monat), mittel (3, 6 Monate), lang (1, 2 Jahre); forecast_stats für alle lesbar.
+-- =====================================================================================================================
+create table if not exists public.forecasts (
+  id             bigint generated always as identity primary key,
+  post_id        bigint references public.posts(id) on delete set null,     -- null = Beitrag gelöscht
+  user_id        uuid not null references public.profiles(id) on delete cascade,
+  channel_id     text not null references public.channels(id),
+  symbol         text not null check (symbol ~ '^[A-Z0-9.]{1,16}$'),          -- Anzeige, z. B. BTCUSD, AAPL, EURUSD
+  market         text not null check (market in ('crypto','us','fx')),
+  source         text not null check (source ~ '^[a-z0-9]{2,20}$'),          -- Kursquelle, z. B. binance, twelvedata
+  src_symbol     text not null check (char_length(src_symbol) between 1 and 30), -- Symbol bei der Quelle, z. B. BTCUSDT, EUR/USD
+  name           text check (name is null or char_length(name) <= 80),
+  dir            text not null check (dir in ('up','down')),
+  start_price    numeric not null check (start_price > 0 and start_price < 1e12),
+  target         numeric not null check (target > 0 and target < 1e12),
+  inval          numeric not null check (inval > 0 and inval < 1e12),
+  horizon        text not null check (horizon in ('1w','1m','3m','6m','1y','2y')),
+  created_at     timestamptz not null default now(),
+  until          timestamptz not null,                                         -- Frist
+  status         text not null default 'open' check (status in ('open','hit','invalid','expired','unclear','withdrawn')),
+  resolved_at    timestamptz,
+  resolved_price numeric,
+  checked_to     timestamptz not null default now(),                           -- bis hierhin ohne Treffer geprüft
+  checked_at     timestamptz,                                                  -- letzter Lauf
+  constraint forecasts_order check ((dir = 'up' and target > start_price and start_price > inval)
+                                 or (dir = 'down' and target < start_price and start_price < inval))
+);
+create unique index if not exists forecasts_post_uniq on public.forecasts (post_id) where post_id is not null;
+create index if not exists forecasts_open_idx on public.forecasts (source, src_symbol) where status = 'open';
+create index if not exists forecasts_user_idx on public.forecasts (user_id);
+
+-- Zwischenspeicher der Edge Function (Kurse 60 s, Symbolsuche 7 Tage, Symbolliste Binance 1 Tag) und Abfragezähler je Quelle (Tag/Minute)
+create table if not exists public.fc_cache (k text primary key, v jsonb not null, at timestamptz not null default now());
+create table if not exists public.fc_rate (source text not null, slot text not null, n int not null default 0, at timestamptz not null default now(),
+  primary key (source, slot));
+-- Adresse und Schlüssel für den Aufruf der Auswertung durch pg_cron (wie push_cfg; nur die Datenbank und die Function kennen ihn)
+create table if not exists public.fc_cfg (id int primary key check (id = 1), url text not null, key text not null);
+insert into public.fc_cfg (id, url, key)
+values (1, 'https://yepybpgsnlxfeaqidkqj.supabase.co/functions/v1/prognosen',
+        replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''))
+on conflict (id) do update set url = excluded.url;
+
+alter table public.forecasts enable row level security; -- keine Regeln: nur über die Funktionen
+alter table public.fc_cache  enable row level security;
+alter table public.fc_rate   enable row level security;
+alter table public.fc_cfg    enable row level security;
+revoke all on public.forecasts, public.fc_cache, public.fc_rate, public.fc_cfg from anon, authenticated;
+
+-- Zeitraum der Trefferquote
+create or replace function public._fc_period(h text) returns text
+language sql immutable as $$ select case when h in ('1w','1m') then 'kurz' when h in ('3m','6m') then 'mittel' else 'lang' end $$;
+create or replace function public._fc_interval(h text) returns interval
+language sql immutable as $$
+  select case h when '1w' then interval '7 days' when '1m' then interval '1 month' when '3m' then interval '3 months'
+                when '6m' then interval '6 months' when '1y' then interval '1 year' when '2y' then interval '2 years' end
+$$;
+-- Prognose als JSON für den Kasten im Beitrag (ohne Kursquelle, ohne Live-Kurse)
+create or replace function public._fc_json(f public.forecasts) returns jsonb
+language sql stable as $$
+  select jsonb_build_object('id', f.id, 'symbol', f.symbol, 'name', f.name, 'market', f.market, 'dir', f.dir, 'start', f.start_price,
+    'target', f.target, 'inval', f.inval, 'horizon', f.horizon, 'created_at', f.created_at, 'until', f.until, 'status', f.status,
+    'resolved_at', f.resolved_at, 'resolved_price', f.resolved_price)
+$$;
+
+-- Beitrag mit Prognose anlegen (nur Edge Function prognosen, Service-Rolle). p_fc = {symbol, market, source, src_symbol, name, dir, target,
+-- inval, horizon, price}; price = gerade abgefragter Kurs. Fehler: need_account, fc_channel, fc_bad, fc_order (Ziel/Kurs/Invalidierung).
+create or replace function public.forecast_post_create(p_uid uuid, p_channel text, p_title text, p_body text, p_kind text, p_image text,
+  p_check_state text, p_check_text text, p_fc jsonb) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._profile(p_uid); d text; t numeric; i numeric; pr numeric; h text; nid bigint;
+begin
+  if me.is_anon then raise exception 'need_account'; end if;
+  if p_channel not in ('all-aktien','all-crypto','gold-aktien','gold-crypto') then raise exception 'fc_channel'; end if;
+  begin
+    d := p_fc->>'dir'; h := p_fc->>'horizon'; t := (p_fc->>'target')::numeric; i := (p_fc->>'inval')::numeric; pr := (p_fc->>'price')::numeric;
+  exception when others then raise exception 'fc_bad';
+  end;
+  if d not in ('up','down') or h not in ('1w','1m','3m','6m','1y','2y') or t is null or i is null or pr is null
+     or t <= 0 or i <= 0 or pr <= 0 or t >= 1e12 or i >= 1e12
+     or coalesce(p_fc->>'symbol', '') !~ '^[A-Z0-9.]{1,16}$' or coalesce(p_fc->>'market', '') not in ('crypto','us','fx') then
+    raise exception 'fc_bad';
+  end if;
+  if (d = 'up' and not (t > pr and pr > i)) or (d = 'down' and not (t < pr and pr < i)) then raise exception 'fc_order'; end if;
+  nid := public._post_create(me, p_channel, null, p_title, p_body, p_kind, p_image, p_check_state, p_check_text);
+  insert into public.forecasts (post_id, user_id, channel_id, symbol, market, source, src_symbol, name, dir, start_price, target, inval, horizon,
+    until, checked_to)
+  values (nid, me.id, p_channel, p_fc->>'symbol', p_fc->>'market', p_fc->>'source', p_fc->>'src_symbol', left(p_fc->>'name', 80), d, pr, t, i, h,
+    now() + public._fc_interval(h), now());
+  return nid;
+end $$;
+
+-- Trefferquote eines Mitglieds (für alle lesbar): je Zeitraum Treffer (Ziel erreicht), kein Treffer (invalidiert, abgelaufen), unklar, offen,
+-- zurückgezogen. Die App zeigt die Quote erst ab 5 aufgelösten (Treffer + kein Treffer) im Zeitraum.
+create or replace function public.forecast_stats(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'user', (select jsonb_build_object('id', p.id, 'name', coalesce(p.name, to_jsonb(p)->>'handle'), 'handle', to_jsonb(p)->>'handle',
+               'rank', public.eff_rank(p), 'anon', p.is_anon) from public.profiles p where p.id = p_user),
+    'k', (select jsonb_object_agg(g.per, g.j) from (
+            select z.per, jsonb_build_object(
+              'hit', count(f.id) filter (where f.status = 'hit'),
+              'miss', count(f.id) filter (where f.status in ('invalid','expired')),
+              'unclear', count(f.id) filter (where f.status = 'unclear'),
+              'open', count(f.id) filter (where f.status = 'open'),
+              'withdrawn', count(f.id) filter (where f.status = 'withdrawn')) j
+            from (values ('kurz'), ('mittel'), ('lang')) z(per)
+            left join public.forecasts f on f.user_id = p_user and public._fc_period(f.horizon) = z.per
+            group by z.per) g))
+$$;
+
+-- ---- Edge Function prognosen (nur Service-Rolle)
+create or replace function public._fc_key(p_key text) returns void
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if p_key is null or p_key is distinct from (select key from public.fc_cfg where id = 1) then raise exception 'bad_key'; end if;
+end $$;
+
+create or replace function public.fc_cache_get(p_k text, p_sec int) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select v from public.fc_cache where k = p_k and at > now() - make_interval(secs => p_sec)
+$$;
+create or replace function public.fc_cache_put(p_k text, p_v jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if char_length(p_k) > 200 or char_length(p_v::text) > 400000 then return; end if;
+  insert into public.fc_cache (k, v, at) values (p_k, p_v, now()) on conflict (k) do update set v = excluded.v, at = now();
+  delete from public.fc_cache where at < now() - interval '30 days';
+end $$;
+
+-- Eine Abfrage bei einer Quelle anmelden: 'ok', 'minute' (Minutengrenze erreicht) oder 'day' (Tagesgrenze erreicht). Zählt nur bei 'ok'.
+create or replace function public.fc_take(p_source text, p_min int, p_day int) returns text
+language plpgsql security definer set search_path = public as $$
+declare d text := 'd:' || to_char(now() at time zone 'utc', 'YYYY-MM-DD'); m text := 'm:' || to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI');
+  dn int; mn int;
+begin
+  insert into public.fc_rate (source, slot) values (p_source, d), (p_source, m) on conflict do nothing;
+  select n into dn from public.fc_rate where source = p_source and slot = d for update;
+  select n into mn from public.fc_rate where source = p_source and slot = m for update;
+  if dn >= p_day then return 'day'; end if;
+  if mn >= p_min then return 'minute'; end if;
+  update public.fc_rate set n = n + 1 where source = p_source and slot in (d, m);
+  delete from public.fc_rate where at < now() - interval '3 days';
+  return 'ok';
+end $$;
+
+-- Offene Prognosen je Symbol, die heute noch nicht geprüft wurden (älteste zuerst). Jedes Symbol kommt einmal vor, mit allen seinen Prognosen.
+create or replace function public.fc_due(p_key text, p_max int default 200) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jsonb;
+begin
+  perform public._fc_key(p_key);
+  select coalesce(jsonb_agg(g.j order by g.oldest), '[]'::jsonb) into r from (
+    select min(coalesce(f.checked_at, 'epoch'::timestamptz)) oldest,
+      jsonb_build_object('source', f.source, 'src_symbol', f.src_symbol, 'symbol', f.symbol, 'market', f.market,
+        'items', jsonb_agg(jsonb_build_object('id', f.id, 'dir', f.dir, 'target', f.target, 'inval', f.inval, 'created_at', f.created_at,
+                 'until', f.until, 'checked_to', f.checked_to) order by f.id)) j
+    from public.forecasts f
+    where f.status = 'open' and (f.checked_at is null or f.checked_at < now() - interval '20 hours')
+    group by f.source, f.src_symbol, f.symbol, f.market
+    order by 1 limit least(greatest(coalesce(p_max, 200), 1), 500)) g;
+  return r;
+end $$;
+
+-- Ergebnis speichern: p_list = [{id, status? ('hit','invalid','expired','unclear'), at?, price?, checked_to?}]. Nur offene Prognosen ändern sich;
+-- bei einem Statuswechsel bekommt der Verfasser eine Push-Mitteilung (falls er Mitteilungen erlaubt hat).
+create or replace function public.fc_save(p_key text, p_list jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare x jsonb; f public.forecasts; st text; n int := 0;
+begin
+  perform public._fc_key(p_key);
+  for x in select * from jsonb_array_elements(coalesce(p_list, '[]'::jsonb)) loop
+    select * into f from public.forecasts where id = (x->>'id')::bigint and status = 'open' for update;
+    if not found then continue; end if;
+    st := x->>'status';
+    if st is not null and st not in ('hit','invalid','expired','unclear') then raise exception 'bad_status'; end if;
+    update public.forecasts set checked_at = now(),
+      checked_to = greatest(checked_to, least(coalesce((x->>'checked_to')::timestamptz, checked_to), now())),
+      status = coalesce(st, status),
+      resolved_at = case when st is not null then coalesce((x->>'at')::timestamptz, now()) end,
+      resolved_price = case when st is not null then (x->>'price')::numeric end
+    where id = f.id;
+    if st is not null then
+      n := n + 1;
+      perform public._push_add(f.user_id, 'fc', f.id, null, null);
+    end if;
+  end loop;
+  return n;
+end $$;
+
+-- Anstoß durch pg_cron (Fehler halten nichts auf)
+create or replace function public.fc_kick() returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.fc_cfg;
+begin
+  select * into c from public.fc_cfg where id = 1;
+  perform net.http_post(url := c.url, body := '{"action":"run"}'::jsonb,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-fc-key', c.key, 'x-region', 'eu-central-1'), timeout_milliseconds := 5000);
+exception when others then null;
+end $$;
+
+-- Zeitplan: alle 15 Minuten von 21:00 bis 03:45 UTC (nach US-Börsenschluss 20:00 bzw. 21:00 UTC). Jeder Lauf nimmt nur Symbole, die heute
+-- noch nicht dran waren; ist ein Tages- oder Minutenlimit erreicht, macht der nächste Lauf weiter. Ohne pg_cron: Hinweis, sonst nichts.
+do $$ begin
+  create extension if not exists pg_cron;
+exception when others then raise notice 'pg_cron nicht verfügbar: %', sqlerrm;
+end $$;
+do $$ begin
+  perform cron.schedule('prognosen-auswerten', '*/15 21-23,0-3 * * *', 'select public.fc_kick()');
+exception when others then raise notice 'Zeitplan für Prognosen nicht angelegt: %', sqlerrm;
+end $$;
+
+revoke all on function public._fc_period(text), public._fc_interval(text), public._fc_json(public.forecasts), public._fc_of(bigint),
+  public.forecast_post_create(uuid, text, text, text, text, text, text, text, jsonb), public._fc_key(text), public.fc_cache_get(text, int),
+  public.fc_cache_put(text, jsonb), public.fc_take(text, int, int), public.fc_due(text, int), public.fc_save(text, jsonb), public.fc_kick()
+  from public, anon, authenticated;
+grant execute on function public._fc_of(bigint) to anon, authenticated; -- wird in _post_json (security definer) aufgerufen
+grant execute on function public.forecast_post_create(uuid, text, text, text, text, text, text, text, jsonb), public.fc_cache_get(text, int),
+  public.fc_cache_put(text, jsonb), public.fc_take(text, int, int), public.fc_due(text, int), public.fc_save(text, jsonb) to service_role;
+grant execute on function public.forecast_stats(uuid) to anon, authenticated;
 
 -- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).

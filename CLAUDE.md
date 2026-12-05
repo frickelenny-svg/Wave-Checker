@@ -61,12 +61,14 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Community: Freunde und Privatchats (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
 | Chart-Galerie „Meine Charts“, Teilen als Kopie, eigene Zählung mit Vorlage, Gegenzählungen (`charts`, `glSave`, `glOpen`, `glMine`, `glTpl`, `glPathOut`, `GLSRC`) | `js/community/galerie.js` |
 | Lernfortschritt im Konto abgleichen (`fsRun`, `fsSoon`, `fsLogin`, `fsReset`, `FSKEYS`) | `js/community/fortschritt.js` |
+| Prognosen: Schalter und Felder in „Neuer Beitrag“ (`fcFormHtml`, `fcBind`, `fcCheck`, `fcCreate`, `fcErr`), Kasten (`fcBox`), Profil mit Trefferquote (`fcProfile`, `fcStatsHtml`) | `js/community/prognosen.js` |
 | Push-Mitteilungen und Web-App: Hinweis, Ein-/Ausschalten, Konto-Schalter, Anleitung „Als App installieren“, Öffnen beim Antippen (`PUSH_KEY`, `pushAskShow`, `pushOn`, `pushOff`, `pushPanelFill`, `pushHowTo`, `pushGo`, `pushDeep`, `pushHere`) | `js/community/mitteilungen.js` |
 | Service Worker (nur Push und Antippen, kein Zwischenspeicher), Manifest, App-Symbole | `sw.js`, `manifest.webmanifest`, `icons/` |
 | Community: Datenbank, Regeln (RLS), Funktionen, Storage | `supabase/schema.sql` |
 | Community: Edge Function Gast-Schreiben mit Turnstile-Prüfung | `supabase/functions/gast-schreiben/index.ts` |
 | Community: Edge Function Löschjob Privatchat-Dateien (90 Tage) | `supabase/functions/dateien-aufraeumen/index.ts` |
 | Community: Edge Function Push-Mitteilungen (Web Push, VAPID) | `supabase/functions/push-senden/index.ts` |
+| Community: Edge Function Prognosen (Kursquellen Binance/Twelve Data, Anlegen, tägliche Auswertung) | `supabase/functions/prognosen/index.ts` |
 | Start der App, Menü-Knopf um die Modus-Funktionen, `TUTS` | `js/start.js` |
 
 `js/modi/prognose.js` ist eine einzige Funktion `progn` (rund 920 Zeilen), weil alle Teile denselben Zustand teilen (Ansicht, Punkte, Bild);
@@ -84,6 +86,23 @@ localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `wa
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
+
+## Prognosen mit Auswertung und Trefferquote (seit 05.12.2026, Lenny)
+**Details und Einrichtung: [docs/community.md](docs/community.md), Abschnitt „Prognosen“. Dafür muss Lenny: schema.sql erneut im SQL Editor ausführen, pg_cron und
+pg_net einschalten, Secret `TWELVEDATA_KEY` (Twelve Data) anlegen, Function `prognosen` deployen (Verify JWT aus).** Ohne das: Posten mit Prognose scheitert, sonst nichts.
+- Schalter „Als Prognose markieren“ in „Neuer Beitrag“ nur in # Aktien/# Crypto (`FC_CH`, auch Gold+), Rohstoffe „Für Rohstoffe bald“, nur Konten. Symbol, Richtung,
+  Ziel, Invalidierung, Frist (1w–2y). Anlegen nur über die Edge Function `prognosen` (Aktion `create`: Kurs abfragen, „steigt: Ziel > Kurs > Invalidierung“ bzw.
+  umgekehrt, `forecast_post_create`); danach nichts davon änderbar. **Kursabfragen nur in der Function, der Twelve-Data-Schlüssel nie im Browser.**
+- Kasten `fcBox` im Beitrag und in der Chat-Liste (aus `_post_json.forecast`), Status offen/Ziel erreicht/invalidiert/abgelaufen/unklar/zurückgezogen, „Meinung des
+  Verfassers, keine Anlageberatung.“ Namen von Konten sind für alle ein Knopf zum Profil mit Trefferquote (`cmWho(id, name, anon)`; Admin weiter `cmUser`), eigenes
+  über das Rang-Blatt (`#rkfc` → `cmGo('fc')`). Quote je Zeitraum kurz/mittel/lang erst ab 5 ausgewerteten (`FC_MIN`). Löschen eines Beitrags mit offener Prognose
+  = „zurückgezogen“ (`post_delete`).
+- Auswertung: pg_cron `prognosen-auswerten` (alle 15 min, 21–03:45 UTC) → `fc_kick` → Function `run` (je Symbol einmal Tageskerzen, Stundenkerzen nur bei Treffer am
+  selben Tag bzw. am Tag des Postens, Limits in `fc_rate`) → `fc_save` → Push (Art `fc`, Schalter „Meine Prognosen ausgewertet“). Neue Kursquelle: Objekt mit der
+  Schnittstelle `Kursquelle` in der Function, Eintrag in `QUELLEN`/`MARKT`.
+- Community-Regel „Prognosen sind Meinungen. Keine Kauf- oder Verkaufsaufforderungen, keine Versprechen.“ Datenschutzerklärung noch nicht ergänzt (Text kommt von Lenny).
+- Tests: `node tests/prognosen-db.js` (ohne Browser, rund 2 s; Kursquellen-Attrappe `tests/prognosen/markt.js`) und `node tests/prognosen.js` (Playwright,
+  Handy/iPad/PC, rund 30 s). Nach Änderungen an Prognosen, `post_delete`, `_post_json` oder `push_claim` zusammen mit `tests/community.js` und `tests/push-db.js`.
 
 ## Ungelesen je Chat, geteilte Charts besser lesbar (seit 04.12.2026 abends, Lenny)
 **Details: [docs/community.md](docs/community.md), Abschnitte „Geteilte Charts besser lesbar“ und „Zahl neben den Chats = ungelesen“. schema.sql muss dafür erneut im

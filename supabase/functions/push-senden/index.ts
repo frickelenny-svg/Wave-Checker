@@ -1,5 +1,5 @@
 // Supabase Edge Function „push-senden“ (02.12.2026, Lenny): schickt Push-Mitteilungen (Web Push mit VAPID) bei neuer Privatnachricht,
-// Freundschaftsanfrage, angenommener Anfrage und Kommentar unter einem eigenen Beitrag.
+// Freundschaftsanfrage, angenommener Anfrage und Kommentar unter einem eigenen Beitrag, seit 05.12.2026 auch, wenn eine eigene Prognose ausgewertet ist.
 // Ablauf: Ein Trigger in der Datenbank (supabase/schema.sql, Abschnitt „Push-Mitteilungen“) legt einen Eintrag in push_queue an und ruft
 // diese Function über pg_net mit dem Schlüssel aus push_cfg auf (Kopfzeile x-push-key). Die Function holt mit push_claim alles ab, was
 // mindestens 4 Sekunden alt ist (schnelle Folgen werden so zusammengefasst; Einstellungen, „schon gelesen“ und „Chat gerade offen“ prüft die
@@ -14,7 +14,8 @@ type Env = (k: string) => string | undefined;
 type Opt = { sleep?: (ms: number) => Promise<void>, now?: () => number, maxMs?: number };
 type Sub = { id: number, endpoint: string, p256dh: string, auth: string };
 type Item = { kind: string, ref: number | null, n: number, actors: number, actor: string | null, unread: number | null, body: string | null,
-  file: string | null, who: string | null, title: string | null, chat: number | null, subs: Sub[] };
+  file: string | null, who: string | null, title: string | null, chat: number | null, subs: Sub[],
+  fc?: { symbol: string, market: string, status: string, post: number | null } | null }; // fc: eigene Prognose ausgewertet (05.12.2026)
 
 const SUBJECT = 'mailto:wavechecker.info@gmail.com'; // Kontakt für die Push-Dienste (steht auch im Impressum)
 const enc = new TextEncoder();
@@ -77,6 +78,12 @@ export function message(it: Item): { title: string, body: string, tag: string, u
     tag: 'req', url: '/?community=1&freunde=anfragen' };
   if (it.kind === 'acc') return { title: 'Anfrage angenommen', body: who + ' hat deine Freundschaftsanfrage angenommen.',
     tag: 'acc-' + (it.chat || ''), url: it.chat ? '/?community=1&dm=' + it.chat : '/?community=1&freunde=chats' };
+  if (it.kind === 'fc') { // Prognose ausgewertet (05.12.2026): „Deine BTC-Prognose hat das Ziel erreicht“
+    const f = it.fc || { symbol: '', market: '', status: '', post: null }, s = f.market === 'crypto' ? f.symbol.replace(/USD$/, '') : f.symbol;
+    const what = ({ hit: 'hat das Ziel erreicht', invalid: 'wurde invalidiert', expired: 'ist abgelaufen', unclear: 'ist unklar ausgegangen' } as Record<string, string>)[f.status] || 'wurde ausgewertet';
+    return { title: 'Deine ' + s + '-Prognose ' + what, body: f.status === 'unclear' ? 'Ziel und Invalidierung wurden am selben Tag erreicht.' : 'Tippe, um den Beitrag zu öffnen.',
+      tag: 'fc-' + it.ref, url: f.post ? '/?community=1&post=' + f.post : '/?community=1' };
+  }
   const t = '„' + cut(it.title, 60) + '“';
   return { title: it.n > 1 ? it.n + ' neue Antworten auf ' + t : (it.who || 'Jemand') + ' hat geantwortet', body: it.n > 1 ? 'Zuletzt ' + (it.who || '') + ': ' + cut(it.body, 100) : t + ': ' + cut(it.body, 100),
     tag: 'reply-' + it.ref, url: '/?community=1&post=' + it.ref };

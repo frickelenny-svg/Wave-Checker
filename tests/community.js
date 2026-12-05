@@ -299,7 +299,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok(await page.$eval('#cmpub', b => b.disabled), 'Posten ohne Titel nicht gesperrt');
       ok((await page.$$('.cmtool')).length === 2 && !(await page.$('.cmatt')) && (await txt('.cmtools')).includes('Bild') && (await txt('.cmtools')).includes('Geprüfte Zählung'), 'Werkzeugleiste Bild/Geprüfte Zählung');
       ok((await txt('.cmcrl')).trim() === 'Es gelten die Community-Regeln und die Datenschutzerklärung.' && (await page.$$('.cmcrl a')).length === 2, 'Hinweiszeile: ' + await txt('.cmcrl'));
-      ok((await page.$$('.cmcw .cmsmall')).length === 0 && !(await txt('.cmcw')).includes('Anlageversprechen'), 'alte Hinweise noch da');
+      ok((await page.$$('.cmcw .cmsmall:not(.fcsec *)')).length === 0 && !(await txt('.cmcw')).includes('Anlageversprechen'), 'alte Hinweise noch da');
       ok((await page.getAttribute('#cmbody', 'placeholder')) === 'Beschreib deine Zählung oder Frage …', 'Platzhalter Text');
       const geo = await page.evaluate(() => { const r = document.querySelector('.cmcw').getBoundingClientRect(); return { x: r.left, w: r.width, top: r.top, h: r.height, vw: innerWidth, vh: innerHeight }; });
       if (name === 'Handy') ok(geo.x === 0 && geo.w === geo.vw && geo.top <= 1 && Math.abs(geo.h - geo.vh) <= 1, 'Handy: Ansicht füllt den Bildschirm nicht ' + JSON.stringify(geo));
