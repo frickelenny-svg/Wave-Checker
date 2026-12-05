@@ -236,6 +236,15 @@ die Füllung des Labels).
 - Profil: zusätzliche Kacheln „INKLUSIVE PRIVATER PROGNOSEN“ (Fläche `--chip`, vor der Quote klein „Inklusive privater Prognosen:“), nur wenn der Schalter an ist.
 - Rang-Blatt: Schalter „Trefferquote inkl. privater Prognosen im Profil zeigen“ unter „Meine Trefferquote“; gesperrt grau mit „Wieder einschaltbar ab …“.
 
+## Statistik (seit 05.12.2026 nachts, Lenny; nur Admin)
+- Community-Ansicht wie die Moderation: Zurück-Pille „← Moderation“, Überschrift „Statistik“ (`.cmh1`), ein Satz in `--muted`. In der Moderation Knopf „Statistik“ mit Strich-Icon Linie.
+- Kacheln (`.nstile`, weiße Karten): oben Bezeichnung 13 px fett `--muted`, Zahl Bricolage 800 1,9 rem, darunter „3 angemeldet · 1 Gast“ in `--muted`. Handy 2 Spalten, ab 700 px 4.
+- Karten mit Überschrift links und Umschalter rechts (`.nsseg`: zwei Knöpfe ≥ 40 px, aktiv `--accent`/weiß, `aria-pressed`). Nur eine Reihe je Diagramm, also eine Farbe (`--accent`),
+  keine Legende; Raster `--line-soft`, Achsenschrift 11 px `--muted`, Linie 2 px, Fadenkreuz gestrichelt mit Punkt (Rand `--surface`) und Kästchen (Datum, Anzahl, davon angemeldet/Gäste).
+  Das Diagramm wird in der Breite der Karte gezeichnet (Schrift bleibt am Handy lesbar).
+- Balken waagerecht: Name, Balken 14 px auf `--chip` (Ende 4 px rund), Wert rechts (tabellarische Ziffern), Tooltip über `title`. Tabelle „Pro Woche“: Zahlen rechtsbündig,
+  Kopf 12,5 px `--muted`, Zeilenlinien `--line-soft`; am Handy scrollt nur die Tabelle waagerecht.
+
 ## Rechtliches (seit 30.11.2026)
 - Impressum, Datenschutzerklärung, Community-Regeln als eine Karte (`.card.recht`, höchstens 760 px breit): oben „← Zurück“, Titel `h1`
   (Bricolage), Abschnitte `h2` Bricolage 700 1,05 rem (Datenschutz nummeriert), Fließtext wie überall, Links `--accent-text` unterstrichen.

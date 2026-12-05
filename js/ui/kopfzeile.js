@@ -28,7 +28,7 @@ function backTarget(){
   case 'own2':return PGS&&PGS.img&&PGS.img.gal?charts:ownChart; // geöffneter Chart aus „Meine Charts“ (04.12.2026): zurück zur Galerie
   case 'fpn':return ()=>{const b=FCP&&FCP.back||prognosen;FCP=null;b()}; // „Neue Prognose“ (05.12.2026 abends): zurück wie „Abbrechen“
   case 'cm':{if(!$('#view .cmw'))return null;const v=CMS.v;
-   return v==='feed'||v==='friends'||v==='admin'?cmList:v==='post'?(CMS.ch?()=>cmFeed(CMS.ch):cmList):v==='dm'?dmBack:v==='handle'?dmHdBack:null}}
+   return v==='stats'?()=>cmAdmin():v==='feed'||v==='friends'||v==='admin'?cmList:v==='post'?(CMS.ch?()=>cmFeed(CMS.ch):cmList):v==='dm'?dmBack:v==='handle'?dmHdBack:null}}
  return null}
 function backSync(){const b=$('#back');if(!b)return;const on=!$('#menu').hidden&&$('#tolearn').hidden&&!$('#view .bk')&&!!backTarget();if(b.hidden===on)b.hidden=!on}
 $('#back').onclick=()=>{const f=backTarget();if(f){window.scrollTo(0,0);f()}};

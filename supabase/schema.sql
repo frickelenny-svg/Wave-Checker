@@ -2326,6 +2326,167 @@ grant execute on function public.fc_mine(text), public.fc_private_delete(bigint)
 
 
 -- =====================================================================================================================
+-- Nutzungsstatistik (05.12.2026, Lenny). Übersicht: docs/community.md, Abschnitt „Statistik“. Kein externer Dienst, keine Cookies, keine IP.
+-- · stat_active: einmal pro Tag und Gerät „aktiv“ (Tag, zufällige Geräte-Kennung aus dem Browser, Konto-ID nur bei Anmeldung, Gerätetyp h/t/p).
+--   Nach 90 Tagen fasst stat_rollup die Zeilen zu reinen Tageszahlen (stat_daily) zusammen und löscht sie.
+-- · stat_count: Zähler je Tag ohne Personenbezug (Runden je Modus r:…, geprüfte Charts, neue Konten, Beiträge, Kommentare, Prognosen).
+-- · Schreiben nur über stat_ping (Browser) und die Trigger; lesen nur der Admin (RLS und admin_stats). „Gerade online“ = Realtime Presence, speichert nichts.
+-- · Tag = Kalendertag in Deutschland (Europe/Berlin).
+-- =====================================================================================================================
+create table if not exists public.stat_active (
+  day    date not null,
+  dev    text not null check (dev ~ '^[a-z0-9-]{8,40}$'),            -- zufällige Geräte-Kennung (localStorage waveChecker.statDev)
+  acct   uuid references auth.users(id) on delete set null,           -- nur angemeldete Konten (nicht Gäste)
+  konto  boolean not null default false,                               -- war angemeldet (bleibt nach dem Löschen des Kontos)
+  typ    text not null check (typ in ('h','t','p')),                   -- Handy, Tablet, PC
+  primary key (day, dev)
+);
+create table if not exists public.stat_count (
+  day date not null,
+  k   text not null check (k ~ '^[a-z0-9:-]{1,24}$'),
+  n   int not null default 0,
+  primary key (day, k)
+);
+create table if not exists public.stat_daily (                         -- nach 90 Tagen: nur noch Tageszahlen
+  day date primary key, users int not null, accts int not null, guests int not null, h int not null, t int not null, p int not null
+);
+
+alter table public.stat_active enable row level security;
+alter table public.stat_count  enable row level security;
+alter table public.stat_daily  enable row level security;
+revoke insert, update, delete, truncate on public.stat_active, public.stat_count, public.stat_daily from anon, authenticated;
+revoke select on public.stat_active, public.stat_count, public.stat_daily from anon;
+grant select on public.stat_active, public.stat_count, public.stat_daily to authenticated;
+drop policy if exists stat_active_read on public.stat_active;
+create policy stat_active_read on public.stat_active for select using (public.is_admin());
+drop policy if exists stat_count_read on public.stat_count;
+create policy stat_count_read on public.stat_count for select using (public.is_admin());
+drop policy if exists stat_daily_read on public.stat_daily;
+create policy stat_daily_read on public.stat_daily for select using (public.is_admin());
+
+create or replace function public._stat_day() returns date
+language sql stable as $$ select (now() at time zone 'Europe/Berlin')::date $$;
+
+create or replace function public._stat_add(p_k text, p_n int) returns void
+language sql security definer set search_path = public as $$
+  insert into public.stat_count (day, k, n) values (public._stat_day(), p_k, p_n)
+  on conflict (day, k) do update set n = public.stat_count.n + excluded.n
+$$;
+
+-- Aus dem Browser: „aktiv“ (einmal pro Tag und Gerät; ein späterer Aufruf mit Anmeldung ergänzt das Konto) und gesammelte Zähler.
+-- p_hits = {"r:count": 2, "chart": 1}; nur bekannte Schlüssel, je Schlüssel höchstens 200 pro Aufruf. Nie stable (schreibt).
+create or replace function public.stat_ping(p_dev text, p_typ text, p_hits jsonb default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  u uuid := auth.uid();
+  a boolean := false;
+  k text; v jsonb; n int; i int := 0;
+begin
+  if p_dev is null or p_dev !~ '^[a-z0-9-]{8,40}$' then raise exception 'bad_dev'; end if;
+  if p_typ is null or p_typ not in ('h','t','p') then raise exception 'bad_typ'; end if;
+  if u is not null then select not coalesce(x.is_anonymous, true) into a from auth.users x where x.id = u; a := coalesce(a, false); end if;
+  insert into public.stat_active (day, dev, acct, konto, typ) values (public._stat_day(), p_dev, case when a then u end, a, p_typ)
+  on conflict (day, dev) do update set acct = coalesce(excluded.acct, public.stat_active.acct),
+    konto = public.stat_active.konto or excluded.konto, typ = excluded.typ;
+  if p_hits is not null and jsonb_typeof(p_hits) = 'object' then
+    for k, v in select * from jsonb_each(p_hits) loop
+      i := i + 1; exit when i > 30;
+      continue when k !~ '^(chart|r:(count|find|recog|daily|sub|blitz|progn|quiz))$' or jsonb_typeof(v) <> 'number';
+      n := least(greatest(floor((v #>> '{}')::numeric)::int, 0), 200);
+      if n > 0 then perform public._stat_add(k, n); end if;
+    end loop;
+  end if;
+end $$;
+
+-- Zähler aus der Datenbank: neue Konten, Beiträge, Kommentare, Prognosen (nur die Anzahl, ohne Bezug zur Person)
+create or replace function public._stat_trg() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._stat_add(tg_argv[0], 1);
+  return null;
+exception when others then return null; -- die Statistik hält das Schreiben nie auf
+end $$;
+drop trigger if exists stat_post on public.posts;
+create trigger stat_post after insert on public.posts for each row execute function public._stat_trg('post');
+drop trigger if exists stat_comment on public.comments;
+create trigger stat_comment after insert on public.comments for each row execute function public._stat_trg('comment');
+drop trigger if exists stat_fc on public.forecasts;
+create trigger stat_fc after insert on public.forecasts for each row execute function public._stat_trg('fc');
+drop trigger if exists stat_konto on public.profiles;
+create trigger stat_konto after insert on public.profiles for each row when (not new.is_anon) execute function public._stat_trg('konto');
+drop trigger if exists stat_konto_up on public.profiles;
+create trigger stat_konto_up after update of is_anon on public.profiles for each row when (old.is_anon and not new.is_anon)
+  execute function public._stat_trg('konto');
+
+-- Einträge älter als 90 Tage zu Tageszahlen zusammenfassen und löschen (pg_cron täglich, außerdem beim Öffnen der Statistik)
+create or replace function public.stat_rollup() returns int
+language plpgsql security definer set search_path = public as $$
+declare lim date := public._stat_day() - 90; n int;
+begin
+  insert into public.stat_daily (day, users, accts, guests, h, t, p)
+  select day, count(distinct coalesce(acct::text, dev)), count(distinct acct) filter (where konto), count(*) filter (where not konto),
+    count(*) filter (where typ = 'h'), count(*) filter (where typ = 't'), count(*) filter (where typ = 'p')
+  from public.stat_active where day < lim group by day
+  on conflict (day) do nothing;
+  delete from public.stat_active where day < lim;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Alles für die Seite „Statistik“ (nur Admin). Nie stable: _admin() schreibt (Profil) und stat_rollup löscht.
+create or replace function public.admin_stats() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  d date := public._stat_day();
+  per jsonb; days jsonb; rounds jsonb; devs jsonb; weeks jsonb;
+begin
+  perform public._admin();
+  perform public.stat_rollup();
+  -- Aktive: gesamt (Personen = Konto bzw. Gerät), davon angemeldet / Gäste (Gast = Gerät ohne Anmeldung an diesem Zeitraum)
+  select jsonb_object_agg(x.k, x.v) into per from (
+    select z.k, jsonb_build_object('all', count(distinct coalesce(s.acct::text, s.dev)),
+      'acct', count(distinct coalesce(s.acct::text, s.dev)) filter (where s.konto),
+      'guest', count(distinct s.dev) filter (where not s.konto)) v
+    from (values ('d1', 1), ('d7', 7), ('d30', 30)) z(k, n)
+    left join public.stat_active s on s.day > d - z.n and s.day <= d
+    group by z.k) x;
+  -- täglich aktive Nutzer der letzten 90 Tage (ältere aus stat_daily)
+  select coalesce(jsonb_agg(jsonb_build_object('d', g.day, 'n', coalesce(a.n, sd.users, 0), 'a', coalesce(a.a, sd.accts, 0), 'g', coalesce(a.g, sd.guests, 0)) order by g.day), '[]')
+    into days
+  from generate_series(d - 89, d, interval '1 day') g0(t)
+  cross join lateral (select g0.t::date as day) g
+  left join (select day, count(distinct coalesce(acct::text, dev)) n, count(distinct coalesce(acct::text, dev)) filter (where konto) a,
+               count(*) filter (where not konto) g from public.stat_active group by day) a on a.day = g.day
+  left join public.stat_daily sd on sd.day = g.day;
+  -- Runden je Modus und Gerätetypen (Geräte je Typ) für 7 und 30 Tage
+  select jsonb_build_object('d7', coalesce((select jsonb_object_agg(substr(k, 3), s) from (select k, sum(n) s from public.stat_count where k like 'r:%' and day > d - 7 group by k) q), '{}'),
+                            'd30', coalesce((select jsonb_object_agg(substr(k, 3), s) from (select k, sum(n) s from public.stat_count where k like 'r:%' and day > d - 30 group by k) q), '{}'))
+    into rounds;
+  select jsonb_build_object('d7', coalesce((select jsonb_object_agg(typ, c) from (select typ, count(distinct dev) c from public.stat_active where day > d - 7 group by typ) q), '{}'),
+                            'd30', coalesce((select jsonb_object_agg(typ, c) from (select typ, count(distinct dev) c from public.stat_active where day > d - 30 group by typ) q), '{}'))
+    into devs;
+  -- je Woche (Montag) der letzten 12 Wochen: neue Konten, Beiträge, Kommentare, Prognosen, geprüfte Charts
+  select coalesce(jsonb_agg(jsonb_build_object('w', w.wk, 'konto', coalesce(c.konto, 0), 'post', coalesce(c.post, 0), 'comment', coalesce(c.comment, 0),
+      'fc', coalesce(c.fc, 0), 'chart', coalesce(c.chart, 0)) order by w.wk desc), '[]') into weeks
+  from (select (date_trunc('week', d::timestamp) - (i || ' weeks')::interval)::date wk from generate_series(0, 11) i) w
+  left join (select date_trunc('week', day::timestamp)::date wk, sum(n) filter (where k = 'konto') konto, sum(n) filter (where k = 'post') post,
+               sum(n) filter (where k = 'comment') comment, sum(n) filter (where k = 'fc') fc, sum(n) filter (where k = 'chart') chart
+             from public.stat_count group by 1) c on c.wk = w.wk;
+  return jsonb_build_object('today', d, 'active', per, 'days', days, 'rounds', rounds, 'devices', devs, 'weeks', weeks);
+end $$;
+
+revoke all on function public._stat_day(), public._stat_add(text, int), public._stat_trg(), public.stat_rollup(), public.stat_ping(text, text, jsonb),
+  public.admin_stats() from public, anon, authenticated;
+grant execute on function public._stat_day() to anon, authenticated;
+grant execute on function public.stat_ping(text, text, jsonb) to anon, authenticated;
+grant execute on function public.admin_stats() to authenticated;
+
+do $$ begin
+  perform cron.schedule('statistik-verdichten', '40 2 * * *', 'select public.stat_rollup()');
+exception when others then raise notice 'Zeitplan für die Statistik nicht angelegt: %', sqlerrm;
+end $$;
+
+-- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).
 -- Zeile ohne die zwei Striche am Anfang ausführen und deine E-Mail-Adresse einsetzen:
 -- update public.profiles set is_admin = true where id = (select id from auth.users where email = 'DEINE@EMAIL.DE');

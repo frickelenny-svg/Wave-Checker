@@ -63,6 +63,8 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Lernfortschritt im Konto abgleichen (`fsRun`, `fsSoon`, `fsLogin`, `fsReset`, `FSKEYS`) | `js/community/fortschritt.js` |
 | Bereich „Meine Charts & Prognosen“: Reiter (`mcTabs`), private Prognosen (`prognosen`, `fpNew`, `fpShare`, `fpDel`, `mcFcFromCheck`), Karte im Privatchat (`dmFcHtml`), Konto-Schalter (`mcPrivFill`) | `js/community/meine.js` |
 | Prognosen: Schalter und Felder in „Neuer Beitrag“ (`fcFormHtml`, `fcBind`, `fcCheck`, `fcCreate`, `fcErr`), Kasten (`fcBox`), Profil mit Trefferquote (`fcProfile`, `fcStatsHtml`) | `js/community/prognosen.js` |
+| Nutzungsstatistik, Erfassung: „aktiv“ einmal pro Tag und Gerät, Zähler ohne Personenbezug, „Gerade online“ per Presence (`NS_ON`, `nsHit`, `nsSend`, `nsPing`, `nsOnline`, `nsStart`, `NS`) | `js/community/erfassung.js` |
+| Admin-Seite „Statistik“ (`statistik`, `nsHtml`, `nsLine`, `nsBars`, `NSS`) | `js/community/statistik.js` |
 | Push-Mitteilungen und Web-App: Hinweis, Ein-/Ausschalten, Konto-Schalter, Anleitung „Als App installieren“, Öffnen beim Antippen (`PUSH_KEY`, `pushAskShow`, `pushOn`, `pushOff`, `pushPanelFill`, `pushHowTo`, `pushGo`, `pushDeep`, `pushHere`) | `js/community/mitteilungen.js` |
 | Service Worker (nur Push und Antippen, kein Zwischenspeicher), Manifest, App-Symbole | `sw.js`, `manifest.webmanifest`, `icons/` |
 | Community: Datenbank, Regeln (RLS), Funktionen, Storage | `supabase/schema.sql` |
@@ -83,10 +85,24 @@ localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `wa
 `.guide`, `.intro` (`js/ui/wegfuehrer.js`), `.tutSeen` (`js/ui/tutorial.js`), `.pgTools`, `.ocFade` (`js/modi/prognose.js`, `eigener-chart.js`),
 `.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (letzter Besuch je Chat `{t, i}`, seit 04.12.2026; vorher Anzahl je Kanal; `js/community/daten.js`), `.zlFade` („Original ausblenden“ im Vollbild; `js/chart/zaehlung.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`),
 `.pushAsk` („Später“ bzw. „Alle aus“), `.pushEp` (Adresse des eigenen Push-Abos auf diesem Gerät; beide `js/community/mitteilungen.js`),
-`.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`). Die Galerie speichert nichts im localStorage (nur Supabase).
+`.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`), `.statDev` (zufällige Geräte-Kennung der Statistik), `.statDay` (Tag und Konto des letzten „aktiv“), `.statQ` (noch nicht geschickte Zähler; alle drei `js/community/erfassung.js`). Die Galerie speichert nichts im localStorage (nur Supabase).
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
+
+## Nutzungsstatistik und Admin-Seite „Statistik“ (seit 05.12.2026 nachts, Lenny)
+**Details: [docs/community.md](docs/community.md), Abschnitt „Statistik“. Dafür muss Lenny schema.sql erneut ausführen** (Tabellen `stat_active`, `stat_count`, `stat_daily`,
+`stat_ping`, `admin_stats`, `stat_rollup`, Trigger, pg_cron `statistik-verdichten`). Ohne das: die Seite meldet „noch nicht eingerichtet“, die App läuft normal (Fehler beim Senden still).
+- Erfassung (`js/community/erfassung.js`, Schalter `APP_CFG.statistik`, nie auf localhost außer mit `window.NS_TEST`): 1,5 s nach dem Laden lädt die App supabase-js
+  (vom eigenen Server), meldet sich im Presence-Kanal `online` an und schickt einmal pro Tag `stat_ping(Geräte-Kennung, Gerätetyp)`; nach einer Anmeldung am selben Tag
+  noch einmal (`cmMeSave` → `nsPing`, ergänzt die Konto-ID, die der Server aus der Anmeldung nimmt). **Damit verbindet sich die App beim Laden mit Supabase (REST und Realtime).**
+- Zähler: Runden je Modus über `fbRound` (Schwierigkeiten zusammengefasst, `own` nicht, Quiz einmal je Runde in `quizAsk`), geprüfte eigene Charts in `frVerify`; nie in der
+  Übungsrunde. Gesammelt in `.statQ`, geschickt 20 s nach dem letzten Zählen bzw. beim Verlassen (keepalive). Neue Konten, Beiträge, Kommentare, Prognosen zählen Trigger.
+- Seite (`statistik()`, Community-Ansicht `CMS.v = 'stats'`): Knopf „Statistik“ in der Moderation und Zeile im Konto-Teil des Rang-Blatts (nur mit `commMe.adm`; die Daten schützt
+  `admin_stats`/RLS). „← Moderation“ (`.bk`), `backTarget` → `cmAdmin`. Nach 90 Tagen fasst `stat_rollup` die Einzel-Einträge zu Tageszahlen zusammen (pg_cron und beim Öffnen).
+- Datenschutzerklärung Abschnitt 4: Absatz „anonyme Nutzungsstatistik“ (Text 1:1 von Lenny), `RECHT_STAND` bleibt 5. Dezember 2026.
+- Test: `node tests/statistik.js` (ohne Browser Teil 1, dann Playwright mit Gast/iPad, Anna/PC, Ben/Handy, Admin PC und Handy, rund 15 s; `SHOTS=Ordner`).
+  Nach Änderungen an `fbRound`, `frVerify`, `cmMeSave` oder der Moderation zusammen mit `tests/konto.js` und `tests/community.js` laufen lassen.
 
 ## „Meine Charts & Prognosen“ mit privaten Prognosen (seit 05.12.2026 abends, Lenny)
 **Details: [docs/community.md](docs/community.md), Abschnitt „Private Prognosen“. Dafür muss Lenny schema.sql erneut ausführen und die Functions `prognosen` und
@@ -260,7 +276,7 @@ laufen** (`posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `pr
 - Links: Startseite und Spielmodi-Ordner `startFuss()` (Impressum · Datenschutz · Feedback, seit 30.11.2026), Fußbereich `rechtFuss()` im Lernbereich und in der Chat-Liste (mit Community-Regeln, solange `CM_ON`);
   Anmelde-Blatt „Mit der Anmeldung akzeptierst du die Community-Regeln und die Datenschutzerklärung.“, unter „Chart teilen“ und „Kommentieren“ (`CM_RL`).
 - Abschnitt „Feedback-Formular“ (Tally) nur mit `APP_CFG.feedback` (`js/konfig.js`); die Nummern danach rücken sonst auf. Beim Aktivieren von Tally auf `true`.
-- Beim Laden nur der eigene Server (Ausnahme seit 30.11.2026: „Neu in der Community“ auf der Startseite, siehe oben; in der Datenschutzerklärung im Abschnitt Community erwähnt): Schriften aus `fonts/` (DM Sans 400/500/700, Bricolage Grotesque 600/700/800, nur Latin; neue Schnitte als woff2
+- Beim Laden nur der eigene Server (Ausnahme seit 30.11.2026: „Neu in der Community“ auf der Startseite, siehe oben; in der Datenschutzerklärung im Abschnitt Community erwähnt; seit 05.12.2026 nachts außerdem die Nutzungsstatistik: supabase-js vom eigenen Server, stat_ping und Presence, nicht auf localhost): Schriften aus `fonts/` (DM Sans 400/500/700, Bricolage Grotesque 600/700/800, nur Latin; neue Schnitte als woff2
   dazulegen und in `@font-face` eintragen), kein Google Fonts, kein CDN. supabase-js liegt im Projekt; Supabase und Turnstile erst in der Community,
   Turnstile sogar erst beim Gast-Schreiben (`cmCaptcha`). Keine Analyse- oder Tracking-Tools einbauen; jeder neue externe Dienst gehört in die
   Datenschutzerklärung.

@@ -705,7 +705,8 @@ function progn(arg,lvl){
   all.conf.forEach(([A,B])=>errs.push({st:0,pids:[A.pts[0].id,B.pts[0].id],msg:'Die Zählungen '+frName(A)+' ('+PGK[A.z].t+') und '+frName(B)+' ('+PGK[B.z].t+') überschneiden sich'+(A.lev===B.lev?', sind aber gleich groß ('+SIZE[A.lev]+').':', aber die kleinere liegt nicht ganz in einer Welle der größeren.')+' Liegt eine Zählung ganz in einer Welle einer anderen, ist sie eine Größe kleiner. Passe die Punkte an, oder wähle die Zählung aus und stelle ihre Größe mit „Größer“ bzw. „Kleiner“ ein.'}));
   const deep=all.find(S=>S.depth>PGMAXL);if(deep)errs.push({st:0,pid:deep.pts[0].id,msg:'Mehr als sechs Wellengrößen werden nicht unterstützt. Lass die feinste Zählung weg.'});
   all.forEach(S=>{const e=frCheck(S,all);if(e)errs.push(e)});return errs};
- const frVerify=()=>{if(IMG)return imgVerify();const all=frSeries(),errs=frErrs(all);FR.err={};m.lines=[];
+ const frVerify=()=>{if(IMG){nsHit('chart');return imgVerify()} // Nutzungsstatistik: geprüfte eigene Charts (05.12.2026)
+ const all=frSeries(),errs=frErrs(all);FR.err={};m.lines=[];
   if(errs.length){m.failed=true;if(st.streak)st.streak=0,stats();FR.errs=errs;errs.forEach(e=>{(e.pids||[e.pid]).forEach(id=>FR.err[id]=1);if(e.Q)m.lines.push(...frLines(e))});FR.tips=0;return frTips()}
   const lv=new Set(all.map(S=>S.lev)).size,gain=Math.min(40,4+FR.pts.length+3*(lv-1))-(m.failed?3:0);
   m.done=FR.done=true;if(!m.failed)st.streak++;st.pts+=gain;stats();exSolved(key,FR.tips||0);pathMark('progn');

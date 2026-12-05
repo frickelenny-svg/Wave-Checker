@@ -792,3 +792,22 @@ button.fcopt:not(.on):active,button.fcsugi:active{background:var(--accent-soft);
 .fcka .fcper{background:var(--chip)}
 .dmb.dmfcb{width:min(78%,360px);padding:6px}.dmfcb .fcbox{margin:0;background:var(--surface);color:var(--text)}.dmm.me .dmb.dmfcb{background:var(--accent)}
 .rkfcp .pssw>span{display:flex;flex-direction:column;gap:2px}.rkfcp .pssw b{font-size:14px}.rkfcp{display:block}
+/* Statistik (05.12.2026, Lenny; nur Admin, js/community/statistik.js, DESIGN.md „Statistik“): Kacheln, Linie, Balken, Tabelle; eine Farbe (--accent) */
+.nsgo{display:inline-flex;align-items:center;gap:8px}.nsgo svg{width:18px;height:18px;stroke:currentColor}
+.nstiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 12px}@media(min-width:700px){.nstiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.nstile{margin:0;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}.nstl{font-size:13px;font-weight:700;color:var(--muted)}
+.nstn{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:1.9rem;line-height:1.1;font-variant-numeric:tabular-nums}.nsts{font-size:12.5px;overflow-wrap:anywhere}
+.nsbox h2,.nsh2{font-size:1.05rem;margin:0}.nsbox .nsh2{margin-top:22px}.nshd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.nsseg{display:inline-flex;gap:4px;padding:3px;border-radius:12px;border:1px solid var(--line-soft);background:var(--bg)}
+.nsseg button{min-height:40px;margin:0;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--text);font-size:14px;font-weight:700}.nsseg button.on{background:var(--accent);color:#fff}
+@media(hover:hover){.nsseg button:not(.on):hover{background:var(--accent-soft)}}
+.nsline{position:relative}.nsline svg{display:block;width:100%;height:auto;touch-action:pan-y;overflow:visible}
+.nsgr{stroke:var(--line-soft);stroke-width:1}.nsax{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.nsln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.nsxh{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.nsdot{fill:var(--accent);stroke:var(--surface);stroke-width:2}.nshit{fill:transparent;cursor:crosshair}
+.nstip{position:absolute;pointer-events:none;display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;white-space:nowrap}
+.nsbars{display:flex;flex-direction:column;gap:6px;margin-top:6px}.nsbar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 4.2em;align-items:center;gap:10px;font-size:14px}
+.nsbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nsbt{height:14px;border-radius:4px;background:var(--chip);overflow:hidden}.nsbt i{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0}
+.nsbv{text-align:right;font-variant-numeric:tabular-nums}.nsnote{font-size:12.5px;margin:4px 0 0}
+.nstw{overflow-x:auto;margin:8px -4px 0;padding:0 4px}.nstab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.nstab th,.nstab td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line-soft);white-space:nowrap}.nstab th:first-child{text-align:left}.nstab thead th{font-size:12.5px;color:var(--muted);font-weight:700;white-space:normal;vertical-align:bottom}

@@ -28,8 +28,8 @@ async function cmLoadMe(){const s=await cmSession();if(!s){CMS.me=null;dmStop();
 // Das Rang-Symbol der Kopfzeile zeigt angemeldet @Name und Level. Die Kopfzeile lädt dafür nichts von Supabase: Nach jedem Laden des Profils
 // merkt sich die App {id, handle, next, email} in waveChecker.commMe (nur Konten; Gäste und Abmelden löschen den Eintrag).
 const CM_ME='waveChecker.commMe';
-function cmMeSave(me,s){try{if(me&&!me.anon)localStorage.setItem(CM_ME,JSON.stringify({id:me.id,handle:me.handle||null,next:me.handle_next||null,email:s&&s.user&&s.user.email||cmMeLoad()&&cmMeLoad().email||null}));
- else localStorage.removeItem(CM_ME)}catch(_){}rkBtn();if(me&&!me.anon)fsLogin(me.id)} // Fortschritt im Konto (03.12.2026)
+function cmMeSave(me,s){try{if(me&&!me.anon)localStorage.setItem(CM_ME,JSON.stringify({id:me.id,adm:!!me.admin||undefined,handle:me.handle||null,next:me.handle_next||null,email:s&&s.user&&s.user.email||cmMeLoad()&&cmMeLoad().email||null}));
+ else localStorage.removeItem(CM_ME)}catch(_){}rkBtn();if(me&&!me.anon)fsLogin(me.id);nsPing()} // Nutzungsstatistik: nach Anmeldung „aktiv“ mit Konto (05.12.2026) // Fortschritt im Konto (03.12.2026)
 const cmMeLoad=()=>{try{return JSON.parse(localStorage.getItem(CM_ME))}catch(_){return null}}; // gleicher Schlüssel wie rkAcct (js/ui/raenge.js)
 // Ziele aus dem Rang-Blatt: Anmelden (Blatt mit E-Mail-Link in der Community), @Name ändern
 async function cmGo(what){if(what==='login'){CMS.sheet={t:'acct',o:{},msg:''};return community()}
@@ -39,14 +39,14 @@ async function cmGo(what){if(what==='login'){CMS.sheet={t:'acct',o:{},msg:''};re
 async function cmLogout(){try{await pushLeave()}catch(_){} // Push-Abo dieses Geräts löschen (02.12.2026), solange die Sitzung noch gilt
  try{const sb=await cmSb();await sb.auth.signOut()}catch(_){}
  pushHereOff();pushAskDone();
- CMS.me=null;CMS.sheet=null;dmStop();dmBadgeSet(0);cmMeSave(null);if(/^(friends|dm|handle)$/.test(CMS.v))CMS.v='list';if($('#view .cmw'))cmRender();toast('Abgemeldet')}
+ CMS.me=null;CMS.sheet=null;dmStop();dmBadgeSet(0);cmMeSave(null);if(/^(friends|dm|handle|admin|stats)$/.test(CMS.v))CMS.v='list';if($('#view .cmw'))cmRender();toast('Abgemeldet')}
 // Konto löschen: eigene Bilder im Storage (Ordner <Nutzer-ID>/) über die Storage-API, dann account_delete (löscht Nutzer, Profil, Beiträge, Chats)
 async function cmAcctDelete(){if(!confirm('Konto wirklich löschen? Deine Beiträge, Kommentare, Gegenzählungen, gespeicherten Charts, Freunde und Privatchats werden gelöscht. Das lässt sich nicht rückgängig machen. Dein Spielstand in der App bleibt.'))return false;
  try{const sb=await cmSb(),s=await cmSession();if(!s)throw new Error('not_signed_in');
   try{const L=await sb.storage.from(CM_CFG.bucket).list(s.user.id,{limit:1000});const P=(L.data||[]).map(x=>s.user.id+'/'+x.name);if(P.length)await sb.storage.from(CM_CFG.bucket).remove(P)}catch(_){}
   try{const L=await sb.storage.from(GL_BUCKET).list(s.user.id,{limit:1000});const P=(L.data||[]).map(x=>s.user.id+'/'+x.name);if(P.length)await sb.storage.from(GL_BUCKET).remove(P)}catch(_){} // „Meine Charts“ (04.12.2026)
   try{await pushLeave()}catch(_){}await cmRpc('account_delete');try{await sb.auth.signOut({scope:'local'})}catch(_){}
-  CMS.me=null;CMS.sheet=null;dmStop();dmBadgeSet(0);cmMeSave(null);if(/^(friends|dm|handle|admin)$/.test(CMS.v))CMS.v='list';if($('#view .cmw'))cmRender();toast('Dein Konto ist gelöscht');return true}
+  CMS.me=null;CMS.sheet=null;dmStop();dmBadgeSet(0);cmMeSave(null);if(/^(friends|dm|handle|admin|stats)$/.test(CMS.v))CMS.v='list';if($('#view .cmw'))cmRender();toast('Dein Konto ist gelöscht');return true}
  catch(e){toast(esc(cmErrText(e,CMS.me)));return false}}
 
 const cmChan=id=>(CMS.chans||[]).find(c=>c.id===id)||{id,section:String(id||'').split('-')[0],label:'',min_rank:String(id||'').startsWith('gold')?3:0};
@@ -86,8 +86,8 @@ function cmChk(s,big){if(!s)return '';const t=s==='ok'?'✓ Zählung regelkonfor
 // ---------------------------------------------------------------- Zeichnen
 function cmRender(){const v=$('#view');if(!v)return;if($('#view .recht')){CMS.stale=true;return} // Rechtliches offen: nach „← Zurück“ neu zeichnen (rechtBack)
  CMS.stale=false;
- const h=CMS.v==='feed'?cmFeedHtml():CMS.v==='post'?cmPostHtml():CMS.v==='create'?cmCreateHtml():CMS.v==='admin'?cmAdminHtml():CMS.v==='friends'?dmFriendsHtml():CMS.v==='dm'?dmChatHtml():CMS.v==='handle'?dmHandleHtml():cmListHtml();
- v.innerHTML='<div class="cmw">'+pushAskIn(h)+'</div>'+cmSheetHtml();cmBind();zlFill(v)} // pushAskIn: Hinweis „Mitteilungen bei neuen Nachrichten?“ (02.12.2026)
+ const h=CMS.v==='feed'?cmFeedHtml():CMS.v==='post'?cmPostHtml():CMS.v==='create'?cmCreateHtml():CMS.v==='admin'?cmAdminHtml():CMS.v==='friends'?dmFriendsHtml():CMS.v==='dm'?dmChatHtml():CMS.v==='handle'?dmHandleHtml():CMS.v==='stats'?nsHtml():cmListHtml(); // Statistik (05.12.2026, js/community/statistik.js)
+ v.innerHTML='<div class="cmw">'+pushAskIn(h)+'</div>'+cmSheetHtml();cmBind();zlFill(v);if(CMS.v==='stats')nsLineBind()} // pushAskIn: Hinweis „Mitteilungen bei neuen Nachrichten?“ (02.12.2026)
 const cmErrBox=()=>CMS.err?'<p class="cmerr" role="alert">'+esc(CMS.err)+'</p>':'';
 const cmLoading='<p class="mut cmload">Lädt …</p>';
 
@@ -178,6 +178,7 @@ function cmAdminHtml(){const A=CMS.admin,t=CMS.admTab||'rep',B=CMS.banned;
   // Reiter Meldungen · Gesperrt (02.12.2026, Lenny)
   '<div class="dmtabs cmatabs" role="tablist" aria-label="Moderation">'+[['rep','Meldungen'],['ban','Gesperrt'+(B&&B.length?' ('+B.length+')':'')]].map(([k,l])=>
    '<button role="tab" id="cmat-'+k+'" aria-selected="'+(t===k)+'" class="'+(t===k?'on':'')+'" onclick="cmAdmTab(\''+k+'\')">'+l+'</button>').join('')+'</div>'+
+  '<button class="cmadm nsgo" onclick="statistik()">'+ICON.chart+'Statistik</button>'+ // Nutzungsstatistik (05.12.2026)
   (t==='ban'?'<p class="mut cmsub">Gesperrte Konten und Geräte können nichts mehr posten, kommentieren, melden oder schreiben.</p>':'<p class="mut cmsub">Gemeldete Inhalte. Ab 3 Meldungen sind sie ausgeblendet, bis du entscheidest.</p>')+cmErrBox();
  if(t==='ban')return h+cmBannedHtml();
  if(!A)return h+(CMS.err?'':cmLoading);

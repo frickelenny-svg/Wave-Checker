@@ -20,6 +20,7 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
 | Edge Function Löschjob der Privatchat-Dateien (90 Tage) | `supabase/functions/dateien-aufraeumen/index.ts` |
 | Push-Mitteilungen und installierbare Web-App (seit 02.12.2026, Abschnitt unten) | `js/community/mitteilungen.js`, `sw.js`, `manifest.webmanifest`, `supabase/functions/push-senden/index.ts` |
 | Prognosen mit Auswertung und Trefferquote (seit 05.12.2026, Abschnitt unten) | `js/community/prognosen.js`, `supabase/functions/prognosen/index.ts` |
+| Nutzungsstatistik: Erfassung und Admin-Seite „Statistik“ (seit 05.12.2026 nachts, Abschnitt unten) | `js/community/erfassung.js`, `js/community/statistik.js` |
 | Tägliche Abfrage gegen die Inaktivitäts-Pause, seit 01.12.2026 auch der Löschjob | `.github/workflows/supabase-ping.yml` |
 
 - supabase-js (2.115.0, seit 30.11.2026 im Projekt als `js/community/supabase-js.js`, kein CDN mehr) wird erst geladen, wenn die Community geöffnet wird. Der übrige Teil der App bleibt ohne Server.
@@ -472,6 +473,48 @@ Ohne das: Reiter „Prognosen“ zeigt „Private Prognosen sind auf dem Server 
   Dritte sehen keine privaten, öffentliche Quote unverändert, an Freundin (Karte), Löschen, „Direkt öffentlich teilen“, Konto-Schalter samt Profil-Zeile und Sperre,
   `?prognosen=1`, Datenschutz-Absatz, Tippflächen, keine waagerechte Scrollleiste.
 
+## Statistik (seit 05.12.2026 nachts, Lenny)
+Admin-Seite mit Nutzungszahlen, ohne externen Analyse-Dienst, ohne Cookies, ohne IP-Adressen, ohne Seitenverlauf. Gestaltung: DESIGN.md, Abschnitt „Statistik“.
+
+| Teil | Datei |
+|---|---|
+| Erfassung im Browser: Geräte-Kennung (`nsDev`, localStorage `waveChecker.statDev`), Gerätetyp wie im Feedback (`nsTyp` aus `fbDevice`), Zähler (`nsHit`, `.statQ`), Senden (`nsSend`, `.statDay`), Presence (`nsOnline`), Start (`nsStart` in `js/start.js`) | `js/community/erfassung.js` |
+| Seite: Kacheln, Linie, Balken, Tabelle (`statistik`, `nsHtml`, `nsLine`, `nsLineBind`, `nsBars`) | `js/community/statistik.js` |
+| Tabellen `stat_active`, `stat_count`, `stat_daily`; `stat_ping`, `_stat_trg`, `stat_rollup`, `admin_stats`; pg_cron `statistik-verdichten` (täglich 02:40 UTC) | `supabase/schema.sql`, Abschnitt „Nutzungsstatistik“ |
+
+**Erfassung:**
+- **aktiv:** 1,5 s nach dem Laden (nur mit `APP_CFG.statistik`, nicht auf localhost) lädt die App supabase-js, liest die Sitzung (frischt sie auf) und ruft einmal pro Tag
+  `stat_ping(p_dev, p_typ)` auf. Eine Zeile je Tag (Kalendertag Europe/Berlin) und Gerät: Tag, Geräte-Kennung (Zufalls-UUID, nur für die Statistik, nicht die Gast-ID der Community,
+  weil die erst beim ersten Schreiben entsteht), Gerätetyp h/t/p, `acct` = Konto-ID nur bei Anmeldung mit Konto (aus `auth.uid()`, nie vom Browser), `konto` = war angemeldet.
+  Meldet man sich am selben Tag an, schickt die App noch einmal (Konto wird ergänzt, Abmelden entfernt es nicht). Gäste mit anonymer Anmeldung zählen als Gäste.
+- **Zähler ohne Personenbezug** (`stat_count`, je Tag und Schlüssel nur die Anzahl): `r:count`, `r:find`, `r:recog`, `r:daily`, `r:sub`, `r:blitz`, `r:progn`, `r:quiz` (Runden,
+  Schwierigkeiten zusammengefasst; Quiz = Runde, nicht Frage), `chart` (Prüfen in „Eigenen Chart prüfen“), dazu per Trigger `konto` (neues Konto bzw. Gast wird Konto), `post`,
+  `comment`, `fc` (Prognosen, auch private). Der Browser schickt nur bekannte Schlüssel, höchstens 200 je Aufruf; der Server verwirft alles andere.
+- **Gerade online:** Realtime Presence im Kanal `online`, Schlüssel = Geräte-Kennung (mehrere Tabs zählen einmal). Speichert nichts. Kostenloser Supabase-Plan: 200 gleichzeitige
+  Realtime-Verbindungen (Privatchats und Presence zusammen).
+- **90 Tage:** `stat_rollup` fasst ältere Zeilen zu `stat_daily` (Personen, davon Konten/Gäste, Geräte je Typ) zusammen und löscht sie. Läuft täglich per pg_cron und beim Öffnen der Seite.
+- Konto löschen: `acct` wird leer (`on delete set null`), die Zeile bleibt als „war angemeldet“.
+- Grenze: `stat_ping` darf jeder aufrufen (wie die Startseite ohne Anmeldung); wer will, kann Fantasie-Geräte melden. Konto-IDs lassen sich nicht fälschen.
+
+**Anzeige** (Moderation → „Statistik“ bzw. Rang-Blatt → Konto → „Statistik“, nur Admin): Kacheln Gerade online · Aktiv heute · 7 Tage · 30 Tage (Personen = Konto bzw. Gerät;
+davon angemeldet = Konten, Gäste = Geräte ohne Anmeldung; wer im Zeitraum beides war, steht in beiden), Linie täglich aktive Nutzer 30/90 Tage (Fadenkreuz mit Datum, Anzahl,
+davon angemeldet/Gäste), Balken Runden je Modus und Geräte je Typ (Anteil der Geräte) für 7/30 Tage, Tabelle der letzten 12 Wochen (ab Montag): neue Konten, Beiträge,
+Kommentare, Prognosen, geprüfte Charts.
+
+**Rechte:** RLS an, Lese-Regel nur `is_admin()`, keine Schreib-Regeln; geschrieben wird nur über `stat_ping` und die Trigger. `admin_stats` prüft `_admin()` (deshalb nicht `stable`).
+
+**Datenschutzerklärung:** Abschnitt 4 „Speicherung auf deinem Gerät“, Absatz „anonyme Nutzungsstatistik“ (Text 1:1 von Lenny, 05.12.2026).
+
+### Einrichtung in Supabase (Lenny)
+`supabase/schema.sql` erneut im SQL Editor ausführen. Prüfen: `select jobname, schedule from cron.job;` zeigt `statistik-verdichten`. Realtime ist im Projekt an
+(Standard); öffentliche Presence-Kanäle brauchen keine Einstellung (nur falls unter Realtime → Settings „Allow public access“ ausgeschaltet ist, zeigt „Gerade online“ „–“).
+
+### Tests
+- `node tests/statistik.js` (rund 15 s, 62 Prüfungen): Teil 1 ohne Browser (stat_ping für ohne Anmeldung, Gast, Konto, spätere Anmeldung, ungültige Werte, nur bekannte Zähler
+  und Obergrenze, RLS lesen/schreiben, admin_stats nur Admin, Trigger, Verdichten, Konto löschen); Teil 2 Playwright: Gast (iPad), Anna (PC), Ben (Handy) mit Runden, Übungsrunde
+  zählt nicht, Neuladen ohne zweiten Aufruf, Admin über Moderation und Rang-Blatt (echte Tipps): Kacheln, Online, Linie 30/90 mit Fadenkreuz, Balken 7/30, Geräte, Woche, Handy ohne
+  waagerechte Scrollleiste, Ben sieht nichts, Datenschutz-Absatz; `SHOTS=Ordner` speichert Bildschirmfotos hell/dunkel.
+
 ## Tests
 - `node tests/community-db.js` (ohne Browser, rund 2 s): `supabase/schema.sql` in PGlite (Postgres im Node-Prozess) mit Supabase-Nachbau
   (`tests/community/supabase-stub.sql`, `tests/community/pg.js`), 109 Prüfungen (seit 02.12.2026 auch Sperr-Verlauf, Liste der Gesperrten, Konto löschen): Gäste schreiben nur über die Service-Rolle (direkt `need_captcha`), Lesen ohne Anmeldung, Gast postet/löscht, Links, Limits,
@@ -512,5 +555,5 @@ Ohne das: Reiter „Prognosen“ zeigt „Private Prognosen sind auf dem Server 
 - Konto löschen gibt es seit 02.12.2026 im Rang-Blatt. Dateien aus Privatchats des gelöschten Kontos bleiben im Bucket `dm`, bis der Löschjob sie entfernt;
   die Datenschutzerklärung beschreibt das seit 02.12.2026 (Abschnitt Community; Speicherung von @Name und E-Mail im Browser).
 - „In Community teilen“ ist seit 03.12.2026 über den ganzen Zählablauf geprüft (`tests/zaehlung-teilen.js`).
-- **schema.sql erneut im SQL Editor ausführen** (05.12.2026: Prognosen, siehe oben, dazu pg_cron, Secret und Function `prognosen`; 04.12.2026: Chart-Galerie und Gegenzählungen, siehe oben; 03.12.2026: `posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `progress_save`). Bis dahin
+- **schema.sql erneut im SQL Editor ausführen** (05.12.2026 nachts: Nutzungsstatistik, siehe „Statistik“; 05.12.2026: Prognosen, siehe oben, dazu pg_cron, Secret und Function `prognosen`; 04.12.2026: Chart-Galerie und Gegenzählungen, siehe oben; 03.12.2026: `posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `progress_save`). Bis dahin
   teilt die App flache Bilder und speichert den Fortschritt nur lokal (keine Fehlermeldung).

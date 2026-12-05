@@ -1,0 +1,65 @@
+/* js/community/statistik.js – Seite „Statistik“ nur für den Admin (05.12.2026, Lenny). Erreichbar aus der Moderation und dem Konto-Teil des Rang-Blatts.
+   Ansicht der Community (CMS.v = 'stats'): Kacheln (Gerade online · Aktiv heute · 7 Tage · 30 Tage, je gesamt und davon angemeldet/Gäste),
+   Linie täglich aktive Nutzer (30/90 Tage, Fadenkreuz mit Wert), Balken Runden je Modus und Geräte (7/30 Tage), Tabelle je Woche.
+   Daten: admin_stats (supabase/schema.sql, prüft is_admin), „Gerade online“ aus dem Presence-Kanal (NS, js/community/erfassung.js).
+   Gestaltung: DESIGN.md, Abschnitt „Statistik“. */
+ICON.chart=ico('<path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 5-6"/>'); // Strich-Icon Linie (Knopf „Statistik“)
+const NSS={d:null,span:30,per:'d7',busy:false};
+const NSMODE={count:'Chart durchzählen',find:'Fehler finden',recog:'Muster erkennen',daily:'Tagesaufgabe',sub:'Subwellen zählen',blitz:'Blitz-Erkennen',
+ progn:'Wie geht es weiter?',quiz:'Quiz'};
+const NSTYP=[['h','Handy'],['t','Tablet'],['p','PC']];
+const nsNum=n=>(+n||0).toLocaleString('de-DE'),nsGast=n=>nsNum(n)+((+n||0)===1?' Gast':' Gäste');
+const nsDate=(s,o)=>new Date(s+'T12:00:00').toLocaleDateString('de-DE',o||{day:'numeric',month:'short'});
+
+async function statistik(){CMS.v='stats';CMS.err='';CMS.sheet=null;NSS.d=null;cmRender();window.scrollTo(0,0);
+ NS.sync=()=>{const e=$('#nson');if(e)e.textContent=NS.online==null?'–':nsNum(NS.online)};
+ cmSb().then(nsOnline).catch(()=>{});
+ try{if(!CMS.me)await cmLoadMe();if(!(CMS.me&&CMS.me.admin))throw new Error('not_admin');NSS.d=await cmRpc('admin_stats')}
+ catch(e){CMS.err=e&&e.message==='not_admin'?'Diese Seite gibt es nur für den Admin.':cmMissing(e)?'Die Statistik ist auf dem Server noch nicht eingerichtet (schema.sql erneut ausführen).':cmErrText(e)}
+ if(CMS.v==='stats')cmRender()}
+function nsSet(k,v){NSS[k]=v;if(CMS.v==='stats')cmRender()}
+
+function nsHtml(){const D=NSS.d,adm=CMS.me&&CMS.me.admin;
+ let h='<div class="cmtop"><button class="pill bk" onclick="cmAdmin()">← Moderation</button>'+cmMeBtn()+'</div><h1 class="cmh1">Statistik</h1>'+
+  '<p class="mut cmsub">Nur für dich als Admin sichtbar. Ohne Cookies, ohne IP-Adressen, ohne Seitenverlauf.</p>'+cmErrBox();
+ if(!D)return h+(CMS.err?(adm?'<button onclick="statistik()">Noch einmal versuchen</button>':''):cmLoading);
+ const A=D.active||{},tile=(id,l,o,sub)=>'<div class="card nstile"><span class="nstl">'+l+'</span><b class="nstn"'+(id?' id="'+id+'"':'')+'>'+o+'</b><span class="nsts mut">'+sub+'</span></div>',
+  part=x=>nsNum(x&&x.acct)+' angemeldet · '+nsGast(x&&x.guest);
+ h+='<div class="nstiles">'+tile('nson','Gerade online',NS.online==null?'–':nsNum(NS.online),'offene Verbindungen')+
+  tile('','Aktiv heute',nsNum(A.d1&&A.d1.all),part(A.d1))+tile('','Aktiv 7 Tage',nsNum(A.d7&&A.d7.all),part(A.d7))+tile('','Aktiv 30 Tage',nsNum(A.d30&&A.d30.all),part(A.d30))+'</div>';
+ const seg=(k,opts)=>'<div class="nsseg" role="group">'+opts.map(([v,l])=>'<button aria-pressed="'+(NSS[k]===v)+'" class="'+(NSS[k]===v?'on':'')+'" onclick="nsSet(\''+k+'\','+JSON.stringify(v).replace(/"/g,"'")+')">'+l+'</button>').join('')+'</div>';
+ h+='<section class="card nsbox"><div class="nshd"><h2>Täglich aktive Nutzer</h2>'+seg('span',[[30,'30 Tage'],[90,'90 Tage']])+'</div>'+nsLine((D.days||[]).slice(-NSS.span))+'</section>';
+ const per=NSS.per,R=(D.rounds||{})[per]||{},rows=Object.keys(NSMODE).map(k=>[NSMODE[k],+R[k]||0]).sort((a,b)=>b[1]-a[1]);
+ const T=(D.devices||{})[per]||{},tot=NSTYP.reduce((s,[k])=>s+(+T[k]||0),0);
+ h+='<section class="card nsbox"><div class="nshd"><h2>Runden je Modus</h2>'+seg('per',[['d7','7 Tage'],['d30','30 Tage']])+'</div>'+nsBars(rows,v=>nsNum(v))+
+  '<h2 class="nsh2">Geräte</h2><p class="mut nsnote">Geräte, die die App in diesem Zeitraum genutzt haben</p>'+
+  nsBars(NSTYP.map(([k,l])=>[l,+T[k]||0]),v=>tot?Math.round(v/tot*100)+' %':'0 %',v=>nsNum(v)+' Geräte')+'</section>';
+ h+='<section class="card nsbox"><h2>Pro Woche</h2><div class="nstw"><table class="nstab"><thead><tr><th scope="col">Woche ab</th><th scope="col">Neue Konten</th><th scope="col">Beiträge</th>'+
+  '<th scope="col">Kommentare</th><th scope="col">Prognosen</th><th scope="col">Geprüfte Charts</th></tr></thead><tbody>'+
+  (D.weeks||[]).map(w=>'<tr><th scope="row">'+nsDate(w.w,{day:'numeric',month:'short',year:'2-digit'})+'</th>'+['konto','post','comment','fc','chart'].map(k=>'<td>'+nsNum(w[k])+'</td>').join('')+'</tr>').join('')+
+  '</tbody></table></div><p class="mut nsnote">Nach 90 Tagen bleiben nur Tageszahlen, die Einträge je Gerät werden gelöscht.</p></section>';
+ return h}
+
+// Balken (eine Reihe, eine Farbe): Name, Balken, Wert; Tooltip über title
+function nsBars(rows,val,tip){const mx=Math.max(1,...rows.map(r=>r[1]));
+ return '<div class="nsbars">'+rows.map(([l,v])=>'<div class="nsbar" title="'+esc(l)+': '+(tip?tip(v):nsNum(v))+'"><span class="nsbl">'+esc(l)+'</span><span class="nsbt"><i style="width:'+
+  (v?Math.max(2,v/mx*100):0).toFixed(1)+'%"></i></span><b class="nsbv">'+val(v)+'</b></div>').join('')+'</div>'}
+
+// Linie: täglich aktive Nutzer, Fadenkreuz mit Datum und Wert (Maus und Finger); Breite fest im viewBox, skaliert mit der Karte
+function nsLine(L){if(!L.length)return '<p class="mut">Noch keine Daten.</p>';
+ const cw=(($('#view .cmw')||{}).clientWidth||640)-34,W=Math.round(Math.max(280,Math.min(760,cw))),H=W<480?180:200,pl=34,pr=10,pt=10,pb=24,mx=Math.max(4,...L.map(x=>x.n)),st=Math.pow(10,Math.floor(Math.log10(mx/2))),stp=[1,2,5,10].map(f=>f*st).find(s=>mx/s<=4)||st*10,top=Math.ceil(mx/stp)*stp;
+ const X=i=>pl+(L.length<2?0:i/(L.length-1))*(W-pl-pr),Y=v=>pt+(1-v/top)*(H-pt-pb);
+ let g='';for(let v=0;v<=top;v+=stp)g+='<line class="nsgr" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text class="nsax" x="'+(pl-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+nsNum(v)+'</text>';
+ const ix=[0,Math.floor((L.length-1)/2),L.length-1];ix.forEach((i,j)=>{g+='<text class="nsax" x="'+X(i)+'" y="'+(H-6)+'" text-anchor="'+(j===0?'start':j===2?'end':'middle')+'">'+nsDate(L[i].d)+'</text>'});
+ const d=L.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(x.n).toFixed(1)).join(''),sum=L.reduce((s,x)=>s+x.n,0),last=L[L.length-1];
+ NSS.line={L,X,Y,W,H,pt,pb};
+ return '<div class="nsline"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Täglich aktive Nutzer, letzte '+L.length+' Tage: heute '+last.n+', im Schnitt '+(sum/L.length).toFixed(1).replace('.',',')+'">'+g+
+  '<path class="nsln" d="'+d+'"/><line class="nsxh" id="nsxh" y1="'+pt+'" y2="'+(H-pb)+'" hidden/><circle class="nsdot" id="nsdot" r="4.5" hidden/>'+
+  '<rect class="nshit" x="'+pl+'" y="0" width="'+(W-pl-pr)+'" height="'+H+'"/></svg><div class="nstip" id="nstip" hidden></div></div>'}
+function nsLineBind(){const S=NSS.line,svg=$('.nsline svg'),tip=$('#nstip'),xh=$('#nsxh'),dot=$('#nsdot');if(!S||!svg)return;
+ const show=e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*S.W;let i=0,b=1e9;S.L.forEach((_,j)=>{const dd=Math.abs(S.X(j)-x);if(dd<b){b=dd;i=j}});
+  const p=S.L[i],px=S.X(i),py=S.Y(p.n);xh.setAttribute('x1',px);xh.setAttribute('x2',px);dot.setAttribute('cx',px);dot.setAttribute('cy',py);xh.hidden=dot.hidden=false;
+  tip.innerHTML='<b>'+nsDate(p.d,{weekday:'short',day:'numeric',month:'short'})+'</b><span>'+nsNum(p.n)+' aktiv</span><span class="mut">'+nsNum(p.a)+' angemeldet · '+nsGast(p.g)+'</span>';tip.hidden=false;
+  const tx=px/S.W*r.width,tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.width-tw,tx-tw/2))+'px';tip.style.top=Math.max(0,py/S.H*r.height-tip.offsetHeight-12)+'px'};
+ const hide=()=>{tip.hidden=xh.hidden=dot.hidden=true};
+ svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',hide)}
