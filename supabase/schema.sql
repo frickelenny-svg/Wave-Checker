@@ -1617,7 +1617,8 @@ begin
       'who', case when x.kind = 'reply' then (select m.author_name from public.comments m where m.id = x.item) end,
       'title', case when x.kind = 'reply' then (select left(p.title, 80) from public.posts p where p.id = x.ref) end,
       'chat', case when x.kind = 'acc' then public._chat(x.user_id, x.actor) end,
-      'fc', case when x.kind = 'fc' then (select jsonb_build_object('symbol', f.symbol, 'market', f.market, 'status', f.status, 'post', f.post_id)
+      'fc', case when x.kind = 'fc' then (select jsonb_build_object('symbol', f.symbol, 'market', f.market, 'status', f.status, 'post', f.post_id,
+                                                 'target', f.target, 'inval', f.inval) -- Werte für den Text mit Währung (05.12.2026)
                                           from public.forecasts f where f.id = x.ref) end,
       'subs', (select jsonb_agg(jsonb_build_object('id', s.id, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth))
                from public.push_subs s where s.user_id = x.user_id)) it

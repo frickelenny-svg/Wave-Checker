@@ -368,6 +368,16 @@ Invalidierung“ bzw. umgekehrt (sonst `fc_order` mit Kurs → „Bei „steigt�
 in einem Schritt an (`forecast_post_create`, nur Service-Rolle). Der Startkurs kommt also immer vom Server. Symbol, Richtung, Ziel, Invalidierung und Frist sind danach
 nicht änderbar (keine Funktion dafür, RLS ohne Schreibregeln); Text und Chart bleiben wie bisher.
 
+**Formular verständlicher (seit 05.12.2026 abends, Lenny, Screenshot ETHUSD „fällt“ mit Ziel 1150 und Invalidierung 500):** Nach der Symbolwahl fragt der Browser
+über die Function den Kurs ab (Aktion `price`, 60 s zwischengespeichert wie beim Anlegen) und zeigt „Aktueller Kurs: 1.374,18 USD · Stand 11:33 Uhr“ (`fcPx`,
+`#fcpx`; älter als 5 Minuten = neu abfragen). Neben Ziel und Invalidierung die Währung (`fcCur`: Krypto und US-Aktien USD, Forex die zweite Währung, USDJPY → JPY)
+und darunter der Abstand zum Kurs („−16,3 % zum Kurs“). Prüfung je Feld (`fcFE`, nach dem Verlassen des Felds bzw. nach „Posten“): falsches Feld rot mit Satz
+(„500 liegt unter dem aktuellen Kurs. Bei „fällt“ muss die Invalidierung darüber liegen.“), oben „Das Ziel muss unter dem aktuellen Kurs (1.374,18 USD) liegen, die
+Invalidierung darüber.“ (`fcOrderMsg`; verschwindet bei der nächsten Änderung). Skizze „So muss es liegen: fällt: Invalidierung ↑ · aktueller Kurs · Ziel ↓“.
+Meldet der Server beim Posten einen anderen Kurs (`fc_order` mit `price` und `currency`), übernimmt das Formular ihn und markiert die Felder neu. Zahlen deutsch
+(1.374,18), Eingabe mit Komma oder Punkt (`fcNum`). Kasten und Mitteilungen immer mit Währung („Ziel 110.000 USD erreicht.“; `push_claim` liefert dafür Ziel und
+Invalidierung mit, **schema.sql erneut ausführen und die Functions `prognosen` und `push-senden` neu deployen**).
+
 **Kasten im Beitrag:** „PROGNOSE“, Symbol, Name, Richtung, Status (offen · Ziel erreicht · invalidiert · abgelaufen · unklar · zurückgezogen), Startkurs, Ziel,
 Invalidierung, Frist, Ergebnis mit Datum, „Meinung des Verfassers, keine Anlageberatung.“ In der Chat-Liste eine kleine Fassung.
 
@@ -407,12 +417,12 @@ Fehlerbilder: Posten mit Prognose scheitert mit Verbindungsfehler = Function nic
 `x-region: eu-central-1` aufgerufen).
 
 ### Tests
-- `node tests/prognosen-db.js` (ohne Browser, rund 2 s, 77 Prüfungen): Erstellen gültig/ungültig (Reihenfolge steigt und fällt, Gast, ohne Anmeldung, Rohstoffe,
+- `node tests/prognosen-db.js` (ohne Browser, rund 2 s, 89 Prüfungen; seit 05.12.2026 abends auch Kurs mit Währung je Markt und Mitteilungen mit Währung): Erstellen gültig/ungültig (Reihenfolge steigt und fällt, Gast, ohne Anmeldung, Rohstoffe,
   Lernen, Gold, unbekanntes Symbol, Gold/Silber), Startkurs vom Server, nicht änderbar, Symbolsuche mit Filter und Zwischenspeicher; Auswertung mit historischen
   Testdaten (Ziel erreicht, invalidiert, fällt, beides am selben Tag mit Stundenkerzen, Stundenkerzen nicht abrufbar = unklar, gleiche Stunde = unklar, Tag des
   Postens, abgelaufen), jedes Symbol einmal je Lauf, Tageslimit → Rest beim nächsten Lauf, Push-Texte, Schalter, Zurückziehen, Trefferquote, Konto löschen, pg_cron.
   Kursquellen-Attrappe: `tests/prognosen/markt.js`.
-- `node tests/prognosen.js` (Playwright, Handy/iPad/PC, rund 30 s, 74 Prüfungen): echte Tipps durch das Formular, Hinweise (Browser und Server mit Kurs),
+- `node tests/prognosen.js` (Playwright, Handy/iPad/PC, rund 55 s, 123 Prüfungen; seit 05.12.2026 abends Kurszeile, Währung bei Krypto/US-Aktie/Forex, steigt/fällt gültig und ungültig mit roten Feldern und Sätzen, Komma/Punkt, Prozent, abweichender Kurs vom Server): echte Tipps durch das Formular, Hinweise (Browser und Server mit Kurs),
   Kasten im Beitrag und in der Liste, Datenbank, Rohstoffe/Lernen/Gast, Profil ab 5 bzw. „Noch zu wenige“, Rang-Blatt, Zurückziehen, Community-Regel, Kontrast hell/dunkel.
   `SHOTS=Ordner` speichert Bildschirmfotos. Die gemeinsame Attrappe `tests/community/browser.js` nimmt dafür optional Edge Functions an (`attach(…, fn)`).
 

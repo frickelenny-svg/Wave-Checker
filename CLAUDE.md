@@ -93,6 +93,9 @@ pg_net einschalten, Secret `TWELVEDATA_KEY` (Twelve Data) anlegen, Function `pro
 - Schalter „Als Prognose markieren“ in „Neuer Beitrag“ nur in # Aktien/# Crypto (`FC_CH`, auch Gold+), Rohstoffe „Für Rohstoffe bald“, nur Konten. Symbol, Richtung,
   Ziel, Invalidierung, Frist (1w–2y). Anlegen nur über die Edge Function `prognosen` (Aktion `create`: Kurs abfragen, „steigt: Ziel > Kurs > Invalidierung“ bzw.
   umgekehrt, `forecast_post_create`); danach nichts davon änderbar. **Kursabfragen nur in der Function, der Twelve-Data-Schlüssel nie im Browser.**
+- Formular (seit 05.12.2026 abends): aktueller Kurs mit Uhrzeit und Währung nach der Symbolwahl (Aktion `price`, `fcPx`), Währung (`fcCur`) und Prozent zum Kurs
+  neben Ziel/Invalidierung, falsches Feld rot mit Satz (`fcFE`), Gesamt-Hinweis mit Kurs (`fcOrderMsg`), Skizze „fällt: Invalidierung ↑ · aktueller Kurs · Ziel ↓“.
+  Kasten und Mitteilungen immer mit Währung.
 - Kasten `fcBox` im Beitrag und in der Chat-Liste (aus `_post_json.forecast`), Status offen/Ziel erreicht/invalidiert/abgelaufen/unklar/zurückgezogen, „Meinung des
   Verfassers, keine Anlageberatung.“ Namen von Konten sind für alle ein Knopf zum Profil mit Trefferquote (`cmWho(id, name, anon)`; Admin weiter `cmUser`), eigenes
   über das Rang-Blatt (`#rkfc` → `cmGo('fc')`). Quote je Zeitraum kurz/mittel/lang erst ab 5 ausgewerteten (`FC_MIN`). Löschen eines Beitrags mit offener Prognose
@@ -102,7 +105,7 @@ pg_net einschalten, Secret `TWELVEDATA_KEY` (Twelve Data) anlegen, Function `pro
   Schnittstelle `Kursquelle` in der Function, Eintrag in `QUELLEN`/`MARKT`.
 - Community-Regel „Prognosen sind Meinungen. Keine Kauf- oder Verkaufsaufforderungen, keine Versprechen.“ Datenschutzerklärung: Absatz „Prognosen“ im Abschnitt Community (Text 1:1 von Lenny), `RECHT_STAND` 5. Dezember 2026.
 - Tests: `node tests/prognosen-db.js` (ohne Browser, rund 2 s; Kursquellen-Attrappe `tests/prognosen/markt.js`) und `node tests/prognosen.js` (Playwright,
-  Handy/iPad/PC, rund 30 s). Nach Änderungen an Prognosen, `post_delete`, `_post_json` oder `push_claim` zusammen mit `tests/community.js` und `tests/push-db.js`.
+  Handy/iPad/PC, rund 55 s). Nach Änderungen an Prognosen, `post_delete`, `_post_json` oder `push_claim` zusammen mit `tests/community.js` und `tests/push-db.js`.
 
 ## Ungelesen je Chat, geteilte Charts besser lesbar (seit 04.12.2026 abends, Lenny)
 **Details: [docs/community.md](docs/community.md), Abschnitte „Geteilte Charts besser lesbar“ und „Zahl neben den Chats = ungelesen“. schema.sql muss dafür erneut im

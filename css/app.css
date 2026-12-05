@@ -731,7 +731,13 @@ button.fcopt{min-height:44px;margin:0;padding:0 14px;border:1px solid var(--line
 button.fcopt.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 .fcseg button.fcopt{flex:1}
 .fcnums{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fcnums .cmlab input{margin-top:4px;font-weight:400}
-.fcprev{margin:6px 2px 0;min-height:1.3em}
+/* Kurs, Währung, Prozent, Prüfung je Feld (05.12.2026 abends) */
+.fcpx{margin:8px 2px 0;font-size:14px}.fcpx b{font-weight:700}
+.fcfld{min-width:0}.fcin{position:relative}.cmw .fcin input{padding-right:52px;font-weight:400}
+.fccur{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;color:var(--muted);pointer-events:none}
+.fcmsg{margin:4px 2px 0;min-height:1.3em;color:var(--muted)}
+.fcfld.bad .cmlab{color:var(--badt)}.cmw .fcfld.bad input{border:2px solid var(--bad)}.fcfld.bad .fcmsg{color:var(--badt);font-weight:700}
+.fcsk{margin:8px 2px 0;font-size:13px;font-weight:700}
 @media(hover:hover){button.fcopt:not(.on):hover,button.fcsugi:hover{background:var(--accent-soft);color:var(--text);border-color:var(--accent)}}
 button.fcopt:not(.on):active,button.fcsugi:active{background:var(--accent-soft);color:var(--text)}
 /* Kasten */

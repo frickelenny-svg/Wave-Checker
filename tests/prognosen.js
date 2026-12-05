@@ -24,7 +24,7 @@ const GER = [['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true, 
   const fail = m => { bad++; console.log('  FEHLER: ' + m); }, ok = (c, m) => { checks++; if (!c) fail(m); };
   const D = await makeDb(), IMG = new Map(), q1 = async (sql, a) => (await D.db.query(sql, a || [])).rows, errs = [];
   const FN = await loadFn(), K = makeMarkt(D);
-  K.sym('BTCUSDT', 100000); K.sym('ETHUSDT', 4000); K.sym('AAPL', 200, { weekdays: true }); K.sym('SPY', 600, { weekdays: true });
+  K.sym('BTCUSDT', 100000); K.sym('ETHUSDT', 4000); K.sym('AAPL', 200, { weekdays: true }); K.sym('SPY', 600, { weekdays: true }); K.sym('USD/JPY', 150.25, { weekdays: true });
   const mk = async (opt, who) => { const ctx = await browser.newContext(opt), page = await ctx.newPage();
     page.on('pageerror', e => errs.push(who + ': ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/fake\.storage|favicon/.test(m.text())) errs.push(who + ': ' + m.text()); });
     page.on('dialog', d => d.accept());
@@ -79,26 +79,63 @@ const GER = [['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true, 
       const sizes = await d.page.$$eval('.fcsugi, .fcopt, #fcon', L => L.map(e => e.getBoundingClientRect().height));
       ok(sizes.every(h => h >= 44), name + ': Tippflächen ≥ 44 px (' + Math.min(...sizes) + ')');
       await tap(d, '.fcsugi'); ok(/BTCUSD/.test(await d.page.locator('.fcchosen').innerText()), name + ': Symbol gewählt');
-      // Richtung steigt, Ziel unter der Invalidierung → Hinweis im Browser, kein Aufruf
-      const before = K.calls.length;
+      // Aktueller Kurs mit Uhrzeit und Währung (Aktion price), Währung neben den Feldern
+      const pxl = async re => { await d.page.waitForFunction(r => new RegExp(r).test((document.querySelector('#fcpx') || {}).textContent || ''), re.source, { timeout: 5000 }).catch(() => {}); return d.page.locator('#fcpx').innerText().catch(() => ''); };
+      let px = await pxl(/Aktueller Kurs/);
+      ok(/^Aktueller Kurs: 100\.000 USD · Stand \d\d:\d\d Uhr$/.test(px), name + ': Kurszeile BTC: ' + px);
+      const cur = async () => (await d.page.$$eval('.fccur', L => L.map(e => e.textContent))).join('|');
+      ok(await cur() === 'USD|USD', name + ': Währung neben Ziel und Invalidierung (Krypto): ' + await cur());
+      const msg = k => d.page.locator('#fc' + k + 'm').innerText().catch(() => ''), bad = async k => (await d.page.locator('[data-fcf="' + k + '"].bad').count()) === 1;
+      // Steigt mit Ziel unter dem Kurs: Feld rot mit Satz, beim Posten der Gesamt-Hinweis mit Kurs, kein Aufruf
       await tap(d, '[data-fcdir="up"]'); await type(d, '#fctg', '90000'); await type(d, '#fciv', '95000'); await tap(d, '[data-fchz="3m"]');
       ok(await d.page.locator('[data-fchz="3m"][aria-checked="true"]').count() === 1, name + ': Frist 3 Monate gewählt');
+      ok(await bad('tg') && await msg('tg') === '90.000 liegt unter dem aktuellen Kurs. Bei „steigt“ muss das Ziel darüber liegen.', name + ': Ziel rot: ' + await msg('tg'));
+      ok(!(await bad('iv')) && await msg('iv') === '−5,0 % zum Kurs', name + ': Invalidierung gültig mit Prozent: ' + await msg('iv'));
+      ok(/steigt: Ziel ↑ · aktueller Kurs · Invalidierung ↓/.test(await d.page.locator('#fcsk').innerText()), name + ': Skizze steigt');
+      const before = K.calls.length;
       await tap(d, '#cmpub'); await d.page.waitForSelector('.cmerr', { timeout: 3000 }).catch(() => {});
-      ok(/über der Invalidierung/.test(await d.page.locator('.cmerr').innerText().catch(() => '')), name + ': Hinweis Ziel über Invalidierung');
-      ok(K.calls.length === before, name + ': keine Kursabfrage bei falscher Eingabe');
-      // Ziel unter dem aktuellen Kurs (100.000) → Server meldet freundlich mit Kurs
-      await type(d, '#fciv', '80000'); await tap(d, '#cmpub');
-      await d.page.waitForFunction(() => { const e = document.querySelector('.cmerr'); return e && /aktuellen Kurs/.test(e.textContent); }, null, { timeout: 5000 }).catch(() => {});
-      ok(/über dem aktuellen Kurs \(100\.000\)/.test(await d.page.locator('.cmerr').innerText().catch(() => '')), name + ': Hinweis mit aktuellem Kurs: ' + await d.page.locator('.cmerr').innerText().catch(() => '–'));
+      ok(await d.page.locator('.cmerr').innerText().catch(() => '') === 'Das Ziel muss über dem aktuellen Kurs (100.000 USD) liegen, die Invalidierung darunter.', name + ': Hinweis steigt: ' + await d.page.locator('.cmerr').innerText().catch(() => '–'));
+      ok(K.calls.length === before, name + ': keine Abfrage bei falscher Eingabe');
+      ok(await d.page.locator('#fctg[aria-invalid="true"]').count() === 1, name + ': aria-invalid am Ziel');
+      // Komma- und Punkt-Eingabe, Prozent: 120.000,5 bzw. 120000.5
+      await type(d, '#fctg', name === 'PC' ? '120000.5' : '120.000,5'); await tap(d, '#fcsk');
+      ok(!(await bad('tg')) && await msg('tg') === '+20,0 % zum Kurs', name + ': Ziel gültig (' + (name === 'PC' ? 'Punkt' : 'Komma') + '): ' + await msg('tg'));
+      // Server hat inzwischen einen anderen Kurs (96.000): Invalidierung 97.000 liegt darüber → Hinweis mit Kurs vom Server, Feld rot
+      K.M.BTCUSDT.P = 96000; await q1('delete from public.fc_cache');
+      await type(d, '#fciv', '97000'); await tap(d, '#cmpub');
+      await d.page.waitForFunction(() => { const e = document.querySelector('.cmerr'); return e && /96\.000/.test(e.textContent); }, null, { timeout: 5000 }).catch(() => {});
+      ok(await d.page.locator('.cmerr').innerText().catch(() => '') === 'Das Ziel muss über dem aktuellen Kurs (96.000 USD) liegen, die Invalidierung darunter.', name + ': Hinweis vom Server: ' + await d.page.locator('.cmerr').innerText().catch(() => '–'));
+      ok(await bad('iv') && await msg('iv') === '97.000 liegt über dem aktuellen Kurs. Bei „steigt“ muss die Invalidierung darunter liegen.', name + ': Invalidierung rot nach Server: ' + await msg('iv'));
       ok(+(await q1('select count(*) n from public.forecasts where user_id = $1', [uid]))[0].n === 0, name + ': nichts angelegt');
-      // gültig
-      await type(d, '#fctg', '120000');
+      K.M.BTCUSDT.P = 100000; await q1('delete from public.fc_cache');
+      // fällt (Fall aus dem Screenshot): ETHUSD, Ziel über und Invalidierung unter dem Kurs → beide rot
+      await tap(d, '#fcsymx'); await type(d, '#fcsym', 'ETH'); await d.page.waitForSelector('.fcsugi', { timeout: 3000 }); await tap(d, '.fcsugi');
+      px = await pxl(/4\.000/); ok(/^Aktueller Kurs: 4\.000 USD · Stand/.test(px), name + ': Kurszeile ETH: ' + px);
+      await tap(d, '[data-fcdir="down"]'); await type(d, '#fctg', '4500'); await type(d, '#fciv', '500'); await tap(d, '#fcsk');
+      ok(await bad('tg') && await msg('tg') === '4.500 liegt über dem aktuellen Kurs. Bei „fällt“ muss das Ziel darunter liegen.', name + ': fällt Ziel rot: ' + await msg('tg'));
+      ok(await bad('iv') && await msg('iv') === '500 liegt unter dem aktuellen Kurs. Bei „fällt“ muss die Invalidierung darüber liegen.', name + ': fällt Invalidierung rot: ' + await msg('iv'));
+      ok(/fällt: Invalidierung ↑ · aktueller Kurs · Ziel ↓/.test(await d.page.locator('#fcsk').innerText()), name + ': Skizze fällt');
+      await tap(d, '#cmpub'); ok(await d.page.locator('.cmerr').innerText().catch(() => '') === 'Das Ziel muss unter dem aktuellen Kurs (4.000 USD) liegen, die Invalidierung darüber.', name + ': Hinweis fällt: ' + await d.page.locator('.cmerr').innerText().catch(() => '–'));
+      if (process.env.SHOTS) await d.page.screenshot({ path: path.join(process.env.SHOTS, 'faellt-rot-' + name + '.png'), fullPage: true });
+      await type(d, '#fctg', '3.500,5'); await type(d, '#fciv', '4600.25'); await tap(d, '#fcsk');
+      ok(await d.page.locator('.cmcw .cmerr').count() === 0, name + ': Hinweis oben verschwindet nach der Änderung');
+      ok(!(await bad('tg')) && !(await bad('iv')) && await msg('tg') === '−12,5 % zum Kurs' && await msg('iv') === '+15,0 % zum Kurs', name + ': fällt gültig: ' + await msg('tg') + ' / ' + await msg('iv'));
+      // Währung bei US-Aktie und Forex (nur einmal je Gerät reicht ein Markt)
+      if (name !== 'PC') {
+        await q1('delete from public.fc_rate'); // Minutenlimit von Twelve Data (8) gilt im Test für alle Geräte zusammen
+        const [q, re, c] = name === 'Handy' ? ['AAPL', /^Aktueller Kurs: 200 USD/, 'USD|USD'] : ['USDJPY', /^Aktueller Kurs: 150,25 JPY/, 'JPY|JPY'];
+        await tap(d, '#fcsymx'); await type(d, '#fcsym', q); await d.page.waitForSelector('.fcsugi', { timeout: 3000 }); await tap(d, '.fcsugi');
+        px = await pxl(re); ok(re.test(px), name + ': Kurszeile ' + q + ': ' + px); ok(await cur() === c, name + ': Währung ' + q + ': ' + await cur());
+      }
+      // zurück zu BTC steigt, gültig posten
+      await tap(d, '#fcsymx'); await type(d, '#fcsym', 'BT'); await d.page.waitForSelector('.fcsugi', { timeout: 3000 }); await tap(d, '.fcsugi'); await pxl(/100\.000/);
+      await tap(d, '[data-fcdir="up"]'); await type(d, '#fctg', '120000'); await type(d, '#fciv', '80000'); await tap(d, '#fcsk');
       if (process.env.SHOTS) await d.page.screenshot({ path: path.join(process.env.SHOTS, 'formular-' + name + '.png'), fullPage: true });
       await tap(d, '#cmpub');
       await d.page.waitForSelector('.cmart .fcbox', { timeout: 6000 }).catch(() => {});
       if (process.env.SHOTS) await d.page.screenshot({ path: path.join(process.env.SHOTS, 'beitrag-' + name + '.png'), fullPage: true });
       const box = await d.page.locator('.cmart .fcbox').innerText().catch(() => '');
-      ok(/BTCUSD/.test(box) && /steigt/.test(box) && /offen/.test(box) && /100\.000/.test(box) && /120\.000/.test(box) && /80\.000/.test(box) && /3 Monate/.test(box), name + ': Kasten im Beitrag: ' + box.replace(/\n/g, ' | '));
+      ok(/BTCUSD/.test(box) && /steigt/.test(box) && /offen/.test(box) && /100\.000 USD/.test(box) && /120\.000 USD/.test(box) && /80\.000 USD/.test(box) && /3 Monate/.test(box), name + ': Kasten im Beitrag mit Währung: ' + box.replace(/\n/g, ' | '));
       ok(/Meinung des Verfassers, keine Anlageberatung\./.test(box), name + ': Hinweis keine Anlageberatung');
       const row = (await q1('select * from public.forecasts where user_id = $1', [uid]))[0];
       ok(row && +row.start_price === 100000 && +row.target === 120000 && +row.inval === 80000 && row.dir === 'up' && row.horizon === '3m' && row.status === 'open', name + ': Datenbank ' + JSON.stringify(row && { s: row.start_price, t: row.target }));

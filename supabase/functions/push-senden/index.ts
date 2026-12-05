@@ -15,7 +15,7 @@ type Opt = { sleep?: (ms: number) => Promise<void>, now?: () => number, maxMs?: 
 type Sub = { id: number, endpoint: string, p256dh: string, auth: string };
 type Item = { kind: string, ref: number | null, n: number, actors: number, actor: string | null, unread: number | null, body: string | null,
   file: string | null, who: string | null, title: string | null, chat: number | null, subs: Sub[],
-  fc?: { symbol: string, market: string, status: string, post: number | null } | null }; // fc: eigene Prognose ausgewertet (05.12.2026)
+  fc?: { symbol: string, market: string, status: string, post: number | null, target?: number | null, inval?: number | null } | null }; // fc: eigene Prognose ausgewertet (05.12.2026)
 
 const SUBJECT = 'mailto:wavechecker.info@gmail.com'; // Kontakt für die Push-Dienste (steht auch im Impressum)
 const enc = new TextEncoder();
@@ -81,7 +81,15 @@ export function message(it: Item): { title: string, body: string, tag: string, u
   if (it.kind === 'fc') { // Prognose ausgewertet (05.12.2026): „Deine BTC-Prognose hat das Ziel erreicht“
     const f = it.fc || { symbol: '', market: '', status: '', post: null }, s = f.market === 'crypto' ? f.symbol.replace(/USD$/, '') : f.symbol;
     const what = ({ hit: 'hat das Ziel erreicht', invalid: 'wurde invalidiert', expired: 'ist abgelaufen', unclear: 'ist unklar ausgegangen' } as Record<string, string>)[f.status] || 'wurde ausgewertet';
-    return { title: 'Deine ' + s + '-Prognose ' + what, body: f.status === 'unclear' ? 'Ziel und Invalidierung wurden am selben Tag erreicht.' : 'Tippe, um den Beitrag zu öffnen.',
+    // Werte mit Währung (05.12.2026 abends): Krypto und US-Aktien in USD, Forex in der zweiten Währung (wie currency() in der Function prognosen)
+    const cur = f.market === 'fx' && /^[A-Z]{6}$/.test(f.symbol) ? f.symbol.slice(3) : 'USD';
+    const v = (x: number | null | undefined) => x == null ? '' : Number(x).toLocaleString('de-DE', { maximumFractionDigits: Number(x) >= 100 ? 2 : Number(x) >= 1 ? 4 : 6 }) + ' ' + cur;
+    const t = v(f.target), i = v(f.inval);
+    const body = f.status === 'unclear' ? (t && i ? 'Ziel (' + t + ') und Invalidierung (' + i + ') wurden am selben Tag erreicht.' : 'Ziel und Invalidierung wurden am selben Tag erreicht.')
+      : f.status === 'hit' && t ? 'Ziel ' + t + ' erreicht. Tippe, um den Beitrag zu öffnen.'
+      : f.status === 'invalid' && i ? 'Invalidierung ' + i + ' erreicht. Tippe, um den Beitrag zu öffnen.'
+      : f.status === 'expired' && t ? 'Frist vorbei, Ziel ' + t + ' nicht erreicht. Tippe, um den Beitrag zu öffnen.' : 'Tippe, um den Beitrag zu öffnen.';
+    return { title: 'Deine ' + s + '-Prognose ' + what, body,
       tag: 'fc-' + it.ref, url: f.post ? '/?community=1&post=' + f.post : '/?community=1' };
   }
   const t = '„' + cut(it.title, 60) + '“';

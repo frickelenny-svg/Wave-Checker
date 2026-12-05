@@ -26,7 +26,7 @@ const { makeUa, makeFn } = require('./push/hilfe');
   const args = (ch, title) => ({ p_channel: ch, p_title: title || 'Meine Prognose', p_body: 'Welle 3 läuft.', p_kind: 'text' });
   const create = (uid, ch, fc, title) => call(uid, { action: 'create', args: args(ch, title), fc });
   K.sym('BTCUSDT', 100000); K.sym('ETHUSDT', 4000); K.sym('SOLUSDT', 200); K.sym('XRPUSDT', 2); K.sym('ADAUSDT', 1); K.sym('DOGEUSDT', .4);
-  K.sym('AAPL', 200, { weekdays: true }); K.sym('SPY', 600, { weekdays: true }); K.sym('EUR/USD', 1.1, { weekdays: true });
+  K.sym('AAPL', 200, { weekdays: true }); K.sym('SPY', 600, { weekdays: true }); K.sym('EUR/USD', 1.1, { weekdays: true }); K.sym('USD/JPY', 150.25, { weekdays: true });
 
   // ---- 1) Erstellen
   let r = await create(anna, 'all-crypto', { symbol: 'BTCUSD', market: 'crypto', name: 'BTC', dir: 'up', target: 110000, inval: 95000, horizon: '1m' }, 'BTC auf 110k');
@@ -38,6 +38,7 @@ const { makeUa, makeFn } = require('./push/hilfe');
   ok((await D.rpc(null, 'post_list', { p_channel: 'all-crypto' }))[0].forecast.symbol === 'BTCUSD', 'Prognose auch in der Liste');
   r = await create(anna, 'all-crypto', { symbol: 'BTCUSD', market: 'crypto', dir: 'up', target: 99000, inval: 95000, horizon: '1m' });
   ok(r.status === 400 && r.body.error === 'fc_order' && r.body.price === 100000, 'steigt mit Ziel unter dem Kurs abgelehnt (mit Kurs): ' + JSON.stringify(r.body));
+  ok(r.body.currency === 'USD', 'Ablehnung mit Währung: ' + r.body.currency);
   r = await create(anna, 'all-crypto', { symbol: 'BTCUSD', market: 'crypto', dir: 'up', target: 120000, inval: 101000, horizon: '1m' });
   ok(r.body.error === 'fc_order', 'steigt mit Invalidierung über dem Kurs abgelehnt');
   r = await create(anna, 'all-crypto', { symbol: 'ETHUSD', market: 'crypto', dir: 'down', target: 4200, inval: 4500, horizon: '3m' });
@@ -95,6 +96,17 @@ const { makeUa, makeFn } = require('./push/hilfe');
   ok(r.body.list.filter(s => s.symbol === 'AAPL').length === 1 && r.body.list.find(s => s.symbol === 'AAPL').market === 'us', 'Suche AAPL: einmal, US-Börse: ' + JSON.stringify(r.body.list));
   r = await call(anna, { action: 'search', q: 'EUR' });
   ok(r.body.list.some(s => s.symbol === 'EURUSD' && s.market === 'fx'), 'Suche EUR: EURUSD als Forex');
+  // Aktueller Kurs fürs Formular mit Zeitpunkt und Währung (05.12.2026 abends): Krypto, US-Aktie, Forex (zweite Währung)
+  for (const [sym, market, p, cur] of [['BTCUSD', 'crypto', 100000, 'USD'], ['AAPL', 'us', 200, 'USD'], ['EURUSD', 'fx', 1.1, 'USD'], ['USDJPY', 'fx', 150.25, 'JPY']]) {
+    r = await call(anna, { action: 'price', symbol: sym, market });
+    ok(r.status === 200 && r.body.price === p && r.body.currency === cur && Math.abs(r.body.at - Date.now()) < 6e4, 'Kurs ' + sym + ': ' + JSON.stringify(r.body));
+  }
+  const pxN = K.calls.filter(c => c.what === 'price' || c.what === 'price' + '').length;
+  r = await call(anna, { action: 'price', symbol: 'BTCUSD', market: 'crypto' });
+  ok(K.calls.filter(c => c.what === 'price').length === pxN, 'Kurs aus dem Zwischenspeicher (60 s)');
+  r = await call(gast, { action: 'price', symbol: 'BTCUSD', market: 'crypto' }); ok(r.status === 403, 'Kurs nur für Konten');
+  r = await call(anna, { action: 'price', symbol: 'FOOUSD', market: 'crypto' }); ok(r.status === 400 && r.body.error === 'fc_symbol', 'Kurs unbekanntes Symbol: ' + JSON.stringify(r.body));
+  ok(FN.currency('USDCHF', 'fx') === 'CHF' && FN.currency('ETHUSD', 'crypto') === 'USD' && FN.currency('SPY', 'us') === 'USD', 'Währung je Markt');
   r = await call(anna, { action: 'search', q: 'XAU' });
   ok(!r.body.list.some(s => /XAU/.test(s.symbol)), 'Gold nicht in der Suche (Rohstoffe später)');
   const tdS = K.calls.filter(c => c.what === 'symbol_search').length; await call(anna, { action: 'search', q: 'AAPL' });
@@ -163,11 +175,14 @@ const { makeUa, makeFn } = require('./push/hilfe');
   const pr = await PF.run();
   const mA = pr.new.map(x => x.msg).find(m => m.url === '/?community=1&post=' + A.post);
   ok(mA && mA.title === 'Deine BTC-Prognose hat das Ziel erreicht' && mA.tag === 'fc-' + A.id, 'Push A: ' + JSON.stringify(pr.new.map(x => x.msg)));
+  ok(mA && mA.body === 'Ziel 110.000 USD erreicht. Tippe, um den Beitrag zu öffnen.', 'Push A mit Währung: ' + (mA && mA.body));
   const mC = pr.new.map(x => x.msg).find(m => m.url === '/?community=1&post=' + C.post);
-  ok(mC && mC.title === 'Deine SOL-Prognose wurde invalidiert', 'Push C: ' + JSON.stringify(mC));
+  ok(mC && mC.title === 'Deine SOL-Prognose wurde invalidiert' && mC.body.startsWith('Invalidierung 180 USD erreicht.'), 'Push C: ' + JSON.stringify(mC));
   const mC2 = pr.new.map(x => x.msg).find(m => m.url === '/?community=1&post=' + C2.post);
-  ok(mC2 && mC2.title === 'Deine XRP-Prognose ist unklar ausgegangen' && /selben Tag/.test(mC2.body), 'Push unklar: ' + JSON.stringify(mC2));
+  ok(mC2 && mC2.title === 'Deine XRP-Prognose ist unklar ausgegangen' && /USD\) und Invalidierung \(.* USD\) wurden am selben Tag/.test(mC2.body), 'Push unklar: ' + JSON.stringify(mC2));
   ok(PF.FN.message({ kind: 'fc', ref: 9, n: 1, fc: { symbol: 'AAPL', market: 'us', status: 'expired', post: null } }).title === 'Deine AAPL-Prognose ist abgelaufen', 'Push Aktie, abgelaufen');
+  ok(PF.FN.message({ kind: 'fc', ref: 9, n: 1, fc: { symbol: 'USDJPY', market: 'fx', status: 'hit', post: 3, target: 155.5, inval: 140 } }).body.startsWith('Ziel 155,5 JPY erreicht.'), 'Push Forex in JPY');
+  ok(PF.FN.message({ kind: 'fc', ref: 9, n: 1, fc: { symbol: 'AAPL', market: 'us', status: 'expired', post: 3, target: 250, inval: 180 } }).body.startsWith('Frist vorbei, Ziel 250 USD nicht erreicht.'), 'Push abgelaufen mit Ziel');
   // Zweiter Lauf am selben Tag: nichts zu tun außer den Aktien (Limit weiter erreicht)
   K.calls.length = 0; r = await call(null, { action: 'run' }, { 'x-fc-key': key });
   ok(r.body.symbols === 0 && !K.calls.some(c => c.what === '1d'), 'zweiter Lauf: keine Abfragen: ' + JSON.stringify(r.body));

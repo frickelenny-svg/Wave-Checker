@@ -214,6 +214,8 @@ die Füllung des Labels).
   gesperrt (Rohstoffe, Gäste) mit grauem Schalter. Darunter Symbol (Eingabe, Vorschläge als Zeilen mit Symbol fett, Name `--muted`, Markt als Chip;
   gewählt: Fläche `--bg` mit „Ändern“), Richtung als zwei gleich breite Pillen (gewählt blau gefüllt), Ziel/Invalidierung nebeneinander, Frist als Pillen.
   Alle Tippflächen ≥ 44 px.
+- Seit 05.12.2026 abends: unter dem Symbol „Aktueller Kurs: **1.374,18 USD** · Stand 11:33 Uhr“; Währung rechts im Feld (`--muted`, fett), darunter
+  „+20,0 % zum Kurs“ in `--muted`. Falsches Feld: Rand 2 px `--bad`, Feldname und Satz in `--badt` (fett). Darunter die Skizze „So muss es liegen: …“.
 - Kasten im Beitrag: Fläche `--bg`, Rand `--line`, Ecken 16 px; Kicker „PROGNOSE“ in `--accent-text`, Symbol fett, Richtung grün (`--okt`) bzw. rot (`--badt`),
   Status als Pille (offen blau getönt, Ziel erreicht grün, invalidiert rot, abgelaufen/unklar orange wie Warnungen, zurückgezogen grau), vier Werte im Raster
   (Handy zwei Spalten), klein „Meinung des Verfassers, keine Anlageberatung.“. Keine Kurs-Charts. In der Chat-Liste eine kleine Fassung.

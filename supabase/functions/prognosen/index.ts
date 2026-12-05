@@ -1,6 +1,7 @@
 // Supabase Edge Function „prognosen“ (05.12.2026, Lenny): Prognosen der Community mit automatischer Auswertung.
 // Aktionen (POST, JSON {action, …}):
 //  · search  {q}            Symbolsuche mit Vorschlägen aus den unterstützten Märkten (nur angemeldete Konten)
+//  · price   {symbol,market} aktueller Kurs mit Zeitpunkt und Währung für das Formular (05.12.2026; 60 s zwischengespeichert, wie beim Anlegen)
 //  · create  {args, fc}     Beitrag mit Prognose anlegen: aktuellen Kurs abfragen, Reihenfolge prüfen (steigt: Ziel > Kurs > Invalidierung,
 //                           fällt umgekehrt), dann forecast_post_create als Service-Rolle (supabase/schema.sql, Abschnitt „Prognosen“)
 //  · run                    tägliche Auswertung (pg_cron über fc_kick, Kopfzeile x-fc-key): je Symbol einmal die Tageskerzen seit dem letzten
@@ -36,6 +37,8 @@ export class LimitError extends Error { kind: string; constructor(kind: 'minute'
 export class UnknownSymbol extends Error { constructor() { super('fc_symbol'); } }
 export type Ctx = { f: typeof fetch, env: Env, rpc: (name: string, args: unknown) => Promise<any>, now: () => number, sleep: (ms: number) => Promise<void> };
 
+// Währung eines Symbols (05.12.2026): Krypto (USDT-Paare) und US-Aktien/ETFs in USD, Forex in der zweiten Währung (EURUSD → USD, USDJPY → JPY)
+export const currency = (symbol: string, market: string) => market === 'fx' && /^[A-Z]{6}$/.test(symbol) ? symbol.slice(3) : 'USD';
 const num = (v: unknown) => { const x = typeof v === 'number' ? v : parseFloat(String(v)); return Number.isFinite(x) ? x : NaN; };
 const pad = (n: number) => String(n).padStart(2, '0');
 const tdDate = (t: number) => { const d = new Date(t); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':00'; };
@@ -280,7 +283,7 @@ export async function handle(req: Request, env: Env, f: typeof fetch = fetch, op
       const r = await p;
       return out(r.status, r);
     }
-    if (body.action !== 'search' && body.action !== 'create') return out(400, { error: 'bad_request' });
+    if (body.action !== 'search' && body.action !== 'create' && body.action !== 'price') return out(400, { error: 'bad_request' });
     // Wer fragt? Nur angemeldete Konten (keine Gäste)
     const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     const ur = await f(env('SUPABASE_URL') + '/auth/v1/user', { headers: { apikey: serviceKey(env) as string, Authorization: 'Bearer ' + jwt } });
@@ -300,6 +303,17 @@ export async function handle(req: Request, env: Env, f: typeof fetch = fetch, op
       return out(200, { list: list.map(s => ({ symbol: s.symbol, market: s.market, name: s.name })), limited });
     }
 
+    // Kurs mit Zeitpunkt (Formular und Anlegen teilen sich den Zwischenspeicher)
+    const quote = (q: Kursquelle, s: Sym) => cached<{ p: number, at: number }>(ctx, 'pxt:' + s.source + ':' + s.src, 60, async () => ({ p: await q.price(s), at: ctx.now() }));
+    const pxErr = (e: unknown) => e instanceof UnknownSymbol ? out(400, { error: 'fc_symbol' }) : e instanceof LimitError ? out(503, { error: 'fc_busy' }) : out(502, { error: 'fc_price' });
+    if (body.action === 'price') {
+      const market = String(body.market || '') as Markt, symbol = String(body.symbol || '').toUpperCase();
+      if (!MARKT[market]) return out(400, { error: 'fc_symbol' });
+      const q = QUELLEN[MARKT[market]](ctx), s = q.toSym(symbol, market);
+      if (!s) return out(400, { error: 'fc_symbol' });
+      try { const r = await quote(q, s); return out(200, { price: r.p, at: r.at, currency: currency(s.symbol, s.market) }); } catch (e) { return pxErr(e); }
+    }
+
     // create: Prognose prüfen, Kurs abfragen, Beitrag anlegen
     const fc = body.fc || {}, a = body.args || {};
     const market = String(fc.market || '') as Markt, symbol = String(fc.symbol || '').toUpperCase();
@@ -310,12 +324,7 @@ export async function handle(req: Request, env: Env, f: typeof fetch = fetch, op
     if (!dir || !(target > 0) || !(inval > 0) || !/^(1w|1m|3m|6m|1y|2y)$/.test(hz)) return out(400, { error: 'fc_bad' });
     if ((dir === 'up' && !(target > inval)) || (dir === 'down' && !(target < inval))) return out(400, { error: 'fc_order' });
     let price: number;
-    try { price = await cached<number>(ctx, 'px:' + s.source + ':' + s.src, 60, () => q.price(s)); }
-    catch (e) {
-      if (e instanceof UnknownSymbol) return out(400, { error: 'fc_symbol' });
-      if (e instanceof LimitError) return out(503, { error: 'fc_busy' });
-      return out(502, { error: 'fc_price' });
-    }
+    try { price = (await quote(q, s)).p; } catch (e) { return pxErr(e); }
     const p_fc = { symbol: s.symbol, market: s.market, source: s.source, src_symbol: s.src, name: s.name, dir, target, inval, horizon: hz, price };
     try {
       const id = await ctx.rpc('forecast_post_create', { p_uid: user.id, p_channel: a.p_channel, p_title: a.p_title, p_body: a.p_body ?? '', p_kind: a.p_kind,
@@ -323,7 +332,7 @@ export async function handle(req: Request, env: Env, f: typeof fetch = fetch, op
       return out(200, { id, price });
     } catch (e) {
       const m = String((e as Error).message || 'error');
-      return out(400, { error: m, price: /fc_order/.test(m) ? price : undefined });
+      return out(400, { error: m, price: /fc_order/.test(m) ? price : undefined, currency: currency(s.symbol, s.market) });
     }
   } catch (_) {
     return out(500, { error: 'error' });
