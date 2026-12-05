@@ -37,6 +37,13 @@ Testzugriff: `PGS.img`, `PGS.res`, `PGS.ocG()`, `PGS.snapAt`, `PGS.X/Y`, `PGS.To
 - `IMG.gal` = {id, title, counter, origin}: geöffneter Chart (Speichern ersetzt ihn; `backTarget` führt zurück zur Galerie), `IMG.tmpl` = {D, by, on}:
   Vorlage einer fremden Zählung, gezeichnet von `glTpl` in `pic()` vor den eigenen Labels.
 
+## Bereich „Meine Charts & Prognosen“ (seit 05.12.2026 abends, Lenny; Details in docs/community.md, „Private Prognosen“)
+- Mit `CM_ON` heißt der Einstieg auf der Startseite „Meine Charts & Prognosen“ (Untertitel „Chart prüfen, speichern, Prognosen verfolgen“); `ownChart` zeigt über
+  dem Hochladen die Reiter „Chart prüfen“ · „Meine Charts“ · „Prognosen“ (`mcTabs('own')`), der Link „Meine Charts“ unter dem Hochladen ist weg. Ohne `CM_ON` bleibt
+  alles wie vorher („Eigenen Chart prüfen“, keine Reiter).
+- Nach dem Prüfen steht im Ergebnis zusätzlich „Als Prognose speichern“ (`#ocfc` → `mcFcFromCheck(IMG, ocData())`): Chart in „Meine Charts“ speichern bzw. aktualisieren,
+  dann das Formular „Neue Prognose“ mit angehängtem Chart.
+
 ## Kerzensuche (`ocKerzen`, seit 25.11.2026)
 
 Anlass: Discord-Feedback (CoreWeave in Originalgröße, `tests/faelle/coreweave-original.png`): waagerechte Treppen entlang von Fibonacci-Boxen, flacher Verlauf auf Fib-Linien. Ursache im alten Weg: Kerzen in halbtransparenten Boxen verschwanden mit der Zonenfarbe, übrig blieben Box-Kanten und Fib-Texte in Kerzenrot.

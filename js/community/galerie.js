@@ -65,7 +65,7 @@ async function charts(){TUTCTX=null;GLS.err='';GLS.list=null;glRender();window.s
  try{const r=await cmRpc('chart_list');await glSign(r.list.map(c=>c.image));GLS.list=r.list;GLS.max=r.max||GL_MAX}catch(e){GLS.err=glErr(e)}
  if($('#view .glw'))glRender()}
 function glRender(){const v=$('#view');if(!v)return;const L=GLS.list,n=L?L.length:0,mx=GLS.max||GL_MAX;
- let h='<div class="glw"><div class="cmtop"><button class="pill bk" onclick="ownChart()">← Eigenen Chart prüfen</button></div><p class="kick">Eigenen Chart prüfen</p><h1 class="cmh1">Meine Charts</h1>';
+ let h='<div class="glw">'+MC_KICK+mcTabs('gal')+'<h1 class="cmh1">Meine Charts</h1>';
  if(GLS.guest)h+='<div class="card glguest"><p>Melde dich an, um Charts zu speichern.</p><p class="mut cmsmall">Mit einem Konto speicherst du geprüfte Charts samt Zählung, öffnest sie später wieder und schickst sie an Freunde.</p><button class="p" onclick="cmGo(\'login\')">Anmelden</button></div>';
  else if(GLS.err)h+='<p class="cmerr" role="alert">'+esc(GLS.err)+'</p><button onclick="charts()">Noch einmal versuchen</button>';
  else if(!L)h+=cmLoading;

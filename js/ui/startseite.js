@@ -33,7 +33,7 @@ function cmTeaseFill(){if(!CM_ON)return;cmTeaser().then(r=>{CMNEU=cmUnSum(r.u);t
  },()=>{})}
 function phoneStart(){
  $('#view').innerHTML='<section class="hstart"><h1>Hallo! Was steht heute an?</h1>'+dailyMini()+resumeCard()+
-  '<button class="ownc" data-g="own" onclick="ownChart()"><span class="ownh"><span class="ownic">'+ICON.scan+'</span><b>Eigenen Chart prüfen</b></span>'+OWNPV+'<span class="mut">Lade einen Screenshot hoch und lass deine Zählung prüfen.</span></button>'+
+  '<button class="ownc" data-g="own" onclick="ownChart()"><span class="ownh"><span class="ownic">'+ICON.scan+'</span><b>'+(CM_ON?'Meine Charts &amp; Prognosen':'Eigenen Chart prüfen')+'</b></span>'+OWNPV+'<span class="mut">'+(CM_ON?'Chart prüfen, speichern, Prognosen verfolgen':'Lade einen Screenshot hoch und lass deine Zählung prüfen.')+'</span></button>'+
   '<div id="cmz" class="cmz" hidden></div>'+
   '<p class="hreset"><button class="lnk" onclick="guideStart()">Einführung erneut ansehen</button></p><p id="rs" class="hreset">'+RSBTN+'</p>'+startFuss()+'</section>';
  cmTeaseFill();intro();}
@@ -44,8 +44,8 @@ function deskStart(){
   '<div class="hl"><button class="isl" data-g="learn" onclick="learn()"><span class="ico">'+ICON.book+'</span><b>Elliott-Wellen lernen</b><span class="d">Regelwerk, Beispielcharts und Quiz</span></button></div>'+
   '<div class="hrr"><button class="isl ismo" data-g="modes" onclick="modes()"><span class="ismh"><span class="ico">'+ICON.pad+'</span><span><b>Spielmodi</b><span class="d">6 Modi zum Üben</span></span></span>'+
    '<span class="tags">'+MODI.map(m=>'<span>'+MONAME[m.id]+'</span>').join('')+'</span></button></div>'+
-  '<div class="hb"><button class="isl iown" data-g="own" onclick="ownChart()"><span class="iownk">'+ICON.scan+'Kostenlos · ohne KI</span><b>Eigenen Chart prüfen</b>'+
-   '<span class="d">Screenshot hochladen, Wellen setzen, das Regelwerk prüft deine Zählung.</span><span class="iownb">Chart hochladen</span>'+
+  '<div class="hb"><button class="isl iown" data-g="own" onclick="ownChart()"><span class="iownk">'+ICON.scan+'Kostenlos · ohne KI</span><b>'+(CM_ON?'Meine Charts &amp; Prognosen':'Eigenen Chart prüfen')+'</b>'+ // Bereich seit 05.12.2026 abends (Lenny)
+   '<span class="d">'+(CM_ON?'Chart prüfen, speichern, Prognosen verfolgen':'Screenshot hochladen, Wellen setzen, das Regelwerk prüft deine Zählung.')+'</span><span class="iownb">Chart hochladen</span>'+
    '<svg class="iownc" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="3" points="0,110 40,70 60,85 110,30 130,55 170,40 210,75 250,20 300,5"/></svg></button>'+
    (CM_ON?'<button class="isl icm" data-g="community" onclick="community()" aria-label="Community"><span class="icmh"><span class="icmi">'+ICON.users+'</span><b>Community</b><span class="cmnb" hidden></span></span>'+
    '<span class="d">Zählungen teilen und besprechen</span><span class="cmpv" hidden></span></button>':'')+'</div></section>'+startFuss();

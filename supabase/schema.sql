@@ -497,7 +497,9 @@ begin
   delete from public.reports where target_type = 'counter' and target_id in (select k.id from public.post_counts k where k.post_id = p_id);
   -- Prognose (05.12.2026): offene bleibt in der Statistik als „zurückgezogen“, ausgewertete behalten ihren Status (post_id wird null)
   begin
-    update public.forecasts set status = 'withdrawn', resolved_at = now() where post_id = p_id and status = 'open';
+    update public.forecasts set status = 'withdrawn', resolved_at = now() where post_id = p_id and status = 'open' and not private;
+    -- privat erstellte, später geteilte (05.12.2026 abends): nur die Verknüpfung fällt weg, die private Prognose bleibt unverändert
+    update public.forecasts set post_id = null, shared_at = null, shared_status = null, channel_id = null where post_id = p_id and private;
   exception when undefined_table then null;
   end;
   delete from public.posts where id = p_id;
@@ -823,6 +825,8 @@ create index if not exists dm_messages_sender_idx on public.dm_messages (sender_
 -- Geteilter Chart (04.12.2026, Lenny): Momentaufnahme {title, count, path, state}; das Bild ohne Labels ist die Datei der Nachricht (Bucket dm, 90-Tage-Regel).
 -- Nach dem Löschen der Datei bleibt nur der Titel ({title, gone}).
 alter table public.dm_messages add column if not exists chart jsonb;
+-- Geteilte Prognose (05.12.2026 abends): Momentaufnahme wie _fc_json plus sent_at, sent_status
+alter table public.dm_messages add column if not exists fc jsonb;
 
 create table if not exists public.dm_reports (
   id          bigint generated always as identity primary key,
@@ -947,7 +951,7 @@ language sql stable as $$
     'file', case when m.file_type is null then null else jsonb_build_object('path', case when m.file_gone then null else m.file_path end,
       'name', m.file_name, 'type', m.file_type, 'size', m.file_size, 'gone', m.file_gone) end,
     'chart', case when m.chart is null then null when m.file_gone then jsonb_build_object('title', m.chart->>'title', 'gone', true) else m.chart end,
-    'at', m.created_at)
+    'fc', m.fc, 'at', m.created_at)
 $$;
 
 -- ---- @Name
@@ -1617,7 +1621,7 @@ begin
       'who', case when x.kind = 'reply' then (select m.author_name from public.comments m where m.id = x.item) end,
       'title', case when x.kind = 'reply' then (select left(p.title, 80) from public.posts p where p.id = x.ref) end,
       'chat', case when x.kind = 'acc' then public._chat(x.user_id, x.actor) end,
-      'fc', case when x.kind = 'fc' then (select jsonb_build_object('symbol', f.symbol, 'market', f.market, 'status', f.status, 'post', f.post_id,
+      'fc', case when x.kind = 'fc' then (select jsonb_build_object('symbol', f.symbol, 'market', f.market, 'status', f.status, 'post', f.post_id, 'private', f.private,
                                                  'target', f.target, 'inval', f.inval) -- Werte für den Text mit Währung (05.12.2026)
                                           from public.forecasts f where f.id = x.ref) end,
       'subs', (select jsonb_agg(jsonb_build_object('id', s.id, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth))
@@ -1993,6 +1997,19 @@ create table if not exists public.forecasts (
 create unique index if not exists forecasts_post_uniq on public.forecasts (post_id) where post_id is not null;
 create index if not exists forecasts_open_idx on public.forecasts (source, src_symbol) where status = 'open';
 create index if not exists forecasts_user_idx on public.forecasts (user_id);
+-- ---- Private Prognosen (05.12.2026 abends, Lenny): in „Meine Charts & Prognosen“ angelegt, nur für den Verfasser sichtbar, genauso ausgewertet.
+-- private = beim Erstellen privat (bleibt true, auch wenn sie später geteilt wird; zählt nie für die öffentliche Trefferquote). Später als Beitrag
+-- geteilt: post_id, shared_at, shared_status (Status beim Teilen). Gelöscht: hidden_at (offene zählen dann als „zurückgezogen“, ausgewertete behalten
+-- ihr Ergebnis). Schalter im Konto: fc_priv = Trefferquote inkl. privater Prognosen im Profil zeigen (Wiedereinschalten erst 30 Tage nach fc_priv_off).
+alter table public.forecasts alter column channel_id drop not null;
+alter table public.forecasts add column if not exists private boolean not null default false;
+alter table public.forecasts add column if not exists note text check (note is null or char_length(note) <= 500);
+alter table public.forecasts add column if not exists chart_id bigint references public.charts(id) on delete set null;
+alter table public.forecasts add column if not exists shared_at timestamptz;
+alter table public.forecasts add column if not exists shared_status text;
+alter table public.forecasts add column if not exists hidden_at timestamptz;
+alter table public.profiles add column if not exists fc_priv boolean not null default false;
+alter table public.profiles add column if not exists fc_priv_off timestamptz;
 
 -- Zwischenspeicher der Edge Function (Kurse 60 s, Symbolsuche 7 Tage, Symbolliste Binance 1 Tag) und Abfragezähler je Quelle (Tag/Minute)
 create table if not exists public.fc_cache (k text primary key, v jsonb not null, at timestamptz not null default now());
@@ -2024,7 +2041,7 @@ create or replace function public._fc_json(f public.forecasts) returns jsonb
 language sql stable as $$
   select jsonb_build_object('id', f.id, 'symbol', f.symbol, 'name', f.name, 'market', f.market, 'dir', f.dir, 'start', f.start_price,
     'target', f.target, 'inval', f.inval, 'horizon', f.horizon, 'created_at', f.created_at, 'until', f.until, 'status', f.status,
-    'resolved_at', f.resolved_at, 'resolved_price', f.resolved_price)
+    'resolved_at', f.resolved_at, 'resolved_price', f.resolved_price, 'private', f.private, 'shared_at', f.shared_at, 'shared_status', f.shared_status)
 $$;
 
 -- Beitrag mit Prognose anlegen (nur Edge Function prognosen, Service-Rolle). p_fc = {symbol, market, source, src_symbol, name, dir, target,
@@ -2058,19 +2075,26 @@ end $$;
 -- zurückgezogen. Die App zeigt die Quote erst ab 5 aufgelösten (Treffer + kein Treffer) im Zeitraum.
 create or replace function public.forecast_stats(p_user uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
+  -- k = nur beim Erstellen öffentliche (nachträglich geteilte zählen nicht); ka = alle inkl. privater (nur Zahlen): für mich selbst bzw. wenn der
+  -- Schalter fc_priv an ist (05.12.2026 abends); priv = Stand des Schalters, nur für mich
+  with pr as (select * from public.profiles where id = p_user),
+  agg as (
+    select z.per, w.pub, jsonb_build_object(
+      'hit', count(f.id) filter (where f.status = 'hit'),
+      'miss', count(f.id) filter (where f.status in ('invalid','expired')),
+      'unclear', count(f.id) filter (where f.status = 'unclear'),
+      'open', count(f.id) filter (where f.status = 'open'),
+      'withdrawn', count(f.id) filter (where f.status = 'withdrawn')) j
+    from (values ('kurz'), ('mittel'), ('lang')) z(per) cross join (values (true), (false)) w(pub)
+    left join public.forecasts f on f.user_id = p_user and public._fc_period(f.horizon) = z.per and (not w.pub or not f.private)
+    group by z.per, w.pub)
   select jsonb_build_object(
     'user', (select jsonb_build_object('id', p.id, 'name', coalesce(p.name, to_jsonb(p)->>'handle'), 'handle', to_jsonb(p)->>'handle',
-               'rank', public.eff_rank(p), 'anon', p.is_anon) from public.profiles p where p.id = p_user),
-    'k', (select jsonb_object_agg(g.per, g.j) from (
-            select z.per, jsonb_build_object(
-              'hit', count(f.id) filter (where f.status = 'hit'),
-              'miss', count(f.id) filter (where f.status in ('invalid','expired')),
-              'unclear', count(f.id) filter (where f.status = 'unclear'),
-              'open', count(f.id) filter (where f.status = 'open'),
-              'withdrawn', count(f.id) filter (where f.status = 'withdrawn')) j
-            from (values ('kurz'), ('mittel'), ('lang')) z(per)
-            left join public.forecasts f on f.user_id = p_user and public._fc_period(f.horizon) = z.per
-            group by z.per) g))
+               'rank', public.eff_rank(p), 'anon', p.is_anon) from pr p),
+    'k', (select jsonb_object_agg(per, j) from agg where pub),
+    'ka', case when p_user = auth.uid() or coalesce((select fc_priv from pr), false) then (select jsonb_object_agg(per, j) from agg where not pub) end,
+    'priv_on', coalesce((select fc_priv from pr), false),
+    'priv', case when p_user = auth.uid() then (select jsonb_build_object('on', fc_priv, 'off_at', fc_priv_off, 'again_at', fc_priv_off + interval '30 days') from pr) end)
 $$;
 
 -- ---- Edge Function prognosen (nur Service-Rolle)
@@ -2182,6 +2206,123 @@ grant execute on function public._fc_of(bigint) to anon, authenticated; -- wird 
 grant execute on function public.forecast_post_create(uuid, text, text, text, text, text, text, text, jsonb), public.fc_cache_get(text, int),
   public.fc_cache_put(text, jsonb), public.fc_take(text, int, int), public.fc_due(text, int), public.fc_save(text, jsonb) to service_role;
 grant execute on function public.forecast_stats(uuid) to anon, authenticated;
+
+-- ---- Private Prognosen: Funktionen (05.12.2026 abends, Lenny)
+-- Anlegen nur über die Edge Function prognosen (Aktion create mit private: true), damit der Startkurs vom Server kommt.
+create or replace function public.forecast_private_create(p_uid uuid, p_fc jsonb, p_note text, p_chart bigint) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._profile(p_uid); d text; t numeric; i numeric; pr numeric; h text; nid bigint; n text := nullif(btrim(coalesce(p_note, '')), '');
+begin
+  if me.is_anon then raise exception 'need_account'; end if;
+  if me.banned then raise exception 'banned'; end if;
+  begin
+    d := p_fc->>'dir'; h := p_fc->>'horizon'; t := (p_fc->>'target')::numeric; i := (p_fc->>'inval')::numeric; pr := (p_fc->>'price')::numeric;
+  exception when others then raise exception 'fc_bad';
+  end;
+  if d not in ('up','down') or h not in ('1w','1m','3m','6m','1y','2y') or t is null or i is null or pr is null
+     or t <= 0 or i <= 0 or pr <= 0 or t >= 1e12 or i >= 1e12
+     or coalesce(p_fc->>'symbol', '') !~ '^[A-Z0-9.]{1,16}$' or coalesce(p_fc->>'market', '') not in ('crypto','us','fx') then
+    raise exception 'fc_bad';
+  end if;
+  if char_length(coalesce(n, '')) > 500 then raise exception 'too_long'; end if;
+  if (d = 'up' and not (t > pr and pr > i)) or (d = 'down' and not (t < pr and pr < i)) then raise exception 'fc_order'; end if;
+  if p_chart is not null and not exists (select 1 from public.charts c where c.id = p_chart and c.user_id = me.id) then raise exception 'bad_chart'; end if;
+  if (select count(*) from public.forecasts where user_id = me.id and private and created_at > now() - interval '1 day') >= 30 then raise exception 'limit_fc'; end if;
+  insert into public.forecasts (post_id, user_id, channel_id, symbol, market, source, src_symbol, name, dir, start_price, target, inval, horizon,
+    until, checked_to, private, note, chart_id)
+  values (null, me.id, null, p_fc->>'symbol', p_fc->>'market', p_fc->>'source', p_fc->>'src_symbol', left(p_fc->>'name', 80), d, pr, t, i, h,
+    now() + public._fc_interval(h), now(), true, n, p_chart)
+  returning id into nid;
+  return nid;
+end $$;
+
+-- Eigene Prognosen (privat und öffentlich) für den Reiter „Prognosen“: p_filter 'open' | 'done' | 'all'; gelöschte private fehlen
+create or replace function public.fc_mine(p_filter text default 'all') returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare me public.profiles := public._acct(); r jsonb;
+begin
+  select coalesce(jsonb_agg(x.j order by x.c desc, x.id desc), '[]'::jsonb) into r from (
+    select f.created_at c, f.id, public._fc_json(f) || jsonb_build_object('note', f.note, 'post', f.post_id, 'channel', f.channel_id,
+      'chart', case when c.id is null then null else jsonb_build_object('id', c.id, 'title', c.title, 'image', c.image_path, 'count', c.count_data,
+        'state', c.check_state, 'has_path', c.path_data is not null) end) j
+    from public.forecasts f left join public.charts c on c.id = f.chart_id and c.user_id = f.user_id
+    where f.user_id = me.id and f.hidden_at is null
+      and (coalesce(p_filter, 'all') = 'all' or (p_filter = 'open' and f.status = 'open') or (p_filter = 'done' and f.status <> 'open'))
+    order by f.created_at desc limit 300) x;
+  return r;
+end $$;
+
+-- Private Prognose löschen: verschwindet aus der Liste, offene zählen als „zurückgezogen“ (privat), ausgewertete behalten ihr Ergebnis
+create or replace function public.fc_private_delete(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct();
+begin
+  update public.forecasts set hidden_at = now(),
+    resolved_at = case when status = 'open' then now() else resolved_at end,
+    status = case when status = 'open' then 'withdrawn' else status end
+  where id = p_id and user_id = me.id and private and hidden_at is null;
+  if not found then raise exception 'not_found'; end if;
+end $$;
+
+-- Private Prognose später als Beitrag teilen: der Beitrag ist schon angelegt (post_create bzw. Zählung mit post_count_set), hier wird sie angehängt.
+-- Nur eigener Beitrag in # Aktien/# Crypto, höchstens 10 Minuten alt, ohne andere Prognose. Gespeichert: Zeitpunkt und Status beim Teilen.
+create or replace function public.forecast_share_post(p_id bigint, p_post bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct(); f public.forecasts; p public.posts;
+begin
+  select * into f from public.forecasts where id = p_id and user_id = me.id and hidden_at is null for update;
+  if not found then raise exception 'not_found'; end if;
+  if not f.private then raise exception 'fc_public'; end if;
+  if f.post_id is not null then raise exception 'fc_shared'; end if;
+  select * into p from public.posts where id = p_post and author_id = me.id;
+  if not found or p.created_at < now() - interval '10 minutes' then raise exception 'not_allowed'; end if;
+  if p.channel_id not in ('all-aktien','all-crypto','gold-aktien','gold-crypto') then raise exception 'fc_channel'; end if;
+  if exists (select 1 from public.forecasts where post_id = p_post) then raise exception 'fc_shared'; end if;
+  update public.forecasts set post_id = p_post, channel_id = p.channel_id, shared_at = now(), shared_status = status where id = f.id returning * into f;
+  return public._fc_json(f);
+end $$;
+
+-- Prognose (privat oder öffentlich) an einen Freund schicken: Nachricht mit Karte (Momentaufnahme samt Status beim Teilen, ohne Notiz)
+create or replace function public.forecast_share_dm(p_id bigint, p_chat bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct(); c public.dm_chats := public._chat_of(me.id, p_chat); other uuid := case when c.a = me.id then c.b else c.a end;
+  f public.forecasts; m public.dm_messages;
+begin
+  select * into f from public.forecasts where id = p_id and user_id = me.id and hidden_at is null;
+  if not found then raise exception 'not_found'; end if;
+  if public._blocked(me.id, other) then raise exception 'blocked'; end if;
+  if not public._friends(me.id, other) then raise exception 'not_friends'; end if;
+  if (select count(*) from public.dm_messages where sender_id = me.id and created_at > now() - interval '1 minute') >= 60 then raise exception 'limit_dm'; end if;
+  insert into public.dm_messages (chat_id, sender_id, body, fc)
+  values (c.id, me.id, 'Prognose ' || f.symbol || case when f.dir = 'up' then ' ▲ steigt' else ' ▼ fällt' end,
+          public._fc_json(f) || jsonb_build_object('sent_at', now(), 'sent_status', f.status))
+  returning * into m;
+  update public.dm_chats set last_at = now(),
+    a_read = case when a = me.id then m.id else a_read end, b_read = case when b = me.id then m.id else b_read end
+  where id = c.id;
+  return public._msg_json(m, me.id);
+end $$;
+
+-- Schalter „Trefferquote inkl. privater Prognosen im Profil zeigen“: aus jederzeit, wieder an erst 30 Tage nach dem Ausschalten (fc_priv_wait)
+create or replace function public.fc_priv_set(p_on boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct();
+begin
+  if p_on and not me.fc_priv then
+    if me.fc_priv_off is not null and me.fc_priv_off > now() - interval '30 days' then raise exception 'fc_priv_wait'; end if;
+    update public.profiles set fc_priv = true where id = me.id returning * into me;
+  elsif not p_on and me.fc_priv then
+    update public.profiles set fc_priv = false, fc_priv_off = now() where id = me.id returning * into me;
+  end if;
+  return jsonb_build_object('on', me.fc_priv, 'off_at', me.fc_priv_off, 'again_at', me.fc_priv_off + interval '30 days');
+end $$;
+
+revoke all on function public.forecast_private_create(uuid, jsonb, text, bigint), public.fc_mine(text), public.fc_private_delete(bigint),
+  public.forecast_share_post(bigint, bigint), public.forecast_share_dm(bigint, bigint), public.fc_priv_set(boolean) from public, anon, authenticated;
+grant execute on function public.forecast_private_create(uuid, jsonb, text, bigint) to service_role;
+grant execute on function public.fc_mine(text), public.fc_private_delete(bigint), public.forecast_share_post(bigint, bigint),
+  public.forecast_share_dm(bigint, bigint), public.fc_priv_set(boolean) to authenticated;
+
 
 -- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).

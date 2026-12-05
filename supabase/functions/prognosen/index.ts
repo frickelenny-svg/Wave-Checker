@@ -2,7 +2,8 @@
 // Aktionen (POST, JSON {action, …}):
 //  · search  {q}            Symbolsuche mit Vorschlägen aus den unterstützten Märkten (nur angemeldete Konten)
 //  · price   {symbol,market} aktueller Kurs mit Zeitpunkt und Währung für das Formular (05.12.2026; 60 s zwischengespeichert, wie beim Anlegen)
-//  · create  {args, fc}     Beitrag mit Prognose anlegen: aktuellen Kurs abfragen, Reihenfolge prüfen (steigt: Ziel > Kurs > Invalidierung,
+//  · create  {args, fc}     (seit 05.12.2026 abends auch {private: true, fc, note, chart}: private Prognose ohne Beitrag, forecast_private_create)
+//                           Beitrag mit Prognose anlegen: aktuellen Kurs abfragen, Reihenfolge prüfen (steigt: Ziel > Kurs > Invalidierung,
 //                           fällt umgekehrt), dann forecast_post_create als Service-Rolle (supabase/schema.sql, Abschnitt „Prognosen“)
 //  · run                    tägliche Auswertung (pg_cron über fc_kick, Kopfzeile x-fc-key): je Symbol einmal die Tageskerzen seit dem letzten
 //                           Lauf holen, alle offenen Prognosen darauf prüfen, Ergebnis mit fc_save speichern (Statuswechsel → Push an den Verfasser)
@@ -326,6 +327,17 @@ export async function handle(req: Request, env: Env, f: typeof fetch = fetch, op
     let price: number;
     try { price = (await quote(q, s)).p; } catch (e) { return pxErr(e); }
     const p_fc = { symbol: s.symbol, market: s.market, source: s.source, src_symbol: s.src, name: s.name, dir, target, inval, horizon: hz, price };
+    if (body.private === true) { // private Prognose (05.12.2026 abends): kein Beitrag, Notiz und angehängter Chart aus der Galerie
+      const chart = body.chart == null ? null : Number(body.chart);
+      if (chart !== null && !(Number.isInteger(chart) && chart > 0)) return out(400, { error: 'bad_chart' });
+      try {
+        const fid = await ctx.rpc('forecast_private_create', { p_uid: user.id, p_fc, p_note: String(body.note ?? '').slice(0, 600), p_chart: chart });
+        return out(200, { fc: fid, price });
+      } catch (e) {
+        const m = String((e as Error).message || 'error');
+        return out(400, { error: m, price: /fc_order/.test(m) ? price : undefined, currency: currency(s.symbol, s.market) });
+      }
+    }
     try {
       const id = await ctx.rpc('forecast_post_create', { p_uid: user.id, p_channel: a.p_channel, p_title: a.p_title, p_body: a.p_body ?? '', p_kind: a.p_kind,
         p_image: a.p_image ?? null, p_check_state: a.p_check_state ?? null, p_check_text: a.p_check_text ?? null, p_fc });

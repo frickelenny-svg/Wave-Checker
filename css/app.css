@@ -328,7 +328,7 @@ body.tut-on .tutbtn{visibility:hidden}
 .ocfd{display:flex;align-items:center;gap:10px;margin:8px 2px 0;font-size:14px}.ocfd input{flex:1;max-width:260px;min-height:32px;accent-color:var(--accent)}.ocnote{font-size:13px;margin:8px 2px}
 .pglg{font-size:13px;color:var(--muted);margin:6px 2px 0}.pglg .c1{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:1.4px solid var(--text);border-radius:50%;font-weight:800;font-size:11px;color:var(--text)}
 /* Community (30.11.2026, DESIGN.md „Community“): Chat-Liste wie Discord, Bereiche mit Trennlinie in Bereichsfarbe, Beiträge als Karten */
-.cmw,.cmsheet{--cms:var(--accent);--cmt:var(--accent-text);--okt:color-mix(in srgb,var(--ok) 75%,var(--text));--badt:color-mix(in srgb,var(--bad) 85%,var(--text))} /* Text in Grün/Rot mit Kontrast ≥ 4,5:1 auch auf getönter Fläche */
+.cmw,.cmsheet,.fpw,.fplw,.rkfcp{--cms:var(--accent);--cmt:var(--accent-text);--okt:color-mix(in srgb,var(--ok) 75%,var(--text));--badt:color-mix(in srgb,var(--bad) 85%,var(--text))} /* Text in Grün/Rot mit Kontrast ≥ 4,5:1 auch auf getönter Fläche */
 .cmtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}.cmtop .kick{margin:0}.cmtop .pill{margin:0}
 .cmme{font-weight:700;font-size:.8rem;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;line-height:28px}
 .cmh1{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:1.65rem;line-height:1.15;margin:2px 0 4px;overflow-wrap:anywhere}
@@ -395,8 +395,8 @@ button.cmdn.p{background:var(--bad);border-color:var(--bad);color:#fff}
 .cmcm{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;padding:12px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line-soft)}
 .cmcomp{margin-top:14px}.cmcomp button{margin:10px 0 0}
 .cmlab{display:block;margin:12px 0 4px;font-size:13px;font-weight:700}
-.cmw input:not([type=file]),.cmw select,.cmw textarea,.cmsheet input{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:16px}
-.cmw textarea{resize:vertical;line-height:1.45}.cmw input:focus,.cmw select:focus,.cmw textarea:focus,.cmsheet input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.cmw input:not([type=file]),.fpw input:not([type=file]),.fpw textarea,.cmw select,.cmw textarea,.cmsheet input{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:16px}
+.cmw textarea,.fpw textarea{resize:vertical;line-height:1.45}.cmw input:focus,.cmw select:focus,.cmw textarea:focus,.cmsheet input:focus,.fpw input:focus,.fpw textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 /* Beitrag verfassen (01.12.2026, Lenny, Vorbild X/Discord): eigene Ansicht ohne Kopfzeile; Handy Vollbild über dem sichtbaren Bereich (--cvt/--cvh
    aus visualViewport, „Posten“ bleibt bei offener Tastatur oben), PC/iPad zentriertes Fenster bis 640 px */
 main:has(.cmcw) header{display:none}main:has(.cmcw){padding-top:24px}
@@ -733,10 +733,10 @@ button.fcopt.on{background:var(--accent);border-color:var(--accent);color:#fff;f
 .fcnums{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fcnums .cmlab input{margin-top:4px;font-weight:400}
 /* Kurs, Währung, Prozent, Prüfung je Feld (05.12.2026 abends) */
 .fcpx{margin:8px 2px 0;font-size:14px}.fcpx b{font-weight:700}
-.fcfld{min-width:0}.fcin{position:relative}.cmw .fcin input{padding-right:52px;font-weight:400}
+.fcfld{min-width:0}.fcin{position:relative}.cmw .fcin input,.fpw .fcin input{padding-right:52px;font-weight:400}
 .fccur{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;color:var(--muted);pointer-events:none}
 .fcmsg{margin:4px 2px 0;min-height:1.3em;color:var(--muted)}
-.fcfld.bad .cmlab{color:var(--badt)}.cmw .fcfld.bad input{border:2px solid var(--bad)}.fcfld.bad .fcmsg{color:var(--badt);font-weight:700}
+.fcfld.bad .cmlab{color:var(--badt)}.cmw .fcfld.bad input,.fpw .fcfld.bad input{border:2px solid var(--bad)}.fcfld.bad .fcmsg{color:var(--badt);font-weight:700}
 .fcsk{margin:8px 2px 0;font-size:13px;font-weight:700}
 @media(hover:hover){button.fcopt:not(.on):hover,button.fcsugi:hover{background:var(--accent-soft);color:var(--text);border-color:var(--accent)}}
 button.fcopt:not(.on):active,button.fcsugi:active{background:var(--accent-soft);color:var(--text)}
@@ -764,3 +764,31 @@ button.fcopt:not(.on):active,button.fcsugi:active{background:var(--accent-soft);
 @media(max-width:520px){.fcstats{grid-template-columns:1fr}}
 .fcper{padding:10px 12px;border-radius:14px;background:var(--bg)}
 .fcper p{margin:0}.fcpt{font-size:13px}.fcq{margin:4px 0 2px!important;font-size:17px}.fcq.mut{font-size:13px}.fcsub{margin-top:2px!important}
+/* Bereich „Meine Charts & Prognosen“ (05.12.2026 abends, Lenny; DESIGN.md „Meine Charts & Prognosen“): Reiter wie im Lernbereich, Liste der eigenen
+   Prognosen mit Filter, Formular „Neue Prognose“, Kasten „nachträglich geteilt“, Karte im Privatchat, Konto-Schalter */
+.mctabs{display:flex;width:max-content;max-width:100%;overflow-x:auto;margin:4px 0 12px}.mctabs button{white-space:nowrap;padding:6px 14px}
+@media(max-width:420px){.mctabs button{padding:6px 10px;font-size:14px}}
+.fplh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}.fplh h1{margin:0}.fplh button{margin:0}
+.fplst{margin:12px 0;padding:12px 14px}.fplst .rkh{margin:0}.fplst>.cmsmall{margin:2px 0 6px}
+.fplf{display:flex;gap:6px;margin:4px 0 10px}.fplf button{margin:0;min-height:40px;padding:6px 16px;border-radius:999px}
+.fplf button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.fpll{display:flex;flex-direction:column;gap:10px}
+.fpli{margin:0;padding:12px 14px}.fpli>p{margin:8px 0 0}
+.fplhd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.fplhd .fcsym b{font-size:17px}.fplhd .fcst{margin-left:auto}
+.fcpl{padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--chip);color:var(--text)}
+.fcpl.pub{background:var(--accent-soft);color:var(--accent-text)}
+.fplbd{display:flex;gap:12px;align-items:flex-start}.fplbd .fcdl{flex:1;grid-template-columns:repeat(2,minmax(0,1fr))}
+.fplzl{flex:none;width:120px;margin-top:10px}
+@media(min-width:700px){.fplbd .fcdl{grid-template-columns:repeat(4,minmax(0,1fr))}.fplzl{width:160px}}
+.fpnote{padding:8px 10px;border-radius:12px;background:var(--bg);white-space:pre-wrap;overflow-wrap:anywhere}
+.fpli .glact{margin-top:10px}
+.fpw{max-width:640px}.fpw .fcsec{border-top:0;padding-top:0}
+.fpchart{display:flex;align-items:center;gap:8px;margin:6px 0 4px;padding:8px 12px;border-radius:12px;background:var(--bg)}.fpchart svg{flex:none;width:20px;height:20px}
+.fpw .fpsw{margin-top:14px}.fpw .fpsw>span{display:flex;flex-direction:column;gap:2px}.fpw .fpsw .cmsmall{font-weight:400}
+.fpchs{display:flex;gap:6px;margin-top:8px}.fpchs button{flex:1;margin:0;min-height:44px;border-radius:999px}.fpchs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.fpbtns{margin-top:14px}
+.fcpriv{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:var(--warn-bg);color:var(--warn-text);font-size:13px;font-weight:700}
+.fclate{font-weight:700}.fcqp{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+.fcka .fcper{background:var(--chip)}
+.dmb.dmfcb{width:min(78%,360px);padding:6px}.dmfcb .fcbox{margin:0;background:var(--surface);color:var(--text)}.dmm.me .dmb.dmfcb{background:var(--accent)}
+.rkfcp .pssw>span{display:flex;flex-direction:column;gap:2px}.rkfcp .pssw b{font-size:14px}.rkfcp{display:block}

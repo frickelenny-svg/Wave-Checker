@@ -15,7 +15,7 @@ type Opt = { sleep?: (ms: number) => Promise<void>, now?: () => number, maxMs?: 
 type Sub = { id: number, endpoint: string, p256dh: string, auth: string };
 type Item = { kind: string, ref: number | null, n: number, actors: number, actor: string | null, unread: number | null, body: string | null,
   file: string | null, who: string | null, title: string | null, chat: number | null, subs: Sub[],
-  fc?: { symbol: string, market: string, status: string, post: number | null, target?: number | null, inval?: number | null } | null }; // fc: eigene Prognose ausgewertet (05.12.2026)
+  fc?: { symbol: string, market: string, status: string, post: number | null, target?: number | null, inval?: number | null, private?: boolean } | null }; // fc: eigene Prognose ausgewertet (05.12.2026)
 
 const SUBJECT = 'mailto:wavechecker.info@gmail.com'; // Kontakt für die Push-Dienste (steht auch im Impressum)
 const enc = new TextEncoder();
@@ -90,7 +90,7 @@ export function message(it: Item): { title: string, body: string, tag: string, u
       : f.status === 'invalid' && i ? 'Invalidierung ' + i + ' erreicht. Tippe, um den Beitrag zu öffnen.'
       : f.status === 'expired' && t ? 'Frist vorbei, Ziel ' + t + ' nicht erreicht. Tippe, um den Beitrag zu öffnen.' : 'Tippe, um den Beitrag zu öffnen.';
     return { title: 'Deine ' + s + '-Prognose ' + what, body,
-      tag: 'fc-' + it.ref, url: f.post ? '/?community=1&post=' + f.post : '/?community=1' };
+      tag: 'fc-' + it.ref, url: f.post ? '/?community=1&post=' + f.post : f.private ? '/?prognosen=1' : '/?community=1' }; // private ohne Beitrag: Reiter „Prognosen“ (05.12.2026 abends)
   }
   const t = '„' + cut(it.title, 60) + '“';
   return { title: it.n > 1 ? it.n + ' neue Antworten auf ' + t : (it.who || 'Jemand') + ' hat geantwortet', body: it.n > 1 ? 'Zuletzt ' + (it.who || '') + ': ' + cut(it.body, 100) : t + ': ' + cut(it.body, 100),

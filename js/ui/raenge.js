@@ -30,7 +30,7 @@ function rankSheet(){if(RKS)return;const l=lvNow(),r=lvRank(l),nx=r<4?LVR[r+1]:n
  on('#rkout',async()=>{rkClose();await cmLogout()});on('#psinstb',()=>PUSHBIP&&!pushIOS()?pushInstall():pushHowTo());on('#rkdel',async()=>{if(await cmAcctDelete())rkClose()});
  const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}};addEventListener('keydown',key,true);
  RKS={o,key,y,btn:document.activeElement};document.documentElement.classList.add('fbo-on');document.body.appendChild(o);o.focus({preventScroll:true});
- if(o.querySelector('#rkpush'))pushPanelFill(o);}
+ if(o.querySelector('#rkpush'))pushPanelFill(o);if(o.querySelector('#rkfcp')&&typeof mcPrivFill==='function')mcPrivFill(o);}
 // Teil „Konto“ unter den Rängen (02.12.2026, Lenny): angemeldet @Name (ändern höchstens alle 30 Tage), E-Mail, Abmelden, Konto löschen; sonst „Anmelden“.
 // Nur mit freigeschalteter Community (CM_ON).
 function rkAcctHtml(){if(!CM_ON)return '';const a=rkAcct();
@@ -43,6 +43,7 @@ function rkAcctHtml(){if(!CM_ON)return '';const a=rkAcct();
   (a.email?'<div class="rkrow"><span><span class="rksm mut">E-Mail</span><b class="rkmail">'+esc(a.email)+'</b></span></div>':'')+
   '<div class="rkrow"><span><span class="rksm mut">Chart-Galerie</span><b>Meine Charts</b><span class="rksm mut">Gespeicherte Charts öffnen, teilen, löschen</span></span><button id="rkgal">Öffnen</button></div>'+ // 04.12.2026
   '<div class="rkrow"><span><span class="rksm mut">Prognosen</span><b>Meine Trefferquote</b><span class="rksm mut">Kurz, mittel und lang, offen und zurückgezogen</span></span><button id="rkfc">Ansehen</button></div>'+ // 05.12.2026
+  '<div class="rkrow rkfcp" id="rkfcp" aria-live="polite"></div>'+ // Schalter „Trefferquote inkl. privater Prognosen im Profil zeigen“ (05.12.2026 abends, mcPrivFill in js/community/meine.js)
   '<div id="rkpush" class="pspanel"></div>'+inst+
   '<div class="rkbtns"><button id="rkout">Abmelden</button><button class="cmdn" id="rkdel">Konto löschen</button></div></div>'}
 function rkClose(){if(!RKS)return;const k=RKS;RKS=null;removeEventListener('keydown',k.key,true);k.o.remove();document.documentElement.classList.remove('fbo-on');window.scrollTo(0,k.y);if(k.btn&&k.btn.focus)k.btn.focus({preventScroll:true})}

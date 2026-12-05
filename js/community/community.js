@@ -150,7 +150,7 @@ function cmPostHtml(){const p=CMS.p,m=CMS.me,K=p?cmCtab(p):null;if(!p)return '<d
 // darunter Name + Abzeichen „→ in Bereich · # Chat ▾“ (kompakte Auswahl, Chats ohne Postrecht gesperrt), Titel, Text (wächst mit), Werkzeugleiste
 // Bild / Geprüfte Zählung mit Vorschau und ✕, ganz unten eine Zeile Community-Regeln/Datenschutz. Ohne Anhang = Textbeitrag (f.kind 'text').
 function cmCreateHtml(){const f=CMS.form,m=CMS.me,guest=!m||m.anon,A=CMS.chans||[],C=A.filter(cmCan);
- if(!f.ch||!C.some(c=>c.id===f.ch))f.ch=C.some(c=>c.id===CMS.ch)?CMS.ch:C.length?C[0].id:CMS.ch;
+ if(!f.ch||A.length&&!C.some(c=>c.id===f.ch))f.ch=C.some(c=>c.id===CMS.ch)?CMS.ch:C.length?C[0].id:CMS.ch; // solange die Chats laden, bleibt ein vorgewählter Chat (05.12.2026 abends)
  if(f.kind==='count'&&!CM_DRAFT)f.kind='text';if(f.kind==='image'&&!CMS.img)f.kind='text';
  const c=cmChan(f.ch),S=CM_SECT[c.section]||CM_SECT.all,busy=CMS.busy;
  const who=guest?'<input id="cmname" class="cmcname" maxlength="24" autocomplete="nickname" placeholder="Dein Name" aria-label="Dein Name" value="'+esc(f.name||cmNick())+'">'+cmBadge(0,true)
@@ -324,7 +324,8 @@ async function cmPublish(){if(CMS.busy)return;cmKeep();const f=CMS.form,m=CMS.me
  if(f.kind==='image'&&!CMS.img)return fail('Wähle noch ein Bild.');
  if(f.kind==='count'&&!CM_DRAFT)return fail('Noch keine geprüfte Zählung. Prüfe zuerst deinen Chart.');
  if(guest&&(CM_LINK.test(f.title)||CM_LINK.test(f.body)||CM_LINK.test(name)))return fail('Links sind in Gastbeiträgen nicht erlaubt.');
- const useFc=!!(f.fc&&f.fc.on&&FC_CH.includes(f.ch)); // Prognose (05.12.2026): Anlegen über die Edge Function prognosen (Kurs, Reihenfolge)
+ if(f.fcShare&&!FC_CH.includes(f.ch))return fail('Prognosen gibt es nur in # Aktien und # Crypto. Wähle einen dieser Chats.'); // private Prognose später teilen (05.12.2026 abends)
+ const useFc=!f.fcShare&&!!(f.fc&&f.fc.on&&FC_CH.includes(f.ch)); // Prognose (05.12.2026): Anlegen über die Edge Function prognosen (Kurs, Reihenfolge)
  if(useFc){const x=fcCheck(f);if(x)return fail(x)}
  CMS.busy=true;CMS.err='';cmRender();let path=null;
  try{await cmAuth();if(!CMS.me)await cmLoadMe();if(guest)cmNickSave(name);
@@ -336,6 +337,7 @@ async function cmPublish(){if(CMS.busy)return;cmKeep();const f=CMS.form,m=CMS.me
   const id=useFc?await fcCreate(pa,f):await cmWrite('post',pa);
   if(live)try{await cmRpc('post_count_set',{p_post:id,p_data:CM_DRAFT.data,p_path:CM_DRAFT.path||null})}catch(e){ // mit Verlauf (04.12.2026); alter Server: ohne
    if(cmMissing(e))try{await cmRpc('post_count_set',{p_post:id,p_data:CM_DRAFT.data})}catch(e2){console.warn('[Community] Zählungsdaten:',e2&&e2.message)}else console.warn('[Community] Zählungsdaten:',e&&e.message)} // Bild und Ergebnis bleiben auch ohne
+  if(f.fcShare)try{await cmRpc('forecast_share_post',{p_id:f.fcShare.id,p_post:id})}catch(e){console.warn('[Community] forecast_share_post:',e&&e.message);toast(fcErr(e)||'Die Prognose ließ sich nicht anhängen.')}
   if(f.kind==='count')cmDraftDrop();if(CMS.img){URL.revokeObjectURL(CMS.img.url);CMS.img=null}
   CMS.form={kind:'text',title:'',body:'',name:'',ch:null};CMS.chpick=false;CMS.busy=false;CMS.ch=f.ch;CMS.chans=null;toast('Beitrag veröffentlicht');cmPost(id)}
  catch(e){if(path)cmUnload(path);try{await cmLoadMe()}catch(_){}fail(fcErr(e)||cmErrText(e,CMS.me))}}

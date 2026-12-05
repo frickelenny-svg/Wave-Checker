@@ -61,6 +61,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Community: Freunde und Privatchats (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
 | Chart-Galerie „Meine Charts“, Teilen als Kopie, eigene Zählung mit Vorlage, Gegenzählungen (`charts`, `glSave`, `glOpen`, `glMine`, `glTpl`, `glPathOut`, `GLSRC`) | `js/community/galerie.js` |
 | Lernfortschritt im Konto abgleichen (`fsRun`, `fsSoon`, `fsLogin`, `fsReset`, `FSKEYS`) | `js/community/fortschritt.js` |
+| Bereich „Meine Charts & Prognosen“: Reiter (`mcTabs`), private Prognosen (`prognosen`, `fpNew`, `fpShare`, `fpDel`, `mcFcFromCheck`), Karte im Privatchat (`dmFcHtml`), Konto-Schalter (`mcPrivFill`) | `js/community/meine.js` |
 | Prognosen: Schalter und Felder in „Neuer Beitrag“ (`fcFormHtml`, `fcBind`, `fcCheck`, `fcCreate`, `fcErr`), Kasten (`fcBox`), Profil mit Trefferquote (`fcProfile`, `fcStatsHtml`) | `js/community/prognosen.js` |
 | Push-Mitteilungen und Web-App: Hinweis, Ein-/Ausschalten, Konto-Schalter, Anleitung „Als App installieren“, Öffnen beim Antippen (`PUSH_KEY`, `pushAskShow`, `pushOn`, `pushOff`, `pushPanelFill`, `pushHowTo`, `pushGo`, `pushDeep`, `pushHere`) | `js/community/mitteilungen.js` |
 | Service Worker (nur Push und Antippen, kein Zwischenspeicher), Manifest, App-Symbole | `sw.js`, `manifest.webmanifest`, `icons/` |
@@ -86,6 +87,21 @@ localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `wa
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
+
+## „Meine Charts & Prognosen“ mit privaten Prognosen (seit 05.12.2026 abends, Lenny)
+**Details: [docs/community.md](docs/community.md), Abschnitt „Private Prognosen“. Dafür muss Lenny schema.sql erneut ausführen und die Functions `prognosen` und
+`push-senden` neu deployen.** Ohne das: Reiter „Prognosen“ meldet „noch nicht eingerichtet“, sonst nichts.
+- „Eigenen Chart prüfen“ heißt mit `CM_ON` „Meine Charts & Prognosen“ (Startseite mit Untertitel), Reiter „Chart prüfen“ · „Meine Charts“ · „Prognosen“ (`mcTabs`, eine
+  Ebene: `SCR` null, „← Zurück“ nur im Formular `fpn`). NAVTAB `own`. `?prognosen=1` öffnet den Reiter (Mitteilung bei privaten Prognosen).
+- Private Prognosen: anlegen nur über die Function (`create` mit `private: true`, Startkurs vom Server), mit Notiz und optional Chart aus „Meine Charts“ („Als Prognose
+  speichern“ nach dem Prüfen, `#ocfc`). Gleiche Auswertung und Mitteilung. Löschen = „zurückgezogen“ (offene). Später teilen als Beitrag (`CMS.form.fcShare` →
+  `forecast_share_post`, Kasten „Privat erstellt am …, veröffentlicht am …“ mit Status beim Veröffentlichen) oder an Freunde (`forecast_share_dm`, `dm_messages.fc`).
+- Öffentliche Quote (`forecast_stats.k`) nur aus beim Erstellen öffentlichen; `ka` = alle, für mich und bei Schalter `profiles.fc_priv` (Rang-Blatt, aus jederzeit, an erst
+  30 Tage nach dem Ausschalten). Formular-Zustand privat `FCP` (sonst `CMS.form.fc`), gemeinsame Felder `fcFieldsHtml`/`fcCheckF`.
+- „Neuer Beitrag“ behält seit 05.12.2026 abends einen vorgewählten Chat, solange die Chat-Liste lädt (vorher sprang er auf den ersten Chat).
+- Datenschutzerklärung: Absatz „Private Prognosen“ (Text 1:1 von Lenny), `RECHT_STAND` bleibt 5. Dezember 2026.
+- Tests: `node tests/prognosen-db.js` (Abschnitt 6, rund 4 s) und `node tests/meine-prognosen.js` (Playwright, Handy/iPad/PC, rund 95 s). Nach Änderungen an
+  `meine.js`, Prognosen, Galerie oder `ownChart` zusammen mit `tests/prognosen.js` und `tests/galerie.js`.
 
 ## Prognosen mit Auswertung und Trefferquote (seit 05.12.2026, Lenny)
 **Details und Einrichtung: [docs/community.md](docs/community.md), Abschnitt „Prognosen“. Dafür muss Lenny: schema.sql erneut im SQL Editor ausführen, pg_cron und

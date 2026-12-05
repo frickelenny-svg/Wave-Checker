@@ -221,6 +221,21 @@ die Füllung des Labels).
   (Handy zwei Spalten), klein „Meinung des Verfassers, keine Anlageberatung.“. Keine Kurs-Charts. In der Chat-Liste eine kleine Fassung.
 - Profil-Blatt: drei Kacheln (Handy untereinander) kurz · mittel · lang mit „7 von 10 · 70 %“ bzw. „Noch zu wenige ausgewertet“, darunter offen/zurückgezogen.
 
+## Meine Charts & Prognosen (seit 05.12.2026 abends, Lenny)
+- Startseite: Insel (PC/iPad, dunkel) bzw. Karte (Handy) bleiben hervorgehoben, Titel „Meine Charts & Prognosen“, Untertitel „Chart prüfen, speichern, Prognosen verfolgen“.
+- Kicker „MEINE CHARTS & PROGNOSEN“, darunter die Reiter wie im Lernbereich (`.ltabs.mctabs`, Pillen auf `--chip`, aktiv weiß mit `--accent-text`), am Handy
+  waagerecht scrollbar statt umbrechend.
+- Reiter „Prognosen“: Titel mit Knopf „+ Neue Prognose“ (primär) rechts; Karte „DEINE TREFFERQUOTE“ (Satz „Nur du siehst diese Zahlen.“, drei Kacheln wie im Profil);
+  Filter offen · ausgewertet · alle als Pillen (aktiv blau gefüllt, ≥ 40 px). Einträge als Karten: Symbol fett, Richtung grün/rot, Etikett „privat“ (`--chip`) bzw.
+  „öffentlich“/„als Beitrag geteilt“ (blau getönt), Status-Pille rechts; Werte im Raster (Handy zwei, ab 700 px vier Spalten), links die Chart-Vorschau (120 bzw. 160 px),
+  Notiz auf `--bg`, „Erstellt am …“ klein, Knöpfe Teilen · Löschen (rot) wie in der Galerie.
+- Formular „Neue Prognose“ (höchstens 640 px): dieselben Felder wie im Beitrag, darunter Notiz (Textfeld) und der Schalter „Direkt öffentlich teilen“ (`.pssw`), an:
+  Chat als zwei Pillen # Aktien · # Crypto. Unten Abbrechen · „Privat speichern“ bzw. „Weiter zum Beitrag“. Angehängter Chart als Zeile mit Bild-Symbol auf `--bg`.
+- Nachträglich geteilt: Kicker „PROGNOSE · NACHTRÄGLICH GETEILT“, unter den Werten ein Hinweis auf Warnfläche (`--warn-bg`/`--warn-text`, fett): „Privat erstellt am …,
+  veröffentlicht am … · Status beim Veröffentlichen: …. Zählt nicht für die öffentliche Trefferquote.“ Im Privatchat dieselbe Karte (weiße Fläche in der Sprechblase).
+- Profil: zusätzliche Kacheln „INKLUSIVE PRIVATER PROGNOSEN“ (Fläche `--chip`, vor der Quote klein „Inklusive privater Prognosen:“), nur wenn der Schalter an ist.
+- Rang-Blatt: Schalter „Trefferquote inkl. privater Prognosen im Profil zeigen“ unter „Meine Trefferquote“; gesperrt grau mit „Wieder einschaltbar ab …“.
+
 ## Rechtliches (seit 30.11.2026)
 - Impressum, Datenschutzerklärung, Community-Regeln als eine Karte (`.card.recht`, höchstens 760 px breit): oben „← Zurück“, Titel `h1`
   (Bricolage), Abschnitte `h2` Bricolage 700 1,05 rem (Datenschutz nummeriert), Fließtext wie überall, Links `--accent-text` unterstrichen.

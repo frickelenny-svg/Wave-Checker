@@ -149,7 +149,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok(await a.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Galerie: waagerechte Scrollleiste');
       await a.tap(tileBtn(a, cid, 'Umbenennen')); await a.page.fill('#glname', 'BTC Tageschart'); await a.tap('#glrengo');
       ok(await a.wait(() => /BTC Tageschart/.test(document.querySelector('.glt .gltt').textContent)) && (await q1('select title from public.charts where id = $1', [cid]))[0].title === 'BTC Tageschart', 'Umbenennen');
-      await a.page.evaluate(() => ownChart()); await a.tap('.glopen button'); await a.page.waitForSelector('.glgrid'); await a.idle();
+      await a.page.evaluate(() => ownChart()); await a.tap('.mctabs [data-mct="gal"]'); await a.page.waitForSelector('.glgrid'); await a.idle(); // Reiter „Meine Charts“ (05.12.2026 abends)
       await a.spy(); await a.tap(tileBtn(a, cid, 'Öffnen')); await a.page.waitForSelector('#svg.pgsvg'); await a.page.waitForTimeout(200);
       const op = await a.page.evaluate(() => ({ ocp: window.__ocp, n: PGS.FR().pts.length, hi: Array.from(PGS.img.path.hi), gal: PGS.img.gal, cdl: PGS.img.cdl ? PGS.img.cdl.length : 0 }));
       ok(op.ocp === 0 && op.n === before.n && op.hi.join() === before.hi.join() && op.cdl === before.cdl && op.gal && op.gal.id === cid, 'Öffnen: ' + JSON.stringify({ ocp: op.ocp, n: op.n, same: op.hi.join() === before.hi.join(), gal: op.gal }));

@@ -417,7 +417,7 @@ Fehlerbilder: Posten mit Prognose scheitert mit Verbindungsfehler = Function nic
 `x-region: eu-central-1` aufgerufen).
 
 ### Tests
-- `node tests/prognosen-db.js` (ohne Browser, rund 2 s, 89 Prüfungen; seit 05.12.2026 abends auch Kurs mit Währung je Markt und Mitteilungen mit Währung): Erstellen gültig/ungültig (Reihenfolge steigt und fällt, Gast, ohne Anmeldung, Rohstoffe,
+- `node tests/prognosen-db.js` (ohne Browser, rund 4 s, 145 Prüfungen mit den privaten Prognosen; seit 05.12.2026 abends auch Kurs mit Währung je Markt und Mitteilungen mit Währung): Erstellen gültig/ungültig (Reihenfolge steigt und fällt, Gast, ohne Anmeldung, Rohstoffe,
   Lernen, Gold, unbekanntes Symbol, Gold/Silber), Startkurs vom Server, nicht änderbar, Symbolsuche mit Filter und Zwischenspeicher; Auswertung mit historischen
   Testdaten (Ziel erreicht, invalidiert, fällt, beides am selben Tag mit Stundenkerzen, Stundenkerzen nicht abrufbar = unklar, gleiche Stunde = unklar, Tag des
   Postens, abgelaufen), jedes Symbol einmal je Lauf, Tageslimit → Rest beim nächsten Lauf, Push-Texte, Schalter, Zurückziehen, Trefferquote, Konto löschen, pg_cron.
@@ -425,6 +425,52 @@ Fehlerbilder: Posten mit Prognose scheitert mit Verbindungsfehler = Function nic
 - `node tests/prognosen.js` (Playwright, Handy/iPad/PC, rund 55 s, 123 Prüfungen; seit 05.12.2026 abends Kurszeile, Währung bei Krypto/US-Aktie/Forex, steigt/fällt gültig und ungültig mit roten Feldern und Sätzen, Komma/Punkt, Prozent, abweichender Kurs vom Server): echte Tipps durch das Formular, Hinweise (Browser und Server mit Kurs),
   Kasten im Beitrag und in der Liste, Datenbank, Rohstoffe/Lernen/Gast, Profil ab 5 bzw. „Noch zu wenige“, Rang-Blatt, Zurückziehen, Community-Regel, Kontrast hell/dunkel.
   `SHOTS=Ordner` speichert Bildschirmfotos. Die gemeinsame Attrappe `tests/community/browser.js` nimmt dafür optional Edge Functions an (`attach(…, fn)`).
+
+## Private Prognosen und Bereich „Meine Charts & Prognosen“ (seit 05.12.2026 abends, Lenny)
+„Eigenen Chart prüfen“ ist jetzt der Bereich **„Meine Charts & Prognosen“** (Startseite: Insel bzw. Karte mit Untertitel „Chart prüfen, speichern, Prognosen verfolgen“,
+weiter hervorgehoben). Drei Reiter (`mcTabs`, nur mit `CM_ON`): „Chart prüfen“ (`ownChart`) · „Meine Charts“ (`charts`) · „Prognosen“ (`prognosen`).
+
+| Teil | Datei |
+|---|---|
+| Reiter, Liste mit Filter und eigener Quote (`prognosen`, `fplRender`, `fplItem`), Formular „Neue Prognose“ (`fpNew`, `fpRender`, `fpSave`, `fpPublic`), später teilen (`fpShare`, `fpToPost`, `fpToFriend`), Löschen (`fpDel`), „Als Prognose speichern“ (`mcFcFromCheck`), Karte im Privatchat (`dmFcHtml`), Konto-Schalter (`mcPrivFill`, `mcPrivDraw`) | `js/community/meine.js` |
+| Formular-Zustand `FCP` (privat) bzw. `CMS.form.fc` (Beitrag), gemeinsame Felder `fcFieldsHtml`/`fcCheckF`, Kasten mit „Privat erstellt am …, veröffentlicht am …“, Profil-Zeile „Inklusive privater Prognosen“ | `js/community/prognosen.js` |
+| Spalten `forecasts.private/note/chart_id/shared_at/shared_status/hidden_at`, `profiles.fc_priv/fc_priv_off`, `dm_messages.fc`; `forecast_private_create` (nur Service-Rolle), `fc_mine`, `fc_private_delete`, `forecast_share_post`, `forecast_share_dm`, `fc_priv_set`; `forecast_stats` mit `k`/`ka`/`priv` | `supabase/schema.sql` |
+| Aktion `create` mit `private: true` (Kurs vom Server, `chart`, `note`) | `supabase/functions/prognosen/index.ts` |
+| Mitteilung bei privaten Prognosen öffnet `/?prognosen=1` | `supabase/functions/push-senden/index.ts`, `js/start.js` |
+
+- **Anlegen:** Reiter „Prognosen“ → „+ Neue Prognose“ oder nach dem Prüfen in „Chart prüfen“ „Als Prognose speichern“ (`#ocfc`): der Chart kommt still in „Meine Charts“
+  (bzw. der geöffnete wird aktualisiert), das Formular zeigt „Chart: <Titel>“, Abbrechen öffnet den Chart wieder. Gleiche Felder wie im Beitrag plus Notiz (höchstens 500
+  Zeichen, nur für mich). Standard privat (`fcInvoke({action:'create', private:true, …})`, Startkurs vom Server, höchstens 30 private am Tag). Schalter „Direkt öffentlich
+  teilen“: Chat # Aktien/# Crypto, dann „Neuer Beitrag“ mit allem ausgefüllt (mit Chart als Zählung); das ist eine normale öffentliche Prognose und zählt öffentlich.
+  Danach nichts änderbar.
+- **Auswertung:** derselbe Lauf (`fc_due` nimmt alle offenen, privat oder öffentlich), gleiche Status, gleiche Mitteilung (Ziel `/?prognosen=1`, wenn kein Beitrag).
+- **Liste:** `fc_mine(p_filter)` offen · ausgewertet · alle; je Eintrag Symbol, Richtung, „privat“/„privat · als Beitrag geteilt“/„öffentlich“, Status, Start/Ziel/
+  Invalidierung mit Währung, „bis … · noch n Tage“, Ergebnis, Notiz, Vorschau des Charts (`ZLD['f'+id]`, Tipp öffnet ihn), Teilen, Löschen (nur private). Oben
+  „Deine Trefferquote“ aus `forecast_stats.ka` (privat + öffentlich, ab 5 ausgewerteten), nur für mich.
+- **Später teilen:** als Beitrag (`CMS.form.fcShare`, Kasten „Diese Prognose wird angehängt“; nach dem Posten `forecast_share_post`: eigener Beitrag in # Aktien/
+  # Crypto, höchstens 10 Minuten alt, ohne andere Prognose; gespeichert `shared_at` und `shared_status`). Der Kasten zeigt „Prognose · nachträglich geteilt“ und
+  „Privat erstellt am …, veröffentlicht am … · Status beim Veröffentlichen: …. Zählt nicht für die öffentliche Trefferquote.“ Beitrag gelöscht → die Prognose ist wieder
+  nur privat (nicht zurückgezogen) und kann erneut geteilt werden. An Freunde: `forecast_share_dm` legt eine Nachricht mit Momentaufnahme `dm_messages.fc` an
+  (ohne Notiz, „geteilt am … · Status beim Teilen“), Karte `dmFcHtml`.
+- **Löschen privat** (`fc_private_delete`): aus der Liste weg (`hidden_at`), offene zählen als „zurückgezogen“, ausgewertete behalten ihr Ergebnis (zählen weiter in `ka`).
+- **Öffentliche Quote** (`forecast_stats.k`) zählt nur Prognosen, die beim Erstellen öffentlich waren (`not private`); nachträglich geteilte nie.
+- **Konto-Schalter** im Rang-Blatt „Trefferquote inkl. privater Prognosen im Profil zeigen“ (`profiles.fc_priv`, Standard aus): an → im Profil zusätzlich „Inklusive
+  privater Prognosen“ je kurz/mittel/lang mit offen und zurückgezogen (alle privaten, nur Zahlen, `ka` für alle). Aus jederzeit (Rückfrage), wieder an erst 30 Tage
+  nach dem Ausschalten (`fc_priv_wait`, Hinweis „Wieder einschaltbar ab …“).
+- Datenschutzerklärung: Absatz „Private Prognosen“ (Text 1:1 von Lenny) im Abschnitt Community nach „Prognosen“.
+
+### Einrichtung in Supabase (Lenny)
+`supabase/schema.sql` erneut im SQL Editor ausführen und die Functions `prognosen` und `push-senden` neu deployen (Inhalt der Dateien, Verify JWT bleibt aus).
+Ohne das: Reiter „Prognosen“ zeigt „Private Prognosen sind auf dem Server noch nicht eingerichtet“, Speichern scheitert; öffentliche Prognosen laufen weiter.
+
+### Tests
+- `node tests/prognosen-db.js` (ohne Browser, rund 4 s, 145 Prüfungen; Abschnitt 6): privat mit/ohne Chart, fremder Chart, Notiz, nur Function, Gast, `fc_mine`
+  nur eigene, kein direkter Lesezugriff, Auswertung mit Mitteilung `/?prognosen=1`, Filter, `k` ohne private und ohne später geteilte, `ka` für mich, später teilen
+  (Fehlerfälle: zweimal, fremder/alter Beitrag, Rohstoffe, öffentliche), Beitrag löschen, an Freund, Löschen = zurückgezogen, Schalter mit 30 Tagen.
+- `node tests/meine-prognosen.js` (Playwright, Handy/iPad/PC, je zwei Browser, rund 95 s, 162 Prüfungen; `NUR`, `SHOTS`): Startseite, Reiter, Formular mit echten
+  Tipps (Prüfung mit Kurs, Zurück), Liste, „Als Prognose speichern“ nach echtem Hochladen und Prüfen, Auswertung, Filter, eigene Quote, später teilen mit Kennzeichnung,
+  Dritte sehen keine privaten, öffentliche Quote unverändert, an Freundin (Karte), Löschen, „Direkt öffentlich teilen“, Konto-Schalter samt Profil-Zeile und Sperre,
+  `?prognosen=1`, Datenschutz-Absatz, Tippflächen, keine waagerechte Scrollleiste.
 
 ## Tests
 - `node tests/community-db.js` (ohne Browser, rund 2 s): `supabase/schema.sql` in PGlite (Postgres im Node-Prozess) mit Supabase-Nachbau
