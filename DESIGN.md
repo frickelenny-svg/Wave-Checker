@@ -264,7 +264,7 @@ die Füllung des Labels).
   ein Profi.“, Tagesaufgabe. Ab 1200 px stehen die unteren Inseln an den Rändern. Seit 05.12.2026 (Lenny, Screenshot MacBook: Fußbereich über der Community-Insel,
   Inseln wirkten abgeschnitten) sind die unteren Inseln rundum geschlossen (Ecken 30 px, 12 px Abstand nach unten), der Fußbereich steht mittig darunter
   und überdeckt nie eine Insel; bei kleinen Fenstern scrollt die Seite. „Fortschritt zurücksetzen“ steht nicht mehr auf der Startseite, sondern ganz
-  unten im Rang-Blatt (dezenter Link , Trennlinie, Rückfrage im Blatt mit „Ja, alles zurücksetzen“ rot und „Abbrechen“).
+  unten im Rang-Blatt (dezenter Link in `--muted`, Trennlinie, Rückfrage im Blatt mit „Ja, alles zurücksetzen“ rot und „Abbrechen“).
 - Fußbereich der Startseite und des Ordners: Impressum · Datenschutz · Feedback (`--accent-text`, unterstrichen, 44 px hoch); am Handy über der Tab-Leiste.
 
 ## Tab-Leiste (Handy, seit 30.11.2026)
