@@ -22,12 +22,12 @@ function rankSheet(){if(RKS)return;const l=lvNow(),r=lvRank(l),nx=r<4?LVR[r+1]:n
   '<div class="rkpr"><span><span>Level '+l+'</span><span>'+(nx?RNAME[r+1]+' ab Level '+nx:'Höchster Rang')+'</span></span><span class="rkbar" role="progressbar" aria-label="Fortschritt bis zum nächsten Rang" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(pr*100)+'"><i class="r'+r+'" style="width:'+Math.round(pr*100)+'%"></i></span></div>'+
   '<div class="rkst"><div><b id="rklv">'+l+'</b><span>Level</span></div><div><b id="pt">'+st.pts+'</b><span>Punkte</span></div><div><b id="sr">'+st.streak+'</b><span>Serie</span></div></div>'+
   '<p class="rkh">Ränge je Modus</p><div class="rkml">'+Object.keys(MONAME).map(id=>'<span><span>'+MONAME[id]+'</span>'+rkBadge(moRank(id))+'</span>').join('')+'</div>'+
-  '<button class="rkall">Alle Ränge ansehen</button>'+rkAcctHtml()+'</div>';
+  '<button class="rkall">Alle Ränge ansehen</button>'+rkAcctHtml()+rkResetHtml()+'</div>';
  const close=()=>rkClose();o.querySelector('.rkx').onclick=close;o.onclick=e=>{if(e.target===o)close()};
  o.querySelector('.rkall').onclick=()=>{rkClose();$('#menu').hidden=false;ranks()};
  const on=(q,fn)=>{const e=o.querySelector(q);if(e)e.onclick=fn};
  on('#rklogin',()=>{rkClose();cmGo('login')});on('#rkgal',()=>{rkClose();charts()});on('#rkst',()=>{rkClose();statistik()});on('#rkfc',()=>{rkClose();cmGo('fc')});on('#rkhd',()=>{rkClose();cmGo('handle')});
- on('#rkout',async()=>{rkClose();await cmLogout()});on('#psinstb',()=>PUSHBIP&&!pushIOS()?pushInstall():pushHowTo());on('#rkdel',async()=>{if(await cmAcctDelete())rkClose()});
+ on('#rkout',async()=>{rkClose();await cmLogout()});on('#psinstb',()=>PUSHBIP&&!pushIOS()?pushInstall():pushHowTo());on('#rkdel',async()=>{if(await cmAcctDelete())rkClose()});rkResetBind(o);
  const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}};addEventListener('keydown',key,true);
  RKS={o,key,y,btn:document.activeElement};document.documentElement.classList.add('fbo-on');document.body.appendChild(o);o.focus({preventScroll:true});
  if(o.querySelector('#rkpush'))pushPanelFill(o);if(o.querySelector('#rkfcp')&&typeof mcPrivFill==='function')mcPrivFill(o);}
@@ -47,6 +47,16 @@ function rkAcctHtml(){if(!CM_ON)return '';const a=rkAcct();
   (a.adm?'<div class="rkrow"><span><span class="rksm mut">Admin</span><b>Statistik</b><span class="rksm mut">Aktive Nutzer, Runden, Geräte</span></span><button id="rkst">Öffnen</button></div>':'')+ // nur Admin (05.12.2026)
   '<div id="rkpush" class="pspanel"></div>'+inst+
   '<div class="rkbtns"><button id="rkout">Abmelden</button><button class="cmdn" id="rkdel">Konto löschen</button></div></div>'}
+// „Fortschritt zurücksetzen“ ganz unten im Rang-Blatt (05.12.2026, Lenny; vorher auf der Startseite), Rückfrage direkt im Blatt (kein Browser-Fenster).
+const RKRSB='<button class="lnk" id="rkrsb">Fortschritt zurücksetzen</button>';
+function rkResetHtml(){return '<div class="rkrs" id="rkrs" aria-live="polite">'+RKRSB+'</div>'}
+function rkResetBind(o){const box=o.querySelector('#rkrs');if(!box)return;const ask=()=>{const acc=typeof rkAcct==='function'&&rkAcct();
+ box.innerHTML='<p class="rkrsq">Wirklich alles zurücksetzen? Das lässt sich nicht rückgängig machen.</p>'+(acc?'<p class="mut rksm">Auch der Fortschritt in deinem Konto wird zurückgesetzt.</p>':'')+
+  '<div class="rkbtns"><button class="cmdn" id="rkrsy">Ja, alles zurücksetzen</button><button class="p" id="rkrsn">Abbrechen</button></div>';
+ box.querySelector('#rkrsn').onclick=()=>{box.innerHTML=RKRSB;box.querySelector('#rkrsb').onclick=ask};
+ box.querySelector('#rkrsy').onclick=async e=>{e.target.disabled=true;await resetDo();location.reload()}; // neu laden: alle Anzeigen und Zwischenstände von vorn
+ box.querySelector('#rkrsn').focus()};
+ box.querySelector('#rkrsb').onclick=ask}
 function rkClose(){if(!RKS)return;const k=RKS;RKS=null;removeEventListener('keydown',k.key,true);k.o.remove();document.documentElement.classList.remove('fbo-on');window.scrollTo(0,k.y);if(k.btn&&k.btn.focus)k.btn.focus({preventScroll:true})}
 // Abzeichen ploppt einmal auf, wenn es erscheint (bzw. die Zahl steigt) und ins Bild kommt; danach ruhig
 function rnPop(){const o=rnLoad(),n=o.l.length;if(n<=(o.pop||0)){if(o.pop>n){o.pop=n;rnSave(o)}return}

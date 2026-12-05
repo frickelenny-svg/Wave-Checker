@@ -27,7 +27,7 @@ async function fsRun(mode){if(fsOff())return;if(FSB){if(!FSQ||FSPRIO[mode]>FSPRI
  catch(e){} // ohne Verbindung bzw. Server ohne progress_save: lokal weiter, beim nächsten Speichern erneut
  finally{FSB=false;if(FSQ){const q=FSQ;FSQ=null;fsRun(q)}}}
 function fsSoon(){if(fsOff())return;clearTimeout(FST);FST=setTimeout(()=>fsRun('save'),1500)}
-function fsReset(){if(fsOff())return;clearTimeout(FST);fsRun('reset')}
+async function fsReset(){if(fsOff())return;clearTimeout(FST);for(let i=0;FSB&&i<100;i++)await new Promise(r=>setTimeout(r,100));await fsRun('reset')} // wartet auf ein laufendes Speichern (05.12.2026)
 // Anmeldung: cmMeSave ruft fsLogin mit dem Konto; beim ersten Mal auf diesem Gerät zusammenführen
 function fsLogin(id){let f=null;try{f=localStorage.getItem(FSFLAG)}catch(_){}if(f!==id)fsRun('merge')}
 // Start: angemeldet → Stand vom Server holen (lädt supabase-js vom eigenen Server; Gäste und Abgemeldete kontaktieren dafür nichts)

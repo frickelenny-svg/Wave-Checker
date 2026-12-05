@@ -256,12 +256,15 @@ die Füllung des Labels).
 - Handy (unter 700 px): „Hallo! Was steht heute an?“ (Bricolage 800, 28 px); Tagesaufgabe als blaue Zeile (Ecken 16 px, „Tagesaufgabe #40“ 11 px
   Großbuchstaben, „Ein Chart. Drei Versuche.“, weißer Knopf „Lösen“); Karte „Eigenen Chart prüfen“ (Rand 2 px `--accent`, Ecken 22 px, blaues Icon-Feld
   40 px, Mini-Vorschau 70 px mit Kurslinie und Pille „✓ Regelkonform“); „NEU IN DER COMMUNITY“ (12 px Großbuchstaben `--muted`) mit Karte des neuesten
-  Beitrags (Name, Rang in Rangfarbe, „# Kanal“, Titel Bricolage 15 px); darunter Einführung/Fortschritt und der Fußbereich.
+  Beitrags (Name, Rang in Rangfarbe, „# Kanal“, Titel Bricolage 15 px); darunter „Einführung erneut ansehen“ und der Fußbereich.
 - PC/iPad: Inseln an den Rändern wie bisher (`.isl`, Hintergrund-Chart), aber nur noch vier: links „Elliott-Wellen lernen“ („Regelwerk, Beispielcharts und
   Quiz“), rechts „Spielmodi“ mit sechs Etiketten (Pillen `--accent-soft`, 12 px), unten links „Eigenen Chart prüfen“ dunkel (#0B1B3A, Kicker
   „KOSTENLOS · OHNE KI“ #9DB8FF, Knopf „Chart hochladen“ blau, blasse Kurslinie), unten rechts Community (Rand 2 px `--accent`, Icon-Feld 48 px blau,
-  Pille „x neu“ in `--notify`, Vorschau des neuesten Beitrags auf `--bg`). Mitte: Kicker „ELLIOTT-WELLEN TRAINIEREN“, Leitsatz „Lies den Markt wie
-  ein Profi.“, Tagesaufgabe. Ab 1200 px stehen die unteren Inseln an den Rändern, der Fußbereich unten mittig dazwischen.
+  Pille „x neu“ in `--notify`, Vorschau des neuesten Beitrags auf `--bg`). Mitte: Kicker „ELLIOTT-WELLEN“ (seit 05.12.2026; vorher „… TRAINIEREN“), Leitsatz „Lies den Markt wie
+  ein Profi.“, Tagesaufgabe. Ab 1200 px stehen die unteren Inseln an den Rändern. Seit 05.12.2026 (Lenny, Screenshot MacBook: Fußbereich über der Community-Insel,
+  Inseln wirkten abgeschnitten) sind die unteren Inseln rundum geschlossen (Ecken 30 px, 12 px Abstand nach unten), der Fußbereich steht mittig darunter
+  und überdeckt nie eine Insel; bei kleinen Fenstern scrollt die Seite. „Fortschritt zurücksetzen“ steht nicht mehr auf der Startseite, sondern ganz
+  unten im Rang-Blatt (dezenter Link , Trennlinie, Rückfrage im Blatt mit „Ja, alles zurücksetzen“ rot und „Abbrechen“).
 - Fußbereich der Startseite und des Ordners: Impressum · Datenschutz · Feedback (`--accent-text`, unterstrichen, 44 px hoch); am Handy über der Tab-Leiste.
 
 ## Tab-Leiste (Handy, seit 30.11.2026)

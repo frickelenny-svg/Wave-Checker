@@ -811,3 +811,15 @@ button.fcopt:not(.on):active,button.fcsugi:active{background:var(--accent-soft);
 .nsbv{text-align:right;font-variant-numeric:tabular-nums}.nsnote{font-size:12.5px;margin:4px 0 0}
 .nstw{overflow-x:auto;margin:8px -4px 0;padding:0 4px}.nstab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .nstab th,.nstab td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line-soft);white-space:nowrap}.nstab th:first-child{text-align:left}.nstab thead th{font-size:12.5px;color:var(--muted);font-weight:700;white-space:normal;vertical-align:bottom}
+/* Startseite PC/iPad (05.12.2026, Lenny, Screenshot MacBook): Fußzeile überlappte die Community-Insel (wurde mit negativem Rand zwischen die Inseln
+   gezogen), die unteren Inseln wirkten bei geringer Fensterhöhe abgeschnitten (offen nach unten, bündig mit dem Fensterrand). Jetzt: untere Inseln
+   rundum geschlossen mit Abstand nach unten, Fußzeile mittig unter dem Inselbereich; die Startfläche ist so hoch, dass bei großen Fenstern auch die
+   Fußzeile ins Bild passt, bei kleinen scrollt die Seite (nichts wird abgeschnitten). */
+.hnew .hb{padding-bottom:12px}
+.hnew .hb .isl{border-bottom:1px solid var(--line);border-radius:30px;padding-bottom:18px}
+.hnew .hb .isl.iown{border-bottom-color:#0B1B3A}.hnew .hb .isl.icm{border-bottom:2px solid var(--accent)}
+.hnew~.sfuss{margin:4px 0 8px}
+@media(min-width:1000px){.home.hnew{min-height:calc(100vh - 146px);min-height:calc(100svh - 146px)}}
+@media(min-width:1200px){.hnew~.sfuss{position:static;margin:4px 0 8px;height:auto;display:block;pointer-events:auto}}
+@media(hover:hover){.hnew .hb .isl{transform-origin:center}}
+.rkrs{margin-top:14px;padding-top:10px;border-top:1px solid var(--line-soft);text-align:center}.rkrs .lnk{color:var(--muted)}.rkrsq{margin:4px 0;font-weight:700}.rkrs .rkbtns{justify-content:center} /* 05.12.2026 */

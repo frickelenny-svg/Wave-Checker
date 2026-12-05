@@ -39,7 +39,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Bausteine: `$`, `keepView`/`taskMin` (Seite bleibt stehen), Icons (`ico`, `ICON`), `stufe`, `lvlNote`, `stats`, `isl`, `toast`, Weiter-Knopf in die Leiste | `js/ui/bausteine.js` |
 | Startseite Handy/PC, Tab-Leiste, Community-Vorschau, Fußbereich, Fortsetzen-Karte (`home`, `phoneStart`, `deskStart`, `NAVTAB`, `tabSync`, `startFuss`, `resume`) | `js/ui/startseite.js` |
 | Spielmodi-Ordner (`modes`, `MODI`, `moGo`) | `js/ui/spielmodi.js` |
-| Wegführer, Intro, Hintergrund-Chart, Fortschritt zurücksetzen | `js/ui/wegfuehrer.js` |
+| Wegführer, Intro, Hintergrund-Chart, Fortschritt zurücksetzen (`resetDo`, `RSKEYS`; Knopf im Rang-Blatt `rkResetHtml`) | `js/ui/wegfuehrer.js` |
 | Musterwahl nach Stufen (`pick`, `go`, `STUFEN`) | `js/ui/menue.js` |
 | Kopfzeile: hell/dunkel (`themeBtn`), „Zurück zum Regelwerk“, „← Zurück“ (`SCR`, `backTarget`, `backSync`) | `js/ui/kopfzeile.js` |
 | Ränge anzeigen: Rang-Symbol (zugleich Konto-Knopf, `rkAcct`) und Rang-Blatt mit Konto (`rkBtn`, `rkOpen`, `rankSheet`, `rkAcctHtml`), `ranks`, `ranksOpen`, `rankUp`, `rnBadge`, `rnPop` | `js/ui/raenge.js` |
@@ -264,6 +264,13 @@ laufen** (`posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `pr
 - Ränge je Modus (`MONAME`, `MOMAP`, `MOREQ`, `moRank`): `exSolved` zählt die gelöste Runde zusätzlich für den laufenden Modus (`FB.m` aus
   `js/ui/feedback.js`, nicht in der Übungsrunde), gespeichert in `waveChecker.ranks` (`mo`, `mr`). Bronze 10, Silber 30, Gold 60 (10 ohne Tipp),
   Platin 120 (30 ohne Tipp), gezählt ab dem 30.11.2026. Aufstiege kommen als Karte (`rnPush('mo:count', …)`).
+- Startseite PC (seit 05.12.2026, Lenny, Screenshot MacBook): Kicker „Elliott-Wellen“; die Fußzeile wurde ab 1200 px per negativem Rand zwischen die
+  unteren Inseln gezogen und überdeckte die Community-Insel, die unteren Inseln waren nach unten offen und wirkten bei wenig Höhe abgeschnitten. Jetzt
+  Inseln rundum geschlossen, Fußzeile mittig darunter, Startfläche `100svh − 146px` (große Fenster ohne Scrollen, kleine scrollen). „Fortschritt
+  zurücksetzen“ nur noch ganz unten im Rang-Blatt (`rkResetHtml`/`rkResetBind`, Rückfrage „Wirklich alles zurücksetzen? …“): `resetDo` löscht
+  progress, ranks, rankNew, daily, quiz, resume, path, blitz* (Einstellungen bleiben), angemeldet auch im Konto (`fsReset` wartet auf laufendes Speichern),
+  danach neu laden. Test: `node tests/startseite-pc.js` (Playwright, 1280×720, 1440×900, 1920×1080, 1024×640, 2560×1440 je mit/ohne Community-Vorschau,
+  Handy, Rang-Blatt PC/Handy; rund 17 s).
 - Test: `node tests/navigation.js` (Playwright, Handy/iPad/PC, rund 40 s): Startseiten, Tab-Leiste (Reiter, ≥ 44 px, aktiv, roter Punkt), Vorschau
   ohne Verbindung, Ordner mit echten Tipps (jeder Modus erreichbar, Rang je Modus), Tab-Leiste in zehn Spielrunden aus, Lernen-Reiter, Rang-Symbol und
   Rang-Blatt, Aufstiegs-Abzeichen, kein Layout-Springen, Direkt-Adressen. Nach Änderungen an Startseite, Kopfzeile oder Navigation laufen lassen.
