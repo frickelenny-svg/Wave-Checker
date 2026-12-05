@@ -25,11 +25,17 @@ async function makeDb() {
     return fn(tx);
   });
   // Funktion der API aufrufen (wie supabase.rpc), Fehler als Error mit message = Code aus raise exception
-  const rpc = (uid, name, args = {}) => as(uid, async tx => {
+  // Wie PostgREST (05.12.2026, Lenny): stable/immutable-Funktionen laufen schreibgeschützt (sonst fiel fc_mine erst live auf)
+  const vol = {};
+  const rpc = async (uid, name, args = {}) => {
+    if (!(name in vol)) vol[name] = ((await db.query("select provolatile v from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace", [name])).rows[0] || {}).v;
+    return as(uid, async tx => {
+    if (vol[name] === 's' || vol[name] === 'i') await tx.exec('set local transaction_read_only = on');
     const ks = Object.keys(args);
     const r = await tx.query('select public.' + name + '(' + ks.map((k, i) => k + ' => $' + (i + 1)).join(', ') + ') as r', ks.map(k => args[k]));
     return r.rows[0].r;
   });
+  };
   const user = async (anon, email) => (await db.query('insert into auth.users (email, is_anonymous) values ($1, $2) returning id', [email || null, !!anon])).rows[0].id;
   // Gast schreibt wie über die Edge Function gast-schreiben (nach geprüftem Turnstile-Token): grpc(uid, 'post' | 'comment', args)
   const grpc = (uid, k, args) => rpc('service', 'guest_' + k + '_create', { p_uid: uid, ...args });

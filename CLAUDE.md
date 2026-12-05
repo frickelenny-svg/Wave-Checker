@@ -100,6 +100,9 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
   30 Tage nach dem Ausschalten). Formular-Zustand privat `FCP` (sonst `CMS.form.fc`), gemeinsame Felder `fcFieldsHtml`/`fcCheckF`.
 - „Neuer Beitrag“ behält seit 05.12.2026 abends einen vorgewählten Chat, solange die Chat-Liste lädt (vorher sprang er auf den ersten Chat).
 - Datenschutzerklärung: Absatz „Private Prognosen“ (Text 1:1 von Lenny), `RECHT_STAND` bleibt 5. Dezember 2026.
+- Fehlersuche (05.12.2026, Lenny: Reiter „Prognosen“ zeigte nach dem Speichern „Das hat nicht geklappt“): `fc_mine` war `stable`, PostgREST führt
+  solche Funktionen schreibgeschützt aus, `_acct()` → `_profile()` schreibt aber. **Funktionen, die `_me`/`_acct`/`_profile` aufrufen, nie `stable`.**
+  `D.rpc` (`tests/community/pg.js`) führt stable-Funktionen seitdem ebenso schreibgeschützt aus.
 - Tests: `node tests/prognosen-db.js` (Abschnitt 6, rund 4 s) und `node tests/meine-prognosen.js` (Playwright, Handy/iPad/PC, rund 95 s). Nach Änderungen an
   `meine.js`, Prognosen, Galerie oder `ownChart` zusammen mit `tests/prognosen.js` und `tests/galerie.js`.
 

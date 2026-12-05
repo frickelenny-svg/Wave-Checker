@@ -2237,8 +2237,9 @@ begin
 end $$;
 
 -- Eigene Prognosen (privat und öffentlich) für den Reiter „Prognosen“: p_filter 'open' | 'done' | 'all'; gelöschte private fehlen
+-- nicht stable (05.12.2026, Lenny): PostgREST führt stable-Funktionen schreibgeschützt aus, _acct() → _profile() schreibt aber (INSERT … on conflict)
 create or replace function public.fc_mine(p_filter text default 'all') returns jsonb
-language plpgsql stable security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
 declare me public.profiles := public._acct(); r jsonb;
 begin
   select coalesce(jsonb_agg(x.j order by x.c desc, x.id desc), '[]'::jsonb) into r from (
