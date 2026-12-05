@@ -107,7 +107,9 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
   Chart“ über `tutNext` → `lsuNext`; `#back` während einer Serien-Runde → Lernstand. `findSub(key, lvl, regel)` erzeugt seit Teil 1 auch eine gewünschte Regel.
 - Konto: Gäste nur lokal, Konten über `learn_save`/`learn_list`; Anmelden übernimmt alle lokalen Einträge, Abmelden/anderes Konto löscht sie im Browser (`lsAcct` aus
   `cmMeSave`). „Fortschritt zurücksetzen“ leert auch den Lernstand. Datenschutzerklärung Abschnitt 4, Absatz „Lernstand“ (Text 1:1 von Lenny), `RECHT_STAND` 6. Dezember 2026.
-- Tests: `node tests/lernstand-db.js` (ohne Browser, rund 2 s) und `node tests/lernstand.js` (Playwright, Handy/iPad/PC, rund 95 s). Nach Änderungen an Prüfungen
+- Fehlersuche (06.12.2026, Lenny, Video: im Lernstand ließ sich angemeldet nicht runterscrollen): `lsPull` verglich auch den Abrufzeitpunkt `s.pt`, der nach
+  jedem Abruf neu ist; jedes Neuzeichnen holte erneut ab und sprang nach oben (rund 200 Abrufe pro Sekunde). Jetzt Vergleich nur der Einträge (`lsSig`), Scrollposition bleibt.
+- Tests: `node tests/lernstand-db.js` (ohne Browser, rund 2 s) und `node tests/lernstand.js` (Playwright, Handy/iPad/PC, rund 110 s). Nach Änderungen an Prüfungen
   oder Ergebnissen eines Modus, an `lsRec`, an Push oder am Konto zusammen mit `tests/push-db.js`, `tests/fortschritt.js` und `tests/konto.js`.
 
 ## „Warum? Regel ansehen →“ (seit 05.12.2026, Lenny)

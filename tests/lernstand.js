@@ -214,6 +214,11 @@ const MKC = PV => { const T = [0]; for (let i = 1; i < PV.length; i++) T.push(T[
       const B = await mk(); await B.page.evaluate(() => CM_FAKE_SB.__login('anna@x.de')); await B.page.evaluate(() => cmLoadMe()); await B.page.waitForTimeout(400);
       await B.page.evaluate(() => lernstand()); await B.page.waitForTimeout(1500);
       ok(await B.page.evaluate(() => lsLoad().l.length) === nLoc, 'Zweites Gerät holt die Einträge nicht');
+      // angemeldet: Lernstand bleibt stehen, nicht ständig neu gezeichnet (06.12.2026, Video: Runterscrollen ging nicht)
+      const sc = await B.page.evaluate(async () => { lernstand(); let n = 0; const mo = new MutationObserver(() => n++); mo.observe(document.querySelector('#view'), { childList: true });
+        await new Promise(r => setTimeout(r, 1500)); n = 0; window.scrollTo(0, 400); const y0 = scrollY; await new Promise(r => setTimeout(r, 2500)); mo.disconnect();
+        return { y0, y: scrollY, n, h: document.documentElement.scrollHeight - innerHeight }; });
+      ok(sc.n === 0 && sc.y === sc.y0 && sc.y0 > 0, 'Angemeldet: Lernstand zeichnet sich ständig neu bzw. springt nach oben: ' + JSON.stringify(sc));
       const C = await mk(); const ben = await C.page.evaluate(() => CM_FAKE_SB.__login('ben@x.de')); await C.page.evaluate(() => cmLoadMe()); await C.page.waitForTimeout(400);
       await C.page.evaluate(() => lernstand()); await C.page.waitForTimeout(1500);
       ok(await C.page.evaluate(() => lsLoad().l.length) === 0 && await srv(ben) === 0, 'Dritter sieht fremde Einträge');

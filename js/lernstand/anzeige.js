@@ -33,9 +33,12 @@ function lernstand(p){if(p&&PAT[p])return lsShow(p);const S=lsStats(),v=$('#view
 // Schwächstes Muster: niedrigster Prozentwert unter den bewerteten, sonst das mit den meisten Fehlern
 function lsWeak(S){const r=Object.values(S.P).filter(x=>x.lvl!=='neu').sort((a,b)=>a.pct-b.pct||b.n-a.n);if(r.length)return r[0].p;
  const f=Object.values(S.P).filter(x=>x.n).sort((a,b)=>b.list.filter(e=>e.r!=='e').length-a.list.filter(e=>e.r!=='e').length);return f.length?f[0].p:null}
-// Angemeldet: neue Einträge vom Konto holen und danach neu zeichnen, falls sich etwas geändert hat
-function lsPull(done){if(typeof lsSync!=='function'||typeof lsOff!=='function'||lsOff())return;const h=JSON.stringify(lsLoad().l.length)+(lsLoad().pt||'');
- lsSync().then(ok=>{if(ok&&JSON.stringify(lsLoad().l.length)+(lsLoad().pt||'')!==h)done()})}
+// Angemeldet: neue Einträge vom Konto holen und danach neu zeichnen, falls sich die Einträge geändert haben. Die Scrollposition bleibt.
+// Fehlersuche 06.12.2026 (Lenny, Video: im Lernstand ließ sich nicht runterscrollen): Verglichen wurde auch der Abrufzeitpunkt s.pt, der nach jedem
+// Abruf neu ist. Jedes Neuzeichnen holte wieder ab, zeichnete wieder neu und sprang dabei nach oben (Hauptmenü-Hülle in js/start.js), ohne Ende.
+const lsSig=()=>lsLoad().l.map(e=>e.i+e.r+(e.x||[]).length+(e.w||'')+(e.g||'')).join();
+function lsPull(done){if(typeof lsSync!=='function'||typeof lsOff!=='function'||lsOff())return;const h=lsSig();
+ lsSync().then(ok=>{if(ok&&lsSig()!==h){const y=window.scrollY;done();window.scrollTo(0,y)}})}
 // ---- Detail eines Musters
 function lsShow(p){const s=lsLoad(),x=lsPat(p,s.l),d=lsDetail(p,s.l),v=$('#view'),fmt=t=>new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'short'});
  const sec=(t,h)=>'<div class="card lssec"><h2>'+t+'</h2>'+h+'</div>',none='<p class="mut">Noch keine Fehler erfasst.</p>';
