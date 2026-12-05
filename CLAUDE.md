@@ -100,7 +100,7 @@ pg_net einschalten, Secret `TWELVEDATA_KEY` (Twelve Data) anlegen, Function `pro
 - Auswertung: pg_cron `prognosen-auswerten` (alle 15 min, 21–03:45 UTC) → `fc_kick` → Function `run` (je Symbol einmal Tageskerzen, Stundenkerzen nur bei Treffer am
   selben Tag bzw. am Tag des Postens, Limits in `fc_rate`) → `fc_save` → Push (Art `fc`, Schalter „Meine Prognosen ausgewertet“). Neue Kursquelle: Objekt mit der
   Schnittstelle `Kursquelle` in der Function, Eintrag in `QUELLEN`/`MARKT`.
-- Community-Regel „Prognosen sind Meinungen. Keine Kauf- oder Verkaufsaufforderungen, keine Versprechen.“ Datenschutzerklärung noch nicht ergänzt (Text kommt von Lenny).
+- Community-Regel „Prognosen sind Meinungen. Keine Kauf- oder Verkaufsaufforderungen, keine Versprechen.“ Datenschutzerklärung: Absatz „Prognosen“ im Abschnitt Community (Text 1:1 von Lenny), `RECHT_STAND` 5. Dezember 2026.
 - Tests: `node tests/prognosen-db.js` (ohne Browser, rund 2 s; Kursquellen-Attrappe `tests/prognosen/markt.js`) und `node tests/prognosen.js` (Playwright,
   Handy/iPad/PC, rund 30 s). Nach Änderungen an Prognosen, `post_delete`, `_post_json` oder `push_claim` zusammen mit `tests/community.js` und `tests/push-db.js`.
 

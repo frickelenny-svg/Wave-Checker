@@ -389,8 +389,8 @@ wenige ausgewertet (3 von 5)“; dazu „x offen · x zurückgezogen“ (und „
 nicht. Löschen eines Beitrags mit offener Prognose: Beitrag weg, Prognose bleibt als „zurückgezogen“ (für alle sichtbar). Der Admin sieht die Quote zusätzlich im
 Moderations-Profil. Konto löschen löscht auch die Prognosen.
 
-**Rechtliches:** Community-Regel „Prognosen sind Meinungen. Keine Kauf- oder Verkaufsaufforderungen, keine Versprechen.“ Die Datenschutzerklärung ist (Texte 1:1 von
-Lenny) noch nicht ergänzt; Vorschlag in der Antwort vom 05.12.2026 (Binance und Twelve Data bekommen nur das Symbol, keine personenbezogenen Daten, Abfragen vom Server).
+**Rechtliches:** Community-Regel „Prognosen sind Meinungen. Keine Kauf- oder Verkaufsaufforderungen, keine Versprechen.“ Die Datenschutzerklärung hat seit 05.12.2026 den Absatz „Prognosen“ im Abschnitt Community (Text 1:1 von
+Lenny): Binance und Twelve Data bekommen nur das Symbol, keine personenbezogenen Daten, Abfragen nur vom Server; `RECHT_STAND` 5. Dezember 2026.
 
 ### Einrichtung in Supabase (einmalig, Lenny)
 1. **Erweiterungen:** Database → Extensions → „pg_cron“ und „pg_net“ einschalten (das Schema versucht es selbst; ohne pg_cron läuft keine Auswertung).
