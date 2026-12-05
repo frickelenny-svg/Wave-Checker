@@ -58,7 +58,7 @@ const cmLock='<svg class="cmlock" role="img" aria-label="Nur lesen" viewBox="0 0
 function cmMeBtn(){return '<span class="cmtopr">'+dmBtn()+'</span>'}
 // Prüfergebnis unter dem Bild (03.12.2026, Lenny): Überschrift und je Zählung eine Zeile (rows aus den Zählungsdaten); alte Beiträge: ihr Text
 function cmCheckCard(st,rows,txt){if(!st)return '';
- const body=rows&&rows.length?'<ul class="cmrows">'+rows.map(r=>'<li class="c-'+esc(r.s||'')+'"><span class="cmrn">'+esc(r.n)+'</span><span class="cmrt">'+esc(r.t)+'</span></li>').join('')+'</ul>':
+ const body=rows&&rows.length?'<ul class="cmrows">'+rows.map(r=>'<li class="c-'+esc(r.s||'')+'"><span class="cmrn">'+esc(r.n)+'</span><span class="cmrt">'+esc(r.t)+(r.r&&typeof whyLink==='function'?whyLink(r.r,{p:r.p,lv:r.s==='bad'?'r':'w',from:'post'}):'')+'</span></li>').join('')+'</ul>':
   txt?'<p>'+esc(String(txt).replace(/^(Deine Zählung ist regelkonform\.|Deine Zählung verstößt gegen das Regelwerk\.|Prüfe die Subwellen\.)\s*/,''))+'</p>':'';
  return '<div class="cmcheck c-'+st+'">'+cmChk(st)+body+'<p class="mut">Mit Wave Checker nach dem Regelwerk geprüft, keine Kursprognose oder Anlageempfehlung.</p></div>'}
 // Bild eines Beitrags: geteilte Zählung live (zlSvg), sonst das Bild ganz (nicht beschnitten)

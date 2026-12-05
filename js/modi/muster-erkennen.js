@@ -109,7 +109,7 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
     lines.push('Tipp 3: Bei der Zählweise '+z.name+' sind sie '+Object.entries(g).map(([s,t])=>s+' ('+t.join(', ')+')').join(', ')+' aufgebaut. Wähle eine andere Zählweise.');}
   }else{const id=r.f[0],x=Q.rules[id];
    if(m.tips>=1)lines.push('Tipp 1: '+mt(x.hint));
-   if(m.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(x.name)+'“.');
+   if(m.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(x.name)+'“.'+whyLink(id,{Q}));
    if(m.tips>=3)lines.push('Tipp 3: '+tag(Q,id)+'. '+mt(x.ex));}
   render('<p class="bad">Noch nicht ganz.</p>'+lines.map(tipLine).join('')+(m.tips<3?'<button id="tip">Tipp anzeigen</button>':''));
   const t=$('#tip');if(t)t.onclick=()=>{m.tips++;if(D){D.tips=m.tips;D.save()}tipUI({Q,r})}; // Tagesaufgabe: Tipps werden vermerkt

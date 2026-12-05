@@ -87,7 +87,7 @@ async function showLearn(kap){pathMark('learn');const v=$('#view');
  try{const r=await fetch(LMD,{cache:'no-cache'});if(!r.ok)throw new Error(r.status);md=await r.text()}
  catch(_){if(LEARN)v.innerHTML='<div class="card"><p class="bad">Die Lernseite konnte nicht geladen werden.</p><button class="p" onclick="learnBack()">← Zurück</button></div>';return}
  if(!LEARN)return; // inzwischen woandershin gewechselt
- const {html,toc,title}=mdToHtml(md),back='<button onclick="learnBack()">'+(PEEK?'← Zurück zum Quiz':'← Zurück')+'</button>';
+ const {html,toc,title}=mdToHtml(md),back='<button onclick="learnBack()">'+(PEEK?(PEEK.why?(PEEK.why.from==='post'?'← Zurück zum Beitrag':'← Zurück zu meiner Zählung'):'← Zurück zum Quiz'):'← Zurück')+'</button>';
  v.innerHTML='<div class="learn">'+back+(PEEK?'':lernTabs('regel'))+title+'<nav class="toc" aria-label="Kapitel">'+
   toc.map((t,j)=>{const k=t.replace(/\s*\(.*?\)/g,'').replace(/:.*$/,''); /* Handy: Kurzname ohne Klammern (Lenny, 26.10.2026) */return '<a href="#lk-'+(j+1)+'" data-j="'+(j+1)+'">'+(k===t?inl(t):'<span class="tl">'+inl(t)+'</span><span class="ts">'+inl(k)+'</span>')+'</a>'}).join('')+'</nav>'+html+'<p>'+back+'</p>'+rechtFuss()+'</div>';
  tocWatch(v); // aktiver Reiter folgt dem Kapitel, das man gerade liest
@@ -126,7 +126,7 @@ function peek(kap){const v=$('#view'),f=document.createDocumentFragment();while(
 const lernTabs=a=>'<nav class="ltabs" aria-label="Lernbereich">'+[['regel','Regelwerk','showLearn()'],['quiz','Quiz','quizMenu()']].map(([k,t,f])=>'<button'+(k===a?' class="on" aria-current="page"':' onclick="'+f+'"')+'>'+t+'</button>').join('')+'</nav>';
 // Zurück dorthin, wo man vorher war (gemerkte Ansicht wieder einsetzen)
 function learnBack(){closeZoom();
- if(PEEK){const p=PEEK;PEEK=null;const v=$('#view');v.innerHTML='';v.appendChild(p.f);window.scrollTo(0,p.y);return}
+ if(PEEK){const p=PEEK;PEEK=null;if(p.why&&LEARN&&LEARN.why)LEARN=null; /* „Warum?“ (05.12.2026): Platzhalter wieder weg */const v=$('#view');v.innerHTML='';v.appendChild(p.f);window.scrollTo(0,p.y);return}
  const s=LEARN;LEARN=null;
  if(!s)return home();
  const v=$('#view');v.innerHTML='';v.appendChild(s.f);$('#menu').hidden=s.menu;$('#tolearn').hidden=s.tolearn;window.scrollTo(0,s.y);}

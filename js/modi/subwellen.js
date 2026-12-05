@@ -133,7 +133,7 @@ function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedbac
  const tipUI=f=>{const r=IM.rules[f[0]],pre='In den Subwellen von Welle '+stages[m.s].nm+': ';
   const lines=['Die Zählung ist noch nicht regelkonform.'];
   if(m.tips>=1)lines.push('Tipp 1: '+pre+mt(r.hint));
-  if(m.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(r.name)+'“.');
+  if(m.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(r.name)+'“.'+whyLink(f[0],{Q:IM}));
   if(m.tips>=3)lines.push('Tipp 3: '+tag(IM,f[0])+'. '+r.ex);
   render('<p class="bad">Noch nicht ganz.</p>'+lines.map(tipLine).join('')+(m.tips<3?'<button id="tip">Tipp anzeigen</button>':'')+solBtn());
   const t=$('#tip');if(t)t.onclick=()=>{m.tips++;tipUI(f)};
@@ -141,7 +141,7 @@ function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedbac
  const tipMain=f=>{const r=P.rules[f[0]];
   const lines=['Die Zählung ist noch nicht regelkonform.'];
   if(m.tips>=1)lines.push('Tipp 1: '+mt(r.hint));
-  if(m.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(r.name)+'“.');
+  if(m.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(r.name)+'“.'+whyLink(f[0],{Q:P}));
   if(m.tips>=3)lines.push('Tipp 3: '+tag(P,f[0])+'. '+r.ex);
   render('<p class="bad">Noch nicht ganz.</p>'+lines.map(tipLine).join('')+(m.tips<3?'<button id="tip">Tipp anzeigen</button>':'')+solBtn());
   const t=$('#tip');if(t)t.onclick=()=>{m.tips++;tipMain(f)};

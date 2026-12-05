@@ -828,3 +828,12 @@ button.fcopt:not(.on):active,button.fcsugi:active{background:var(--accent-soft);
 @media(min-width:1200px){.hnew~.sfuss{position:static;margin:4px 0 8px;height:auto;display:block;pointer-events:auto}}
 @media(hover:hover){.hnew .hb .isl{transform-origin:center}}
 .rkrs{margin-top:14px;padding-top:10px;border-top:1px solid var(--line-soft);text-align:center}.rkrs .lnk{color:var(--muted)}.rkrsq{margin:4px 0;font-weight:700}.rkrs .rkbtns{justify-content:center} /* 05.12.2026 */
+/* „Warum? Regel ansehen →“ (05.12.2026, Lenny): Link hinter Befunden, Faustregeln dezenter; Stelle im Regelwerk kurz hervorgehoben; Frage an die Community */
+button.why{display:inline-block;background:none;border:0;padding:6px 2px;margin:0 0 0 2px;min-height:32px;font:inherit;font-size:13px;font-weight:600;color:var(--accent-text);text-decoration:underline;text-underline-offset:3px;cursor:pointer;box-shadow:none;width:auto}
+button.why:hover{color:var(--accent-dark);background:none}button.why.f{font-weight:500;color:var(--muted)}
+.cmrows button.why{padding:2px 0;min-height:0;font-size:12px;display:block}
+.learn .whyhl{animation:whyhl 2.6s ease-out 1;border-radius:10px;scroll-margin-top:80px}
+@keyframes whyhl{0%,35%{background:var(--warn-bg);box-shadow:0 0 0 4px var(--warn-line)}100%{box-shadow:0 0 0 0 transparent}}
+.learn tr.whyhl td{animation:whyhl 2.6s ease-out 1}
+.whyq{margin:10px 0 14px}.learn li .whyq{margin:8px 0 2px}.whyq button{width:auto}
+@media(prefers-reduced-motion:reduce){.learn .whyhl,.learn tr.whyhl td{animation:none;box-shadow:0 0 0 3px var(--warn-line)}}

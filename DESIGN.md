@@ -354,6 +354,13 @@ die Füllung des Labels).
   und Pille „✕ Schließen“ (44 px), darunter ein Satz in 12 px `--muted`, was mitgeschickt wird, mit Link „Datenschutz“; darunter das Formular auf Weiß.
   Unter 700 px Breite Vollbild ohne Ecken (Safe Areas beachtet). Seite dahinter scrollt nicht.
 
+## „Warum? Regel ansehen →“ (seit 05.12.2026, Lenny)
+- Link hinter jedem Befund, der eine Regel nennt (`button.why`): Textlink in `--accent-text`, 13 px, fett 600, unterstrichen, kein Rahmen, mind. 32 px hoch.
+  Faustregeln dezenter (`.why.f`: Gewicht 500, `--muted`). In der Ergebnis-Karte geteilter Zählungen 12 px als eigene Zeile.
+- Lernseite: Die Stelle (Listenpunkt, Absatz oder Tabellenzeile) leuchtet 2,6 s auf (`.whyhl`: Hintergrund `--warn-bg`, Ring `--warn-line`, dann aus);
+  reduzierte Bewegung: fester Ring ohne Animation. Darunter Knopf „Noch unklar? Frag die Community“ (`.whyq`, normaler Sekundärknopf). Zurück-Knopf
+  oben „← Zurück zu meiner Zählung“ bzw. „← Zurück zum Beitrag“, keine Lernen-Reiter.
+
 ## Inhaltsverzeichnis im Regelwerk (seit 02.12.2026, Lenny)
 - Direkt nach dem Abschnitt „Was sind Elliott-Wellen?“ eine weiße Karte (Ecken 16 px, Rand `--line-soft`), oben „INHALT“ (12 px Großbuchstaben, `--muted`),
   nummerierte Kapitel als Links in `--accent-text` (500), darunter eingerückt mit Punkt die Unterkapitel (Zeilen nur aus Fettschrift, z. B. „Welle 3“)
