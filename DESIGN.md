@@ -280,7 +280,9 @@ die Füllung des Labels).
 - Am Handy (unter 700 px) wird Hauptmenü neben Zurück zum Haus-Symbol (44 × 40 px, `aria-label` „Hauptmenü“), damit die Kopfzeile eine Zeile bleibt.
 - Knöpfe in der Leiste unten heißen für „letzten Punkt entfernen“ immer „Rückgängig“, nie „Zurück“ (Verwechslung mit der Navigation).
 - Seit 03.12.2026 höchstens zwei Zurück-Knöpfe: „← Hauptmenü“ und ein kontextbezogenes „← <Ziel>“. Hat die Seite selbst eine Zurück-Pille (Klasse `.bk`,
-  z. B. „← Spielmodi“, „← Chats“), entfällt `#back` in der Kopfzeile.
+  z. B. „← Chats“), entfällt `#back` in der Kopfzeile.
+- Seit 05.12.2026 heißt `#back` mit Ziel Spielmodi-Ordner „← Spielmodi“ (Spielmodi, ihre Vorstufen und Runden); die Pille „← Spielmodi“ unten in den
+  Auswahlkarten gibt es nicht mehr. Am Handy daneben wie bisher das Haus-Symbol, eine Zeile.
 
 ## Geteilte Zählung in der Community (seit 03.12.2026, Lenny)
 - Feed und Beitrag: ganzes Bild, Seitenverhältnis bleibt, nie beschnitten (Feed höchstens 380 px, Beitrag bis 70 % der Fensterhöhe), nur Labels der Größe 1.
@@ -363,13 +365,19 @@ die Füllung des Labels).
 - Knopf „So geht's“ mit „?“-Icon (Strich-Icon, Kreis mit Fragezeichen) oben rechts im Spielbildschirm jedes Modus, auf Höhe der
   Modus-Zeile (`.kick`), rund (Pille), Rand und Schrift `--accent`, mindestens 40 px hoch (`.tutbtn`). Blitz: in der Kopfzeile links
   neben „Abbrechen“. Die Modus-Zeile hält rechts immer Platz frei, damit nichts verrutscht.
+- Seit 05.12.2026 (Lenny) derselbe Knopf schon in jeder Vorstufe (Muster- bzw. Schwierigkeitswahl): oben rechts in der Karte (14 px vom Rand,
+  `.tutpre .tutbtn.tpre`), die Überschrift der Karte hält rechts Platz frei.
 - Erster Besuch eines Modus: Der Knopf pulsiert zweimal kurz (Ring in `--accent`), danach nie wieder. Kein Pop-up, kein Abdunkeln,
   solange man das Tutorial nicht selbst startet. Bei reduzierter Bewegung: kurz blau hinterlegt statt Puls.
 - Während des Tutorials: Rest des Bildschirms leicht abgedunkelt (Navy 32 %, heller als der Wegführer), Ziel-Element mit blauem Rahmen
   ausgespart. Sprechblase wie beim Wegführer (`.gd-bub`): kleine Überschrift „So geht's · Modus“, Text (höchstens zwei Sätze),
   bei Handlungen „Jetzt du.“ in `--accent-text`, unten Schritt „2 / 5“, „Überspringen“ (Textknopf) und „Weiter“ bzw. „Los geht's“.
-  Bei Handlungen gibt es kein „Weiter“: Es geht weiter, sobald man es selbst gemacht hat. Die Blase steht neben, unter oder über dem
-  Ziel, immer ganz im Bild; passt sie nirgends, an den Bildschirmrand weg von der Tipp-Stelle.
+  Bei Handlungen gibt es kein „Weiter“: Es geht weiter, sobald man es selbst gemacht hat. Die Blase verdeckt nie das Ziel (Spotlight):
+  PC/iPad daneben (mindestens 230 px breit, sonst darunter bzw. darüber), Handy unter 700 px nur darunter oder darüber, je nachdem, wo
+  Platz ist; die Seite scrollt dafür beim ersten Zeigen so, dass Ziel und Blase zusammen ins Bild passen (die Blase darf die Leiste unten
+  überdecken, das Ziel nicht). Nur wenn das Ziel dafür zu hoch ist, steht die Blase am oberen bzw. unteren Rand, nie über der Tipp-Stelle.
+- Ende einer noch offenen Übungsrunde (Zählen, „Wie geht es weiter?“): im letzten Schritt unter dem Text fett in `--accent-text`
+  „Mach jetzt weiter, deine Punkte bleiben stehen.“ (`.tut-end`).
 - Hand: Strich-Icon mit weißer Füllung (Oberfläche) und Schatten, gleitet einmal zur Tipp-Stelle, tippt (kleiner Ring in `--accent`)
   und verblasst (2 s). Bei reduzierter Bewegung steht sie kurz still da.
 - Nur die Sprechblase und bei Handlungen das Ziel sind bedienbar. Esc = Überspringen, Enter = Weiter.

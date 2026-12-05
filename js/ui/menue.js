@@ -12,13 +12,14 @@ const STUFENNAME={1:'Stufe 1 (Impuls, Zigzag)',2:'Stufe 2 (Flats, Dreiecke, Diag
 function pick(mode){
  const rec=recStage();
  const fl=FLV(); // Fehler finden: Schwierigkeit (14.11.2026, Lenny)
- $('#view').innerHTML='<div class="card"><h2>'+(mode==='count'?'Chart durchzählen':mode==='sub'?'Subwellen zählen':'Fehler finden')+'</h2>'+
+ $('#view').innerHTML='<div class="card tutpre"><h2>'+(mode==='count'?'Chart durchzählen':mode==='sub'?'Subwellen zählen':'Fehler finden')+'</h2>'+
   (mode==='find'?'<p><b>Schwierigkeit</b></p><p class="fflv">'+[['leicht','Leicht'],['schwer','Schwer']].map(([k,l])=>'<button data-fl="'+k+'" class="'+(fl===k?'on':'')+'" aria-pressed="'+(fl===k)+'">'+l+'</button>').join('')+'</p><p class="mut">'+(fl==='schwer'?'Du wählst die Welle und beschreibst in eigenen Worten, was falsch ist.':'Du wählst die Welle und die verletzte Regel aus einer Liste.')+'</p>':'')+
   '<p><b>Muster wählen</b></p>'+
-  STUFEN.map(([n,t,items])=>'<p class="mut" style="margin:10px 0 0">'+t+(n===rec?' · <b>Empfohlen</b>':'')+'</p>'+items.map(([k,l])=>'<button class="p" onclick="go(\''+mode+'\',\''+k+'\')">'+l+'</button>').join('')).join('')+
-  '<p><button class="bk" onclick="modes()">← Spielmodi</button></p></div>';
+  STUFEN.map(([n,t,items])=>'<p class="mut" style="margin:10px 0 0">'+t+(n===rec?' · <b>Empfohlen</b>':'')+'</p>'+items.map(([k,l])=>'<button class="p" onclick="go(\''+mode+'\',\''+k+'\')">'+l+'</button>').join('')).join('')+'</div>';
+ tutPre(mode,()=>pick(mode)); // „So geht's“ schon in der Vorstufe (05.12.2026, Lenny); „← Spielmodi“ steht seitdem oben (#back)
  document.querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('waveChecker.findLvl',b.dataset.fl)}catch(e){}pick('find')});
 }
-function go(mode,key){mode==='count'?count(PAT[key]):mode==='sub'?sub(key):SUBOK.includes(key)?findSub(key,FLV()):find(PAT[key])}
+function go(mode,key){tutSet(mode,key); // zuletzt gewähltes Muster (Tutorial „Los geht's“)
+ mode==='count'?count(PAT[key]):mode==='sub'?sub(key):SUBOK.includes(key)?findSub(key,FLV()):find(PAT[key])}
 $('#menu').onclick=()=>home();
 $('#home').onclick=()=>home();$('#home').onkeydown=e=>{if(e.key==='Enter')home()};

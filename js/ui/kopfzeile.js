@@ -30,5 +30,7 @@ function backTarget(){
   case 'cm':{if(!$('#view .cmw'))return null;const v=CMS.v;
    return v==='stats'?()=>cmAdmin():v==='feed'||v==='friends'||v==='admin'?cmList:v==='post'?(CMS.ch?()=>cmFeed(CMS.ch):cmList):v==='dm'?dmBack:v==='handle'?dmHdBack:null}}
  return null}
-function backSync(){const b=$('#back');if(!b)return;const on=!$('#menu').hidden&&$('#tolearn').hidden&&!$('#view .bk')&&!!backTarget();if(b.hidden===on)b.hidden=!on}
+// Seit 05.12.2026 (Lenny): Ziel Spielmodi-Ordner heißt „← Spielmodi“ (ersetzt die Pille unten in den Vorstufen), sonst „← Zurück“.
+function backSync(){const b=$('#back');if(!b)return;const f=backTarget(),on=!$('#menu').hidden&&$('#tolearn').hidden&&!$('#view .bk')&&!!f;if(b.hidden===on)b.hidden=!on;
+ const t=f===modes?'← Spielmodi':'← Zurück';if(b.textContent!==t)b.textContent=t}
 $('#back').onclick=()=>{const f=backTarget();if(f){window.scrollTo(0,0);f()}};

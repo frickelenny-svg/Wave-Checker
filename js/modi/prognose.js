@@ -16,10 +16,11 @@ let GEST=null; // Aufräumfunktion der laufenden Wisch-/Tipp-Geste im Prognose-C
 // Leicht: der sichtbare Verlauf ist beschriftet, man setzt nur fort. Schwer: erst den sichtbaren Verlauf selbst zählen (Ebene 1 und 2), dann fortsetzen.
 function progn(arg,lvl){
  if(lvl!=='leicht'&&lvl!=='schwer'){ // zuerst die Schwierigkeit wählen
-  $('#view').innerHTML='<div class="card"><p class="kick">Wie geht es weiter?</p><h2>Wie schwer?</h2>'+
+  $('#view').innerHTML='<div class="card tutpre"><p class="kick">Wie geht es weiter?</p><h2>Wie schwer?</h2>'+
    '<p><button class="p" data-pl="leicht">Leicht</button> <span class="mut">Der sichtbare Verlauf ist in allen Wellengrößen beschriftet. Du setzt nur fort.</span></p>'+
    '<p><button class="p" data-pl="schwer">Schwer</button> <span class="mut">Keine Beschriftung: Du zählst frei, so grob oder fein du willst, und setzt mindestens die nächste Welle in die Zukunftszone. Die Wellengröße ergibt sich aus der Verschachtelung, in beliebiger Reihenfolge: Liegt eine Zählung in einer Welle einer anderen, ist sie eine Größe kleiner.</span></p></div>';
-  document.querySelectorAll('[data-pl]').forEach(b=>{b.onclick=()=>progn(arg,b.dataset.pl);lockTap(b)});window.scrollTo(0,0);return}
+  document.querySelectorAll('[data-pl]').forEach(b=>{b.onclick=()=>{tutSet('progn',{a:arg||null,l:b.dataset.pl});progn(arg,b.dataset.pl)};lockTap(b)});
+  tutPre('progn',()=>progn(arg));window.scrollTo(0,0);return} // „So geht's“ in der Vorstufe (05.12.2026, Lenny)
  // „Eigenen Chart prüfen“ (20.11.2026, Lenny): arg = {img} → statt erzeugter Kerzen das zugeschnittene Bild. Zeit = Bildspalte (t = 0 … w-1),
  // Preis = Pixelhöhe von unten (p = h - Zeile - 0,5, immer linear). Keine Zukunftszone, keine Zeiteinheiten, keine Punkte oder Ränge.
  const IMG=arg&&typeof arg==='object'&&arg.img?arg.img:null;if(IMG&&!IMG.path)ocPath(IMG);
@@ -417,7 +418,7 @@ function progn(arg,lvl){
   initView();
   $('#pgc').innerHTML=pic()+tfBar()+'<button id="pgend" class="pgend" hidden>Zum Ende springen</button>';
   bindChart();
-  if(m.done){$('#real').onclick=()=>{m.shown=true;render(fb+'<p class="mut">Darübergelegt: der tatsächliche Verlauf, im selben Maßstab. Gestrichelt darunter: deine Prognose. Nur zum Vergleich: Punkte gibt es für regelkonformes Planen, nicht für Treffer.</p>')};$('#nxt').onclick=()=>progn(arg,lvl);return}
+  if(m.done){$('#real').onclick=()=>{m.shown=true;render(fb+'<p class="mut">Darübergelegt: der tatsächliche Verlauf, im selben Maßstab. Gestrichelt darunter: deine Prognose. Nur zum Vergleich: Punkte gibt es für regelkonformes Planen, nicht für Treffer.</p>')};$('#nxt').onclick=()=>tutNext(()=>progn(arg,lvl));return}
   const cu=cur();
   document.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{m.ch[cu.k]=b.dataset.ch;render()});
   $('#und').onclick=()=>{const g=segs().pop();if(!g)return;if(g.pts.length)m.pts.pop();else delete m.ch[g.k];m.lines=[];render()};
@@ -956,7 +957,7 @@ function progn(arg,lvl){
   if(FR.done&&IMG){$('#ocsave').onclick=ocSave;const ofc=$('#ocfc');if(ofc)ofc.onclick=()=>mcFcFromCheck(IMG,ocData()); // private Prognose mit Chart (05.12.2026 abends)
    const cmb=$('#occm');if(cmb)cmb.onclick=async()=>{try{cmShareCount(await ocPng(),IMG.res,{raw:await ocRaw(),data:ocData(),path:glPathOut(IMG)})}catch(e){toast('Das Bild ließ sich nicht erzeugen.')}}; // Community (30.11.2026): Zählung mit Prüfergebnis teilen
   const sh=$('#ocshare');if(sh)sh.onclick=ocShare;$('#ocedit').onclick=()=>{FR.done=false;FR.err={};m.lines=[];FR.md='sel';frRender()};$('#ocnew').onclick=()=>ownChart();return}
-  if(FR.done){$('#real').onclick=()=>{m.shown=true;frRender(fb+'<p class="mut">Darübergelegt: der tatsächliche Verlauf mit der erzeugten Zählung der großen Welle. Gestrichelt darunter: deine Prognose. Nur zum Vergleich: Punkte gibt es für regelkonformes Zählen, nicht für Treffer.</p>')};$('#nxt').onclick=()=>progn(arg,lvl);return}
+  if(FR.done){$('#real').onclick=()=>{m.shown=true;frRender(fb+'<p class="mut">Darübergelegt: der tatsächliche Verlauf mit der erzeugten Zählung der großen Welle. Gestrichelt darunter: deine Prognose. Nur zum Vergleich: Punkte gibt es für regelkonformes Zählen, nicht für Treffer.</p>')};$('#nxt').onclick=()=>tutNext(()=>progn(arg,lvl));return}
   document.querySelectorAll('[data-fz]').forEach(b=>b.onclick=()=>{if(FR.pw)frStartSub(b.dataset.fz);else{FR.z=b.dataset.fz;FR.ac=null;FR.i=0;FR.sel=null}FR.md='draw';frRender(fbLast)}); // Zählweise wählen: immer Zeichnen // Unterteilung der ausgewählten Welle bzw. neue Zählung
   const fe=$('#fend');if(fe)fe.onclick=()=>{frEnd();FR.md='sel';frRender(fbLast)};
   document.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>frMode(b.dataset.md));

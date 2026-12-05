@@ -33,10 +33,10 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     const where = () => page.evaluate(() => document.querySelector('#view .smo') ? 'modes' : document.querySelector('#view .qmenu') ? 'quizmenu' : document.querySelector('#view #cal') ? 'cal'
       : document.querySelector('#view .recht') ? 'recht' : document.querySelector('#view .ocdrop, #view #ocfile') && !document.querySelector('#view #pgc') ? 'own' : document.querySelector('#view .cmw') ? 'cm:' + CMS.v
       : document.querySelector('#view .dock, #view #pgc, #view #bz, #view .qq, #view .quiz') ? 'game' : (document.querySelector('#view .hstart, #view .hnew, #view .home') ? 'home' : 'anders'));
-    const head = async (what) => { const b = await page.evaluate(() => { const r = e => { const q = document.querySelector(e).getBoundingClientRect(); return { w: q.width, h: q.height }; }, h = document.querySelector('header');
+    const head = async (what, to) => { const b = await page.evaluate(() => { const r = e => { const q = document.querySelector(e).getBoundingClientRect(); return { w: q.width, h: q.height }; }, h = document.querySelector('header');
         return { back: r('#back'), menu: r('#menu'), H: h.getBoundingClientRect().height, ov: document.documentElement.scrollWidth > innerWidth + 1, txt: document.querySelector('#back').textContent }; });
       ok(b.back.h >= 40 && b.back.w >= 44 && b.menu.h >= 40 && b.menu.w >= 44, what + ': Knöpfe zu klein ' + JSON.stringify(b));
-      ok(b.txt === '← Zurück', what + ': Beschriftung ' + b.txt);
+      ok(b.txt === (to === 'modes' ? '← Spielmodi' : '← Zurück'), what + ': Beschriftung ' + b.txt); // seit 05.12.2026: Ziel Spielmodi heißt „← Spielmodi“
       ok(!b.ov && b.H <= 60, what + ': Kopfzeile läuft über bzw. ist zweizeilig (Höhe ' + b.H + ')');
       if (phone) ok(await vis('#menu .mni') && !(await vis('#menu .mnl')), what + ': Hauptmenü am Handy nicht als Symbol');
       else ok(await vis('#menu .mnl'), what + ': Hauptmenü-Text fehlt'); };
@@ -44,7 +44,8 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     const CASES = [
       ['Musterwahl Chart durchzählen', "pick('count')", 'modes'], ['Chart durchzählen', "pick('count');go('count','imp')", 'modes'],
       ['Fehler finden Leicht', "pick('find');findSub('imp','leicht')", 'modes'], ['Muster erkennen Leicht', 'recognize();recogNormal()', 'modes'],
-      ['Muster erkennen Schwer', 'recognize();recogHard()', 'modes'], ['Muster erkennen Auswahl', 'recognize()', 'modes'], ['Subwellen zählen', "pickSub();sub('imp')", 'modes'],
+      ['Muster erkennen Schwer', 'recognize();recogHard()', 'modes'], ['Muster erkennen Auswahl', 'recognize()', 'modes'], ['Musterwahl Fehler finden', "pick('find')", 'modes'], ['Musterwahl Subwellen', 'pickSub()', 'modes'],
+      ['Wie geht es weiter? Auswahl', 'progn()', 'modes'], ['Blitz Schwierigkeit', "blitz('easy')", 'modes'], ['Subwellen zählen', "pickSub();sub('imp')", 'modes'],
       ['Wie geht es weiter? Leicht', "progn('imp','leicht')", 'modes'], ['Wie geht es weiter? Schwer', "progn('zig','schwer')", 'modes'],
       ['Blitz', "blitz({id:'easy',name:'Einsteiger',keys:['imp','zig']},'leicht')", 'modes'], ['Blitz Auswahl', 'pathBlitz()', 'modes'],
       ['Quiz-Frage', 'quizStart(null)', 'quizmenu'], ['Kalender', 'dailyCal()', 'cal>'],
@@ -54,8 +55,9 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
       await go(js); if (js.startsWith('quiz') || js === 'learn()') await page.waitForTimeout(500);
       const b = await vis('#back'), m = await vis('#menu'), ib = await vis('#view .bk'); // seit 03.12.2026: Zurück-Knopf der Ansicht (.bk) ersetzt den oben
       if (!to) { ok(!b, what + ': Zurück sichtbar, obwohl das Ziel die Startseite wäre'); continue; }
+      if (to === 'modes') ok(!ib, what + ': „← Spielmodi“ steht noch unten in der Ansicht (seit 05.12.2026 oben)');
       ok(b !== ib && m, what + ': genau ein Zurück erwartet (oben ' + b + ', in der Ansicht ' + ib + '), Hauptmenü ' + m); if (!b && !ib) continue;
-      if (b) await head(what); await tapBack(ib ? '#view .bk' : '#back'); const w = await where();
+      if (b) await head(what, to); await tapBack(ib ? '#view .bk' : '#back'); const w = await where();
       if (to === 'cal>') ok(await page.evaluate(() => !document.querySelector('#view #cal') && !!document.querySelector('#view .dock, #view [data-z], #view .daily, #view .chart')), what + ': nicht zur Tagesaufgabe, sondern ' + w);
       else ok(w === to, what + ': Zurück führt zu ' + w + ' statt ' + to);
       if (to === 'quizmenu') ok(await page.evaluate(() => !!document.querySelector('.ltabs [aria-current="page"]') && document.querySelector('.ltabs [aria-current="page"]').textContent === 'Quiz'), 'Quiz: Lernbereich ohne Reiter Quiz');

@@ -26,7 +26,7 @@ function count(P){fbRound('count',{k:P.key}); // Startwert der Runde (Feedback, 
   if(!m.failed)st.streak++;st.pts+=gain;stats();exSolved(P.key,m.tips);pathMark('count'); // zählt für die Ränge
   const w=warns(P,v).map(id=>lvlNote(P,id)).join('');
   render('<p class="ok">Regelkonform! +'+gain+' Punkte</p><p class="mut">Die App prüft die Regeln. Die Wendepunkte müssen dafür an den echten Extremen sitzen.</p>'+w+P.info(v)+'<button class="p" id="nxt">Nächster Chart</button>');
-  $('#nxt').onclick=()=>count(P);
+  $('#nxt').onclick=()=>tutNext(()=>count(P));
  };
  const tipUI=f=>{const r=P.rules[f[0]];
   const lines=['Die Zählung ist noch nicht regelkonform.'];

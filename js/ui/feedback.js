@@ -21,7 +21,7 @@ const FBN={count:'Chart durchzählen',find:'Fehler finden · Leicht','find-schwe
  'recog-schwer':'Muster erkennen · Schwer',daily:'Tagesaufgabe',sub:'Subwellen zählen',blitz:'Blitz-Erkennen',progn:'Wie geht es weiter? · Leicht',
  'progn-schwer':'Wie geht es weiter? · Schwer',quiz:'Quiz',own:'Eigenen Chart prüfen'};
 // Läuft gerade ein Spielbildschirm? (Spielbildschirme haben „So geht's“, „Eigenen Chart prüfen“ den Chart #pgc)
-const fbOnGame=()=>!!(FB&&($('#view .tutbtn')||FB.m==='own'&&$('#view #pgc')));
+const fbOnGame=()=>!!(FB&&($('#view .tutbtn:not(.tpre)')||FB.m==='own'&&$('#view #pgc')));
 function fbScreen(){if($('#view .hstart,#view .home'))return 'Startseite';if($('#view .smo'))return 'Spielmodi';if($('#view .learn'))return 'Lernbereich';if($('#view .cmw'))return 'Community';
  if($('#view .recht'))return 'Rechtliches: '+$('#view .recht h1').textContent;
  const h=$('#view .kick,#view h2,#view h1');return h?'Sonstiges: '+h.textContent.trim().slice(0,80):'Sonstiges'}
@@ -29,7 +29,7 @@ const fbB64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace
 const fbUnB64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
 // Hidden fields. Nichts Persönliches: keine Texte des Spielers, kein Bild, keine IDs, kein vollständiger User-Agent.
 function fbData(){const game=fbOnGame();let modus,chart='';
- if(game){modus=FBN[FB.m]||FB.m;if(FB.m==='blitz'&&BZLV[FB.a.lv])modus+=' · '+BZLV[FB.a.lv].name;if(FB.tut)modus+=' (Übungsrunde im Tutorial)';
+ if(game){modus=FBN[FB.m]||FB.m;if(FB.m==='blitz'&&BZLV[FB.a.lv])modus+=' · '+BZLV[FB.a.lv].name;if(FB.tut)modus+=' (Übungsrunde im Tutorial)';else if(FB.tutx)modus+=' (Übungsrunde aus dem Tutorial, weitergespielt)';
   const R=FBREG||{},k=R.k||FB.a.k,st=R.get?R.get():null,tfn=st&&st.tf?(PGTF.find(x=>x[1]===st.tf)||[])[0]:null,parts=[];
   if(k&&PAT[k])parts.push('Muster: '+PAT[k].title+' ('+k+')');if(R.dir)parts.push('Richtung: '+R.dir);if(tfn)parts.push('Zeiteinheit: '+tfn);
   if(FB.m==='daily')parts.push('Tag: '+FB.a.d);if(FB.m==='quiz')parts.push('Frage: '+FB.a.q);if(FB.s)parts.push('Seed: '+FB.s);

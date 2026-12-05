@@ -12,7 +12,7 @@ async function resume(){const o=resLoad();if(!o)return home();
  blitz(o.opt,o.lvl,o);}
 function pathMark(id){const o=pLoad();if(o[id])return;o[id]=1;try{localStorage.setItem(PKEY,JSON.stringify(o))}catch(_){}} // erledigte Bereiche (früher Stationen am Pfad)
 // Blitz: welche Muster
-function pathBlitz(){$('#view').innerHTML='<div class="card"><h2>Blitz-Erkennen</h2><p class="mut">Muster in Sekunden erkennen. Welche Muster?</p><p><button class="p" onclick="blitz(\'easy\')">Einsteiger</button><button class="p" onclick="blitz(\'all\')">Alle Muster</button></p><p><button class="bk" onclick="modes()">← Spielmodi</button></p></div>';window.scrollTo(0,0)}
+function pathBlitz(){$('#view').innerHTML='<div class="card tutpre"><h2>Blitz-Erkennen</h2><p class="mut">Muster in Sekunden erkennen. Welche Muster?</p><p><button class="p" onclick="blitz(\'easy\')">Einsteiger</button><button class="p" onclick="blitz(\'all\')">Alle Muster</button></p></div>';tutPre('blitz',pathBlitz);window.scrollTo(0,0)} // „So geht's“ in der Vorstufe, „← Spielmodi“ oben (05.12.2026, Lenny)
 const isPath=()=>innerWidth<700;let HOMEW=isPath();
 addEventListener('resize',()=>{const p=isPath();if(p!==HOMEW&&($('.home')||$('.hstart'))&&!G){HOMEW=p;home()}HOMEW=p;tabSync()});
 // Fußbereich der Startseite und des Spielmodi-Ordners
@@ -61,7 +61,7 @@ function tabInit(){const t=$('#tabs');if(!t)return;
  t.innerHTML=TABS.filter(x=>x[0]!=='community'||CM_ON).map(([k,n,ic,act])=>'<button data-tab="'+k+'" data-g="tab-'+k+'" onclick="'+act+'">'+ico(ic)+'<span>'+n+'</span>'+(k==='community'?'<i class="tdot" hidden></i>':'')+'</button>').join('');
  let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;tabSync()})}).observe($('#view'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});tabSync()}
 function tabSync(){if(typeof backSync==='function')backSync();const t=$('#tabs');if(!t)return; // backSync: „← Zurück“ in der Kopfzeile (02.12.2026; js/ui/kopfzeile.js lädt später, tabSync kann schon beim Laden laufen)
- const game=!!$('#view .tutbtn,#view #pgc,#view .dock,#view #bz,#view .rku,#view .cmcw,#view .cmdm')||$('#view').classList.contains('fft-typing');
+ const game=!!$('#view .tutbtn:not(.tpre),#view #pgc,#view .dock,#view #bz,#view .rku,#view .cmcw,#view .cmdm')||$('#view').classList.contains('fft-typing');
  const on=isPath()&&!game&&['start','learn','modes','community'].includes(NAVTAB);
  if(t.hidden===on)t.hidden=!on;document.body.classList.toggle('tabs-on',on);
  t.querySelectorAll('[data-tab]').forEach(b=>{const a=b.dataset.tab===NAVTAB;b.classList.toggle('on',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}

@@ -18,9 +18,10 @@ const BZLV={leicht:{name:'Leicht',start:7,min:3,max:10,fb:0,txt:'Chart 7 Sekunde
 function blitz(opt,lvl,saved){
  if(typeof opt==='string')opt=opt==='easy'?{id:'einsteiger',name:'Einsteiger',keys:['imp','zig','fr','fe','fru']}:{id:'alle',name:'Alle Muster',keys:Object.keys(PAT).filter(k=>!PAT[k].noRecog)};
  if(!BZLV[lvl]){ // zuerst die Schwierigkeit wählen
-  $('#view').innerHTML='<div class="card"><p class="kick">Blitz-Erkennen · '+esc(opt.name)+'</p><h2>Wie schwer?</h2>'+
+  $('#view').innerHTML='<div class="card tutpre"><p class="kick">Blitz-Erkennen · '+esc(opt.name)+'</p><h2>Wie schwer?</h2>'+
    Object.entries(BZLV).map(([k,l])=>'<p><button class="p" data-lv="'+k+'">'+l.name+'</button> <span class="mut">'+l.txt+'</span></p>').join('')+'</div>';
-  document.querySelectorAll('[data-lv]').forEach(b=>{b.onclick=()=>blitz(opt,b.dataset.lv);lockTap(b)});window.scrollTo(0,0);return}
+  document.querySelectorAll('[data-lv]').forEach(b=>{b.onclick=()=>{if(opt.id==='einsteiger'||opt.id==='alle')tutSet('blitz',{o:opt.id==='alle'?'all':'easy',l:b.dataset.lv});blitz(opt,b.dataset.lv)};lockTap(b)});
+  tutPre('blitz',()=>blitz(opt));window.scrollTo(0,0);return} // „So geht's“ in der Vorstufe (05.12.2026, Lenny)
  const LV=BZLV[lvl],bid=opt.id+(lvl==='mittel'?'':'-'+lvl); // Bestleistung je Stufe („Mittel“ behält die bisherigen Werte)
  const run=++BZ,pool=opt.keys,pick=a=>a[Math.floor(Math.random()*a.length)],q=saved?saved.q:[];
  if(!saved)for(let i=0;i<BZN;i++){let k;do k=pick(pool);while(pool.length>1&&k===q[i-1]);q.push(k)} // nie zweimal dasselbe direkt hintereinander

@@ -19,10 +19,10 @@ function misfit(Q,R){
 const diffMsg=(P,Q)=>P.ctx&&Q.ctx?'Unterschied: Auf dem Chart allein passen beide, entscheidend ist die Stelle im größeren Trend ('+P.title+': '+P.ctx+'; '+Q.title+': '+Q.ctx+').':'Unterschied: Vergleiche die beiden Beschreibungen unten.';
 // Muster erkennen: zuerst den Schwierigkeitsgrad wählen
 function recognize(){
- $('#view').innerHTML='<div class="card"><h2>Muster erkennen</h2><p class="mut">Wähle den Schwierigkeitsgrad.</p>'+
-  '<p><button class="p" onclick="recogNormal()">Normal</button><br><span class="mut">Das Muster aus einer Liste wählen (+10 Punkte).</span></p>'+
-  '<p><button class="p" onclick="recogHard()">Schwer: Chart selbst zählen</button><br><span class="mut">Zählweise wählen, Punkte setzen, dann das genaue Muster bestimmen (+20 Punkte, Bonus +10).</span></p>'+
-  '<p><button class="bk" onclick="modes()">← Spielmodi</button></p></div>';
+ $('#view').innerHTML='<div class="card tutpre"><h2>Muster erkennen</h2><p class="mut">Wähle den Schwierigkeitsgrad.</p>'+
+  '<p><button class="p" onclick="tutSet(\'recog\',\'n\');recogNormal()">Normal</button><br><span class="mut">Das Muster aus einer Liste wählen (+10 Punkte).</span></p>'+
+  '<p><button class="p" onclick="tutSet(\'recog\',\'s\');recogHard()">Schwer: Chart selbst zählen</button><br><span class="mut">Zählweise wählen, Punkte setzen, dann das genaue Muster bestimmen (+20 Punkte, Bonus +10).</span></p></div>';
+ tutPre('recog',recognize); // „So geht's“ in der Vorstufe, „← Spielmodi“ oben (05.12.2026, Lenny)
 }
 function recogNormal(k0){ // k0: festes Muster (Tutorial)
  fbRound('recog',{}); // Startwert der Runde (Feedback, 30.11.2026)
@@ -37,7 +37,7 @@ function recogNormal(k0){ // k0: festes Muster (Tutorial)
    if(ok){st.streak++;st.pts+=10;exSolved(P.key,0)}else st.streak=0;stats(); // Rang: zählt für das generierte Muster
    render({v:same?'<p class="ok">Richtig! +10 Punkte</p>':ok?'<p class="ok">Richtig! +10 Punkte. Alternativ passt auch: '+P.title+'.</p>':'<p class="bad">Nicht ganz. Das war ein '+P.title+'.</p>',
     d:(same?'':'<p>'+(ok?diffMsg(P,Q):why)+'</p>')+'<p>'+P.recog+'</p>'+(same?'':'<p class="mut">Deine Wahl war: '+Q.recog+'</p>')});
-   $('#nxt').onclick=recogNormal;};
+   $('#nxt').onclick=()=>tutNext(recogNormal);};
  };
  fbReg({k:P.key,get:()=>m.sel,set:a=>{m.sel=a;render()},txt:()=>m.sel?'gewählt: '+PAT[m.sel].title:''}); // Feedback (30.11.2026)
  render();
@@ -125,7 +125,7 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
  };
  // Erst am Ende verraten, welches Muster generiert wurde (sonst wäre die Bonusfrage vorweggenommen)
  const end=(html,bonusOk)=>{if(D)return D.finish({solved:true,bonus:bonusOk,tips:m.tips});
-  render(html+'<p>Generiert wurde: <b>'+P.title+'</b>. '+P.recog+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>recogHard()};
+  render(html+'<p>Generiert wurde: <b>'+P.title+'</b>. '+P.recog+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>recogHard())};
  fbReg({k:P.key,get:()=>({z:m.z,sel:m.sel.slice()}),set:a=>{m.z=a.z;m.sel=a.sel.slice();render()}, // Feedback (30.11.2026)
   txt:()=>m.z==null?'':ZW[m.z].name+': '+m.sel.map((i,k)=>L0(ZW[m.z].labels[k])+' Kerze '+i).join(', ')});
  render(fb0);

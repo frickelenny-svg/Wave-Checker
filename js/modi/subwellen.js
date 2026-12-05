@@ -174,7 +174,7 @@ function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedbac
   if(last){exSolved(P.key,(m.tt||0)+m.tips);pathMark('sub')} // Rang: Tipps aller Stufen zusammen
   render('<p class="ok">'+done+'</p>'+w+(last?'<p class="mut">Runde geschafft: '+m.gain+' Punkte.</p>':'')+'<button class="p" id="nxt">'+(last?'Nächster Chart':'Weiter')+'</button>');
   // nächster Schritt: automatisch in die nächste Welle zoomen bzw. schwenken
-  $('#nxt').onclick=()=>{if(last)return sub(P.key);m.fixed=m.fixed.concat(m.sel.map((i,k)=>({i,l:g.labels[k],sub:!main})));m.s++;m.sel=[];m.tt=(m.tt||0)+m.tips;m.tips=0;m.done=false;m.vw=vfit(stages[m.s]);render();};
+  $('#nxt').onclick=()=>{if(last)return tutNext(()=>sub(P.key));m.fixed=m.fixed.concat(m.sel.map((i,k)=>({i,l:g.labels[k],sub:!main})));m.s++;m.sel=[];m.tt=(m.tt||0)+m.tips;m.tips=0;m.done=false;m.vw=vfit(stages[m.s]);render();};
  };
  fbReg({k:P.key,get:()=>({s:m.s,sel:m.sel.slice(),fixed:m.fixed}),set:a=>{m.s=a.s;m.sel=a.sel.slice();m.fixed=a.fixed;m.vw=vfit(stages[m.s]);render()}, // Feedback (30.11.2026)
   txt:()=>'Schritt '+(m.s+1)+': '+m.fixed.filter(q=>q.l!=='0').map(q=>q.l+' Kerze '+q.i).concat(m.sel.map((i,k)=>L0(stages[m.s].labels[k])+' Kerze '+i)).join(', ')});

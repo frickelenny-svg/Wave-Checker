@@ -6,14 +6,35 @@
 // Schritte mit Handlung (done/click) zeigen einmal eine Hand und warten, bis der Spieler es selbst gemacht hat.
 // Sandbox: Die Tutorial-Runde nutzt festen Zufall (seeded), am Ende werden Punkte, Serie und der ganze localStorage zurückgesetzt.
 // Danach startet eine normale Runde (bei Quiz und Blitz die unterbrochene, falls vorhanden). Testzugriff: TUTS(), tests/tutorial.js.
+// Seit 05.12.2026 (Lenny): Knopf auch in den Vorstufen (tutPre), offene Übungsrunde nach „Los geht's“ weiterspielen, Blase verdeckt ihr Ziel nie (tutFit/tutPlace).
 let TUT=null,TUTCTX=null,TUTJ=null;
 const TUTKEY='waveChecker.tutSeen',TUTFB={knopf:"So geht's",weiter:'Weiter',ueberspringen:'Überspringen',los:"Los geht's",jetzt_du:'Jetzt du.',
- fehler_laden:'Das Tutorial konnte nicht geladen werden. Prüfe die Internetverbindung.',keine_punkte:'keine Punkte (Übungsrunde)'}; // nur falls tutorials.json fehlt
+ fehler_laden:'Das Tutorial konnte nicht geladen werden. Prüfe die Internetverbindung.',keine_punkte:'keine Punkte (Übungsrunde)',
+ weiter_zaehlen:'Mach jetzt weiter, deine Punkte bleiben stehen.'}; // nur falls tutorials.json fehlt
 const tutTxt=k=>(TUTJ&&typeof TUTJ[k]==='string'?TUTJ[k]:TUTFB[k]);
 async function tutLoad(){if(TUTJ)return true;try{const r=await fetch('tutorials.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);TUTJ=await r.json();
  document.querySelectorAll('.tutbtn span').forEach(s=>s.textContent=tutTxt('knopf'));return true}catch(_){return false}}
 // Jeder Spielbildschirm meldet sich hier an: Tutorial-Schlüssel, normale neue Runde, Daten der Runde für die Ziele (R, m …)
 function tutCtx(key,restart,data){TUTCTX={key,restart,data:data||{}}}
+// ---- Vorstufen und Fortsetzen (05.12.2026, Lenny). Die Auswahl von Muster bzw. Schwierigkeit (pick, recognize, pathBlitz, Blitz- und Prognose-
+// Schwierigkeit) meldet sich mit tutPre(modus, zurück) an; der Knopf steht dann oben rechts in der Karte (.tutpre, Klasse .tpre) und startet das
+// Tutorial der zuletzt gewählten Schwierigkeit. Zuletzt gewählte Einstellung je Modus: localStorage waveChecker.tutLast (tutSet beim Start aus der
+// Vorstufe). „Los geht's“: Ist die Übungsrunde noch offen, spielt man sie weiter (zählt dann wie eine normale Runde); sonst startet tutNorm eine
+// normale Runde mit der zuletzt gewählten Einstellung. Danach führt „Nächster Chart“ der fortgesetzten Runde ebenfalls dorthin (tutNext, TUTNX).
+let TUTNX=null;
+const TUTLS='waveChecker.tutLast',TUTMODE={count:'count',find:'find','find-schwer':'find',sub:'sub',recog:'recog','recog-schwer':'recog',progn:'progn','progn-schwer':'progn',blitz:'blitz'};
+const TUTCONT=['count','recog-schwer','sub','progn','progn-schwer']; // Modi mit gesetzten Punkten: die Übungsrunde lässt sich zu Ende spielen
+const tutLs=()=>{try{return JSON.parse(localStorage.getItem(TUTLS))||{}}catch(_){return{}}};
+function tutSet(mode,v){if(TUT)return;const o=tutLs();o[mode]=v;try{localStorage.setItem(TUTLS,JSON.stringify(o))}catch(_){}}
+function tutNorm(mode){const v=tutLs()[mode],k=typeof v==='string'&&PAT[v]?v:'imp';
+ return({count:()=>count(PAT[k]),find:()=>go('find',k),sub:()=>sub(k),recog:()=>v==='s'?recogHard():recogNormal(),
+  progn:()=>progn(v&&v.a||undefined,v&&v.l==='schwer'?'schwer':'leicht'),blitz:()=>blitz(v&&v.o==='all'?'all':'easy',v&&BZLV[v.l]?v.l:'leicht')})[mode]}
+function tutPre(mode,back){TUTNX=null;const v=tutLs()[mode];
+ const key=mode==='find'?(FLV()==='schwer'?'find-schwer':'find'):mode==='recog'?(v==='s'?'recog-schwer':'recog'):mode==='progn'?(v&&v.l==='schwer'?'progn-schwer':'progn'):mode;
+ TUTCTX={key,pre:mode,back,restart:()=>tutNorm(mode)(),data:{}}}
+function tutNext(f){const g=TUTNX;TUTNX=null;(g||f)()}
+const tutFin=()=>{const n=$('#view #nxt');return !!(n&&/Nächster/.test(n.textContent))}; // Runde abgeschlossen („Nächster Chart“ steht da)
+const tutCont=T=>TUTCONT.includes(T.ctx.key)&&!tutFin();
 const TD=()=>(TUTCTX&&TUTCTX.data)||{},tutOn=s=>!!$('#view '+s);
 const tutRes=()=>!!$('#view #fb:not([hidden]) .ok, #view #fb:not([hidden]) .bad'); // Ergebnis nach Prüfen/Auswerten steht da
 // Bildschirmpunkt des Kurses an Kerze i (einfache Charts: erste Linie im SVG ist der Kurs)
@@ -96,12 +117,12 @@ function tutDaily(){const P=PAT.imp,J=(TUTJ.modi.daily||{});
   finish(r){$('#view').innerHTML='<p class="kick">'+esc(J.titel||'Tagesaufgabe')+'</p><div class="card" id="fb"><p class="'+(r.solved?'ok':'bad')+'">'+esc(r.solved?J.geloest||'Gelöst!':J.nicht_geloest||'Diesmal nicht gelöst.')+'</p><p class="mut">'+esc(J.abschluss||'')+'</p></div>'}})}
 // Knopf „So geht's“ einsetzen, sobald ein Spielbildschirm steht (nach jedem Neuzeichnen von #view)
 const TUTICO=ico('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8"/><path d="M12 17.3h.01"/>');
-function tutBtn(){const v=$('#view'),c=TUTCTX,d=c&&TUTDEF[c.key],ok=!!(d&&$('#view '+d.mark));
- v.classList.toggle('tutok',ok&&!d.anchor);if(!ok||TUT)return;
- const host=d.anchor?$(d.anchor):v;if(!host||[...host.children].some(e=>e.classList.contains('tutbtn')))return;
- const b=document.createElement('button');b.type='button';b.className='tutbtn';b.title='Kurz-Tutorial zu diesem Modus';
+function tutBtn(){const v=$('#view'),c=TUTCTX,d=c&&TUTDEF[c.key],pre=!!(d&&c.pre&&$('#view .tutpre')),ok=!!(d&&(pre||!c.pre&&$('#view '+d.mark)));
+ v.classList.toggle('tutok',ok&&!pre&&!d.anchor);if(!ok||TUT)return;
+ const host=pre?$('#view .tutpre'):d.anchor?$(d.anchor):v;if(!host||[...host.children].some(e=>e.classList.contains('tutbtn')))return;
+ const b=document.createElement('button');b.type='button';b.className='tutbtn'+(pre?' tpre':'');b.title='Kurz-Tutorial zu diesem Modus';
  b.innerHTML=TUTICO+'<span>'+esc(tutTxt('knopf'))+'</span>';b.onclick=tutStart;
- if(d.anchor)host.insertBefore(b,host.querySelector('#bzx'));else v.insertBefore(b,v.firstChild);
+ if(d.anchor&&!pre)host.insertBefore(b,host.querySelector('#bzx'));else host.insertBefore(b,host.firstChild);
  let s={};try{s=JSON.parse(localStorage.getItem(TUTKEY))||{}}catch(_){} // beim ersten Besuch des Modus einmal pulsieren
  if(!s[c.key]){s[c.key]=1;try{localStorage.setItem(TUTKEY,JSON.stringify(s))}catch(_){}b.classList.add('pulse')}}
 new MutationObserver(tutBtn).observe($('#view'),{childList:true});
@@ -111,7 +132,7 @@ async function tutStart(){if(TUT||!TUTCTX)return;const ctx=TUTCTX,d=TUTDEF[ctx.k
  if(DRAG)DRAG();if(GEST)GEST();BZ++;$('#view').classList.remove('fft-typing');
  const ov=document.createElement('div');ov.className='tut';
  ov.innerHTML='<div class="tut-spot" hidden></div><div class="tut-rip"></div><div class="tut-hand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 9.5V4a2 2 0 0 0-4 0v10l-1.6-1.6a2 2 0 0 0-2.8 2.8l3.6 3.6C6.7 20.3 8.4 22 12 22h2a8 8 0 0 0 8-8v-3a2 2 0 0 0-4 0v-1a2 2 0 0 0-4 0V9a2 2 0 0 0-4 0z"/><path d="M14 10v1M18 11v1"/></svg></div>'+
-  '<div class="gd-bub tut-bub" role="dialog" aria-live="polite" aria-labelledby="tutTxt" hidden><span class="gd-arr"></span><p class="tut-h"></p><p id="tutTxt"></p><p class="tut-do"></p>'+
+  '<div class="gd-bub tut-bub" role="dialog" aria-live="polite" aria-labelledby="tutTxt" hidden><span class="gd-arr"></span><p class="tut-h"></p><p id="tutTxt"></p><p class="tut-do"></p><p class="tut-end" hidden></p>'+
   '<div class="gd-row"><span class="gd-n"></span><button type="button" class="gd-skip">'+esc(tutTxt('ueberspringen'))+'</button><button type="button" class="p gd-next">'+esc(tutTxt('weiter'))+'</button></div></div>';
  document.body.appendChild(ov);document.body.classList.add('tut-on');
  TUT={ctx,d,J,L:(Array.isArray(J.schritte)?J.schritte:[]).filter(s=>s&&d.steps[s.id]&&typeof s.text==='string'),i:-1,snap,pts:st.pts,streak:st.streak,rnd:Math.random,shown:0,ov,ids:[]};
@@ -121,7 +142,7 @@ async function tutStart(){if(TUT||!TUTCTX)return;const ctx=TUTCTX,d=TUTDEF[ctx.k
  Math.random=seeded('tutorial '+ctx.key); // fester Beispielchart
  try{await d.start()}catch(e){console.error(e);return tutEnd()}
  if(!TUT)return;window.scrollTo(0,0);tutGo(0);TUT.iv=setInterval(tutTick,120);}
-function tutGo(i){const T=TUT;if(!T)return;clearTimeout(T.nx);if(i>=T.L.length)return tutEnd();
+function tutGo(i){const T=TUT;if(!T)return;clearTimeout(T.nx);if(i>=T.L.length)return tutEnd('los');
  const s=T.L[i],d=T.d.steps[s.id];T.i=i;T.c={s,d,act:!!(d.done||d.click),t0:performance.now(),seen:false,hand:false,done:false,clk:false};
  T.ov.querySelector('.tut-bub').hidden=true;T.ov.querySelector('.tut-bub').classList.remove('in');T.ov.querySelector('.tut-spot').hidden=true;
  T.ov.querySelector('.tut-hand').classList.remove('go');T.ov.querySelector('.tut-rip').classList.remove('go');tutTick();}
@@ -137,35 +158,60 @@ function tutTick(){const T=TUT;if(!T||!T.c)return;const c=T.c,d=c.d,now=performa
  if(!el){if(!c.seen&&now-c.t0>(d.wait||(d.opt?300:2500)))tutGo(T.i+1);return}
  const b=T.ov.querySelector('.tut-bub'),nx=b.querySelector('.gd-next');
  if(!c.seen){c.seen=true;c.ts=now;T.shown++;T.ids.push(c.s.id);
-  if(el.scrollIntoView){const r=el.getBoundingClientRect(),vh=innerHeight,dock=$('.dock');
-   if(!(dock&&dock.contains(el))&&(r.top<60||r.bottom>vh-(dock?dock.offsetHeight:0)-10))el.scrollIntoView({block:r.height>vh*.55?'start':'center'})}
   b.querySelector('#tutTxt').textContent=c.s.text;
   const rest=T.L.slice(T.i+1).filter(s=>!T.d.steps[s.id].opt).length;b.querySelector('.gd-n').textContent=T.shown+' / '+(T.shown+rest);
   b.querySelector('.tut-do').textContent=c.act?tutTxt('jetzt_du'):'';b.querySelector('.tut-do').hidden=!c.act;
   nx.hidden=c.act;nx.textContent=T.i>=T.L.length-1?tutTxt('los'):tutTxt('weiter');
-  b.hidden=false;T.ov.querySelector('.tut-spot').hidden=false;requestAnimationFrame(()=>b.classList.add('in'));
+  b.querySelector('.tut-end').hidden=true;b.hidden=false;T.ov.querySelector('.tut-spot').hidden=false;tutFit(el,c.act&&d.hand?tutPt(d.hand):null);requestAnimationFrame(()=>b.classList.add('in'));
   if(!c.act)nx.focus({preventScroll:true});}
- const r=tutRect(el),hp=c.act&&d.hand?tutPt(d.hand):null;tutPlace(r,hp);
+ const te=b.querySelector('.tut-end'),fin=T.i>=T.L.length-1&&!c.act&&tutCont(T);if(te.hidden===fin){te.hidden=!fin;te.textContent=fin?tutTxt('weiter_zaehlen'):'';c.bhm=null}
+ const r=tutRect(el),hp=c.act&&d.hand?tutPt(d.hand):null; // kein freier Platz (z. B. nach Neuaufbau verschoben): noch einmal passend scrollen
+ if(tutPlace(r,hp)&&(c.refit||0)<12){c.refit=(c.refit||0)+1;tutFit(el,hp)}
  if(c.act&&!c.hand&&!c.done&&hp&&now-c.ts>350){c.hand=true;tutHand(hp)}}
 // Die Hand tippt einmal vor (bei reduzierter Bewegung: steht kurz still da)
 function tutHand(p){const h=TUT.ov.querySelector('.tut-hand'),q=TUT.ov.querySelector('.tut-rip');
  h.style.left=(p.x-14)+'px';h.style.top=(p.y-3)+'px';q.style.left=p.x+'px';q.style.top=p.y+'px';
  [h,q].forEach(e=>{e.classList.remove('go');void e.offsetWidth;e.classList.add('go')});}
-// Abdunkeln mit Aussparung, Sprechblase daneben (sonst darunter/darüber), immer ganz im Bild; passt sie nirgends, an den Rand weg vom Tipp-Punkt
-function tutPlace(r,pt){const T=TUT,sp=T.ov.querySelector('.tut-spot'),b=T.ov.querySelector('.tut-bub'),a=b.querySelector('.gd-arr'),pad=6,M=12,gap=16,
-  vv=window.visualViewport,vw=document.documentElement.clientWidth,vt=vv?vv.offsetTop:0,vh=vv?vv.height:innerHeight;
+// Lage der Sprechblase (überarbeitet 05.12.2026, Lenny): Abdunkeln mit Aussparung („Spotlight“) um das Element; die Blase verdeckt es nie.
+// PC/iPad: daneben, sonst darunter bzw. darüber; Handy (unter 700 px): nur darunter bzw. darüber. tutFit scrollt beim ersten Zeigen so, dass Element
+// und Blase zusammen ins Bild passen. Ist das Element dafür zu hoch (großer Chart am Handy), steht die Blase am oberen bzw. unteren Rand,
+// nie über dem Tipp-Punkt der Hand, und deckt möglichst wenig vom Element ab. Feste Leiste unten (.dock) zählt nicht als freier Platz.
+function tutGeo(){const vv=window.visualViewport,vw=document.documentElement.clientWidth,vt=vv?vv.offsetTop:0,vh=vv?vv.height:innerHeight,M=12,gap=14,
+  b=TUT.ov.querySelector('.tut-bub'),bw=Math.min(340,vw-2*M);return{vw,vt,vh,M,gap,b,bw,get bh(){return tutBH(b,bw)},side:vw>=700}}
+const tutDockH=el=>{const k=$('.dock');return k&&k.offsetHeight&&!(el&&el.nodeType&&k.contains(el))&&getComputedStyle(k).position==='fixed'?k.offsetHeight:0};
+function tutFit(el,pt){if(!el)return;const k=$('.dock'),isEl=!!el.getBoundingClientRect;if(isEl&&k&&k.contains(el))return; // Leiste steht fest; el auch Rechteck (tutZone)
+ // Element muss über der Leiste liegen (bot), die Blase darf die Leiste überdecken (botB)
+ const g=tutGeo(),r=isEl?el.getBoundingClientRect():el,top=g.vt+g.M,botB=g.vt+g.vh-g.M,bot=botB-tutDockH(el),room=bot-top;let d=0;
+ const into=(y0,lo,hi)=>y0<lo?y0-lo:y0>hi?y0-hi:0; // Verschiebung, damit y0 in [lo, hi] liegt
+ const beside=g.side&&r.height<=room&&(g.vw-g.M-(r.right+g.gap)>=TUTBMIN||r.left-g.gap-g.M>=TUTBMIN);
+ const dnHi=Math.min(bot-r.height,botB-r.height-g.gap-g.bh),upLo=top+g.bh+g.gap,upHi=bot-r.height;
+ if(beside)d=into(r.top,top,bot-r.height);
+ else if(dnHi>=top||upHi>=upLo){const dn=dnHi>=top?into(r.top,top,dnHi):1e9,up=upHi>=upLo?into(r.top,upLo,upHi):1e9;d=Math.abs(dn)<=Math.abs(up)?dn:up}
+ else{const fy=pt?pt.y:r.top+Math.min(r.height,room-g.bh-g.gap)/2; // zu hoch: Tipp-Punkt (sonst Anfang des Elements) in den Teil ohne Blase
+  d=pt?fy-(top+(room-g.bh-g.gap)/2):r.top-top}
+ if(Math.abs(d)>1){window.scrollBy({top:d,left:0,behavior:'instant'})}}
+const TUTBMIN=230; // schmalste Blase neben dem Element (PC/iPad), sonst darunter bzw. darüber
+function tutBH(b,w){const c=TUT.c||{},m=c.bhm||(c.bhm={});if(b.style.width!==w+'px')b.style.width=w+'px';return m[w]||(m[w]=b.offsetHeight)} // Höhe je Breite, einmal je Schritt gemessen
+function tutPlace(r,pt){const T=TUT,sp=T.ov.querySelector('.tut-spot'),a=T.ov.querySelector('.gd-arr'),pad=6,g=tutGeo(),b=g.b,vw=g.vw,gap=g.gap,M=g.M;
  const sl=Math.max(2,r.left-pad),sr=Math.min(vw-2,r.right+pad);
  Object.assign(sp.style,{left:sl+'px',top:(r.top-pad)+'px',width:Math.max(0,sr-sl)+'px',height:(r.height+2*pad)+'px'});
- const bw=Math.min(340,vw-2*M);b.style.width=bw+'px';const bh=b.offsetHeight,top=vt+M,bot=vt+vh-M,tall=r.height>vh*.7;let x,y,side;
- if(!tall&&r.right+gap+bw<=vw-M){side='l';x=r.right+gap;y=r.top+r.height/2-bh/2}
- else if(!tall&&r.left-gap-bw>=M){side='r';x=r.left-gap-bw;y=r.top+r.height/2-bh/2}
- else if(r.bottom+gap+bh<=bot){side='t';y=r.bottom+gap;x=r.left+r.width/2-bw/2}
- else if(r.top-gap-bh>=top){side='b';y=r.top-gap-bh;x=r.left+r.width/2-bw/2}
- else{side='';x=(vw-bw)/2;const fy=pt?pt.y:r.top+r.height/2;y=fy>vt+vh/2?top:bot-bh}
- x=Math.max(M,Math.min(vw-M-bw,x));y=Math.max(top,Math.min(bot-bh,y));b.style.left=x+'px';b.style.top=y+'px';
+ const top=g.vt+M,bot=g.vt+g.vh-M;
+ const hit=(x,y,w,h)=>{const ox=Math.max(0,Math.min(x+w,r.right+pad)-Math.max(x,r.left-pad)),oy=Math.max(0,Math.min(y+h,r.bottom+pad)-Math.max(y,r.top-pad));return ox*oy};
+ const onPt=(x,y,w,h)=>pt&&pt.x>x-24&&pt.x<x+w+24&&pt.y>y-24&&pt.y<y+h+24;
+ const cyf=(v,h)=>Math.max(top,Math.min(bot-h,v)),cxf=(v,w)=>Math.max(M,Math.min(vw-M-w,v));
+ const C=[];
+ if(g.side){const wl=Math.min(g.bw,vw-M-(r.right+gap)),wr=Math.min(g.bw,r.left-gap-M);
+  if(wl>=TUTBMIN)C.push(['l',wl,h=>r.right+gap,h=>cyf(r.top+r.height/2-h/2,h)]);
+  if(wr>=TUTBMIN)C.push(['r',wr,h=>r.left-gap-wr,h=>cyf(r.top+r.height/2-h/2,h)])}
+ C.push(['t',g.bw,h=>cxf(r.left+r.width/2-g.bw/2,g.bw),h=>r.bottom+gap],['b',g.bw,h=>cxf(r.left+r.width/2-g.bw/2,g.bw),h=>r.top-gap-h]);
+ let best=null;for(const [s,w,fx,fy] of C){const h=tutBH(b,w),x=fx(h),y=fy(h);if(x<M-1||x+w>vw-M+1||y<top-1||y+h>bot+1)continue;if(!hit(x,y,w,h)){best=[s,x,y,w,h];break}}
+ if(!best){ // kein freier Platz: oberer oder unterer Rand, nie über dem Tipp-Punkt, möglichst wenig Überdeckung
+  const w=g.bw,h=tutBH(b,w),x=cxf(r.left+r.width/2-w/2,w),o=[top,bot-h].map(y=>({y,c:(onPt(x,y,w,h)?1e9:0)+hit(x,y,w,h)}));best=['',x,(o[0].c<=o[1].c?o[0]:o[1]).y,w,h]}
+ let [side,x,y,w,h]=best;tutBH(b,w);x=cxf(x,w);y=cyf(y,h);b.style.left=x+'px';b.style.top=y+'px';
  a.className='gd-arr '+side;a.hidden=!side;
- if(side==='l'||side==='r'){a.style.top=Math.max(16,Math.min(bh-16,r.top+r.height/2-y))+'px';a.style.left=''}
- else{a.style.left=Math.max(18,Math.min(bw-18,r.left+r.width/2-x))+'px';a.style.top=''}}
+ if(side==='l'||side==='r'){a.style.top=Math.max(16,Math.min(h-16,r.top+r.height/2-y))+'px';a.style.left=''}
+ else{a.style.left=Math.max(18,Math.min(w-18,r.left+r.width/2-x))+'px';a.style.top=''}
+ return !side}
 // Nur die Sprechblase und (bei einer Handlung) das Ziel sind bedienbar
 function tutBlock(e){const T=TUT;if(!T)return;const t=e.target;if(t&&t.closest&&t.closest('.tut'))return;const c=T.c;
  if(c&&c.act&&c.seen&&!c.done&&t&&t.closest){const el=tutEl(c.d.el),al=c.d.allow&&$(c.d.allow);
@@ -180,11 +226,16 @@ function tutKey(e){const T=TUT;if(!T)return;const c=T.c;
 function tutPts(){const v=$('#view');if(!v)return;const w=document.createTreeWalker(v,NodeFilter.SHOW_TEXT),k=tutTxt('keine_punkte');let n;
  while((n=w.nextNode())){const t=n.nodeValue;if(t.indexOf('+')<0)continue;
   const u=t.replace(/\+\d+ Punkte/g,k).replace(/Halbe Punkte: \+\d+/g,k).replace(/Bonusfrage \(\+\d+\)/g,'Bonusfrage').replace(/Bonus \+\d+/g,'Bonus').replace(/^\+\d+/,k);if(u!==t)n.nodeValue=u}}
-// Ende (Los geht's, Überspringen, Esc): alles zurücksetzen, dann eine normale Runde
-function tutEnd(){const T=TUT;if(!T)return;clearInterval(T.iv);window.TUTLAST=T.ids.slice();clearTimeout(T.nx);
+// Ende. how = 'los' (letzter Schritt bzw. „Los geht's“), sonst Überspringen/Esc. Spielstand und localStorage der Übungsschritte werden zurückgesetzt.
+// Seit 05.12.2026 (Lenny): Bei „Los geht's“ bleibt eine noch offene Übungsrunde stehen (Chart und gesetzte Punkte); sie zählt ab jetzt wie eine normale
+// Runde (FB.tut aus, Punkte und Rang). Abgeschlossene Runde: normale Runde mit der zuletzt gewählten Einstellung. Überspringen aus der Vorstufe: zurück dorthin.
+function tutEnd(how){const T=TUT;if(!T)return;clearInterval(T.iv);window.TUTLAST=T.ids.slice();clearTimeout(T.nx);
  ['pointerdown','mousedown','click','dblclick','contextmenu'].forEach(t=>removeEventListener(t,tutBlock,true));removeEventListener('keydown',tutKey,true);
- T.ov.remove();document.body.classList.remove('tut-on');Math.random=T.rnd;if(DRAG)DRAG();if(GEST)GEST();BZ++;
+ const cont=how==='los'&&tutCont(T);
+ T.ov.remove();document.body.classList.remove('tut-on');Math.random=T.rnd;if(DRAG)DRAG();if(GEST)GEST();if(!cont)BZ++;
  try{localStorage.clear();T.snap.forEach(([k,v])=>localStorage.setItem(k,v))}catch(_){}
  TUT=null;st.pts=T.pts;st.streak=T.streak;stats();$('#view').classList.remove('fft-typing');
- if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();window.scrollTo(0,0);
- try{T.ctx.restart()}catch(e){console.error(e);home()}}
+ if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+ if(cont){if(FB){FB.tut=false;FB.tutx=true}TUTNX=T.ctx.pre?T.ctx.restart:null;window.TUTCONT=true;return} // weiterspielen (Testzugriff TUTCONT)
+ window.TUTCONT=false;window.scrollTo(0,0);
+ try{(!how&&T.ctx.pre&&T.ctx.back?T.ctx.back:T.ctx.restart)()}catch(e){console.error(e);home()}}

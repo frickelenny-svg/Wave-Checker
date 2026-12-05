@@ -84,7 +84,10 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     for (const [id, t] of Object.entries(WANT)) {
       await page.evaluate(() => modes()); await page.waitForTimeout(150); await tap('.mot[data-mo="' + id + '"]');
       ok(await page.evaluate(t => (document.querySelector('#view h2,#view .kick') || {}).textContent.includes(t) || document.querySelector('#view').textContent.includes(t), t), 'Kachel ' + id + ' öffnet nicht „' + t + '“');
-      const back = page.locator('#view button', { hasText: '← Spielmodi' }); if (id !== 'progn') ok(await back.count() === 1, id + ': kein „← Spielmodi“');
+      // seit 05.12.2026 (Lenny): „← Spielmodi“ oben in der Kopfzeile (#back), nicht mehr unten in der Karte; „So geht's“ oben rechts in der Karte
+      const st = await page.evaluate(() => ({ top: !document.querySelector('#back').hidden && document.querySelector('#back').textContent, card: [...document.querySelectorAll('#view button')].filter(b => b.textContent.includes('← Spielmodi')).length, tut: !!document.querySelector('#view .tutpre .tutbtn.tpre') }));
+      ok(st.top === '← Spielmodi' && st.card === 0, id + ': „← Spielmodi“ nicht oben bzw. noch in der Karte ' + JSON.stringify(st));
+      ok(st.tut, id + ': „So geht\'s“ fehlt in der Vorstufe');
     }
     await page.evaluate(() => modes()); await tap('.smback'); ok(await page.evaluate(() => !!document.querySelector('.hstart,.home')), '„← Start“ führt nicht zur Startseite');
 

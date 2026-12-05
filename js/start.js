@@ -3,7 +3,7 @@
    Aufgeteilt aus index.html am 26.11.2026 (Lenny). */
 // Hauptmenü-Button: erscheint, sobald ein Modus gestartet wird (pick, recognize, pickSub), und verschwindet im Hauptmenü
 ['pick','recognize','pickSub','daily','ranks','ranksOpen','dailyCal','progn','blitz','blitzKap','pathBlitz','ownChart','community','statistik','charts','prognosen','fpNew'].forEach(n=>{const f=window[n];window[n]=function(){$('#menu').hidden=false;window.scrollTo(0,0);return f.apply(this,arguments)}});
-{const h0=home;window.home=function(){TUTCTX=null;$('#menu').hidden=true;window.scrollTo(0,0);return h0()}}
+{const h0=home;window.home=function(){TUTCTX=null;TUTNX=null;$('#menu').hidden=true;window.scrollTo(0,0);return h0()}}
 {const h1=window.home;window.home=function(){LEARN=PEEK=null;$('#tolearn').hidden=true;return h1.apply(this,arguments)}} // Hauptmenü verlässt Lernseite und „Jetzt üben“ endgültig
 // Tab-Leiste (30.11.2026): welcher Bereich gerade offen ist (js/ui/startseite.js, NAVTAB/tabSync)
 Object.entries({home:'start',daily:'start',dailyCal:'start',learn:'learn',showLearn:'learn',quizMenu:'learn',quizStart:'learn',peek:'learn',

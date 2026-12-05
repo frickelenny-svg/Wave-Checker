@@ -5,7 +5,8 @@
   "Höchstens zwei kurze Sätze je Schritt, Anrede du, keine Regel-IDs.",
   "Reihenfolge ändern: Schritte im Block verschieben. Schritt weglassen: Block löschen. Unbekannte ids werden übersprungen.",
   "Schritte mit Aktion (die App zeigt eine Hand und wartet, bis du es selbst gemacht hast): count punkt/rest/pruefen/tipp, find welle/regel/auswerten, find-schwer welle/text, recog muster/antworten, recog-schwer und daily zaehlweise/punkte/pruefen/bonus, sub haupt/pruefen/tipp/weiter, blitz antwort, progn zaehlweise/punkt, progn-schwer zaehlweise/punkt/werkzeug/auswahl, quiz antwort/antworten.",
-  "Manche Schritte erscheinen nur, wenn es passt (z. B. tipp nur, wenn die Zählung noch nicht stimmt, bonus nur bei einer Bonusfrage)."
+  "Manche Schritte erscheinen nur, wenn es passt (z. B. tipp nur, wenn die Zählung noch nicht stimmt, bonus nur bei einer Bonusfrage).",
+  "weiter_zaehlen steht im letzten Schritt, wenn die Übungsrunde danach weitergespielt wird (Zählen, Wie geht es weiter?)."
  ],
  "knopf": "So geht's",
  "weiter": "Weiter",
@@ -14,6 +15,7 @@
  "jetzt_du": "Jetzt du.",
  "fehler_laden": "Das Tutorial konnte nicht geladen werden. Prüfe die Internetverbindung.",
  "keine_punkte": "keine Punkte (Übungsrunde)",
+ "weiter_zaehlen": "Mach jetzt weiter, deine Punkte bleiben stehen.",
  "modi": {
   "count": {
    "titel": "Chart durchzählen",

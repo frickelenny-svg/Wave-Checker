@@ -9,7 +9,7 @@ const MODI=[
  {id:'blitz',ic:'bolt',d:'Muster in Sekunden erkennen'}];
 // Einstieg je Modus (die bisherigen Auswahlseiten: Muster, Schwierigkeit)
 function moGo(id){({count:()=>pick('count'),find:()=>pick('find'),recog:()=>recognize(),sub:()=>pickSub(),progn:()=>progn(),blitz:()=>pathBlitz()})[id]()}
-function modes(){LEARN=PEEK=null;TUTCTX=null;$('#menu').hidden=true;$('#tolearn').hidden=true;closeZoom();
+function modes(){LEARN=PEEK=null;TUTCTX=null;TUTNX=null;$('#menu').hidden=true;$('#tolearn').hidden=true;closeZoom();
  $('#view').innerHTML='<section class="smo"><button class="pill smback" onclick="home()">← Start</button><h1>Spielmodi</h1><p class="mut">Übe die Regeln in kurzen Runden.</p>'+
   '<div class="smgrid">'+MODI.map(m=>{const lv=moRank(m.id);
    return '<button class="mot" data-mo="'+m.id+'" onclick="moGo(\''+m.id+'\')" aria-label="'+MONAME[m.id]+', '+(lv?'Rang '+RNAME[lv]:'noch kein Rang')+': '+m.d+'">'+
