@@ -84,8 +84,12 @@ const rnLoad=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(RNKEY))}catch
  o.u=o.u&&typeof o.u==='object'?o.u:{};o.s=o.s&&typeof o.s==='object'?o.s:{};delete o.l;delete o.pop;return o};
 const rnSave=o=>{try{localStorage.setItem(RNKEY,JSON.stringify(o))}catch(_){}if(typeof rkBtn==='function')rkBtn();if(typeof fsSoon==='function')fsSoon()}; // Abzeichen am Rang-Symbol sofort aktualisieren
 // Neue Aufstiege in der Reihenfolge, in der sie kamen: [{c, f, t, a}]
-const rnList=(o=rnLoad())=>Object.keys(o.u).filter(c=>(+o.u[c].t||0)>(+o.s[c]||0)).map(c=>({c,f:Math.max(+o.u[c].f||0,+o.s[c]||0),t:+o.u[c].t,a:+o.u[c].a||0})).sort((x,y)=>x.a-y.a);
+const RNMEM={}; // in dieser Sitzung gesehen (07.12.2026): auch wenn Speichern scheitert, kommt ein Aufstieg nie zweimal
+const rnSn=(o,c)=>Math.max(+o.s[c]||0,RNMEM[c]||0);
+const rnList=(o=rnLoad())=>Object.keys(o.u).filter(c=>(+o.u[c].t||0)>rnSn(o,c)).map(c=>({c,f:Math.max(+o.u[c].f||0,rnSn(o,c)),t:+o.u[c].t,a:+o.u[c].a||0})).sort((x,y)=>x.a-y.a);
 function rnPush(c,f,t){const o=rnLoad(),e=o.u[c],a=Math.max(Date.now(),...Object.values(o.u).map(x=>(+x.a||0)+1));
- if(e&&(+e.t||0)>(+o.s[c]||0))e.t=Math.max(+e.t,t);else o.u[c]={f,t,a};rnSave(o)}
-function rnSeen(c,t){const o=rnLoad();if((+o.s[c]||0)>=t)return;o.s[c]=t;rnSave(o)}
+ if(e&&(+e.t||0)>rnSn(o,c))e.t=Math.max(+e.t,t);else o.u[c]={f,t,a};rnSave(o)}
+function rnSeenAll(L){if(!L||!L.length)return;const o=rnLoad();let ch=false;L.forEach(e=>{RNMEM[e.c]=Math.max(RNMEM[e.c]||0,e.t);if((+o.s[e.c]||0)<e.t){o.s[e.c]=e.t;ch=true}});
+ if(ch)rnSave(o);else if(typeof rkBtn==='function')rkBtn()}
+const rnSeen=(c,t)=>rnSeenAll([{c,t}]);
 const rnCount=()=>rnList().length;

@@ -768,10 +768,17 @@ Kein Spielmodus: keine Punkte, keine Serie, keine Ränge, kein Tutorial. Ohne KI
   verlässt. Ursache war der Abgleich im Konto (seit 03.12., derselbe Weg wie gegen den Level-Desync): `_jmax` nimmt bei Listen die längere, die nach dem
   Ansehen geleerte Liste `{l:[], pop:0}` kam bei jedem Start vom Server zurück (`pop` ebenso). Objekte aus Zahlen verschmelzen richtig, „gesehen“ geht nie
   zurück, schema.sql bleibt unverändert. Alte Daten `{l, pop}` werden einmal übernommen. **In `rankNew` (und allen FSKEYS) keine Listen, die schrumpfen sollen.**
+- **Nachbesserung 07.12.2026 abends (Lenny: am PC kam „Rangaufstieg 1 von 2“ trotzdem bei jedem Klick und nach Neuladen):** eigentliche Ursache war `fsRun`
+  (`js/community/fortschritt.js`): Die Antwort des Servers beruht auf dem Stand beim Absenden und überschrieb alles, was sich währenddessen im Browser
+  geändert hatte (hier „gesehen“ beim Öffnen der Karte, kurz nach dem Laden läuft der erste Abgleich samt Laden von supabase-js); danach wurde dieser alte
+  Stand ins Konto gespeichert. Jetzt führt `fsRun` solche Werte mit der Antwort zusammen (`fsMax` = `_jmax` im Browser, Serie vom Gerät) und speichert
+  gleich noch einmal. **Gilt für alle FSKEYS.** Außerdem öffnet das Rang-Symbol immer das Rang-Blatt (`rkOpen`); neue Aufstiege stehen dort oben als
+  Hinweis (`.rknewh`, „Ansehen“ = Karten) und gelten damit als gesehen (`rnSeenAll`), dazu `RNMEM` (gesehen in dieser Sitzung) als Rückfall.
+  Test: `node tests/rang-gesehen.js` (zwei Browser, ein Konto, `progress_save` absichtlich 1,5 s langsam, PC → Handy und Handy → PC, rund 105 s).
 - Handy (unter 700 px, seit 07.12.2026): keine Zahl, stattdessen wird die Medaille im Rang-Symbol rot (`.rknew`, `--notify`, Symbol weiß); PC/iPad Zahl wie bisher.
 - Abzeichen (`rnBadge`, rot, Zahl, ab 10 „9+“) seit 30.11.2026 am Rang-Symbol in der Kopfzeile (`#rkb`, vorher Insel „Meine Ränge“ bzw. Station), Zahl auch im
   `aria-label`. Ploppt einmal auf, sobald es ins Bild kommt (`rnPop`, IntersectionObserver; `pa` = Zeitpunkt des zuletzt aufgeploppten Aufstiegs).
-- Rang-Symbol (`rkOpen`): mit neuen Aufstiegen `ranksOpen()`, sonst das Rang-Blatt. `ranksOpen()`: mit neuen Aufstiegen erst `rankUp(i)` (eine Karte je Aufstieg,
+- Rang-Symbol (`rkOpen`): seit 07.12.2026 immer das Rang-Blatt (siehe oben). `ranksOpen()`: mit neuen Aufstiegen erst `rankUp(i)` (eine Karte je Aufstieg,
   Wischen bzw. Weiter/Zurück, Liste beim Öffnen bleibt fest), sonst direkt `ranks()`;
   „Alle Ränge ansehen“ → `ranks(fromLearn, hl)` mit kurz hervorgehobenen Karten (`.rkhl`).
 - Test: `node tests/rangaufstieg.js [Runden]` (Playwright, Handy/iPad/PC): Aufstieg echt über `exSolved`, Abzeichen sichtbar oben

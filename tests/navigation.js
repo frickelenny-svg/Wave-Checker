@@ -118,7 +118,8 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     // 5) Aufstiegs-Abzeichen am Rang-Symbol, Antippen zeigt die Aufstiegs-Ansicht
     await page.evaluate(() => { rnPush('mo:count', 2, 3); home(); }); await page.waitForTimeout(300);
     ok((await page.locator('#rkb .nbdg').textContent()) === '1' && /1 neuer Rangaufstieg/.test(await page.locator('#rkb').getAttribute('aria-label')), 'Abzeichen am Rang-Symbol fehlt');
-    await tap('#rkb'); ok(await page.evaluate(() => { const k = document.querySelector('#rku'); return !!k && k.querySelector('h2').textContent === 'Chart durchzählen' && /Gold in „Chart durchzählen“/.test(k.querySelector('.rkt').textContent); }), 'Aufstiegs-Ansicht für Modus-Rang fehlt');
+    await tap('#rkb'); ok(await page.evaluate(() => /Gold in „Chart durchzählen“/.test((document.querySelector('.rks .rknewh') || {}).textContent || '')), 'Hinweis im Rang-Blatt fehlt'); await tap('#rkup'); // seit 07.12.2026: erst das Rang-Blatt
+    ok(await page.evaluate(() => { const k = document.querySelector('#rku'); return !!k && k.querySelector('h2').textContent === 'Chart durchzählen' && /Gold in „Chart durchzählen“/.test(k.querySelector('.rkt').textContent); }), 'Aufstiegs-Ansicht für Modus-Rang fehlt');
     await tap('#rkall'); await page.evaluate(() => home()); await page.waitForTimeout(200); ok(!(await page.locator('#rkb .nbdg').count()), 'Abzeichen nach dem Ansehen noch da');
     // 6) Modus-Rang zählt echte Runden: gelöste Runde in „Chart durchzählen“ landet in rLoad().mo.count
     const before = await page.evaluate(() => ((rLoad().mo || {}).count || {}).solved || 0);

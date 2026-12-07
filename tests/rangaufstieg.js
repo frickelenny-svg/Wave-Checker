@@ -8,8 +8,8 @@
 //     mit hervorgehobener Karte, Abzeichen weg, auch nach Neuladen.
 //  4) Mehrere Aufstiege (zwei neue Kategorien und eine Verbesserung Bronze → Silber): Abzeichen „3“, Karten nacheinander per Wischen
 //     (Handy, PC mit Maus) bzw. „Weiter“ (iPad), Zurück-Wischen, am Ende alle drei hervorgehoben, Abzeichen weg.
-//     Handy seit 07.12.2026: statt der Zahl wird die Medaille im Rang-Symbol rot. Jeder Aufstieg gilt beim Zeigen seiner Karte als gesehen und kommt nie
-//     wieder (auch nicht nach Abbrechen mitten in der Ansicht, Neuladen oder dem Abgleich mit dem Konto; Abgleich: tests/fortschritt.js).
+//     Seit 07.12.2026: Das Rang-Symbol öffnet immer das Rang-Blatt, neue Aufstiege stehen oben als Hinweis und gelten damit als gesehen („Ansehen“ = Karten);
+//     am Handy wird statt der Zahl die Medaille rot. Mit Konto und langsamer Verbindung, zwei Geräte: tests/rang-gesehen.js.
 //  5) Ab 10 Aufstiegen „9+“. 6) „Bewegung reduzieren“: keine Animationen. 7) Keine Fehler in der Konsole.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -56,6 +56,9 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
       else { await page.mouse.move(x0, b[1]); await page.mouse.down(); await page.mouse.move(x1, b[1], { steps: 8 }); await page.mouse.up(); }
       await page.waitForTimeout(300); };
 
+    // Seit 07.12.2026 öffnet das Rang-Symbol immer das Rang-Blatt; neue Aufstiege stehen dort als Hinweis, „Ansehen“ zeigt die Karten
+    const openUp = async () => { await tapSel(SEL); const h = await page.evaluate(() => ({ sheet: !!document.querySelector('.rks'), cards: !!document.querySelector('#rku'), hint: (document.querySelector('.rknewh b') || {}).textContent || '' }));
+      ok(h.sheet && !h.cards && h.hint, 'Rang-Symbol öffnet nicht das Rang-Blatt mit Hinweis: ' + JSON.stringify(h)); await tapSel('#rkup'); return h.hint; };
     // 1) Ohne neue Ränge
     let B = await bdg(); ok(B.el && B.txt === undefined, 'Abzeichen ohne neuen Rang');
     await tapSel(SEL); ok(await page.evaluate(() => !document.querySelector('#rku') && !!document.querySelector('.rks .rkall')), 'ohne neue Ränge nicht das Rang-Blatt');
@@ -69,7 +72,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     await page.waitForTimeout(400); B = await bdg(); ok(B.pop, 'Abzeichen ploppt nicht auf');
     await reload(); B = await bdg(); await page.waitForTimeout(400); B = await bdg(); ok(B.txt === '1' && !B.pop, 'nach Neuladen falsch (Zahl ' + B.txt + ', Plopp ' + B.pop + ')');
     // 3) Aufstiegs-Ansicht
-    await tapSel(SEL); let V = await rankUpView();
+    let hint = await openUp(); ok(hint === 'Bronze im Impuls', 'Hinweis im Rang-Blatt: ' + hint); let V = await rankUpView();
     ok(V && V.h === 'Impuls' && V.t === 'Bronze im Impuls! Nächstes Ziel: Silber' && V.badges.join('>') === 'Noch kein Rang>Bronze', 'Aufstiegs-Ansicht falsch: ' + JSON.stringify(V));
     await tapSel('#rkall'); ok(await page.evaluate(() => { const h = [...document.querySelectorAll('.card.rkhl h2')].map(e => e.textContent); return h.length === 1 && /^Impuls/.test(h[0]); }), 'Impuls nicht hervorgehoben');
     await home(); B = await bdg(); ok(B.txt === undefined && !B.red, 'Abzeichen nach dem Ansehen noch da');
@@ -79,7 +82,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
       const q = qLoad(); q.cats = q.cats || {}; q.cats.Impuls = { answered: 10, correct: 8, last: [1, 1, 1, 1, 1, 1, 1, 1, 0, 0] }; localStorage.setItem('waveChecker.quiz', JSON.stringify(q)); rankCheck(); });
     await reload(); B = await bdg(); await page.waitForTimeout(400); B = await bdg();
     ok(B.txt === '3' && B.pop, 'Abzeichen bei drei Aufstiegen: ' + JSON.stringify(B));
-    await tapSel(SEL); const seen = [];
+    hint = await openUp(); ok(hint === 'Bronze im Zigzag · Bronze bei Flats · Silber im Impuls', 'Hinweis bei drei Aufstiegen: ' + hint); const seen = [];
     V = await rankUpView(); seen.push(V && V.h);
     if (touch && name === 'iPad') await tapSel('#rkn'); else await swipe(-1);
     V = await rankUpView(); seen.push(V && V.h);
@@ -94,13 +97,14 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     await home(); B = await bdg(); ok(B.txt === undefined, 'Abzeichen nach mehreren noch da'); await reload(); B = await bdg(); ok(B.txt === undefined, 'nach Neuladen wieder da');
     // Verbesserung Bronze → Silber als Karte
     await page.evaluate(() => { localStorage.setItem('waveChecker.rankNew', JSON.stringify({ l: [{ c: 'Impuls', f: 1, t: 2 }], pop: 0 })); }); await reload();
-    await tapSel(SEL); V = await rankUpView(); ok(V && V.badges.join('>') === 'Bronze>Silber' && V.t === 'Silber im Impuls! Nächstes Ziel: Gold', 'Verbesserung: ' + JSON.stringify(V));
+    await openUp(); V = await rankUpView(); ok(V && V.badges.join('>') === 'Bronze>Silber' && V.t === 'Silber im Impuls! Nächstes Ziel: Gold', 'Verbesserung: ' + JSON.stringify(V));
     await reload(); B = await bdg(); ok(B.txt === undefined, 'Verbesserung nach dem Zeigen wieder neu');
-    // Abbrechen nach der ersten von zwei Karten: nur die zweite bleibt neu, auch nach Neuladen; danach keine
+    // Rang-Blatt öffnen und schließen, ohne die Karten anzusehen: beide gelten als gesehen (der Hinweis wurde gezeigt), auch nach Neuladen; nie eine Schleife
     await page.evaluate(() => { rnPush('Zigzag', 1, 2); rnPush('Flats', 1, 2); }); await reload(); B = await bdg(); ok(B.txt === '2', 'zwei neue: ' + B.txt);
-    await tapSel(SEL); V = await rankUpView(); await home(); await reload(); B = await bdg(); ok(B.txt === '1', 'nach Abbrechen nicht 1: ' + B.txt);
-    await tapSel(SEL); V = await rankUpView(); ok(V && V.h === 'Flats' && !(await page.$('#rkn')), 'übrige Karte: ' + JSON.stringify(V));
-    await home(); await reload(); B = await bdg(); ok(B.txt === undefined && !B.red, 'nach dem Zeigen aller Karten noch neu');
+    await tapSel(SEL); ok(await page.evaluate(() => /Silber im Zigzag · Silber bei Flats/.test(document.querySelector('.rknewh b').textContent)), 'Hinweis fehlt');
+    await tapSel('.rks .rkx'); B = await bdg(); ok(B.txt === undefined && !B.red, 'Abzeichen nach dem Hinweis noch da');
+    for (let i = 0; i < 2; i++) { await reload(); B = await bdg(); ok(B.txt === undefined, 'nach Neuladen wieder neu'); await tapSel(SEL);
+      ok(await page.evaluate(() => !!document.querySelector('.rks') && !document.querySelector('.rknewh') && !document.querySelector('#rku')), 'Rang-Symbol zeigt wieder Aufstiege'); await tapSel('.rks .rkx'); }
     ok(await page.evaluate(() => { rnPush('Zigzag', 2, 3); return rnCount() === 1 && rnList()[0].f === 2; }), 'neuer Aufstieg derselben Kategorie nach dem Ansehen fehlt');
     await page.evaluate(() => localStorage.removeItem('waveChecker.rankNew'));
     // 5) 9+

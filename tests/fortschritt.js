@@ -32,7 +32,8 @@ const today = new Date().toISOString().slice(0, 10);
     const touch = !!opt.hasTouch, tap = async sel => { const l = page.locator(sel).first(); await l.waitFor({ state: 'visible', timeout: 6000 }); await l.evaluate(e => e.scrollIntoView({ block: 'center' })); const b = await l.boundingBox();
       if (touch) await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); else await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(250); };
     return { ctx, page, log, errs, toasts, tap, pg: () => log.filter(x => x.n === 'progress_save') }; };
-  const settle = p => p.waitForTimeout(2200); // Abgleich ist gebündelt (1,5 s)
+  // Abgleich ist gebündelt (1,5 s); danach warten, bis keine Anfrage mehr läuft (07.12.2026: feste 2,2 s reichten nicht immer, der Test schlug etwa jedes zweite Mal fehl)
+  const settle = async p => { await p.waitForTimeout(1700); await p.waitForFunction(() => !FSB, null, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(150); };
   const srv = async id => ((await D.db.query('select data from public.progress where user_id = $1', [id])).rows[0] || {}).data;
   const lvTxt = p => p.locator('#rkb #lv').textContent().then(t => +t); // Zahl im Rang-Symbol (ohne das Abzeichen daneben)
   try {
@@ -73,6 +74,8 @@ const today = new Date().toISOString().slice(0, 10);
     // ---- gleichzeitig spielen: beide Geräte bekommen Punkte, nichts geht verloren
     await A.page.evaluate(() => { st.pts += 50; stats(); }); await B.page.evaluate(() => { st.pts += 10; stats(); }); await settle(A.page); await settle(B.page);
     s = await srv(anna); ok(s.progress.pts === 2700, 'gleichzeitig: Punkte ' + s.progress.pts);
+    // Beide haben gleichzeitig gespeichert: kam der PC zuerst an, kennt er die 2700 erst beim nächsten Abgleich (07.12.2026: der Test hing von der Reihenfolge ab)
+    await B.page.evaluate(() => fsRun('pull')); await settle(B.page);
     await B.page.evaluate(() => { st.pts += 5; stats(); }); await settle(B.page);
     ok((await srv(anna)).progress.pts === 2705 && await B.page.evaluate(() => st.pts) === 2705, 'PC übernimmt den höheren Stand nicht'); await settle(A.page); await A.page.evaluate(() => { st.pts += 0; stats(); }); await settle(A.page);
     // Serie endet auf dem Handy (falsche Antwort) → im Konto 0, Punkte bleiben

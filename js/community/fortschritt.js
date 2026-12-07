@@ -17,12 +17,24 @@ const fsHas=o=>!!(o.progress&&(o.progress.pts>0||o.progress.streak>0))||Object.k
 function fsApply(d){FSA=true;try{FSKEYS.forEach(k=>{if(!d[k]||typeof d[k]!=='object')return;let v=d[k];if(k==='quiz'){const q=qLoad();v={...v};if(q.rep)v.rep=q.rep}
   try{localStorage.setItem('waveChecker.'+k,JSON.stringify(v))}catch(_){}});
  if(d.progress){st.pts=Math.max(0,+d.progress.pts||0);st.streak=Math.max(0,+d.progress.streak||0)}stats()}finally{FSA=false}}
+// Wie _jmax in schema.sql (je Wert der höhere Stand): für Werte, die sich während einer Anfrage im Browser geändert haben (07.12.2026, s. fsRun)
+function fsMax(a,b){if(a==null)return b;if(b==null)return a;const T=v=>Array.isArray(v)?'array':typeof v,ta=T(a);if(ta!==T(b))return b;
+ if(ta==='number'||ta==='string')return a>=b?a:b;if(ta==='boolean')return a||b;if(ta==='array')return a.length>=b.length?a:b;if(ta!=='object')return b;
+ if('date' in a&&'date' in b&&a.date!==b.date)return String(a.date||'')>String(b.date||'')?a:b;
+ const r={...a};Object.keys(b).forEach(k=>{r[k]=fsMax(a[k],b[k])});return r}
 const FSPRIO={reset:4,merge:3,save:2,pull:1};
 async function fsRun(mode){if(fsOff())return;if(FSB){if(!FSQ||FSPRIO[mode]>FSPRIO[FSQ])FSQ=mode;return}const me=fsMe();FSB=true;
  try{const s=await cmSession();if(!s||!s.user||s.user.id!==me.id||s.user.is_anonymous)return;
   let first=false;try{first=localStorage.getItem(FSFLAG)!==me.id}catch(_){}
   const loc=fsLocal(),r=await cmRpc('progress_save',{p_data:loc,p_mode:first&&mode!=='reset'?'merge':mode});
-  if(!r||!r.data||(typeof TUT!=='undefined'&&TUT))return;fsApply(r.data);
+  if(!r||!r.data||(typeof TUT!=='undefined'&&TUT))return;
+  // Seit 07.12.2026 (Lenny: Rangaufstieg kam immer wieder): Die Antwort beruht auf dem Stand beim Absenden. Was sich währenddessen im Browser geändert
+  // hat (z. B. „gesehen“ beim Öffnen einer Aufstiegs-Karte, neue Punkte), wurde vorher mit dem alten Stand überschrieben und danach so ins Konto
+  // gespeichert. Jetzt: solche Werte mit dem Server zusammenführen (höherer Stand, Serie vom Gerät) und gleich noch einmal speichern.
+  let d=r.data,dirty=false;
+  if(mode!=='reset'){const cur=fsLocal();d={...d};FSKEYS.forEach(k=>{if(fsStr(cur[k])===fsStr(loc[k]))return;dirty=true;let v=fsMax(d[k],cur[k]);
+   if(k==='progress'&&v&&cur.progress)v={...v,streak:cur.progress.streak};d[k]=v})}
+  fsApply(d);if(dirty)FSQ=FSQ||'save';
   if(first){try{localStorage.setItem(FSFLAG,me.id)}catch(_){}if(r.had&&fsHas(loc)&&fsStr(loc)!==fsStr(r.data))toast('Dein Fortschritt wurde zusammengeführt.')}}
  catch(e){} // ohne Verbindung bzw. Server ohne progress_save: lokal weiter, beim nächsten Speichern erneut
  finally{FSB=false;if(FSQ){const q=FSQ;FSQ=null;fsRun(q)}}}

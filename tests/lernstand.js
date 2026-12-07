@@ -155,7 +155,7 @@ const MKC = PV => { const T = [0]; for (let i = 1; i < PV.length; i++) T.push(T[
       ok((await L()).every(x => x.p && PAT_OK(x.p)), 'Eintrag ohne Muster');
 
       // ---- 3) Anzeige mit echten Tipps (Testdaten mit Regeln, Welle, Verwechslung, Fehler-Charts)
-      await page.evaluate(() => { home(); const now = Date.now(), l = lsLoad().l.filter(x => x.p !== 'fe'); let id = 0; // echte Runden mit fe (z. B. Tagesaufgabe des Tages, 07.12.2026) stören die feste Reihenfolge
+      await page.evaluate(() => { home(); const now = Date.now(), l = lsLoad().l.filter(x => x.p !== 'fe' && x.r === 'e'); let id = 0; // echte Runden mit fe (z. B. Tagesaufgabe des Tages) und echte Fehlversuche (zufällig, machten z. B. Impuls zur größten Baustelle) stören die feste Reihenfolge (07.12.2026)
         for (let i = 0; i < 12; i++) { count(PAT.fe); const R = TUTCTX.data.R; l.push({ i: 'fe-test' + (id++), t: now - i * 36e5, m: i % 3 ? 'count' : 'find', p: 'fe', r: i % 4 ? 'f' : 'e', x: i % 4 ? [i % 2 ? 'FE-2' : 'FE-3'] : [], w: i % 4 ? 'B' : undefined, c: i % 4 ? lsMini(R.pr, R.piv, PAT.fe.labels) : undefined, k: FB && { m: FB.m, a: FB.a, s: FB.s } }); }
         l.push({ i: 'fe-g', t: now - 5e5, m: 'recog', p: 'fe', r: 'f', x: [], g: 'fru' }, { i: 'fe-g2', t: now - 6e5, m: 'blitz', p: 'fe', r: 'f', x: [], g: 'fru' });
         for (let i = 0; i < 8; i++) l.push({ i: 'zz-test' + i, t: now - i * 1e5, m: 'count', p: 'zig', r: 'e', x: [] });

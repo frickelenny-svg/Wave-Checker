@@ -14,12 +14,16 @@ const rkAcct=()=>{if(!APP_CFG.community)return null;try{const a=JSON.parse(local
 function rkBtn(){const b=$('#rkb');if(!b)return;const l=lvNow(),r=lvRank(l),n=rnCount(),a=rkAcct(),h=a&&a.handle&&String(a.handle).replace(/[^A-Za-z0-9_]/g,'');
  b.className='pill rkb r'+r+(h?' rkacc':'')+(n?' rknew':'');b.innerHTML='<span class="rkm0">'+ICON.medal+'</span>'+'<span class="rktx">'+(h?'<span class="rkhn">@'+h+'</span>':'')+'<span class="rklv">Lv <b id="lv">'+l+'</b></span></span>'+rnBadge();
  b.setAttribute('aria-label',(h?'@'+h+', ':'')+(r?'Rang '+RNAME[r]:'Noch kein Rang')+', Level '+l+(n?', '+rnLabel():'')+'. Rang, Statistik und '+(a?'Konto':'Anmelden')+' anzeigen');}
-function rkOpen(){rankCheck(true);if(rnCount()){rkClose();$('#menu').hidden=false;return rankUp(0)}rankSheet()}
+// Seit 07.12.2026 (Lenny): öffnet immer das Rang-Blatt; neue Aufstiege stehen oben als Hinweis und gelten damit als gesehen („Ansehen“ zeigt die Karten).
+// Vorher öffnete es bei neuen Aufstiegen die Karten, und weil der Abgleich „gesehen“ überschrieb, hing man in einer Schleife.
+function rkOpen(){rankCheck(true);rankSheet()}
+const rnTxt=e=>{const m=e.c==='m',mo=e.c.startsWith('mo:')&&MONAME[e.c.slice(3)];return m?'Elliott-Meister':RNAME[e.t]+' '+(mo?'in „'+mo+'“':RIM[e.c]||esc(e.c))};
 let RKS=null; // offenes Rang-Blatt
-function rankSheet(){if(RKS)return;const l=lvNow(),r=lvRank(l),nx=r<4?LVR[r+1]:null,lo=LVR[r]||1,pr=nx?Math.max(0,Math.min(1,(st.pts/50+1-lo)/(nx-lo))):1,y=window.scrollY;
+function rankSheet(){if(RKS)return;const NL=rnList();rnSeenAll(NL);const l=lvNow(),r=lvRank(l),nx=r<4?LVR[r+1]:null,lo=LVR[r]||1,pr=nx?Math.max(0,Math.min(1,(st.pts/50+1-lo)/(nx-lo))):1,y=window.scrollY;
  const o=document.createElement('div');o.className='cmsheet rks';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','rksh');o.tabIndex=-1;
  o.innerHTML='<div class="cmsh-in"><div class="rkhd"><span class="rkbig r'+r+'">'+ICON.medal+'</span><span><span class="rkkick r'+r+'">Dein Rang</span><h2 id="rksh">'+RNAME[r]+'</h2></span>'+
   '<button class="rkx" aria-label="Schließen">'+ICON.x+'</button></div>'+
+  (NL.length?'<div class="rknewh" role="status"><span><span class="rksm">'+(NL.length===1?'Neuer Rangaufstieg':NL.length+' neue Rangaufstiege')+'</span><b>'+NL.map(rnTxt).join(' · ')+'</b></span><button id="rkup">Ansehen</button></div>':'')+
   '<div class="rkpr"><span><span>Level '+l+'</span><span>'+(nx?RNAME[r+1]+' ab Level '+nx:'Höchster Rang')+'</span></span><span class="rkbar" role="progressbar" aria-label="Fortschritt bis zum nächsten Rang" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(pr*100)+'"><i class="r'+r+'" style="width:'+Math.round(pr*100)+'%"></i></span></div>'+
   '<div class="rkst"><div><b id="rklv">'+l+'</b><span>Level</span></div><div><b id="pt">'+st.pts+'</b><span>Punkte</span></div><div><b id="sr">'+st.streak+'</b><span>Serie</span></div></div>'+
   '<p class="rkh">Ränge je Modus</p><div class="rkml">'+Object.keys(MONAME).map(id=>'<span><span>'+MONAME[id]+'</span>'+rkBadge(moRank(id))+'</span>').join('')+'</div>'+
@@ -29,7 +33,7 @@ function rankSheet(){if(RKS)return;const l=lvNow(),r=lvRank(l),nx=r<4?LVR[r+1]:n
  const close=()=>rkClose();o.querySelector('.rkx').onclick=close;o.onclick=e=>{if(e.target===o)close()};
  o.querySelector('.rkall').onclick=()=>{rkClose();$('#menu').hidden=false;ranks()};
  const on=(q,fn)=>{const e=o.querySelector(q);if(e)e.onclick=fn};
- on('#rkls',()=>{rkClose();lernstand()});on('#rklogin',()=>{rkClose();cmGo('login')});on('#rkgal',()=>{rkClose();charts()});on('#rkst',()=>{rkClose();statistik()});on('#rkfc',()=>{rkClose();cmGo('fc')});on('#rkhd',()=>{rkClose();cmGo('handle')});
+ on('#rkls',()=>{rkClose();lernstand()});on('#rkup',()=>{rkClose();$('#menu').hidden=false;rankUp(0,false,NL)});on('#rklogin',()=>{rkClose();cmGo('login')});on('#rkgal',()=>{rkClose();charts()});on('#rkst',()=>{rkClose();statistik()});on('#rkfc',()=>{rkClose();cmGo('fc')});on('#rkhd',()=>{rkClose();cmGo('handle')});
  on('#rkout',async()=>{rkClose();await cmLogout()});on('#psinstb',()=>PUSHBIP&&!pushIOS()?pushInstall():pushHowTo());on('#rkdel',async()=>{if(await cmAcctDelete())rkClose()});rkResetBind(o);
  const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}};addEventListener('keydown',key,true);
  RKS={o,key,y,btn:document.activeElement};document.documentElement.classList.add('fbo-on');document.body.appendChild(o);o.focus({preventScroll:true});

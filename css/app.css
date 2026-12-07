@@ -560,6 +560,8 @@ html.fbo-on,html.fbo-on body{overflow:hidden}
 .rkb.r3 .rkm0{background:color-mix(in srgb,var(--r3) 16%,var(--surface))}.rkb.r4 .rkm0{background:color-mix(in srgb,var(--r4) 16%,var(--surface))}
 .rkb.r1 .rkm0 svg{stroke:var(--r1)}.rkb.r2 .rkm0 svg{stroke:var(--r2)}.rkb.r3 .rkm0 svg{stroke:var(--r3)}.rkb.r4 .rkm0 svg{stroke:var(--r4)}
 .rkb .nbdg{top:-7px;right:-7px}
+.rknewh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:var(--accent-soft)}
+.rknewh>span{display:flex;flex-direction:column;gap:2px;min-width:0}.rknewh button{margin:0;flex:none} /* neue Rangaufstiege im Rang-Blatt (07.12.2026) */
 /* Handy (07.12.2026, Lenny): neue Rangaufstiege = Medaille rot statt Zahl im roten Kreis; Anzahl bleibt im aria-label */
 @media(max-width:699px){.rkb .nbdg{display:none}.rkb.rknew .rkm0{background:var(--notify)}.rkb.rknew .rkm0 svg{stroke:#fff}.rkb.rknew .rkm0.pop{animation:nbpop .5s cubic-bezier(.34,1.56,.64,1)}}
 @media(max-width:699px) and (prefers-reduced-motion:reduce){.rkb.rknew .rkm0.pop{animation:none}}

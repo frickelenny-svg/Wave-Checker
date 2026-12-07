@@ -11,6 +11,8 @@ Neu angelegt am 13.11.2026. Der Code verweist an einigen Stellen auf „DESIGN.m
 ## Benachrichtigungs-Abzeichen (seit 23.11.2026)
 - Kleiner roter Kreis mit weißer Zahl (`.nbdg`), klebt oben rechts am Rang-Symbol in der Kopfzeile (7 px über den Rand; bis 30.11.2026 Insel bzw. Station),
   mindestens 24 × 24 px, Schrift 12 px fett, Ring 2 px in `--surface` gegen den Hintergrund. Ab 10: „9+“.
+- Rang-Blatt (seit 07.12.2026): neue Aufstiege oben als Hinweis (`.rknewh`, Fläche `--accent-soft`, Ecken 14 px, Zeile „2 neue Rangaufstiege“ klein,
+  darunter fett „Bronze bei Diagonalen · Bronze in „Chart durchzählen““, rechts Knopf „Ansehen“).
 - Handy (unter 700 px, seit 07.12.2026): statt des Kreises mit Zahl wird die Medaille im Rang-Symbol rot (Fläche `--notify`, Symbol weiß), ploppt einmal.
 - Rot gibt es nur hier: `--notify` = #D93036 (gewünscht war #E5484D, das mit Weiß nur 3,9:1 erreicht; #D93036 hat 4,74:1).
 - Beim Erscheinen bzw. wenn die Zahl steigt einmal kurz aufploppen (0,5 s, leicht überschießend), sobald es im Bild ist; danach ruhig.
