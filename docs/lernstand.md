@@ -31,11 +31,16 @@ Eine Runde ruft `lsRec` mehrmals mit derselben ID: erster Fehlversuch sofort `f`
 
 ## Bewertung (`LS_CFG`)
 Punkte 1 / 0,5 / 0, die letzten 30 Ergebnisse je Muster, jüngere zählen stärker (Faktor 0,94 je Ergebnis zurück), eigene Charts Gewicht 0,3.
-Stufen: neu (unter 5 Ergebnissen, „Noch zu wenig Runden“), lernend (unter 60 %), sicher (60–85 %), gemeistert (über 85 % und mindestens 20).
+Stufen: neu (unter 5 Ergebnissen, „Noch zu wenig Runden“), lernend (unter 60 %), sicher (ab 60 %), gemeistert (100 % und mindestens 20; bis 07.12.2026 über 85 %).
 Trend: Durchschnitt der letzten 30 Tage gegen die 30 davor (ab je 3 Ergebnissen, Unterschied ab 5 Prozentpunkten). Kategorie = Durchschnitt ihrer bewerteten Muster.
 
 ## Anzeige
-Übersicht: Zusammenfassung (Stärkstes Muster, Größte Baustelle, Runden), „Heute fällig“, „Deine Woche“, „Schwächstes Muster üben“, Musterbaum.
+Übersicht: Zusammenfassung (Stärkstes Muster, Größte Baustelle bzw. Nächster Schritt, Runden), „Heute fällig“, „Deine Woche“, „Gezielt üben“, Musterbaum.
+- **Worauf üben? (`lsFocus`, seit 07.12.2026)** Eine Logik für die Kachel, den Knopf „Gezielt üben“ und das Blatt jedes Knotens in „Meine Ränge“:
+  a) Muster mit mind. 5 Runden unter 75 % (`LS_CFG.baustelleUnter`) → „Größte Baustelle“ = das schwächste; b) sonst nie geübte Muster → „Nächster Schritt“
+  (zuerst aus der Kategorie mit dem niedrigsten Rang, „noch nicht geübt“); c) sonst „Größte Baustelle“ = niedrigste Quote. Antippen der Kachel = „Gezielt üben“.
+  Im Blatt einer Kategorie bzw. eines Modus gilt dieselbe Regel nur für dessen Muster bzw. Runden; „Häufigste Fehler“ zeigt die Fehler genau dieses Musters
+  (der erste ist die Regel, die die Serie in „Fehler finden“ übt). Stärkstes Muster ist nie dasselbe wie die Baustelle.
 Detail: Verlauf, drei häufigste Fehler mit „Warum? Regel ansehen →“ (zurück mit „← Zurück zum Lernstand“), häufigste Problem-Welle, Verwechslungen,
 letzte 5 Fehler als kleine Charts (Antippen = Vollbild mit roter Welle und „Diese Runde nachspielen“).
 

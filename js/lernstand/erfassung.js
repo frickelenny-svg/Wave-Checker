@@ -49,7 +49,7 @@ const lsPts=e=>LS_CFG.punkte[e.r]!=null?LS_CFG.punkte[e.r]:0,lsG=e=>e.m==='own'?
 // gewichteter Prozentwert einer Liste (neueste zuerst): die letzten LS_CFG.fenster, jüngere zählen stärker
 function lsPct(l){const a=l.slice(0,LS_CFG.fenster);let s=0,w=0;a.forEach((e,i)=>{const g=Math.pow(LS_CFG.abfall,i)*lsG(e);s+=g*lsPts(e);w+=g});return w?s/w*100:null}
 const lsMean=l=>{let s=0,w=0;l.forEach(e=>{const g=lsG(e);s+=g*lsPts(e);w+=g});return w?s/w*100:null};
-function lsLevel(n,pct){if(n<LS_CFG.neuUnter||pct==null)return 'neu';if(pct>LS_CFG.gemeistertUeber&&n>=LS_CFG.gemeistertMin)return 'gem';return pct>=LS_CFG.sicherAb?'sicher':'lern'}
+function lsLevel(n,pct){if(n<LS_CFG.neuUnter||pct==null)return 'neu';if(Math.round(pct)>=LS_CFG.gemeistertAb&&n>=LS_CFG.gemeistertMin)return 'gem';return pct>=LS_CFG.sicherAb?'sicher':'lern'}
 // Trend: letzte trendTage gegen die trendTage davor; null = zu wenig Daten
 function lsTrend(l,now){now=now||Date.now();const D=LS_CFG.trendTage*864e5,a=l.filter(e=>e.t>now-D),b=l.filter(e=>e.t<=now-D&&e.t>now-2*D);
  if(a.length<LS_CFG.trendMin||b.length<LS_CFG.trendMin)return null;const d=lsMean(a)-lsMean(b);return d>=LS_CFG.trendSchwelle?'up':d<=-LS_CFG.trendSchwelle?'down':'eq'}
@@ -61,6 +61,17 @@ function lsStats(l,now){l=l||lsLoad().l;const P={};LSTREE.forEach(g=>g.k.forEach
   return{t:g.t,k:g.k,pct,lvl:!m.length?'neu':m.length===g.k.length&&m.every(x=>x.lvl==='gem')?'gem':pct>=LS_CFG.sicherAb?'sicher':'lern'}});
  const rated=Object.values(P).filter(x=>x.lvl!=='neu').sort((a,b)=>b.pct-a.pct||b.n-a.n);
  return{P,cats,n:l.filter(e=>P[e.p]).length,best:rated[0]||null,worst:rated.length>1?rated[rated.length-1]:null}}
+// Worauf als Nächstes üben? (07.12.2026, Lenny: „Größte Baustelle“ zeigte „89 % gemeistert“, obwohl andere Muster nie geübt waren.)
+// Eine Logik für die Kachel „Größte Baustelle“/„Nächster Schritt“, den Knopf „Gezielt üben“ und die häufigsten Fehler in „Meine Ränge“:
+//  a) Muster mit mind. LS_CFG.neuUnter Runden unter LS_CFG.baustelleUnter % → das schwächste (k 'weak')
+//  b) sonst noch nie geübte Muster → eines davon (k 'new'): zuerst aus der Kategorie mit dem niedrigsten Rang, sonst Reihenfolge des Baums
+//  c) sonst das Muster mit der niedrigsten Quote (k 'low'); hat noch keins genug Runden, das mit den meisten Fehlern
+// l: Einträge (Standard alle), ps: nur diese Muster (Standard alle aus LSTREE). Liefert {p, k, x: lsPat} oder null.
+function lsFocus(l,ps){l=l||lsLoad().l;ps=ps||LSTREE.flatMap(g=>g.k);const S=ps.map(p=>lsPat(p,l)),rated=S.filter(x=>x.lvl!=='neu').sort((a,b)=>a.pct-b.pct||b.n-a.n);
+ const w=rated.filter(x=>x.pct<LS_CFG.baustelleUnter);if(w.length)return{p:w[0].p,k:'weak',x:w[0]};
+ const nw=S.filter(x=>!x.n);if(nw.length){const R=(typeof rLoad==='function'&&rLoad().rank)||{},rk=x=>R[RCAT[x.p]]||0;nw.sort((a,b)=>rk(a)-rk(b));return{p:nw[0].p,k:'new',x:nw[0]}} // sort ist stabil: bei Gleichstand Baum-Reihenfolge
+ if(rated.length)return{p:rated[0].p,k:'low',x:rated[0]};
+ const bad=x=>x.list.filter(e=>e.r!=='e').length,f=S.filter(x=>x.n).sort((a,b)=>bad(b)-bad(a));return f.length?{p:f[0].p,k:'low',x:f[0]}:null}
 // Auswertung für die Detailansicht: häufigste Regeln, Welle, Verwechslungen, letzte Fehler, Verlauf
 function lsDetail(p,l){const a=l.filter(e=>e.p===p).sort((x,y)=>y.t-x.t),bad=a.filter(e=>e.r!=='e'),cnt=(arr,f)=>{const c={};arr.forEach(e=>[].concat(f(e)).forEach(k=>{if(k)c[k]=(c[k]||0)+1}));return Object.entries(c).sort((x,y)=>y[1]-x[1])};
  const rules=cnt(bad,e=>e.x).slice(0,3).map(([id,n])=>({id,n,name:lsRuleName(id,p,bad.find(e=>e.x.includes(id)))}));

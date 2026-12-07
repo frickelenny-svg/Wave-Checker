@@ -18,11 +18,12 @@ const LS_CFG={
  abfall:.94,             // je Ergebnis weiter zurück zählt es so viel weniger (1 = alle gleich; 0,94: das 30. zählt noch rund 17 % des neuesten)
  neuUnter:5,             // weniger Ergebnisse: Stufe „neu“ („Noch zu wenig Runden“)
  sicherAb:60,            // ab so viel Prozent „sicher“, darunter „lernend“
- gemeistertUeber:85,     // über so viel Prozent und …
+ gemeistertAb:100,       // ab so viel Prozent (gerundet) und … (07.12.2026, Lenny: vorher über 85 %; „89 % gemeistert“ wirkte widersprüchlich, jetzt „89 % sicher“)
  gemeistertMin:20,       // … mindestens so viele Ergebnisse: „gemeistert“
  trendTage:30,           // Trend: letzte 30 Tage gegen die 30 Tage davor
  trendMin:3,             // Trend erst ab so vielen Ergebnissen in beiden Zeiträumen
  trendSchwelle:5,        // Unterschied in Prozentpunkten, ab dem „besser“ bzw. „schlechter“ gilt
+ baustelleUnter:75,      // „Größte Baustelle“: Muster mit mind. neuUnter Runden unter so viel Prozent (lsFocus, 07.12.2026)
  serie:5,                // Runden je Serie „Gezielt üben“
  wiederholung:[1,3,7,14,30], // „Heute fällig“: Abstände in Tagen je Stufe; ein Fehler setzt auf die erste Stufe zurück (05.12.2026)
  faelligMax:5            // höchstens so viele fällige Muster je gemischter Serie (eine Runde je Muster)

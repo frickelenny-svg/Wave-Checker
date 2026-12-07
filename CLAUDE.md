@@ -107,6 +107,10 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 - Ansicht seit 07.12.2026 in „Meine Ränge“ (siehe unten; Rang-Blatt „Meine Ränge & Lernstand“, `#rkls` entfällt), „Heute fällig“ (Handy Startseite unter der Tagesaufgabe, PC/iPad im Rang-Blatt, Lernstand; nichts fällig = keine Karte),
   Mitteilung „Wochenrückblick“ (`?lernstand=1`, sonntags 18 Uhr UTC, Schalter anfangs aus). Serien: `LSU` (gleiche Funktion für „Gezielt üben“ und gemischt), „Nächster
   Chart“ über `tutNext` → `lsuNext`; `#back` während einer Serien-Runde → Lernstand. `findSub(key, lvl, regel)` erzeugt seit Teil 1 auch eine gewünschte Regel.
+- „Größte Baustelle“ / „Nächster Schritt“ (seit 07.12.2026, Lenny: „Leading Diagonale – 89 % gemeistert“ als Baustelle, obwohl andere Muster nie geübt waren): eine
+  Logik `lsFocus(l, ps)` (`js/lernstand/erfassung.js`) für Kachel, „Gezielt üben“ (`lsWeak`) und das Blatt je Knoten samt häufigsten Fehlern: a) mind. 5 Runden unter 75 %
+  (`LS_CFG.baustelleUnter`) → schwächstes, b) sonst nie geübt → „Nächster Schritt“ (niedrigster Kategorie-Rang zuerst), c) sonst niedrigste Quote. „gemeistert“ erst
+  bei 100 % (`LS_CFG.gemeistertAb`, vorher über 85 %). Test: `node tests/baustelle.js` (Handy/PC, drei Spielstände, rund 25 s).
 - Konto: Gäste nur lokal, Konten über `learn_save`/`learn_list`; Anmelden übernimmt alle lokalen Einträge, Abmelden/anderes Konto löscht sie im Browser (`lsAcct` aus
   `cmMeSave`). „Fortschritt zurücksetzen“ leert auch den Lernstand. Datenschutzerklärung Abschnitt 4, Absatz „Lernstand“ (Text 1:1 von Lenny), `RECHT_STAND` 6. Dezember 2026.
 - Fehlersuche (06.12.2026, Lenny, Video: im Lernstand ließ sich angemeldet nicht runterscrollen): `lsPull` verglich auch den Abrufzeitpunkt `s.pt`, der nach

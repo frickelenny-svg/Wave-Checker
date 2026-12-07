@@ -42,7 +42,11 @@ function ranks(fromLearn,hl){pathMark('ranks');rankCheck();
 function mrPage(fromLearn,hl,party){const o=rLoad(),R=o.rank||{},gold=MRCROWN.map(c=>(R[c]||0)>=3),ng=gold.filter(Boolean).length,full=!!o.master||ng===7;
  const L=MRPAT.map(mrCat),M=Object.keys(MONAME).map(mrMo),root=mrCat(MRROOT);
  const twig=(n,s)=>'<i class="mrtw '+s+' r'+n.lv+'"></i>';
- const S=lsStats(),weak=lsWeak(S),tile=(l,x,sub)=>'<div class="card lstile"><span class="lstl">'+l+'</span><b class="lstv">'+x+'</b>'+(sub?'<span class="mut">'+sub+'</span>':'')+'</div>';
+ const S=lsStats(),F=lsFocus(),weak=F&&F.p,tile=(l,x,sub)=>'<div class="card lstile"><span class="lstl">'+l+'</span><b class="lstv">'+x+'</b>'+(sub?'<span class="mut">'+sub+'</span>':'')+'</div>';
+ // Kachel „Größte Baustelle“ bzw. „Nächster Schritt“ (lsFocus); Antippen = „Gezielt üben“ für genau dieses Muster
+ const fx=F&&F.x,ftile=F?'<button class="card lstile lsfoc" id="lsfoc" data-p="'+F.p+'"><span class="lstl">'+(F.k==='new'?'Nächster Schritt':'Größte Baustelle')+'</span><b class="lstv">'+lsTitle(F.p)+'</b>'+
+  '<span class="mut">'+(F.k==='new'?'noch nicht geübt':fx.lvl==='neu'?LSLV.neu.s+' ('+fx.n+' von '+LS_CFG.neuUnter+')':fx.pct+' % · '+LSLV[fx.lvl].t)+'</span><span class="lsfg">'+ICON.trend+'Gezielt üben</span></button>':tile('Größte Baustelle','–','');
+ const best=S.best&&!(F&&F.k!=='new'&&F.p===S.best.p)?S.best:null; // nie dasselbe Muster als stärkstes und als Baustelle
  $('#view').innerHTML='<section class="mr">'+
   '<h1 class="cmh1">Meine Ränge</h1><p class="mut mri">Verdiene Ränge pro Muster und Übung.</p>'+
   // Krone „Elliott-Meister“
@@ -58,16 +62,15 @@ function mrPage(fromLearn,hl,party){const o=rLoad(),R=o.rank||{},gold=MRCROWN.ma
   // Mein Lernstand (bis 07.12.2026 eigene Seite)
   '<div class="mrls"><p class="kick">Nur für dich sichtbar</p><h2>Mein Lernstand</h2>'+
    '<p class="mut">Wie sicher du jedes Muster beherrschst, aus deinen Ergebnissen in allen Spielmodi, im Quiz und bei eigenen Charts. Jüngere Runden zählen stärker.</p>'+
-   '<div class="lstiles">'+tile('Stärkstes Muster',S.best?lsTitle(S.best.p):'–',S.best?S.best.pct+' % · '+LSLV[S.best.lvl].t:LSLV.neu.s)+
-    tile('Größte Baustelle',S.worst?lsTitle(S.worst.p):'–',S.worst?S.worst.pct+' % · '+LSLV[S.worst.lvl].t:LSLV.neu.s)+tile('Runden',String(S.n),'insgesamt erfasst')+'</div>'+
+   '<div class="lstiles">'+tile('Stärkstes Muster',best?lsTitle(best.p):'–',best?best.pct+' % · '+LSLV[best.lvl].t:LSLV.neu.s)+ftile+tile('Runden',String(S.n),'insgesamt erfasst')+'</div>'+
    lsDueHtml()+
-   '<p><button class="p" id="lsweak"'+(weak?'':' disabled')+'>'+ICON.trend+(weak?'Schwächstes Muster üben: '+lsTitle(weak):'Schwächstes Muster üben')+'</button>'+(weak?'':'<br><span class="mut">Spiel erst ein paar Runden, dann weiß ich, wo du üben solltest.</span>')+'</p>'+
+   '<p><button class="p" id="lsweak"'+(weak?'':' disabled')+'>'+ICON.trend+(weak?'Gezielt üben: '+lsTitle(weak):'Gezielt üben')+'</button></p>'+
    lsWeekHtml()+
-   '<p class="mut lsfoot">Stufen: '+['neu','lern','sicher','gem'].map(lsChip).join(' ')+' · neu unter '+LS_CFG.neuUnter+' Runden, sicher ab '+LS_CFG.sicherAb+' %, gemeistert über '+LS_CFG.gemeistertUeber+' % und ab '+LS_CFG.gemeistertMin+' Runden.</p></div>'+
+   '<p class="mut lsfoot">Stufen: '+['neu','lern','sicher','gem'].map(lsChip).join(' ')+' · neu unter '+LS_CFG.neuUnter+' Runden, sicher ab '+LS_CFG.sicherAb+' %, gemeistert bei '+LS_CFG.gemeistertAb+' % und ab '+LS_CFG.gemeistertMin+' Runden.</p></div>'+
   '<p id="shareMsg" class="mut"></p>'+(fromLearn?'<p><button onclick="showLearn()">← Zum Regelwerk</button></p>':'')+'</section>';
  const v=$('#view');
  v.querySelectorAll('[data-mn]').forEach(b=>b.onclick=()=>mrOpen(b.dataset.mn));
- if(weak)$('#lsweak').onclick=()=>lsuStart(weak);
+ if(weak){$('#lsweak').onclick=()=>lsuStart(weak);$('#lsfoc').onclick=()=>lsuStart(weak)}
  v.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>shareOut('Ich bin Elliott-Meister im Wave Checker 🏆 '+location.origin+'/',$('#shareMsg')));
  if(full&&party)mrParty($('#mrcr'))}
 // Kleine Feier, wenn die Krone voll ist (Konfetti aus der Krone, 1,8 s; nicht bei reduzierter Bewegung)
@@ -81,9 +84,9 @@ let MRS=null;
 // Häufigste Fehler einer Liste von Lernstand-Einträgen (über mehrere Muster): [{id, p, n, name}]
 function mrErr(list){const c={};list.filter(e=>e.r!=='e').forEach(e=>(e.x||[]).forEach(id=>{const k=e.p+'|'+id;(c[k]=c[k]||{id,p:e.p,n:0,e}).n++}));
  return Object.values(c).sort((a,b)=>b.n-a.n).slice(0,3).map(r=>({id:r.id,p:r.p,n:r.n,name:lsRuleName(r.id,r.p,r.e)})).filter(r=>!/^Regel /.test(r.name))} // nie eine Regel-ID zeigen
-// Schwächstes Muster unter ps (bewertete zuerst, sonst das mit den meisten Fehlern); null ohne Ergebnisse
-function mrWeak(ps,l){const S=ps.map(p=>lsPat(p,l)),r=S.filter(x=>x.lvl!=='neu').sort((a,b)=>a.pct-b.pct||b.n-a.n);if(r.length)return r[0].p;
- const f=S.filter(x=>x.n).sort((a,b)=>b.list.filter(e=>e.r!=='e').length-a.list.filter(e=>e.r!=='e').length);return f.length?f[0].p:null}
+// „Gezielt üben“ und „Häufigste Fehler“ im Blatt (07.12.2026): dasselbe Muster wie die Kachel (lsFocus), die Fehler genau dieses Musters
+// (der erste ist die Regel, die „Gezielt üben“ in „Fehler finden“ übt, lsTopRule). Spielmodus: Fokus aus den Runden dieses Modus, ohne Baustelle dort der allgemeine.
+const mrFocTxt=f=>f.k==='new'?'noch nicht geübt':f.x.lvl==='neu'?LSLV.neu.s:f.x.pct+' % · '+LSLV[f.x.lvl].t;
 function mrOpen(k){if(MRS)mrClose();const n=mrKey(k),mo=k.startsWith('mo:'),isRoot=!mo&&n.c===MRROOT,l=lsLoad().l,y=window.scrollY;
  const sec=(t,h)=>'<div class="mrsec"><p class="rkh">'+t+'</p>'+h+'</div>',none='<p class="mut">Noch keine Fehler erfasst.</p>';
  const errs=(E,multi)=>E.length?'<ol class="lsrl">'+E.map(r=>'<li><span>'+esc(r.name)+' <span class="mut">('+(multi?esc(lsTitle(r.p))+', ':'')+r.n+' ×)</span></span>'+whyLink(r.id,{p:r.p,from:'ls'})+'</li>').join('')+'</ol>':none;
@@ -93,18 +96,19 @@ function mrOpen(k){if(MRS)mrClose();const n=mrKey(k),mo=k.startsWith('mo:'),isRo
   (n.open.length?(n.or&&n.open.length>1?'<p class="mut mrsm">Eins davon reicht:</p>':'')+'<ul class="mrol">'+n.open.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'')
   :'<p class="ok">Höchster Rang erreicht.</p>');
  if(mo){h+='<p class="mut mrsm">'+n.x.solved+' gelöste Runden, '+n.x.noTip+' ohne Tipp</p>';
-  const ml=l.filter(e=>MOMAP[e.m]===n.id),wk=mrWeak(Object.keys(RCAT),ml)||lsWeak(lsStats(l)),wx=wk&&lsPat(wk,ml);
-  h+=sec('Mein Lernstand in diesem Modus',ml.length?'<p>'+lsRunden(ml.length)+(wx&&wx.n?' · schwächstes Muster hier: <b>'+lsTitle(wk)+'</b>'+(wx.lvl==='neu'?'':' ('+wx.pct+' %)'):'')+'</p>':'<p class="mut">Noch keine Runden erfasst.</p>')+
-   sec('Häufigste Fehler',errs(mrErr(ml),true))+
+  const ml=l.filter(e=>MOMAP[e.m]===n.id),fm=ml.length?lsFocus(ml):null,f=fm&&fm.k!=='new'?fm:lsFocus(l),wk=f&&f.p,here=f===fm;
+  h+=sec('Mein Lernstand in diesem Modus',ml.length?'<p>'+lsRunden(ml.length)+(here?' · '+(f.k==='weak'?'größte Baustelle':'schwächstes Muster')+' hier: <b>'+lsTitle(wk)+'</b> ('+mrFocTxt(f)+')':'')+'</p>':'<p class="mut">Noch keine Runden erfasst.</p>')+
+   sec('Häufigste Fehler'+(wk?' · '+lsTitle(wk):''),errs(mrErr((here?ml:l).filter(e=>e.p===wk)),false))+
    '<div class="mrbtns"><button class="p" id="mrplay">'+esc(MONAME[n.id])+' spielen</button>'+(wk?'<button id="mrgo" data-p="'+wk+'">'+ICON.trend+'Gezielt üben: '+lsTitle(wk)+'</button>':'')+'</div>'}
  else if(isRoot){const q=(qLoad().cats||{})[n.c]||{},ql=q.last||[];
   h+='<p class="mut mrsm">Quiz: '+(q.correct||0)+' richtig'+(ql.length?', '+Math.round(ql.reduce((a,b)=>a+b,0)/ql.length*100)+' % der letzten '+ql.length:'')+'. Hier zählt nur das Quiz.</p>'+
    '<div class="mrbtns"><button class="p" data-eq="'+esc(n.c)+'">Quiz: '+esc(n.c)+'</button></div>'}
- else{const ps=mrPats(n.c),e=(rLoad().ex||{})[n.c]||{solved:0,noTip:0,hard:0},q=(qLoad().cats||{})[n.c]||{},wk=mrWeak(ps,l)||ps[0];
+ else{const ps=mrPats(n.c),e=(rLoad().ex||{})[n.c]||{solved:0,noTip:0,hard:0},q=(qLoad().cats||{})[n.c]||{},f=lsFocus(l,ps),wk=f.p;
   h+='<p class="mut mrsm">Quiz: '+(q.correct||0)+' richtig · Übungen: '+e.solved+' gelöst, '+e.noTip+' ohne Tipp, '+e.hard+' schwer/Tagesaufgabe</p>'+
    sec('Mein Lernstand','<div class="lsgrp">'+ps.map(p=>row(lsPat(p,l))).join('')+'</div>')+
-   sec('Häufigste Fehler',errs(mrErr(l.filter(x=>ps.includes(x.p))),ps.length>1))+
+   sec('Häufigste Fehler'+(ps.length>1?' · '+lsTitle(wk):''),f.k==='new'?'<p class="mut">'+lsTitle(wk)+': noch nicht geübt.</p>':errs(mrErr(l.filter(x=>x.p===wk)),false))+
    '<div class="mrbtns"><button class="p" id="mrgo" data-p="'+wk+'">'+ICON.trend+'Gezielt üben'+(ps.length>1?': '+lsTitle(wk):'')+'</button></div>'+
+   (ps.length>1?'<p class="mut mrsm">'+(f.k==='weak'?'Größte Baustelle':f.k==='new'?'Nächster Schritt':'Niedrigste Quote')+' in dieser Kategorie: '+lsTitle(wk)+' ('+mrFocTxt(f)+').</p>':'')+
    (n.lv<4?'<details class="mrmore"><summary>Weitere Übungen für diesen Rang</summary><p class="mrbtns"><button data-eq="'+esc(n.c)+'">Quiz: '+esc(n.c)+'</button>'+
     ps.map(p=>'<button data-ec="'+p+'">Chart durchzählen: '+PAT[p].title+'</button>').join('')+(n.lv===3?'<button data-ec="hard">Muster erkennen – Schwer</button>':'')+'</p>'+
     '<p class="mut mrsm">Auch Fehler finden, Muster erkennen, Subwellen zählen und die Tagesaufgabe zählen, wenn der Chart '+(ps.length>1?'eines dieser Muster':'dieses Muster')+' zeigt.'+

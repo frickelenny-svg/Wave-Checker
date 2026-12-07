@@ -16,9 +16,8 @@ const lsTitle=p=>PAT[p]?PAT[p].title:p;
 // ---- Übersicht
 // Seit 07.12.2026 (Lenny) ist die Übersicht Teil von „Meine Ränge“ (js/ui/meine-raenge.js): lernstand() leitet dorthin um, lernstand(p) zeigt ein Muster.
 function lernstand(p){if(p&&PAT[p])return lsShow(p);return ranks()}
-// Schwächstes Muster: niedrigster Prozentwert unter den bewerteten, sonst das mit den meisten Fehlern
-function lsWeak(S){const r=Object.values(S.P).filter(x=>x.lvl!=='neu').sort((a,b)=>a.pct-b.pct||b.n-a.n);if(r.length)return r[0].p;
- const f=Object.values(S.P).filter(x=>x.n).sort((a,b)=>b.list.filter(e=>e.r!=='e').length-a.list.filter(e=>e.r!=='e').length);return f.length?f[0].p:null}
+// Muster für „Gezielt üben“: seit 07.12.2026 dieselbe Logik wie die Kachel (lsFocus in js/lernstand/erfassung.js)
+const lsWeak=()=>{const f=lsFocus();return f&&f.p};
 // Angemeldet: neue Einträge vom Konto holen und danach neu zeichnen, falls sich die Einträge geändert haben. Die Scrollposition bleibt.
 // Fehlersuche 06.12.2026 (Lenny, Video: im Lernstand ließ sich nicht runterscrollen): Verglichen wurde auch der Abrufzeitpunkt s.pt, der nach jedem
 // Abruf neu ist. Jedes Neuzeichnen holte wieder ab, zeichnete wieder neu und sprang dabei nach oben (Hauptmenü-Hülle in js/start.js), ohne Ende.
@@ -43,7 +42,7 @@ const lsMode=m=>(typeof FBN!=='undefined'&&FBN[m])||({own:'Eigenen Chart prüfen
 // Verlauf als kleines Liniendiagramm (Prozentwert nach jedem Ergebnis), Linien bei „sicher“ und „gemeistert“
 function lsHist(h){if(h.length<2)return '<p class="mut">'+LSLV.neu.s+'</p>';const W=320,H=96,L=30,Y=v=>8+(100-v)/100*(H-20),X=i=>L+i*(W-L-6)/(h.length-1);
  const ref=(v,t)=>'<line x1="'+L+'" x2="'+(W-6)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" class="lsref"/><text x="'+(L-4)+'" y="'+(Y(v)+3.5)+'" text-anchor="end" class="lsax">'+t+'</text>';
- return '<svg class="lshist" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Verlauf: zuletzt '+h[h.length-1].v+' %, davor '+h[0].v+' %">'+ref(0,'0')+ref(LS_CFG.sicherAb,LS_CFG.sicherAb)+ref(LS_CFG.gemeistertUeber,LS_CFG.gemeistertUeber)+ref(100,'100')+
+ return '<svg class="lshist" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Verlauf: zuletzt '+h[h.length-1].v+' %, davor '+h[0].v+' %">'+ref(0,'0')+ref(LS_CFG.sicherAb,LS_CFG.sicherAb)+ref(100,'100')+
   '<polyline points="'+h.map((q,i)=>X(i).toFixed(1)+','+Y(q.v).toFixed(1)).join(' ')+'" class="lsline"/><circle cx="'+X(h.length-1)+'" cy="'+Y(h[h.length-1].v)+'" r="3.5" class="lsdot"/></svg>'}
 // Kleiner Chart eines Fehlers: Kurs, Wendepunkte mit Beschriftung, Problem-Welle hervorgehoben
 function lsMiniSvg(e,p,big){const c=e.c;if(!c)return '';const W=big?640:200,H=big?360:110,pd=big?28:12,n=c.y.length,X=i=>pd+i*(W-2*pd)/Math.max(1,n-1),Y=y=>pd+(999-y)/999*(H-2*pd);

@@ -340,10 +340,10 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
 - Stufen nie nur über Farbe: Chip (`.lsch`, Ecken 999 px, Rand 1,5 px, Icon 15 px) mit Strich-Icon und Namen: neu = gestrichelter Kreis, `--chip`/`--muted`; lernend =
   Spross, `--warn-bg`/`--warn-text`; sicher = Haken im Kreis, `--accent-soft`/`--accent-text`; gemeistert = Stern, `--ok` getönt. Daneben Prozent (Bricolage 800,
   Ziffern gleich breit) und Trend (`.lstr`: Pfeil + „besser“/„gleich“/„schlechter“, grün/grau/rot gemischt mit `--text`). Zu wenig Daten: „Noch zu wenig Runden (3 von 5)“ in `--muted`.
-- Zusammenfassung: drei Kacheln (`.lstile`, weiße Karte) Stärkstes Muster · Größte Baustelle · Runden, am Handy 2 + 1. Blauer Knopf „Schwächstes Muster üben“ mit Trend-Icon.
+- Zusammenfassung: drei Kacheln (`.lstile`, weiße Karte) Stärkstes Muster · Größte Baustelle (bzw. „Nächster Schritt“ mit „noch nicht geübt“) · Runden, am Handy 2 + 1. Die mittlere Kachel ist ein Knopf (Rand `--line`, Hover `--surface-hover`, unten „↗ Gezielt üben“ in `--accent-text` 13 px fett). Blauer Knopf „Gezielt üben: <Muster>“ mit Trend-Icon (seit 07.12.2026; vorher „Schwächstes Muster üben“). „gemeistert“ nur bei 100 %.
 - Musterbaum: je Kategorie eine weiße Karte (Ecken 20 px), Kopfzeile auf `--bg` mit Durchschnitt, darunter Muster als Zeilen (mind. 52 px, eingerückt, Trennlinie
   `--line-soft`, Hover `--surface-hover`); Einzelmuster (Impuls, Zigzag) ohne Kopfzeile.
-- Detail: „← Mein Lernstand“ (`.bk`), Abschnitte als Karten mit Überschrift Bricolage 700: Verlauf (Linie `--accent`, gestrichelte Hilfslinien bei 0, 60, 85, 100),
+- Detail: „← Mein Lernstand“ (`.bk`), Abschnitte als Karten mit Überschrift Bricolage 700: Verlauf (Linie `--accent`, gestrichelte Hilfslinien bei 0, 60, 100),
   Häufigste Fehler (Liste mit „Warum? Regel ansehen →“), Problem-Welle (groß), Verwechslungen, Letzte Fehler als Raster kleiner Charts (Kurs `--text`, Problem-Welle
   rot 3 px, Punkte `--accent`); Antippen = Vollbild wie das Feedback-Fenster mit großem Chart und „Diese Runde nachspielen“.
 - Serie „Gezielt üben“/„Heute fällig“: Leiste oben (`#lsub`, seit 07.12.2026 nicht mehr klebend, damit sie nie den Chart verdeckt, `--accent-soft`, Ecken 16 px) mit Text, Punkten je Runde (grün richtig, orange mit
@@ -369,7 +369,7 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
 - Blatt eines Knotens: wie das Rang-Blatt (von unten, Medaille 64 px, Kicker „MUSTER · SILBER“, Name, ✕), Abschnitte mit Kicker: „BIS GOLD“ mit Balken 8 px in der
   Farbe des nächsten Rangs und offenen Anforderungen als Liste, „MEIN LERNSTAND“ (Zeilen wie im Lernstand), „HÄUFIGSTE FEHLER“ (Liste mit „Warum?“), blauer Knopf
   „Gezielt üben“ mit Trend-Icon, aufklappbar „Weitere Übungen für diesen Rang“, Link „Rang teilen“.
-- Unter dem Baum nach einer Trennlinie „NUR FÜR DICH SICHTBAR“ / „Mein Lernstand“ (Bricolage 800) mit Kacheln, „Heute fällig“, „Schwächstes Muster üben“, „Deine Woche“.
+- Unter dem Baum nach einer Trennlinie „NUR FÜR DICH SICHTBAR“ / „Mein Lernstand“ (Bricolage 800) mit Kacheln, „Heute fällig“, „Gezielt üben“, „Deine Woche“.
 
 ## Rang-Symbol und Rang-Blatt (seit 30.11.2026, Vorlage „RangStats“)
 - Kopfzeile rechts, statt der Pillen Level/Punkte/Serie: Pille (Rand 1,5 px in Rangfarbe `--r1…--r4`, Schrift `--r1t…--r4t`, ohne Rang `--line`/`--muted`)

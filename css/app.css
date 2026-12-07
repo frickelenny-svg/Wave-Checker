@@ -975,3 +975,6 @@ button.why:hover{color:var(--accent-dark);background:none}button.why.f{font-weig
 .mrbtns{display:flex;flex-wrap:wrap;gap:8px;margin:0}.mrbtns button{margin:0}
 .mrmore summary{cursor:pointer;color:var(--accent-text);font-weight:700;min-height:44px;display:flex;align-items:center}
 @media(prefers-reduced-motion:reduce){.mrcr.full .mrcs,.mrn.rkhl,.mrcr.rkhl{animation:none}.mrconf{display:none}.mrn.rkhl,.mrcr.rkhl{box-shadow:0 0 0 4px var(--accent-soft)}}
+/* Kachel „Größte Baustelle“ / „Nächster Schritt“ (07.12.2026, Lenny): antippbar, startet „Gezielt üben“ für dieses Muster (lsFocus) */
+.lstile.lsfoc{text-align:left;align-items:flex-start;margin:0;border:1px solid var(--line);color:var(--text);font-weight:400;min-height:44px}.lstile.lsfoc:hover{background:var(--surface-hover)}
+.lsfg{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:13px;font-weight:700;color:var(--accent-text)}.lsfg svg{width:16px;height:16px}
