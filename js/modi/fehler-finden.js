@@ -12,10 +12,10 @@ function find(P){
   if(fb)return;
   document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{m.w=b.dataset.w;render()});
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{m.r=b.dataset.r;render()});
-  $('#dk').onclick=()=>{pathMark('find');render('<p class="mut">Kein Problem, hier die Auflösung (keine Punkte, deine Serie bleibt).</p><p>Gesucht war: Welle '+wv+', Regel „'+mt(rule.name)+'“ ('+tag(P,id)+'). '+rule.ex+whyLink(id,{Q:P})+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>find(P));};
+  $('#dk').onclick=()=>{pathMark('find');render('<p class="mut">Kein Problem, hier die Auflösung (keine Punkte, deine Serie bleibt).</p><p>Gesucht war: Welle '+wv+', Regel „'+mt(rule.name)+'“'+tagIn(P,id,' (',')')+'. '+rule.ex+whyLink(id,{Q:P})+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>find(P));};
   $('#go').onclick=()=>{pathMark('find');const wOk=m.w===wv||!!(R.alt&&R.alt.includes(m.w)),rOk=m.r===id;
    if(wOk&&rOk){st.streak++;st.pts+=10;exSolved(P.key,0)}else st.streak=0;stats();
-   render('<p class="'+(wOk&&rOk?'ok':'bad')+'">'+(wOk&&rOk?'Richtig! +10 Punkte':wOk?'Die Welle stimmt, die Regel nicht.':rOk?'Die Regel stimmt, die Welle nicht.':'Leider daneben.')+'</p><p>Gesucht war: Welle '+(R.alt?R.alt.join(' oder '):wv)+', Regel „'+mt(rule.name)+'“ ('+tag(P,id)+'). '+rule.ex+whyLink(id,{Q:P})+'</p><button class="p" id="nxt">Nächster Chart</button>');
+   render('<p class="'+(wOk&&rOk?'ok':'bad')+'">'+(wOk&&rOk?'Richtig! +10 Punkte':wOk?'Die Welle stimmt, die Regel nicht.':rOk?'Die Regel stimmt, die Welle nicht.':'Leider daneben.')+'</p><p>Gesucht war: Welle '+(R.alt?R.alt.join(' oder '):wv)+', Regel „'+mt(rule.name)+'“'+tagIn(P,id,' (',')')+'. '+rule.ex+whyLink(id,{Q:P})+'</p><button class="p" id="nxt">Nächster Chart</button>');
    $('#nxt').onclick=()=>tutNext(()=>find(P));};
  };
  render();
@@ -191,7 +191,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  const pts=fb=>{const a=R.mp.map((i,q)=>({i,l:fb&&R.lab?R.lab[q]:P.labels[q],far:true,mk:true}));
   Object.keys(R.spAll).forEach(q=>{const t=R.spAll[q],lab=t.length===5?(R.tri[q]?['(a)','(b)','(c)','(d)','(e)']:['(i)','(ii)','(iii)','(iv)','(v)']):R.wxy[q]?['(w)','(x)','(y)']:['(a)','(b)','(c)'];t.forEach((i,j)=>a.push({i,l:lab[j],sub:true,mk:true}))});return a};
  const kon=ffKonkret(P,R,o,id,wv),konH=kon?'<span class="ffkon"><b>Im Chart:</b> '+esc(kon)+'</span>':''; // konkreter Fehler (07.12.2026)
- const solution=()=>konH+'Gesucht war: Welle '+inv.join(' oder ')+', Regel „'+mt(SR[id].name)+'“ ('+tag({rules:SR},id)+'). '+SR[id].ex+whyLink(id,{Q:P});
+ const solution=()=>konH+'Gesucht war: Welle '+inv.join(' oder ')+', Regel „'+mt(SR[id].name)+'“'+tagIn({rules:SR},id,' (',')')+'. '+SR[id].ex+whyLink(id,{Q:P});
  const FX={}; // aufgefüllte Regelauswahl je Welle
  const render=fb=>{
   let rl=m.w?[...new Set(all.filter(x=>x.wave===m.w||x.wave==='*').map(x=>x.id))]:[];
@@ -224,7 +224,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  // „Anders gesagt“ (15.11.2026): derselbe Verstoß aus dem Blickwinkel der anderen beteiligten Welle
  const anders=()=>{if(inv.length<2)return'';const h=m.w===wv,t=FFT.anders(FFJ,id,h?'haupt':'partner');
   return t?'<p class="mut">Anders gesagt: '+esc(t.split('{welle}').join(wv).split('{partner}').join(h?inv.slice(1).join(' bzw. '):m.w))+'</p>':''};
- const hsol=()=>konH+'Gesucht war Welle '+wtxt()+'. <b>'+esc(einf())+'</b> <span class="mut">('+tag({rules:SR},id)+')</span>'+whyLink(id,{Q:P})+'';
+ const hsol=()=>konH+'Gesucht war Welle '+wtxt()+'. <b>'+esc(einf())+'</b>'+tagIn({rules:SR},id,' <span class="mut">(',')</span>')+whyLink(id,{Q:P})+'';
  function goHard(){
   const txt=(m.txt||'').trim();if(!txt||!m.w)return;pathMark('find');if(document.activeElement)document.activeElement.blur();
   const k0=o.main?1:o.k,dir=R.pr[R.mp[k0]]>R.pr[R.mp[k0-1]]?'auf':'ab',wOk=inv.includes(m.w);
@@ -232,11 +232,11 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
   // vd = Wertung der App (für „Wertung falsch?“): ok, welle, meinte, daneben
   const done=(h,vd)=>{render(h+ffRepHtml());$('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl));ffRepBind({rule:id,wave:wv,chosen:m.w,verdict:vd,answer:txt,pattern:P.key})};
   if(!wOk){st.streak=0;stats();lsF('f');return done('<p class="bad">'+(ok?'Die Regel stimmt, die Welle nicht.':'Leider daneben.')+'</p>'+you+'<p>'+hsol()+'</p>'+nx,'welle')}
-  if(ok){st.streak++;st.pts+=10;stats();exSolved(P.key,0);lsF('e');return done('<p class="ok">Richtig erkannt! +10 Punkte</p>'+you+konH+'<p>Die Regel in einfachen Worten: <b>'+esc(einf())+'</b> <span class="mut">('+tag({rules:SR},id)+')</span>'+whyLink(id,{Q:P})+'</p>'+anders()+nx,'ok')}
+  if(ok){st.streak++;st.pts+=10;stats();exSolved(P.key,0);lsF('e');return done('<p class="ok">Richtig erkannt! +10 Punkte</p>'+you+konH+'<p>Die Regel in einfachen Worten: <b>'+esc(einf())+'</b>'+tagIn({rules:SR},id,' <span class="mut">(',')</span>')+whyLink(id,{Q:P})+'</p>'+anders()+nx,'ok')}
   // nicht sicher zugeordnet: richtige Regel zeigen, der Spieler entscheidet selbst; die Antwort wird für die Begriffslisten gemerkt
   const log=ffLogGet(),e={d:new Date().toISOString(),m:P.title,w:m.w,id,th:FFT.thema(FFJ,id)||SR[id].name,t:txt,e:'offen'};log.push(e);ffLogSet(log);
   const mark=v=>{const a=ffLogGet(),x=a.find(q=>q.d===e.d&&q.t===e.t);if(x){x.e=v;ffLogSet(a)}};
-  const ask='<p class="bad">Das konnte ich nicht sicher zuordnen.</p>'+you+konH+'<p>Gesucht war in Welle '+wtxt()+': <b>'+esc(einf())+'</b> <span class="mut">('+tag({rules:SR},id)+')</span>'+whyLink(id,{Q:P})+'</p>';
+  const ask='<p class="bad">Das konnte ich nicht sicher zuordnen.</p>'+you+konH+'<p>Gesucht war in Welle '+wtxt()+': <b>'+esc(einf())+'</b>'+tagIn({rules:SR},id,' <span class="mut">(',')</span>')+whyLink(id,{Q:P})+'</p>';
   lsRec({id:m.ls||(m.ls=lsId()),p:P.key,r:'f',x:[id],n:PAT[key].rules[id]?null:{[id]:mt(SR[id].name)},w:wv,c:lsMini(R.pr,R.mp,P.labels)}); // vorläufig falsch, bis der Spieler entscheidet
   render(ask+'<p>Hast du das gemeint?</p><p class="ffb"><button class="p" id="ffy">Das meinte ich</button><button id="ffn">Lag daneben</button></p>');
   // „Das meinte ich“ (seit 07.12.2026, Lenny): richtig mit Hilfe wie ein Lösen mit Tipps: Serie läuft weiter, zählt für die Ränge (ohne Tipp nicht),

@@ -32,7 +32,7 @@ function count(P){fbRound('count',{k:P.key}); // Startwert der Runde (Feedback, 
   const lines=['Die Zählung ist noch nicht regelkonform.'];
   if(m.tips>=1)lines.push('Tipp 1: '+mt(r.hint));
   if(m.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(r.name)+'“.'+whyLink(f[0],{Q:P}));
-  if(m.tips>=3)lines.push('Tipp 3: '+tag(P,f[0])+'. '+r.ex);
+  if(m.tips>=3)lines.push('Tipp 3: '+tagIn(P,f[0],'','. ')+r.ex);
   render('<p class="bad">Noch nicht ganz.</p>'+lines.map(tipLine).join('')+(m.tips<3?'<button id="tip">Tipp anzeigen</button>':''));
   const t=$('#tip');if(t)t.onclick=()=>{m.tips++;tipUI(f)};
  };

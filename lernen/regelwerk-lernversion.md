@@ -1,6 +1,6 @@
 # Elliott-Wellen Regelwerk – Lernversion
 
-Dieses Regelwerk erklärt alle Elliott-Wellen-Muster, die du im Wave Checker übst, mit ihren Regeln und Faustregeln. Es beruht auf Phantoms Buch und folgt genau den Regeln, nach denen die App prüft.
+Dieses Regelwerk erklärt alle Elliott-Wellen-Muster, die du im Wave Checker übst, mit ihren Regeln und Faustregeln. Es folgt genau den Regeln, nach denen die App prüft.
 
 ## Was sind Elliott-Wellen?
 
@@ -45,7 +45,7 @@ Mit diesen Begriffen arbeitet das ganze Regelwerk:
 **Fibonacci.** Die Fibonacci-Folge lautet 0, 1, 1, 2, 3, 5, 8, 13, 21 … Teilt man eine Zahl durch die nächste, ergibt sich 61,8 %. Diese Verhältnisse geben Hinweise auf mögliche Kursziele.
 
 - **Wichtige Retracement-Verhältnisse:** 23,6 %, 38,2 %, 50 %, 61,8 %, 78,6 %, 88,7 %. Am wichtigsten sind 38,2 %, 50 % und 61,8 %, die anderen ergänzen sie.
-- **Expansionsniveaus in diesem Regelwerk:** 38,2 %, 61,8 %, 100 %, 123,6 %, 138,2 %, 161,8 %, 261,8 %. Diese Liste ist aus den Regeln unten zusammengetragen und stammt nicht als Liste aus dem Buch.
+- **Expansionsniveaus in diesem Regelwerk:** 38,2 %, 61,8 %, 100 %, 123,6 %, 138,2 %, 161,8 %, 261,8 %. Diese Liste ist aus den Regeln unten zusammengetragen.
 
 ![Abbildung 1: Fibonacci-Retracement](bilder/abb_fibonacci_retracement.png)
 
@@ -256,7 +256,7 @@ Komplexe Korrekturen hängen mehrere Korrekturmuster aneinander, verbunden durch
 **Welle X**
 
 - Eine A-B-C- oder W-X-Y-Formation, auch ein Dreieck ist möglich.
-- Regel: X läuft **weniger als 100 %** von W zurück. 100 % oder mehr ist ein Regelbruch. Phantom lässt damit, anders als manche andere Elliott-Analysten, keine überschießende X-Welle zu.
+- Regel: X läuft **weniger als 100 %** von W zurück. 100 % oder mehr ist ein Regelbruch. Eine überschießende X-Welle ist damit, anders als bei manchen anderen Elliott-Analysten, nicht erlaubt.
 - Warnsignal: Mehr als 88,7 % (bis knapp unter 100 %, z. B. 99,9 %) ist erlaubt, aber ein starkes Warnsignal.
 - Warnsignal: X sollte **mindestens 38,2 %** erreichen. Faustregel: am häufigsten 61,8 %.
 
@@ -272,4 +272,4 @@ Komplexe Korrekturen hängen mehrere Korrekturmuster aneinander, verbunden durch
 
 ## Quelle
 
-Alle Regeln stammen aus Phantoms Buch und wurden von Lenny für den Wave Checker zusammengefasst und an einigen Stellen präzisiert. Die Beispielcharts sind mit TradingView erstellt.
+Alle Regeln stammen aus Phantoms Buch und wurden von mir für den Wave Checker zusammengefasst und an einigen Stellen präzisiert. Die Beispielcharts sind mit TradingView erstellt.

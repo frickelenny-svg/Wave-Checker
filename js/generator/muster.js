@@ -103,15 +103,15 @@ const abcF=()=>{const f1=rnd(.5,.7);return[0,f1,f1*rnd(.45,.65),1]};            
 PAT.zig.gen=genZig;PAT.zig.shape={piv:[0,15,25,45],fr:[impF,abcF,impF]};
 for(const k of ['fr','fe','fru']){PAT[k].gen=violate=>genFlat(k,violate);PAT[k].shape={piv:[0,12,24,45],fr:[abcF,abcF,impF]}}
 // Kurzbeschreibung je Muster für die Auflösung im Modus „Muster erkennen“ (aus dem Regelwerk)
-PAT.imp.recog='Impuls: fünf Wellen, die Wellen 1, 3 und 5 laufen mit dem Trend, die Wellen 2 und 4 korrigieren dagegen (Buch S.38).';
-PAT.zig.recog='Zigzag: A und C sind fünfteilig, B ist dreiteilig und überschreitet den Start von A nicht, C endet unter dem Ende von A (Buch S.42).';
-PAT.fr.recog='Regular Flat: A und B sind dreiteilig, B nähert sich dem Start von A an, C ist ein Impuls und endet leicht unter dem Tief von A (Buch S.46).';
-PAT.fe.recog='Expanded Flat: A und B sind dreiteilig, B überschreitet den Start von A, C endet unterhalb des Tiefs von A (Buch S.46).';
-PAT.fru.recog='Running Flat: A und B sind dreiteilig, B überschießt den Start von A, C schafft kein neues Tief unterhalb von A (Buch S.46).';
+PAT.imp.recog='Impuls: fünf Wellen, die Wellen 1, 3 und 5 laufen mit dem Trend, die Wellen 2 und 4 korrigieren dagegen.';
+PAT.zig.recog='Zigzag: A und C sind fünfteilig, B ist dreiteilig und überschreitet den Start von A nicht, C endet unter dem Ende von A.';
+PAT.fr.recog='Regular Flat: A und B sind dreiteilig, B nähert sich dem Start von A an, C ist ein Impuls und endet leicht unter dem Tief von A.';
+PAT.fe.recog='Expanded Flat: A und B sind dreiteilig, B überschreitet den Start von A, C endet unterhalb des Tiefs von A.';
+PAT.fru.recog='Running Flat: A und B sind dreiteilig, B überschießt den Start von A, C schafft kein neues Tief unterhalb von A.';
 for(const k of ['trk','tre']){PAT[k].gen=violate=>genTri(k,violate);PAT[k].shape={piv:[0,9,18,27,36,45],fr:[abcF,abcF,abcF,abcF,abcF]}}
 PAT.trk.tri=PAT.tre.tri=PAT.dl.tri=PAT.db.tri=PAT.de.tri=true; // Dreiecke: nach „Prüfen“ werden Trendlinien eingezeichnet
-PAT.trk.recog='Kontrahierendes Dreieck: fünf dreiteilige Wellen A bis E, Welle A ist die längste und jede Welle ist kürzer als die vorangegangene (Buch S.50).';
-PAT.tre.recog='Expandierendes Dreieck: fünf dreiteilige Wellen A bis E, Welle A ist die kürzeste und jede Welle ist länger als die vorangegangene (Buch S.50).';
+PAT.trk.recog='Kontrahierendes Dreieck: fünf dreiteilige Wellen A bis E, Welle A ist die längste und jede Welle ist kürzer als die vorangegangene.';
+PAT.tre.recog='Expandierendes Dreieck: fünf dreiteilige Wellen A bis E, Welle A ist die kürzeste und jede Welle ist länger als die vorangegangene.';
 PAT.dl.gen=v=>genDiag('dl',v);PAT.dl.shape={piv:[0,10,18,28,35,45],fr:[impF,abcF,impF,abcF,impF]}; // 5-3-5-3-5
 for(const k of ['db','de']){PAT[k].gen=v=>genDiag(k,v);PAT[k].shape={piv:[0,9,18,27,36,45],fr:[abcF,abcF,abcF,abcF,abcF]}} // 3-3-3-3-3
 PAT.dl.recog='Leading Diagonale (nur in Welle 1): fünf Wellen mit Überlappung von Welle 1 und 4, Welle 1 ist die längste, Welle 5 ist nie länger als Welle 3 (Regelwerk, Abschnitt Diagonale).';

@@ -733,7 +733,7 @@ function progn(arg,lvl){
    // Befund zu einer selbst gezählten Unterteilung (26.11.2026): die Welle rot hinterlegen, ihre Teilwellen-Punkte sind über pids markiert
    if(e.sub&&e.S&&e.S.ps&&e.S.ps[e.k-1]){const a=e.S.ps[e.k-1].t,b=e.S.ps[e.k]?e.S.ps[e.k].t:e.sub.ps[e.sub.ps.length-1].t;m.ew.push({t0:a,t1:Math.max(b,e.sub.ps[e.sub.ps.length-1].t)})}
    if(e.Q){m.lines.push(...frLines(e));const r=e.Q.rules[e.id],fl=FLIP;FLIP=e.Q.sign(e.S.ps.map(q=>q.p))<0;
-    eH.push('<p class="rnote">'+stufe('regel')+'<b>'+frName(e.S)+'</b> verstößt als '+e.Q.title+' gegen „'+mt(r.name)+'“. '+mt(r.ex)+' <span class="mut">('+tag(e.Q,e.id)+(fam(e.S)>1?'; auch als anderes Muster mit dieser Beschriftung nicht regelkonform':'')+')</span>'+whyLink(e.id,{Q:e.Q})+'</p>');
+    eH.push('<p class="rnote">'+stufe('regel')+'<b>'+frName(e.S)+'</b> verstößt als '+e.Q.title+' gegen „'+mt(r.name)+'“. '+mt(r.ex)+(()=>{const p=[tag(e.Q,e.id),fam(e.S)>1?'auch als anderes Muster mit dieser Beschriftung nicht regelkonform':''].filter(Boolean).join('; ');return p?' <span class="mut">('+p+')</span>':''})()+whyLink(e.id,{Q:e.Q})+'</p>');
     eT.push(plainName(e.S)+': verstößt gegen „'+mt(r.name)+'“');FLIP=fl}
    else{eH.push('<p class="rnote">'+stufe('regel')+e.msg+whyLink(e.rid)+'</p>');eT.push(e.msg.replace(/<[^>]*>/g,'').replace(/\s+/g,' '))}});
   const okS=all.filter(S=>S.fitQ&&S.ps&&!errs.some(e=>e.S===S||(e.pids||[e.pid]).some(id=>S.pts.some(q=>q.id===id))));
@@ -742,7 +742,7 @@ function progn(arg,lvl){
   okS.forEach(S=>{const Q=S.fitQ,pr=S.ps.map(q=>q.p),last=pr.length-1,v=norm(Q,pr),fl=FLIP;FLIP=Q.sign(pr)<0;
    oT.push(plainName(S)+': keine harte Regel verletzt ('+Q.title+')');
    Object.keys(Q.rules).forEach(id=>{const r=Q.rules[id];if(r.hard||pgRuleMax(r)>last)return;let bad=false;try{bad=!r.ok(v)}catch(_){}
-    if(bad){const f=r.lvl==='o';(f?faustN:warnN).push('<p class="rnote '+(f?'f':'w')+'">'+stufe(f?'faust':'warn')+'<b>'+frName(S)+'</b>: '+mt(r.ex)+' <span class="mut">('+tag(Q,id)+')</span>'+whyLink(id,{Q,lv:f?'f':'w'})+'</p>')}});
+    if(bad){const f=r.lvl==='o';(f?faustN:warnN).push('<p class="rnote '+(f?'f':'w')+'">'+stufe(f?'faust':'warn')+'<b>'+frName(S)+'</b>: '+mt(r.ex)+tagIn(Q,id,' <span class="mut">(',')</span>')+whyLink(id,{Q,lv:f?'f':'w'})+'</p>')}});
    imgFaust(Q,v,last).forEach(t=>faustN.push('<p class="rnote f">'+stufe('faust')+'<b>'+frName(S)+'</b>: '+t+'</p>'));
    FLIP=fl;if(S.lev===1)m.lines.push(...imgLines(S,Q));
    ocSub(S,all).forEach(x=>{const i=m.zz.length;subN.push('<p class="rnote w ocsubn" data-zz="'+i+'" role="button" tabindex="0" title="Welle im Chart zeigen">'+stufe('warn')+x.txt+' <span class="mut">(Automatisch erkannt, kein Regelverstoß. Gestrichelt: die gefundenen Wendepunkte. Antippen zeigt die Welle im Chart.)</span>'+whyLink(x.kind==='regel'&&x.rule?x.rule:x.need===3?'SUB-3':'SUB-5',{lv:'w'})+'</p>');
@@ -809,7 +809,7 @@ function progn(arg,lvl){
  const ocShare=async()=>{try{const b=await ocPng();PGS.lastPng=b;await navigator.share({files:[ocFile(b)],title:'Wave Checker'})}catch(e){if(e&&e.name==='AbortError')return;ocSave()}};
  // Befunde mit gestuften Tipps (Regelbefunde: Hinweis, Regelname, Quelle)
  const frTips=()=>{const e=FR.errs[0],more=FR.errs.length-1,lines=[e.msg||('Diese Zählung verletzt eine Regel'+(e.Q?' des Musters „'+e.Q.title+'“':'')+'.')];
-  if(e.Q){const rl=e.Q.rules[e.id];if(FR.tips>=1)lines.push('Tipp 1: '+mt(rl.hint));if(FR.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(rl.name)+'“.');if(FR.tips>=3)lines.push('Tipp 3: '+tag(e.Q,e.id)+'. '+mt(rl.ex)+whyLink(e.id,{Q:e.Q}))}
+  if(e.Q){const rl=e.Q.rules[e.id];if(FR.tips>=1)lines.push('Tipp 1: '+mt(rl.hint));if(FR.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(rl.name)+'“.');if(FR.tips>=3)lines.push('Tipp 3: '+tagIn(e.Q,e.id,'','. ')+mt(rl.ex)+whyLink(e.id,{Q:e.Q}))}
   else if(FR.tips>=1)lines.push('Tipp: Der rot markierte Punkt gehört zu der Stelle, die nicht passt. Ändere ihn, benenne ihn um oder lösche ihn.');
   frRender('<p class="bad">Noch nicht ganz.</p>'+lines.map(tipLine).join('')+(more?'<p class="mut">Dazu '+more+(more>1?' weitere Stellen':' weitere Stelle')+', ebenfalls rot markiert.</p>':'')+((e.Q?FR.tips<3:FR.tips<1)?'<button id="ftip">Tipp anzeigen</button>':''));
   const b=$('#ftip');if(b)b.onclick=()=>{FR.tips++;frTips()}};
@@ -1011,7 +1011,7 @@ function progn(arg,lvl){
   }else{const sub=r.kind==='sub',X=sub?r.D:x.Q,rl=X.rules[r.id];
    if(m.tips>=1)lines.push('Tipp 1: '+(sub?'In den Subwellen von Welle '+w+': ':'')+mt(rl.hint));
    if(m.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(rl.name)+'“.');
-   if(m.tips>=3)lines.push('Tipp 3: '+tag(X,r.id)+'. '+mt(rl.ex)+whyLink(r.id,{Q:X}));
+   if(m.tips>=3)lines.push('Tipp 3: '+tagIn(X,r.id,'','. ')+mt(rl.ex)+whyLink(r.id,{Q:X}));
    if(sub)extra=redoBtn(r.g);}
   render('<p class="bad">Noch nicht ganz.</p>'+lines.map(tipLine).join('')+(x.plan||'')+(m.tips<3?'<button id="tip">Tipp anzeigen</button>':'')+extra);
   const t=$('#tip');if(t)t.onclick=()=>{m.tips++;tipUI(x)};bindRedo()};
