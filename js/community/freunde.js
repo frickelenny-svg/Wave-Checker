@@ -161,7 +161,9 @@ async function dmChat(chat){CMS.v='dm';CMS.dm={chat,list:null,user:null,friend:t
 async function dmSign(list){const P=(list||[]).map(m=>m.file&&m.file.path).filter(p=>p&&!(DMURL.has(p)&&DMURL.get(p).t>Date.now()+6e4));if(!P.length)return;
  try{const sb=await cmSb(),r=await sb.storage.from(DM_BUCKET).createSignedUrls(P,3600);(r.data||[]).forEach(x=>{if(x&&x.signedUrl)DMURL.set(x.path,{u:x.signedUrl,t:Date.now()+3600e3})})}catch(_){}}
 const dmUrl=p=>p&&DMURL.has(p)?DMURL.get(p).u:'';
-function dmMsgHtml(m){const f=m.file;let a='';
+// Emoji-Reaktionen (07.12.2026): rxDm (js/community/reaktionen.js) hängt Chips und Smiley-Knopf an jede Nachricht
+const dmMsgHtml=m=>rxDm(dmMsgHtml0(m),m.id);
+function dmMsgHtml0(m){const f=m.file;let a='';
  if(m.chart)return dmChartHtml(m); // geteilter Chart (04.12.2026)
  if(m.fc)return dmFcHtml(m); // geteilte Prognose (05.12.2026 abends, Momentaufnahme)
  if(f&&(f.gone||!f.path))a='<span class="dmgone">'+(f.type==='pdf'?'PDF':'Bild')+' gelöscht (90 Tage ohne Aktivität)</span>';
@@ -198,7 +200,7 @@ function dmChatHtml(){const D=CMS.dm||{},u=D.user||{},busy=D.busy;
 function dmBottom(){const l=$('#dmlist');if(l)l.scrollTop=l.scrollHeight}
 function dmAppend(m){const D=CMS.dm;if(!D||!D.list||D.list.some(x=>x.id===m.id))return;D.list.push(m);
  const add=()=>{const l=$('#dmlist');if(!l||l.querySelector('[data-m="'+m.id+'"]'))return;const near=m.mine||l.scrollHeight-l.scrollTop-l.clientHeight<120;
-  l.insertAdjacentHTML('beforeend',dmMsgHtml(m));if(m.chart)zlFill(l.querySelector('[data-m="'+m.id+'"]'));if(near)dmBottom();const im=l.querySelector('[data-m="'+m.id+'"] img');if(im&&near)im.onload=dmBottom};
+  l.insertAdjacentHTML('beforeend',dmMsgHtml(m));if(m.chart)zlFill(l.querySelector('[data-m="'+m.id+'"]'));if(near)dmBottom();rxScan();const im=l.querySelector('[data-m="'+m.id+'"] img');if(im&&near)im.onload=dmBottom};
  if(m.file&&m.file.path&&!dmUrl(m.file.path))dmSign([m]).then(add);else add()}
 function dmErr(t){const D=CMS.dm;if(D)D.err=t||'';const e=$('#dmerr');if(e){e.textContent=t||'';e.hidden=!t}}
 function dmBusy(t){const D=CMS.dm;if(!D)return;D.busy=t||false;const i=$('#dmin');if(i)D.draft=i.value;const f=i&&document.activeElement===i;cmRender();dmBottom();if(f){const n=$('#dmin');if(n)n.focus()}}

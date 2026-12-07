@@ -78,7 +78,9 @@ function cmErrText(e,me){const m=String(e&&(e.message||e.error_description||e)||
   blocked:'Das geht nicht: Einer von euch hat den anderen blockiert.',not_friends:'Ihr seid nicht befreundet. Schick zuerst eine Freundschaftsanfrage.',
   no_request:'Diese Anfrage gibt es nicht mehr.',no_chat:'Diesen Chat gibt es nicht.',limit_dm:'Du schreibst sehr schnell. Warte kurz (höchstens 60 Nachrichten pro Minute).',
   too_long:'Die Nachricht ist zu lang (höchstens 2000 Zeichen).',file_big:'Die Datei ist größer als 5 MB.',file_type:'Nur Bilder (PNG, JPG, WebP) und PDF-Dateien.',
-  bad_file:'Die Datei ließ sich nicht zuordnen. Bitte noch einmal senden.',upload_denied:'Die Datei ließ sich nicht hochladen. Höchstens 50 Dateien am Tag, nur an Freunde.',not_self:'Das geht nicht mit dir selbst.'};
+  bad_file:'Die Datei ließ sich nicht zuordnen. Bitte noch einmal senden.',upload_denied:'Die Datei ließ sich nicht hochladen. Höchstens 50 Dateien am Tag, nur an Freunde.',not_self:'Das geht nicht mit dir selbst.',
+  // Emoji-Reaktionen (07.12.2026)
+  limit_react:'Du reagierst sehr schnell. Warte kurz (höchstens 60 Reaktionen pro Minute).',no_target:'Darauf kann man gerade nicht reagieren.',bad_emoji:'Diese Reaktion gibt es nicht.'};
  for(const k in T)if(m.includes(k))return T[k];
  if(cmMissing(e))return 'Diese Funktion ist auf dem Server noch nicht eingerichtet. Versuch es später noch einmal.';
  if(/anonymous sign-ins are disabled/i.test(m))return 'Gastbeiträge sind gerade nicht möglich. Melde dich per E-Mail-Link an.';

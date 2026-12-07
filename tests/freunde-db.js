@@ -101,7 +101,7 @@ const err = async (p, code, m) => { try { await p; ok(false, m + ' (kein Fehler,
   ok((await as(B, tx => tx.query('select * from public.dm_messages'))).rows.length === 2, 'Teilnehmer liest Tabelle (Echtzeit)');
   ok((await as(C, tx => tx.query('select * from public.dm_messages'))).rows.length === 0 && (await as(C, tx => tx.query('select * from public.dm_chats where id = $1', [chat]))).rows.length === 0, 'Dritter liest nichts (RLS)');
   ok((await as(null, tx => tx.query('select * from public.dm_messages')).then(r => r.rows.length, () => 0)) === 0, 'ohne Anmeldung nichts');
-  ok((await q("select tablename from pg_publication_tables where pubname = 'supabase_realtime' order by 1")).map(r => r.tablename).join() === 'dm_messages,friend_requests', 'Echtzeit-Veröffentlichung');
+  ok((await q("select tablename from pg_publication_tables where pubname = 'supabase_realtime' order by 1")).map(r => r.tablename).join() === 'dm_messages,friend_requests,reactions', 'Echtzeit-Veröffentlichung');
   await err(as(A, tx => tx.query('insert into public.dm_messages (chat_id, sender_id, body) values ($1, $2, $3)', [chat, A, 'direkt'])), 'permission denied', 'direkt schreiben');
   await err(as(A, tx => tx.query('update public.dm_chats set b_read = 0 where id = $1', [chat])), 'permission denied', 'Lesestand ändern');
   // Rate-Limit: 60 je Minute

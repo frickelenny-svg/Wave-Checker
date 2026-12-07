@@ -64,6 +64,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Community: Supabase-Verbindung, Gast-Anmeldung, Bilder, Fehlertexte (`CM_CFG`, `CM_ON`, `cmSb`, `cmRpc`, `cmAuth`, `cmShrink`, `CM_LINK`) | `js/community/daten.js` |
 | Community: Oberfläche (`community`, `cmList`, `cmFeed`, `cmPost`, `cmPublish`, `cmAdmin`, `cmSheet`, `cmShareCount`), Gesperrte (`cmBannedHtml`, `cmUser`, `cmBan`), Konto (`cmMeSave`, `cmGo`, `cmLogout`, `cmAcctDelete`) | `js/community/community.js` |
 | Community: Freunde und Privatchats (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
+| Emoji-Reaktionen auf Beiträge, Kommentare, Privatnachrichten (seit 07.12.2026): `RXE`, `rxHtml`/`rxSum`/`rxDm` (Einbau), `rxScan` (Laden nach `cmRender`), `rxToggle`, Leiste `rxBar`, `rxWho`, Echtzeit `rxLive` | `js/community/reaktionen.js` |
 | Chart-Galerie „Meine Charts“, Teilen als Kopie, eigene Zählung mit Vorlage, Gegenzählungen (`charts`, `glSave`, `glOpen`, `glMine`, `glTpl`, `glPathOut`, `GLSRC`) | `js/community/galerie.js` |
 | Lernfortschritt im Konto abgleichen (`fsRun`, `fsSoon`, `fsLogin`, `fsReset`, `FSKEYS`) | `js/community/fortschritt.js` |
 | „Mein Lernstand“ im Konto abgleichen (`lsAcct`, `lsSync`, `lsSoon`, `lsResetAcct`) | `js/community/lernstand-konto.js` |
@@ -117,6 +118,17 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
   jedem Abruf neu ist; jedes Neuzeichnen holte erneut ab und sprang nach oben (rund 200 Abrufe pro Sekunde). Jetzt Vergleich nur der Einträge (`lsSig`), Scrollposition bleibt.
 - Tests: `node tests/lernstand-db.js` (ohne Browser, rund 2 s) und `node tests/lernstand.js` (Playwright, Handy/iPad/PC, rund 110 s). Nach Änderungen an Prüfungen
   oder Ergebnissen eines Modus, an `lsRec`, an Push oder am Konto zusammen mit `tests/push-db.js`, `tests/fortschritt.js` und `tests/konto.js`.
+
+## Emoji-Reaktionen (seit 07.12.2026, Lenny)
+**Details: [docs/community.md](docs/community.md), Abschnitt „Emoji-Reaktionen“. Dafür muss Lenny schema.sql erneut ausführen** (Tabelle `reactions`, `_rx_can`, `react_list`,
+`react_toggle`, Realtime). Ohne das: keine Reaktionen sichtbar (`RXOFF`), sonst nichts.
+- Feste Auswahl `RXE` (👍 ❤️ 😂 🔥 🎯 🤔, in der Datenbank als Schlüssel like/heart/lol/fire/target/think). Handy: langer Druck (480 ms) auf Beitrag, Kommentar bzw.
+  Sprechblase öffnet die Leiste `.rxbar`; PC: Smiley `.rxadd` beim Darüberfahren. Chips `.rxc` (eigene `.on`) darunter, Tipp schaltet um, langer Druck bzw.
+  Darüberfahren (nur Maus) zeigt die @Namen (`.rxwho`). Im Feed nur `.rxsum`. Gäste und ohne Anmeldung: „Zum Reagieren anmelden“. Kein Push.
+- Einbau: Ziel-Element mit Klasse `rxt`, `rxHtml(typ, id)` (`post`, `comment`) bzw. `rxDm` um `dmMsgHtml0`; geladen wird über `rxScan` am Ende von `cmRender` und
+  in `dmAppend`. **Neue Stelle mit Reaktionen: Typ in `react_list`/`react_toggle`/`_rx_can` und Spalte in `reactions` ergänzen.**
+- Datenschutzerklärung: Absatz „Reaktionen“ im Abschnitt Community (von Claude geschrieben, 07.12.2026).
+- Tests: `node tests/reaktionen-db.js` (ohne Browser, rund 2 s) und `node tests/reaktionen.js` (Playwright, Handy 390/PC je hell und dunkel, vier Browser, rund 80 s).
 
 ## „Meine Ränge“ (seit 07.12.2026, Lenny; neu gestaltet 07.12.2026 abends nach Lennys Entwurf)
 - `js/ui/meine-raenge.js`, Gestaltung DESIGN.md „Meine Ränge“. Einleitung „Verdiene Ränge pro Muster und Übung.“ (Datumshinweis und „Ein erreichter Rang bleibt“ entfallen).
@@ -346,7 +358,7 @@ laufen** (`posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `pr
   Rang-Blatt, Aufstiegs-Abzeichen, kein Layout-Springen, Direkt-Adressen. Nach Änderungen an Startseite, Kopfzeile oder Navigation laufen lassen.
 
 ## Rechtliches und Datensparsamkeit (seit 30.11.2026, Lenny)
-- Seiten Impressum, Datenschutzerklärung, Community-Regeln: Texte 1:1 von Lenny in `RECHT` (`js/ui/rechtliches.js`), nur dort ändern; `RECHT_STAND`
+- Seiten Impressum, Datenschutzerklärung, Community-Regeln: Texte in `RECHT` (bis 07.12.2026 1:1 von Lenny; seitdem darf Claude neue Absätze für neue Funktionen selbst schreiben und direkt eintragen, Lenny am 07.12.2026) (`js/ui/rechtliches.js`), nur dort ändern; `RECHT_STAND`
   („Stand“ der Datenschutzerklärung) beim Veröffentlichen einer Textänderung anpassen. `recht(k)` merkt die Ansicht (wie `peek`), „← Zurück“
   (`rechtBack`) setzt sie samt Scrollposition wieder ein (Lernbereich: Kapitelleiste, Community: neu zeichnen, falls inzwischen geladen).
   Direkt: `#impressum`, `#datenschutz`, `#community-regeln`.

@@ -2653,6 +2653,121 @@ grant execute on function public.ff_report(text, text, text, text, text, text, t
 grant execute on function public.admin_ff_reports(int), public.admin_ff_report_del(bigint) to authenticated;
 
 -- =====================================================================================================================
+-- Emoji-Reaktionen (07.12.2026, Lenny) auf Beiträge, Kommentare (Antworten) und Privatnachrichten. Feste Auswahl von 6 Emojis, gespeichert als Schlüssel
+-- (like 👍, heart ❤️, lol 😂, fire 🔥, target 🎯, think 🤔; Zuordnung in js/community/reaktionen.js). Je Person und Emoji höchstens eine Reaktion, mehrere
+-- verschiedene Emojis je Nachricht erlaubt. Nur Konten reagieren (Gäste lesen). Lesen darf nur, wer auch den Inhalt lesen darf (Privatnachrichten: nur die
+-- zwei Teilnehmer, auch nicht der Admin). Geschrieben wird wie überall nur über react_toggle (setzt bzw. nimmt nur die eigene Reaktion zurück); direkt
+-- einfügen/löschen über die API ist verboten. Gelöschte Beiträge, Kommentare, Nachrichten und Konten nehmen ihre Reaktionen mit (on delete cascade).
+-- Echtzeit: Tabelle in supabase_realtime (Supabase liefert INSERT nur an Leser laut RLS; bei DELETE nur die id, die App lädt dann neu).
+-- Keine Push-Mitteilung (bewusst kein Trigger).
+-- =====================================================================================================================
+create table if not exists public.reactions (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references public.profiles(id) on delete cascade,
+  post_id    bigint references public.posts(id) on delete cascade,
+  comment_id bigint references public.comments(id) on delete cascade,
+  msg_id     bigint references public.dm_messages(id) on delete cascade,
+  emoji      text not null check (emoji in ('like','heart','lol','fire','target','think')),
+  created_at timestamptz not null default now(),
+  check (num_nonnulls(post_id, comment_id, msg_id) = 1)
+);
+create unique index if not exists reactions_post_uniq on public.reactions (post_id, user_id, emoji) where post_id is not null;
+create unique index if not exists reactions_comment_uniq on public.reactions (comment_id, user_id, emoji) where comment_id is not null;
+create unique index if not exists reactions_msg_uniq on public.reactions (msg_id, user_id, emoji) where msg_id is not null;
+create index if not exists reactions_user_idx on public.reactions (user_id, created_at desc);
+
+alter table public.reactions enable row level security;
+revoke all on public.reactions from anon, authenticated;
+grant select on public.reactions to anon, authenticated;
+
+-- Darf der aktuelle Nutzer den Inhalt lesen? (security definer: Gäste ohne Anmeldung dürfen dm_messages gar nicht abfragen)
+create or replace function public._rx_can(p_post bigint, p_comment bigint, p_msg bigint) returns boolean
+language sql stable security definer set search_path = public as $$
+  select case
+    when p_post is not null then exists (select 1 from public.posts p where p.id = p_post
+           and (not p.hidden or p.author_id = auth.uid() or public.is_admin()))
+    when p_comment is not null then exists (select 1 from public.comments c join public.posts p on p.id = c.post_id where c.id = p_comment
+           and (not c.hidden or c.author_id = auth.uid() or public.is_admin()) and (not p.hidden or p.author_id = auth.uid() or public.is_admin()))
+    when p_msg is not null then auth.uid() is not null and exists (select 1 from public.dm_messages m join public.dm_chats c on c.id = m.chat_id
+           where m.id = p_msg and (c.a = auth.uid() or c.b = auth.uid()))
+    else false end
+$$;
+
+drop policy if exists reactions_read on public.reactions;
+create policy reactions_read on public.reactions for select using (public._rx_can(post_id, comment_id, msg_id));
+
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'reactions') then
+    alter publication supabase_realtime add table public.reactions;
+  end if;
+end $$;
+
+-- Reaktionen je Inhalt: {"<id>": {"<emoji>": {"n": Anzahl, "me": true/false, "who": ["@Name", …]}}} (who höchstens 30, älteste zuerst)
+create or replace function public._rx_json(p_type text, p_ids bigint[]) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_object_agg(t.tid::text, t.e), '{}'::jsonb) from (
+    select g.tid, jsonb_object_agg(g.emoji, jsonb_build_object('n', g.n, 'me', g.me, 'who', g.who)) e from (
+      select x.tid, x.emoji, count(*) n, bool_or(x.user_id = auth.uid()) me,
+             (array_agg(x.nm order by x.created_at, x.id))[1:30] who
+      from (select case p_type when 'post' then r.post_id when 'comment' then r.comment_id else r.msg_id end tid, r.emoji, r.user_id, r.created_at, r.id,
+                   case when pr.handle is not null then '@' || pr.handle else coalesce(pr.name, 'Mitglied') end nm
+            from public.reactions r join public.profiles pr on pr.id = r.user_id
+            where (p_type = 'post' and r.post_id = any(p_ids)) or (p_type = 'comment' and r.comment_id = any(p_ids)) or (p_type = 'msg' and r.msg_id = any(p_ids))) x
+      group by x.tid, x.emoji) g
+    group by g.tid) t
+$$;
+
+-- Lesen (auch Gäste ohne Anmeldung): nur Inhalte, die der Nutzer lesen darf, höchstens 200 auf einmal
+create or replace function public.react_list(p_type text, p_ids bigint[]) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare ok bigint[];
+begin
+  if p_type is null or p_type not in ('post','comment','msg') then raise exception 'bad_args'; end if;
+  if p_ids is null or cardinality(p_ids) = 0 then return '{}'::jsonb; end if;
+  if cardinality(p_ids) > 200 then raise exception 'bad_args'; end if;
+  select array_agg(i) into ok from unnest(p_ids) i
+    where public._rx_can(case when p_type = 'post' then i end, case when p_type = 'comment' then i end, case when p_type = 'msg' then i end);
+  if ok is null then return '{}'::jsonb; end if;
+  return public._rx_json(p_type, ok);
+end $$;
+
+-- Eigene Reaktion setzen bzw. zurücknehmen. Nur Konten, nicht gesperrt, nur sichtbare Inhalte (nicht ausgeblendet), Privatnachricht nur unter Freunden
+-- ohne Blockierung; höchstens 60 neue Reaktionen je Minute. Antwort: {r: Reaktionen dieses Inhalts wie ein Eintrag von react_list, on: jetzt gesetzt?}.
+create or replace function public.react_toggle(p_type text, p_id bigint, p_emoji text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles := public._acct(); pid bigint; cid bigint; mid bigint; c public.dm_chats; other uuid; n int; nowon boolean;
+begin
+  if p_type is null or p_type not in ('post','comment','msg') or p_id is null then raise exception 'bad_args'; end if;
+  if p_emoji is null or p_emoji not in ('like','heart','lol','fire','target','think') then raise exception 'bad_emoji'; end if;
+  pid := case when p_type = 'post' then p_id end; cid := case when p_type = 'comment' then p_id end; mid := case when p_type = 'msg' then p_id end;
+  if not public._rx_can(pid, cid, mid) then raise exception 'no_target'; end if;
+  if pid is not null and exists (select 1 from public.posts where id = pid and hidden) then raise exception 'no_target'; end if;
+  if cid is not null and exists (select 1 from public.comments k join public.posts p on p.id = k.post_id where k.id = cid and (k.hidden or p.hidden)) then raise exception 'no_target'; end if;
+  if mid is not null then
+    select ch.* into c from public.dm_messages m join public.dm_chats ch on ch.id = m.chat_id where m.id = mid;
+    other := case when c.a = me.id then c.b else c.a end;
+    if public._blocked(me.id, other) then raise exception 'blocked'; end if;
+    if not public._friends(me.id, other) then raise exception 'not_friends'; end if;
+  end if;
+  delete from public.reactions where user_id = me.id and emoji = p_emoji
+    and post_id is not distinct from pid and comment_id is not distinct from cid and msg_id is not distinct from mid;
+  get diagnostics n = row_count;
+  nowon := n = 0;
+  if nowon then
+    if (select count(*) from public.reactions where user_id = me.id and created_at > now() - interval '1 minute') >= 60 then raise exception 'limit_react'; end if;
+    insert into public.reactions (user_id, post_id, comment_id, msg_id, emoji) values (me.id, pid, cid, mid, p_emoji) on conflict do nothing;
+  end if;
+  return jsonb_build_object('r', coalesce(public._rx_json(p_type, array[p_id])->(p_id::text), '{}'::jsonb), 'on', nowon);
+end $$;
+
+revoke all on function public._rx_can(bigint, bigint, bigint), public._rx_json(text, bigint[]), public.react_list(text, bigint[]),
+  public.react_toggle(text, bigint, text) from public, anon, authenticated;
+grant execute on function public._rx_can(bigint, bigint, bigint) to anon, authenticated; -- in der Lese-Regel benutzt
+grant execute on function public.react_list(text, bigint[]) to anon, authenticated;
+grant execute on function public.react_toggle(text, bigint, text) to authenticated;
+
+-- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).
 -- Zeile ohne die zwei Striche am Anfang ausführen und deine E-Mail-Adresse einsetzen:
 -- update public.profiles set is_admin = true where id = (select id from auth.users where email = 'DEINE@EMAIL.DE');

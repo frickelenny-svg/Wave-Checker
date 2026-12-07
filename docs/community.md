@@ -294,6 +294,29 @@ Vorlage: `project/Freunde.dc.html` auf dem Design-Canvas (https://claude.ai/arti
   Echtzeit, Ungelesenes, Bild verkleinert, PDF, über 5 MB abgelehnt (App und Bucket), falsche PDF und andere Typen abgelehnt, Dritter liest nichts, Melden →
   Admin sieht nur gemeldete Nachrichten, Blockieren verhindert alles, Datenschutz-Absatz, Kontrast hell/dunkel.
 
+## Emoji-Reaktionen (seit 07.12.2026, Lenny)
+**schema.sql muss dafür erneut im SQL Editor laufen** (Abschnitt „Emoji-Reaktionen“ am Ende: Tabelle `reactions`, Lese-Regel, `_rx_can`, `_rx_json`, `react_list`,
+`react_toggle`, Realtime). Ohne das: die App zeigt keine Reaktionen (Funktion fehlt → `RXOFF`), sonst ändert sich nichts. Gestaltung: DESIGN.md.
+- **Was:** Reaktionen auf Beiträge, Kommentare (Antworten) und Privatnachrichten mit fester Auswahl 👍 ❤️ 😂 🔥 🎯 🤔 (Schlüssel like, heart, lol, fire, target, think;
+  keine freie Emoji-Eingabe). Je Person und Emoji höchstens eine (eindeutiger Index je Ziel), mehrere verschiedene Emojis erlaubt.
+- **Bedienung** (`js/community/reaktionen.js`): Handy langer Druck (480 ms, Finger ruhig) → Leiste; PC Smiley beim Darüberfahren → Leiste; Chip antippen = eigene
+  Reaktion setzen/zurücknehmen (sofort gezeigt, bei Fehler zurückgedreht); langer Druck bzw. Darüberfahren mit der Maus → @Namen (höchstens 30, „und 4 weitere“).
+  Esc, Tipp daneben oder Scrollen schließt die Leiste. Gäste (auch ohne Anmeldung) sehen alles, beim Tippen „Zum Reagieren anmelden“. Im Feed nur „🔥 3 👍 1“.
+- **Rechte:** RLS an; Lese-Regel `reactions_read` = `_rx_can` (security definer): Beitrag bzw. Kommentar sichtbar wie in `posts_read`/`comments_read` (ausgeblendete nur
+  Verfasser und Admin), Privatnachricht nur die zwei Teilnehmer (kein Admin, keine Gäste). Schreiben **nur über `react_toggle`** (wie alles in der Community): setzt bzw.
+  löscht ausschließlich die Zeile des angemeldeten Kontos; direkt einfügen oder löschen über die API ist verboten (`revoke`). Prüft Konto (`need_account`), Sperre,
+  sichtbares und nicht ausgeblendetes Ziel (`no_target`), im Privatchat Freundschaft und Blockierung, höchstens 60 neue Reaktionen je Minute (`limit_react`).
+- **Lesen:** `react_list(p_type, p_ids)` (höchstens 200, `stable`, auch ohne Anmeldung) → `{id: {emoji: {n, me, who}}}`; die App lädt nach jedem Zeichnen, was im Bild
+  ist und fehlt bzw. älter als 60 s ist (`rxScan`).
+- **Echtzeit:** Tabelle `reactions` in `supabase_realtime`. Supabase schickt INSERT nur an Leser laut RLS; DELETE kommt bei RLS nur mit der id (an alle), deshalb
+  lädt die App bei jedem Ereignis die sichtbaren Reaktionen kurz danach neu (250 ms gebündelt). Privatchat-Reaktionen erreichen Dritte nicht.
+- **Löschen:** `on delete cascade` an Beitrag, Kommentar, Nachricht und Profil: gelöschte Inhalte und Konten nehmen ihre Reaktionen mit (auch der Löschjob des Chats).
+- **Keine Push-Mitteilung** (bewusst kein Trigger auf `reactions`).
+- **Datenschutz:** Absatz „Reaktionen“ in der Datenschutzerklärung, Abschnitt Community (`js/ui/rechtliches.js`, 07.12.2026): wer wann mit welchem Emoji reagiert
+  hat, sichtbar für alle Leser des Inhalts (Privatchat nur die beiden), Zurücknehmen, Löschen mit Inhalt bzw. Konto, kein Push.
+- **Tests:** `node tests/reaktionen-db.js` (ohne Browser, rund 2 s, 51 Prüfungen) und `node tests/reaktionen.js` (Playwright, Handy 390 px und PC je hell und dunkel,
+  vier Browser gleichzeitig: Anna, Ben, Gast, Cleo; Echtzeit nachgebaut wie Supabase; rund 80 s, 264 Prüfungen).
+
 ## Push-Mitteilungen und installierbare Web-App (seit 02.12.2026)
 Nur für Konten. Gestaltung: DESIGN.md, Abschnitt „Mitteilungen“.
 

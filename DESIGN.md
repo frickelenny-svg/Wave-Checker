@@ -216,6 +216,15 @@ die Füllung des Labels).
 - Moderation: „Gemeldete Privatchats“ als Karten wie andere Meldungen, Nachrichten in einem Kasten (`--bg`, bis 340 px hoch, scrollt), Knöpfe „Erledigt“ und
   „@Name sperren“ (rot).
 
+## Emoji-Reaktionen (seit 07.12.2026, Lenny)
+- Chips unter Beitrag, Kommentar bzw. Sprechblase: Pille 32 px (Touch 36 px), `--surface` mit Rand `--line-soft`, Emoji 16 px + Zahl fett 14 px; eigene Reaktion
+  `--accent-soft` mit Rand `--accent`, Schrift `--accent-text`. Im Privatchat unter der Sprechblase, eigene Nachrichten rechtsbündig.
+- PC: runder Smiley-Knopf 32 px (`--muted`, Rand `--line-soft`) erscheint nur beim Darüberfahren bzw. mit Tastaturfokus: oben rechts in Beitrag/Kommentar,
+  neben der Sprechblase (links bei eigenen, rechts bei fremden Nachrichten). Handy: kein Knopf, langer Druck (Inhalt dort nicht markierbar).
+- Leiste: Pille `--surface`, Rand `--line`, Schatten, 6 Emojis 24 px in 44-px-Feldern, gewähltes `--accent-soft`; über dem Inhalt, sonst darunter, nie aus dem
+  Bild; kurzes Aufploppen (nicht bei reduzierter Bewegung). „Wer hat reagiert“: dunkle Blase wie der Toast (`--text` auf `--bg`), Emoji + @Namen.
+- Feed: nur Zusammenfassung „🔥 3 👍 1“ in `--muted` in der Meta-Zeile (nicht antippbar).
+
 ## Prognosen (seit 05.12.2026, Lenny)
 - In „Neuer Beitrag“ unter den Werkzeugen (Trennlinie) ein Schalter wie bei den Mitteilungen (`.pssw`, Fläche `--bg`, Titel fett, ein Satz `--muted`);
   gesperrt (Rohstoffe, Gäste) mit grauem Schalter. Darunter Symbol (Eingabe, Vorschläge als Zeilen mit Symbol fett, Name `--muted`, Markt als Chip;

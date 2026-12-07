@@ -1000,3 +1000,31 @@ body:has(#view .mr) button:focus-visible,body:has(#view .mr) a:focus-visible{out
 /* Kachel „Größte Baustelle“ / „Nächster Schritt“ (07.12.2026, Lenny): antippbar, startet „Gezielt üben“ für dieses Muster (lsFocus) */
 .lstile.lsfoc{text-align:left;align-items:flex-start;margin:0;border:1px solid var(--line);color:var(--text);font-weight:400;min-height:44px}.lstile.lsfoc:hover{background:var(--surface-hover)}
 .lsfg{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:13px;font-weight:700;color:var(--accent-text)}.lsfg svg{width:16px;height:16px}
+/* Emoji-Reaktionen (07.12.2026, Lenny; js/community/reaktionen.js): Chips unter Beitrag, Kommentar und Privatnachricht, eigene hervorgehoben;
+   PC: Smiley-Knopf erscheint beim Darüberfahren; Handy: langer Druck öffnet die Leiste mit 6 Emojis; Blase „wer hat reagiert“ */
+.rxt{position:relative}
+.rxs{display:flex;flex-wrap:wrap;gap:6px}.rxs:empty{display:none}
+button.rxc{display:inline-flex;align-items:center;gap:5px;margin:0;min-height:32px;padding:2px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line-soft);color:var(--text);font-size:14px;font-weight:700;line-height:1}
+button.rxc .rxem{font-size:16px;line-height:1}button.rxc:hover{background:var(--surface-hover)}
+button.rxc.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
+button.rxc:not(:disabled):active{background:var(--accent-soft);color:var(--accent-text);border-color:var(--accent)}
+button.rxadd{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;justify-content:center;width:32px;min-height:32px;height:32px;padding:0;margin:0;border-radius:999px;color:var(--muted);background:var(--surface);border:1px solid var(--line-soft);opacity:0;transition:opacity .12s ease}
+button.rxadd svg{width:18px;height:18px}button.rxadd:hover{color:var(--accent-text);border-color:var(--accent)}button.rxadd::before{content:'';position:absolute;inset:-6px}
+.rxt:hover>button.rxadd,.rxt:hover>.dmb>button.rxadd,button.rxadd:focus-visible{opacity:1}
+@media(hover:none){button.rxadd{display:none}.rxt{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button.rxc{min-height:36px}}
+/* Privatchat: Chips unter der Sprechblase, Smiley neben der Sprechblase */
+.dmm{flex-direction:column;align-items:flex-start;gap:4px}.dmm.me{align-items:flex-end}
+.dmm .dmb{position:relative}.dmm.you .dmb>button.rxadd{top:50%;right:-38px;transform:translateY(-50%)}.dmm.me .dmb>button.rxadd{top:50%;right:auto;left:-38px;transform:translateY(-50%)}
+.dmm .rxs{max-width:78%}.dmm.me .rxs{justify-content:flex-end}
+.cmcm .rxs{margin-top:2px}
+/* Feed: Zusammenfassung „🔥 3 👍 1“ */
+.rxsum{display:inline-flex;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:700;color:var(--muted)}.rxsum[hidden]{display:none}
+/* Leiste und Blase über allem (fest am Fenster) */
+.rxbar{position:fixed;z-index:70;display:flex;gap:2px;padding:5px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);animation:rxin .14s ease-out}
+.rxbar button.rxe{margin:0;min-height:44px;width:44px;padding:0;border:0;border-radius:999px;background:transparent;font-size:24px;line-height:1}
+.rxbar button.rxe:hover{background:var(--surface-hover)}.rxbar button.rxe.on{background:var(--accent-soft)}
+.rxbar button.rxe:not(:disabled):active{background:var(--accent-soft)}
+.rxwho{position:fixed;z-index:71;display:flex;gap:6px;align-items:center;max-width:min(320px,calc(100% - 16px));padding:8px 12px;border-radius:12px;background:var(--text);color:var(--bg);font-size:13px;font-weight:700;line-height:1.35;box-shadow:var(--shadow);pointer-events:none}
+.rxwho .rxwe{font-size:16px}
+@keyframes rxin{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.rxbar{animation:none}button.rxadd{transition:none}}
