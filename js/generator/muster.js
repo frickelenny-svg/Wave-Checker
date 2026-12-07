@@ -81,14 +81,19 @@ function genCx(kind,violate){
  }
 }
 // Ein Abschnitt a→b über n Kerzen mit Zwischenextremen (fr = Anteile der Strecke). Endpunkt b gehört zum nächsten Abschnitt.
+// Seit 07.12.2026 (Lenny: in Welle 1 und 2 waren die Subwellen nicht zu unterscheiden): jede Teilwelle mindestens 2 Kerzen (wenn die Welle lang
+// genug ist), und das Rauschen innerhalb einer Teilwelle bleibt unter 20 % der kleinsten Teilwelle dieser Welle (vorher 30 % der eigenen Spanne:
+// im langen Stück (iii) entstanden Gegenbewegungen so groß wie (ii)). Die Teilpunkte bleiben Extreme ihrer Nachbarschaft (Klemmen auf die Spanne).
+// Der letzte Teilpunkt liegt immer genau bei n (vorher konnte das Nachschieben ihn über die Welle hinaus schieben).
 function leg(a,b,n,fr){
- const k=fr.length-1,w=Array.from({length:k},()=>rnd(.8,1.4)),tot=w.reduce((x,y)=>x+y),idx=[0];let t=0;
- w.forEach(x=>{t+=x;idx.push(Math.round(t/tot*n))});
- for(let j=1;j<=k;j++)if(idx[j]<=idx[j-1])idx[j]=idx[j-1]+1;
- const out=[];
- for(let j=0;j<k;j++){const pa=a+(b-a)*fr[j],pb=a+(b-a)*fr[j+1],lo=Math.min(pa,pb),hi=Math.max(pa,pb);
+ const k=fr.length-1,w=Array.from({length:k},()=>rnd(.8,1.4)),tot=w.reduce((x,y)=>x+y),idx=[0],mn=n>=2*k?2:1;let t=0;
+ w.forEach(x=>{t+=x;idx.push(Math.round(t/tot*n))});idx[k]=n;
+ for(let j=1;j<k;j++)if(idx[j]-idx[j-1]<mn)idx[j]=idx[j-1]+mn;
+ for(let j=k-1;j>0;j--)if(idx[j+1]-idx[j]<mn)idx[j]=idx[j+1]-mn; // von hinten wieder in die Welle holen
+ const out=[],msr=Math.min(...fr.slice(1).map((q,j)=>Math.abs(q-fr[j])))*Math.abs(b-a);
+ for(let j=0;j<k;j++){const pa=a+(b-a)*fr[j],pb=a+(b-a)*fr[j+1],lo=Math.min(pa,pb),hi=Math.max(pa,pb),nz=Math.min((hi-lo)*.3,msr*.2);
   for(let i=idx[j];i<idx[j+1];i++){const s=(i-idx[j])/(idx[j+1]-idx[j]);let x=pa+(pb-pa)*s;
-   if(i>idx[j])x+=(Math.random()-.5)*(hi-lo)*.3;out.push(Math.min(hi,Math.max(lo,x)));}}
+   if(i>idx[j])x+=(Math.random()-.5)*nz;out.push(Math.min(hi,Math.max(lo,x)));}}
  out.idx=idx; // Kerzenindex der Teilpunkte (für die Subwellen-Stufe)
  return out;
 }

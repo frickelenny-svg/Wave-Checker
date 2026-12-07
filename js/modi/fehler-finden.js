@@ -132,15 +132,17 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  // Lernstand (05.12.2026): gefunden = richtig, übersehen (falsch, „Ich weiß nicht“, „Lag daneben“) = falsch mit der gesuchten Regel; „Das meinte ich“ = mit Tipps
  const lsF=r=>lsRec({id:m.ls||(m.ls=lsId()),p:P.key,r,x:r==='e'?null:[id],n:PAT[key].rules[id]?null:{[id]:mt(SR[id].name)},w:r==='e'?null:wv,c:r==='e'?null:lsMini(R.pr,R.mp,P.labels),fin:r!=='?'});
  // Beschriftung: alle Hauptpunkte (weiter außen) und alle Subpunkte jeder Welle, einschließlich des letzten ((v) bzw. (c)); Subwellen in Größe 4 der Schreibweise (seit 27.11.2026)
- const pts=R.mp.map((i,q)=>({i,l:R.lab?R.lab[q]:P.labels[q],far:true}));
- Object.keys(R.spAll).forEach(q=>{const t=R.spAll[q],lab=t.length===5?(R.tri[q]?['(a)','(b)','(c)','(d)','(e)']:['(i)','(ii)','(iii)','(iv)','(v)']):R.wxy[q]?['(w)','(x)','(y)']:['(a)','(b)','(c)'];t.forEach((i,j)=>pts.push({i,l:lab[j],sub:true}))});
+ // Musternamen („2 Running Flat“, „W Zigzag“) erst nach dem Auswerten (07.12.2026, Lenny: sie verrieten z. B. die Alternation); vorher nur die Ziffer bzw. der Buchstabe.
+ // mk: kleiner Punkt genau auf jedem Wendepunkt, verschobene Labels mit feiner Linie zum Punkt (drawS)
+ const pts=fb=>{const a=R.mp.map((i,q)=>({i,l:fb&&R.lab?R.lab[q]:P.labels[q],far:true,mk:true}));
+  Object.keys(R.spAll).forEach(q=>{const t=R.spAll[q],lab=t.length===5?(R.tri[q]?['(a)','(b)','(c)','(d)','(e)']:['(i)','(ii)','(iii)','(iv)','(v)']):R.wxy[q]?['(w)','(x)','(y)']:['(a)','(b)','(c)'];t.forEach((i,j)=>a.push({i,l:lab[j],sub:true,mk:true}))});return a};
  const solution=()=>'Gesucht war: Welle '+inv.join(' oder ')+', Regel „'+mt(SR[id].name)+'“ ('+tag({rules:SR},id)+'). '+SR[id].ex+whyLink(id,{Q:P});
  const FX={}; // aufgefüllte Regelauswahl je Welle
  const render=fb=>{
   let rl=m.w?[...new Set(all.filter(x=>x.wave===m.w||x.wave==='*').map(x=>x.id))]:[];
   if(m.w&&rl.length<3)rl=FX[m.w]||(FX[m.w]=shuffle(rl.concat(shuffle([...new Set(all.map(x=>x.id))].filter(x=>!rl.includes(x))).slice(0,3-rl.length))));
   $('#view').classList.remove('fft-typing');
-  $('#view').innerHTML='<p class="kick">Fehler finden · '+(hard?'Schwer · ':'')+P.title+'</p><p class="task">Diese Zählung enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen. '+(hard?'Wähle die fehlerhafte Welle und beschreibe in eigenen Worten, was falsch ist.':'Wähle die fehlerhafte Welle und die verletzte Regel.')+'</p><div class="chart">'+drawS(R,pts,null)+'</div>'+
+  $('#view').innerHTML='<p class="kick">Fehler finden · '+(hard?'Schwer · ':'')+P.title+'</p><p class="task">Diese Zählung enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen. '+(hard?'Wähle die fehlerhafte Welle und beschreibe in eigenen Worten, was falsch ist.':'Wähle die fehlerhafte Welle und die verletzte Regel.')+'</p><div class="chart">'+drawS(R,pts(fb),null)+'</div>'+
    '<div class="card ffw"><b>Welche Welle?</b><br>'+P.waves.map(w=>'<button data-w="'+w+'" class="'+(m.w===w?'on':'')+'" '+(fb?'disabled':'')+'>Welle '+w+'</button>').join('')+
    (hard?(m.w?'<label class="fftl" for="fft"><b>Was ist falsch?</b> <span class="mut">(1–2 Sätze)</span></label><textarea id="fft" class="ffta" rows="2" maxlength="280" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" placeholder="Beschreibe den Regelverstoß in eigenen Worten" '+(fb?'disabled':'')+'>'+esc(m.txt||'')+'</textarea>'+(fb?'':'<button class="p fftgo" id="fftgo" type="button">Auswerten</button>'):'<br><span class="mut">Tippe zuerst die Welle an, in der du den Fehler vermutest. Danach beschreibst du ihn in eigenen Worten.</span>')+
     '</div><div class="dock"><button class="p" id="go" '+(canGo()&&!fb?'':'disabled')+'>Auswerten</button><button id="dk" '+(fb?'disabled':'')+'>Ich weiß nicht</button></div><div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>':

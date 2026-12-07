@@ -898,3 +898,6 @@ button.why:hover{color:var(--accent-dark);background:none}button.why.f{font-weig
 .glmbox .glmh{margin:0;font-weight:700;color:var(--accent-text)}.glmbox .mut{margin:2px 0 0;font-size:13px}.glmbox .glmines{margin-top:10px}
 .glmbox button.glmine:not(.p){background:var(--surface)}
 .cmgz{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--accent-text)}.cmgz svg{width:15px;height:15px}
+/* Fehler finden (07.12.2026): Punkt auf jedem beschrifteten Wendepunkt, feine Linie zu ausgewichenen Labels */
+.fmk{fill:var(--text);stroke:var(--surface);stroke-width:1}.fmk.wpt2{fill:#4A7DFF;stroke:var(--surface)}
+.flead{stroke:var(--muted);stroke-width:1;opacity:.7}

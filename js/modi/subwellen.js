@@ -25,6 +25,7 @@ function drawS(R,pts,band,vw){
   if(q.set)dots.push('<circle '+(q.sub&&!q.drag?'class="wpt2" ':'')+'cx="'+x+'" cy="'+y+'" r="'+(q.drag?8:6)+'" fill="'+(q.drag?'var(--accent)':'var(--text)')+'" stroke="var(--surface)" stroke-width="'+(q.drag?2.5:1.5)+'"/>'); // gezogener Punkt hervorgehoben (18.11.2026)
   if(q.l==='0'){if(!q.set&&!q.sol)dots.push('<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="var(--muted)"/>');return} // Start: Marker statt „0“
   if(x<-2||x>W+2)return; // Punkt außerhalb der Ansicht: kein Label (sonst stapeln sie sich am Rand)
+  if(q.mk&&!q.set)dots.push('<circle class="'+(q.sub?'wpt2 ':'')+'fmk" cx="'+x+'" cy="'+y+'" r="'+(q.sub?2.6:3.2)+'"/>'); // Fehler finden (07.12.2026): Punkt genau auf dem Wendepunkt
   if(q.sol){const fs=subFs(),t=subTxt(q.l),w=t.length*fs*.62+10,h=fs+7; // Musterlösung (03.12.2026): grau, gestrichelt, ohne Füllung
    dots.push('<circle class="wsolp" cx="'+x+'" cy="'+y+'" r="4.5"/>');
    labs.push({q,sol:1,t,fs,w,h,x:labX(x,t,fs+3),cy:y+(up?-(12+h/2):12+h/2),dir:up?-1:1});return}
@@ -47,6 +48,10 @@ function drawS(R,pts,band,vw){
    for(const[dx,dy]of tries){b.x=Math.max(b.w/2+2,Math.min(W-b.w/2-2,x0+dx));b.cy=y0+b.dir*dy;if(!inY(b.cy))continue;if(!first)first=[b.x,b.cy];if(!box.some(o=>hit(b,o))){first=null;break}}
    if(first)[b.x,b.cy]=first;else if(!inY(b.cy))b.cy=Math.max(b.h/2+1,Math.min(H-b.h/2-1,b.cy))}
   box.push(b)});
+ // Fehler finden (07.12.2026, Lenny: Labels saßen nicht auf den Wendepunkten): Label, das ausweichen musste, mit feiner Linie zu seinem Punkt
+ const lead=[];labs.forEach(b=>{if(!b.q.mk||b.stk||b.sol)return;const px=X(b.q.i),py=Y(R.pr[b.q.i]),ex=Math.max(b.x-b.w/2,Math.min(b.x+b.w/2,px)),ey=Math.max(b.cy-b.h/2,Math.min(b.cy+b.h/2,py));
+  if(Math.abs(b.x-px)>b.w*.3||Math.hypot(ex-px,ey-py)>(b.sub?14:22))lead.push('<line class="flead" x1="'+px+'" y1="'+py+'" x2="'+ex+'" y2="'+ey+'"/>')});
+ s+=lead.join('');
  labs.forEach(b=>{const q=b.q,d=q.drag?' drg':'';if(q.set)L[q.i]={x:b.x,y:b.cy};
   // Richtig gezählt (03.12.2026): die eigenen Labels kurz grün umrandet (.okr), keine zweite Zählung
   if(b.sol)s+='<g class="subsol"><rect class="wsol" x="'+(b.x-b.w/2)+'" y="'+(b.cy-b.h/2)+'" width="'+b.w+'" height="'+b.h+'" rx="4"/><text class="lab wsolt" style="font-size:'+b.fs+'px;dominant-baseline:central" x="'+b.x+'" y="'+b.cy+'">'+b.t+'</text></g>';

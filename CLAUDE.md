@@ -819,6 +819,14 @@ KOM-5 und andere Regeln, die der Generator nicht verletzt, kommen in „Fehler f
 - `tests/fehler-text.js` prüft je Regel mit mehreren Wellen und je Blickwinkel mindestens 3 richtige Formulierungen;
   `tests/generator.js` prüft in Leicht, dass jede beteiligte Welle die Regel anbietet und als richtig zählt.
 
+### Chart und Beschriftung (seit 07.12.2026, Lenny)
+- Musternamen an den Wellen („2 Running Flat“, „W Dreieck“, `R.lab`) erst nach dem Auswerten bzw. „Ich weiß nicht“ (`pts(fb)` in `findSub`); vorher
+  verrieten sie z. B. die Alternation. Jeder beschriftete Wendepunkt hat einen Punkt (`mk`, `.fmk`), ausgewichene Labels eine feine Linie (`.flead`).
+- `leg` (Generator der Subwellen, `js/generator/muster.js`): jede Teilwelle mind. 2 Kerzen, Rauschen unter 20 % der kleinsten Teilwelle (vorher waren
+  Subwellen in Welle 1 und 2 nicht zu unterscheiden), letzter Teilpunkt genau am Wellenende. Gilt auch für „Subwellen zählen“.
+- Test: `node tests/fehler-finden-chart.js [Runden]` (Generator aller Muster: Teilpunkte = Extreme, Kerzen, Gegenbewegungen ≤ 25 %; Handy 390 px und PC:
+  Namen erst danach, Punkte auf der Linie; rund 10 s).
+
 ### Generator: genau ein Verstoß (seit 15.11.2026)
 - Beschriftete Teilmuster (Muster der Wellen 2/4 im Impuls, W/X/Y/Z bei Double Zigzag und Dreifacher Form) kommen aus den echten
   Generatoren (`partF(name)` über `pgFr`, wie in „Wie geht es weiter?“). Dreieck = kontrahierend nach DRE-7 (|A| > |B| > |C| > |D| > |E|),
