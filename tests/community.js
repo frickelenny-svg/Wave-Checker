@@ -181,6 +181,9 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       const up = [...IMG.entries()].filter(([p]) => p.startsWith(g + '/'));
       ok(up.length === 1 && up[0][1].buf.length <= 200 * 1024 && up[0][1].type === 'image/jpeg', 'Bild nicht auf ≤ 200 KB verkleinert (' + (up[0] && up[0][1].buf.length) + ')');
       ok(await page.locator('.cmart .cmimg').evaluate(i => new Promise(r => i.complete ? r(i.naturalWidth > 0) : (i.onload = () => r(true), i.onerror = () => r(false)))), 'Bild lädt nicht');
+      // Antippen = Vollbild mit Zoom (bvOpen, 07.12.2026; Einzelheiten tests/bildansicht.js)
+      await tap('.cmart .cmimg'); await page.waitForSelector('.bv.bvon'); ok(await page.evaluate(() => { const r = BV.img.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && BV.s === BV.fit; }), 'Bild im Vollbild nicht eingepasst');
+      await tap('.bvx'); ok(await page.evaluate(() => !document.querySelector('.bv')), 'Vollbild schließt nicht');
       await tap('.cmart button.cmtx.dn'); await page.waitForSelector('.cmposts,.cmempty'); await idle();
       ok(await nPosts('all-aktien') === 1 && ![...IMG.keys()].some(p => p.startsWith(g + '/')), 'Bildbeitrag samt Bild nicht gelöscht');
       // ---- 3) Tageslimit (5 Beiträge; der gelöschte zählt mit)

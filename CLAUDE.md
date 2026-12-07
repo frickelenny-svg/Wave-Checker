@@ -46,6 +46,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Kopfzeile: hell/dunkel (`themeBtn`), „Zurück zum Regelwerk“, „← Zurück“ (`SCR`, `backTarget`, `backSync`) | `js/ui/kopfzeile.js` |
 | Ränge anzeigen: Rang-Symbol (zugleich Konto-Knopf, `rkAcct`) und Rang-Blatt mit Konto (`rkBtn`, `rkOpen`, `rankSheet`, `rkAcctHtml`), `ranks`, `ranksOpen`, `rankUp`, `rnBadge`, `rnPop` | `js/ui/raenge.js` |
 | Lernbereich (`learn`, `showLearn`, `mdToHtml` samt Inhaltsverzeichnis, `learnGo`, `peek`, Bild-Zoom) | `js/ui/lernen.js` |
+| Bild im Vollbild mit Zoom für Bilder in Privatchats und Beiträgen (`bvOpen`, `bvClose`, `bvKey`, Testzugriff `BV`; seit 07.12.2026, Test `node tests/bildansicht.js`, rund 20 s) | `js/ui/bildansicht.js` |
 | „Warum? Regel ansehen →“: Link an Befunden (`whyLink`), Sprung ins Regelwerk mit Hervorhebung (`whyGo`, `whyFind`, `whyHL`), Community-Frage (`whyAsk`, `whyTitle`), Chart als Bild (`chartPng`); Zuordnung Regel-ID → Stelle | `js/ui/warum.js`, `regel-anker.json` |
 | Kurz-Tutorials (`TUTDEF`, `tutCtx`, `tutStart`, `tutTick`, `tutEnd`), Vorstufen und Weiterspielen (`tutPre`, `tutSet`, `tutNorm`, `tutNext`), Lage der Blase (`tutFit`, `tutPlace`) | `js/ui/tutorial.js` |
 | „Chart durchzählen“ (`count`) | `js/modi/durchzaehlen.js` |

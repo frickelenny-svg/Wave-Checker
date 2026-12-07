@@ -165,7 +165,7 @@ function dmMsgHtml(m){const f=m.file;let a='';
  if(m.chart)return dmChartHtml(m); // geteilter Chart (04.12.2026)
  if(m.fc)return dmFcHtml(m); // geteilte Prognose (05.12.2026 abends, Momentaufnahme)
  if(f&&(f.gone||!f.path))a='<span class="dmgone">'+(f.type==='pdf'?'PDF':'Bild')+' gelöscht (90 Tage ohne Aktivität)</span>';
- else if(f&&f.type==='image')a='<img class="dmimg" src="'+esc(dmUrl(f.path))+'" alt="Bild von '+(m.mine?'dir':esc(CMS.dm&&CMS.dm.user?dmH(CMS.dm.user):''))+'" loading="lazy" onclick="zoom(this)">';
+ else if(f&&f.type==='image')a='<img class="dmimg" src="'+esc(dmUrl(f.path))+'" alt="Bild von '+(m.mine?'dir':esc(CMS.dm&&CMS.dm.user?dmH(CMS.dm.user):''))+'" loading="lazy" tabindex="0" role="button" onclick="bvOpen(this)" onkeydown="bvKey(event,this)">'; // ganzes Bild, Antippen = Vollbild mit Zoom (bvOpen, 07.12.2026)
  else if(f)a='<a class="dmpdf" href="'+esc(dmUrl(f.path))+'" target="_blank" rel="noopener" download="'+esc(f.name||'Datei.pdf')+'">'+DMI.file+'<span>'+esc(f.name||'Datei.pdf')+' · '+dmSize(f.size||0)+'</span></a>';
  return '<div class="dmm '+(m.mine?'me':'you')+'" data-m="'+m.id+'"><div class="dmb'+(f&&f.type==='image'&&!f.gone&&f.path?' pic':'')+'">'+a+(m.body?'<span class="dmt">'+cmTxt(m.body)+'</span>':'')+
   '<span class="dmtm">'+dmTime(m.at)+'</span></div></div>'}

@@ -164,6 +164,10 @@ die Füllung des Labels).
 - Prüf-Abzeichen (`.cmchk`, Pille 12 px fett): „✓ Regelkonform geprüft“ grün getönt, „Subwellen prüfen“ mit Warn-Icon in `--warn-bg`/`--warn-text`,
   „✗ Verstößt gegen eine Regel“ rot getönt, „Ausgeblendet, wird geprüft“ in Warnfarben. Im Beitrag ein Kasten mit Abzeichen, Prüftext und dem
   Hinweis „… nach dem Regelwerk geprüft, keine Kursprognose oder Anlageempfehlung.“
+- Bilder in Chats (seit 07.12.2026): im Privatchat ganz und im Seitenverhältnis, höchstens 360 px hoch (bzw. halbe Fensterhöhe) und 320 px breit, kleine Bilder
+  in Originalgröße, Blase so breit wie das Bild. Antippen (auch im Beitrag) = Vollbild `bvOpen`: Fläche `rgba(11,27,58,.96)`, Bild eingepasst (höchstens 2 ×),
+  oben rechts Knöpfe − + „Einpassen“ „Schließen ✕“ (44 px, `--surface`); zwei Finger, Mausrad, Doppeltipp zoomen, Verschieben bis zur Bildkante, Tipp daneben
+  oder Esc schließt.
 - Beitrag: Name, Abzeichen, Zeit; Titel 1,4 rem; Bild in voller Breite (weißer Grund, antippen vergrößert, Hinweis 11 px); Text; Aktionen als
   Textknöpfe: „↑ Upranken“ (Pille mit Rand, `--accent-text`, nur wenn möglich), „Löschen“ (`--bad`), „Melden“ (`--muted`). Kommentare als
   eigene Karten (Ecken 16 px), Überschrift „3 Kommentare“ klein in Großbuchstaben. Das Schreibfeld steht als Karte unter den Kommentaren

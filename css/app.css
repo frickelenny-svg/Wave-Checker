@@ -508,7 +508,15 @@ main:has(.cmdm) header{display:none}main:has(.cmdm){padding-top:24px}
 .dmb{max-width:78%;display:flex;flex-direction:column;gap:4px;padding:9px 12px;border-radius:18px 18px 18px 4px;background:var(--surface);color:var(--text);border:1px solid var(--line-soft);font-size:15px;line-height:1.4;overflow-wrap:anywhere}
 .dmm.me .dmb{border-radius:18px 18px 4px 18px;background:var(--accent);border-color:var(--accent);color:#fff}
 .dmb.pic{padding:6px 6px 8px}.dmt{padding:0 2px}.dmtm{align-self:flex-end;font-size:11px;color:var(--muted)}.dmm.me .dmtm{color:#fff}
-.dmimg{display:block;max-width:100%;max-height:260px;border-radius:12px;background:#FFFFFF;cursor:zoom-in}
+/* Bild im Privatchat (07.12.2026, Lenny): ganz und im richtigen Seitenverhältnis (vorher in der Blase gestreckt bzw. gestaucht), höchstens 360 px hoch */
+.dmimg{display:block;align-self:flex-start;width:auto;height:auto;max-width:100%;max-height:360px;max-height:min(360px,50svh);object-fit:contain;border-radius:12px;background:#FFFFFF;cursor:zoom-in}
+.dmb.pic{max-width:min(78%,320px)}.dmimg:focus-visible,.cmimg:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* Bild im Vollbild (bvOpen, js/ui/bildansicht.js, 07.12.2026) */
+.bv{position:fixed;inset:0;z-index:60;background:rgba(11,27,58,.96);touch-action:none;overscroll-behavior:contain;cursor:zoom-out;user-select:none;-webkit-user-select:none}
+.bv .bvi{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;opacity:0;cursor:zoom-in;-webkit-user-drag:none}
+.bv.bvon .bvi{opacity:1}.bv.bvz .bvi{cursor:grab}.bv.bvz .bvi:active{cursor:grabbing}
+.bvbar{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:max(12px,env(safe-area-inset-top)) 12px 8px;cursor:default}
+.bvbar button{min-height:44px;min-width:44px;margin:0;background:var(--surface);color:var(--text);font-weight:700}.bvbar .bvb{font-size:20px;padding:0 12px}.bvbar .bvfit{font-size:14px}
 a.dmpdf{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:10px;background:var(--chip);color:inherit;text-decoration:none;font-size:13px;font-weight:700}
 .dmm.me a.dmpdf{background:rgba(255,255,255,.18)}a.dmpdf svg{width:22px;height:22px;flex:none}a.dmpdf span{overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
 .dmgone{font-size:13px;font-style:italic}
