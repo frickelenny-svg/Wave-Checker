@@ -354,7 +354,22 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
   Tagesaufgabe (weiß, damit sie sich davon abhebt), PC/iPad im Rang-Blatt über „Mein Lernstand“, außerdem im Lernstand. Nichts fällig = keine Karte.
 - „Deine Woche“ (`.lswk`): weiße Karte, drei Felder auf `--bg` (Ecken 14 px): Runden mit „Vorwoche: 8“, „beim 1. Versuch richtig“, „am meisten geübt“; darunter
   „Aufgestiegen: …“ (Pfeil hoch, grün) bzw. „Abgerutscht: …“ (Pfeil runter, rot), angemeldet ein Satz zum Wochenrückblick in `--muted`.
-- Rang-Blatt: Zeile „Mein Lernstand“ (wie „@Name“, kleiner Kicker „Nur für dich sichtbar“, Knopf „Ansehen“) unter „Alle Ränge ansehen“.
+- Rang-Blatt: seit 07.12.2026 keine eigene Zeile mehr, der Knopf heißt „Meine Ränge & Lernstand“ (Lernstand steht unter dem Baum in „Meine Ränge“).
+
+## Meine Ränge (seit 07.12.2026, Lenny)
+- Breite wie „Mein Lernstand“ (760 px), Überschrift „Meine Ränge“ (Bricolage 800), darunter „Verdiene Ränge pro Muster und Übung.“ in `--muted`.
+- Krone (SVG, bis 260 px breit): 7 Zacken mit Kugel, Band mit 7 Punkten. Zacken ohne Gold: Fläche `--rk0` 28 % auf `--surface`, Rand `--rk0`; ab Gold Fläche `--r3`,
+  Rand `--r3t`. Darunter „3 von 7“ (Bricolage 800) „Kategorien in Gold“, klein „Alle 7 in Gold = Elliott-Meister“. Voll: Band gold, goldener Schein, Titel
+  „Elliott-Meister“ (Bricolage 800, `--r3t`), „Rang teilen“; einmal Hineinwippen (1,2 s) und Konfetti in Rangfarben (1,7 s). Bewegung reduzieren: nichts davon.
+- Baum: drei Spalten Muster | Stamm (36 px, PC 56 px) | Spielmodi, Kicker „MUSTER“ und „SPIELMODI“ (12 px Großbuchstaben `--muted`). Stamm 6 px senkrecht in der
+  Rangfarbe der Wurzel, Aststücke 4 px, vom Knoten waagerecht und mit Bogen (14 px) zum Stamm. Knoten: Ecken 16 px, mind. 64 px hoch, Rand 2 px in Rangfarbe,
+  Fläche Rangfarbe 12–14 % auf `--surface`, Medaille weiß im Kreis (32 px) in Rangfarbe, Name 13,5 px fett (PC 14,5), Rang 12 px fett in `--r1t…--r4t`,
+  Balken 4 px (`--accent`) bis zum nächsten Rang. Ohne Rang: Rand gestrichelt `--rk0`, Fläche `--surface`, „ohne Rang“ in `--muted`. Wurzel mittig unten
+  (bis 280 px) mit Kicker „STAMM“. Grau `--rk0`: hell #A7B1C4, dunkel #4B5C8E. Darunter Hinweis und Legende der Rangfarben.
+- Blatt eines Knotens: wie das Rang-Blatt (von unten, Medaille 64 px, Kicker „MUSTER · SILBER“, Name, ✕), Abschnitte mit Kicker: „BIS GOLD“ mit Balken 8 px in der
+  Farbe des nächsten Rangs und offenen Anforderungen als Liste, „MEIN LERNSTAND“ (Zeilen wie im Lernstand), „HÄUFIGSTE FEHLER“ (Liste mit „Warum?“), blauer Knopf
+  „Gezielt üben“ mit Trend-Icon, aufklappbar „Weitere Übungen für diesen Rang“, Link „Rang teilen“.
+- Unter dem Baum nach einer Trennlinie „NUR FÜR DICH SICHTBAR“ / „Mein Lernstand“ (Bricolage 800) mit Kacheln, „Heute fällig“, „Schwächstes Muster üben“, „Deine Woche“.
 
 ## Rang-Symbol und Rang-Blatt (seit 30.11.2026, Vorlage „RangStats“)
 - Kopfzeile rechts, statt der Pillen Level/Punkte/Serie: Pille (Rand 1,5 px in Rangfarbe `--r1…--r4`, Schrift `--r1t…--r4t`, ohne Rang `--line`/`--muted`)

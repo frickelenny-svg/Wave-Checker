@@ -1,7 +1,7 @@
 # Mein Lernstand (seit 05.12.2026, Lenny)
 
-Persönliche Statistik, wie sicher man jedes Muster beherrscht. Nur für den Nutzer selbst sichtbar. Erreichbar über das Rang-Blatt
-(Zeile „Mein Lernstand“), über „Heute fällig“ und über die Mitteilung „Wochenrückblick“. Gestaltung: DESIGN.md, Abschnitt „Mein Lernstand“.
+Persönliche Statistik, wie sicher man jedes Muster beherrscht. Nur für den Nutzer selbst sichtbar. Seit 07.12.2026 Teil der Seite „Meine Ränge“
+(js/ui/meine-raenge.js: Lernstand je Muster im Blatt jedes Knotens, Übersicht unter dem Baum), erreichbar über das Rang-Blatt, über „Heute fällig“ und über die Mitteilung „Wochenrückblick“. Gestaltung: DESIGN.md, Abschnitt „Mein Lernstand“.
 
 | Teil | Datei |
 |---|---|
@@ -46,7 +46,7 @@ letzte 5 Fehler als kleine Charts (Antippen = Vollbild mit roter Welle und „Di
 - **Heute fällig** (Teil 2): Wiederholung je Muster nach 1, 3, 7, 14, 30 Tagen (`LS_CFG.wiederholung`). Berechnet aus dem Verlauf (`lsDue`), kein eigener Speicher,
   also auf allen Geräten gleich. Erstes Ergebnis bzw. falsch → erste Stufe (morgen); richtig beim 1. Versuch ab dem Fälligkeitstag → nächste Stufe; mit Tipps ab
   dem Fälligkeitstag → Stufe bleibt, neu ab heute; vor dem Fälligkeitstag → nichts (zu früh). Eigene Charts zählen nicht. Kalendertag in Ortszeit.
-- Karte „Heute fällig“: Handy auf der Startseite unter der Tagesaufgabe, PC/iPad im Rang-Blatt (über „Mein Lernstand“), dazu im Lernstand. Ohne fällige Muster
+- Karte „Heute fällig“: Handy auf der Startseite unter der Tagesaufgabe, PC/iPad im Rang-Blatt, dazu unter dem Baum in „Meine Ränge“. Ohne fällige Muster
   keine Karte. Ein Klick (`lsDueStart`) = gemischte Serie, eine Runde je fälligem Muster (höchstens `faelligMax` = 5, am längsten überfällige zuerst), abwechselnd
   durchzählen und Fehler finden. Ende: je Muster Ergebnis, Stufe und „nächste Wiederholung in … Tagen“.
 

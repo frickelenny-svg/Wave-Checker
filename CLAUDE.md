@@ -25,8 +25,9 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Schriften (woff2, Latin, OFL-Lizenz), `@font-face` oben in `css/app.css` | `fonts/` |
 | Impressum, Datenschutz, Community-Regeln (`RECHT`, `recht`, `rechtBack`, `rechtFuss`, `rechtA`) | `js/ui/rechtliches.js` |
 | Feedback (Tally), Zufall mit Startwert, `?chart=` (`fbOpen`, `fbData`, `fbRound`, `fbReg`, `fbLoad`, `FBRND`) | `js/ui/feedback.js` |
+| Seite „Meine Ränge“ (seit 07.12.2026): Krone „Elliott-Meister“ mit 7 Zacken (`mrCrown`, Feier `mrParty`), Fähigkeitenbaum Muster · Stamm · Spielmodi (`ranks`, `mrPage`, `mrNode`), Blatt je Knoten mit Fortschritt, Lernstand, häufigsten Fehlern, „Gezielt üben“ (`mrOpen`, `mrClose`, `mrErr`, `mrWeak`), Rückweg aus dem Muster-Detail (`mrBack`); darunter der Rest von „Mein Lernstand“ | `js/ui/meine-raenge.js` |
 | „Mein Lernstand“: Erfassen (`lsRec`, `lsFail`, `lsOk`, `lsErrs`), Bewertung (`lsStats`, `lsPat`, `lsDetail`, `lsTopRule`), „Heute fällig“ (`lsDue`, `lsDueList`), Woche (`lsWeek`), Musterbaum `LSTREE` | `js/lernstand/erfassung.js` |
-| „Mein Lernstand“: Ansicht (`lernstand`, `lsShow`, `lsZoom`), Karten „Heute fällig“/„Deine Woche“ (`lsDueHtml`, `lsDueStart`, `lsWeekHtml`), Serien „Gezielt üben“/gemischt (`LSU`, `lsuStart`, `lsuNext`, `lsuEnd`) | `js/lernstand/anzeige.js` |
+| „Mein Lernstand“: Detail eines Musters (`lsShow`, `lsZoom`; `lernstand()` leitet seit 07.12.2026 auf „Meine Ränge“ um), Karten „Heute fällig“/„Deine Woche“ (`lsDueHtml`, `lsDueStart`, `lsWeekHtml`), Serien „Gezielt üben“/gemischt (`LSU`, `lsuStart`, `lsuNext`, `lsuEnd`) | `js/lernstand/anzeige.js` |
 | Alle Styles, Design-Tokens (CSS-Variablen hell/dunkel in `:root`) | `css/app.css` |
 | Regeln Impuls, Zigzag + Grundlagen (`L`, `FLIP`, `mt`, `pct`, `PAT`) | `js/regeln/impuls-zigzag.js` |
 | Regeln Flats / Dreiecke / Diagonalen / komplexe Korrekturen | `js/regeln/flat.js`, `dreieck.js`, `diagonale.js`, `kombination.js` |
@@ -44,7 +45,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Wegführer, Intro, Hintergrund-Chart, Fortschritt zurücksetzen (`resetDo`, `RSKEYS`; Knopf im Rang-Blatt `rkResetHtml`) | `js/ui/wegfuehrer.js` |
 | Musterwahl nach Stufen (`pick`, `go`, `STUFEN`) | `js/ui/menue.js` |
 | Kopfzeile: hell/dunkel (`themeBtn`), „Zurück zum Regelwerk“, „← Zurück“ (`SCR`, `backTarget`, `backSync`) | `js/ui/kopfzeile.js` |
-| Ränge anzeigen: Rang-Symbol (zugleich Konto-Knopf, `rkAcct`) und Rang-Blatt mit Konto (`rkBtn`, `rkOpen`, `rankSheet`, `rkAcctHtml`), `ranks`, `ranksOpen`, `rankUp`, `rnBadge`, `rnPop` | `js/ui/raenge.js` |
+| Ränge anzeigen: Rang-Symbol (zugleich Konto-Knopf, `rkAcct`) und Rang-Blatt mit Konto (`rkBtn`, `rkOpen`, `rankSheet`, `rkAcctHtml`), `ranksOpen`, `rankUp`, `rnBadge`, `rnPop` | `js/ui/raenge.js` |
 | Lernbereich (`learn`, `showLearn`, `mdToHtml` samt Inhaltsverzeichnis, `learnGo`, `peek`, Bild-Zoom) | `js/ui/lernen.js` |
 | Bild im Vollbild mit Zoom für Bilder in Privatchats und Beiträgen (`bvOpen`, `bvClose`, `bvKey`, Testzugriff `BV`; seit 07.12.2026, Test `node tests/bildansicht.js`, rund 20 s) | `js/ui/bildansicht.js` |
 | „Warum? Regel ansehen →“: Link an Befunden (`whyLink`), Sprung ins Regelwerk mit Hervorhebung (`whyGo`, `whyFind`, `whyHL`), Community-Frage (`whyAsk`, `whyTitle`), Chart als Bild (`chartPng`); Zuordnung Regel-ID → Stelle | `js/ui/warum.js`, `regel-anker.json` |
@@ -103,7 +104,7 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
   **Neuer Modus bzw. neue Prüfung: `lsRec` aufrufen, sonst fehlt er im Lernstand.**
 - Bewertung und Grenzen nur in `LS_CFG` (`js/konfig.js`): Punkte 1/0,5/0, letzte 30, jüngere stärker, Stufen neu/lernend/sicher/gemeistert, Trend 30 gegen 30 Tage,
   Wiederholung 1/3/7/14/30 Tage (aus dem Verlauf berechnet, `lsDue`, kein eigener Speicher).
-- Ansicht über das Rang-Blatt (`#rkls`), „Heute fällig“ (Handy Startseite unter der Tagesaufgabe, PC/iPad im Rang-Blatt, Lernstand; nichts fällig = keine Karte),
+- Ansicht seit 07.12.2026 in „Meine Ränge“ (siehe unten; Rang-Blatt „Meine Ränge & Lernstand“, `#rkls` entfällt), „Heute fällig“ (Handy Startseite unter der Tagesaufgabe, PC/iPad im Rang-Blatt, Lernstand; nichts fällig = keine Karte),
   Mitteilung „Wochenrückblick“ (`?lernstand=1`, sonntags 18 Uhr UTC, Schalter anfangs aus). Serien: `LSU` (gleiche Funktion für „Gezielt üben“ und gemischt), „Nächster
   Chart“ über `tutNext` → `lsuNext`; `#back` während einer Serien-Runde → Lernstand. `findSub(key, lvl, regel)` erzeugt seit Teil 1 auch eine gewünschte Regel.
 - Konto: Gäste nur lokal, Konten über `learn_save`/`learn_list`; Anmelden übernimmt alle lokalen Einträge, Abmelden/anderes Konto löscht sie im Browser (`lsAcct` aus
@@ -112,6 +113,19 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
   jedem Abruf neu ist; jedes Neuzeichnen holte erneut ab und sprang nach oben (rund 200 Abrufe pro Sekunde). Jetzt Vergleich nur der Einträge (`lsSig`), Scrollposition bleibt.
 - Tests: `node tests/lernstand-db.js` (ohne Browser, rund 2 s) und `node tests/lernstand.js` (Playwright, Handy/iPad/PC, rund 110 s). Nach Änderungen an Prüfungen
   oder Ergebnissen eines Modus, an `lsRec`, an Push oder am Konto zusammen mit `tests/push-db.js`, `tests/fortschritt.js` und `tests/konto.js`.
+
+## „Meine Ränge“ als Fähigkeitenbaum (seit 07.12.2026, Lenny)
+- `js/ui/meine-raenge.js`, Gestaltung DESIGN.md „Meine Ränge“. Einleitung „Verdiene Ränge pro Muster und Übung.“ (Datumshinweis und „Ein erreichter Rang bleibt“ entfallen).
+- Krone: 7 Zacken = die 7 Kategorien aus `RCATS` (Grundbegriffe & Fibonacci, Impuls, Zigzag, Flats, Dreiecke, Diagonalen, Komplexe Korrekturen); Zacken gold ab Gold,
+  „3 von 7“; alle 7 = `o.master` = volle Krone, „Elliott-Meister“, Konfetti (nicht bei reduzierter Bewegung). Die Spielmodi zählen nicht für die Krone.
+- Baum: links die 6 Muster-Kategorien, rechts die 6 Spielmodi (`MONAME`), Stamm und Wurzel = Grundbegriffe & Fibonacci (die 7. Kategorie ist kein Muster, nur Quiz).
+  Knoten und Aststück in der Rangfarbe, Stamm in der Farbe der Wurzel, ohne Rang grau (`--rk0`). Hervorhebung nach Aufstiegen weiter über `ranks(fromLearn, hl)` (`.mrn.rkhl`).
+- Tipp auf einen Knoten (`mrOpen`): Fortschritt zum nächsten Rang (offene Anforderungen), Muster-Kategorie: Lernstand je Muster (Zeile → `lsShow`, „← Meine Ränge“
+  öffnet wieder dieses Blatt, `mrBack`), häufigste Fehler mit „Warum?“, „Gezielt üben“ (schwächstes Muster der Kategorie), „Weitere Übungen“; Spielmodus: Fehler in
+  diesem Modus, „… spielen“, „Gezielt üben“; Wurzel: Quiz. „Mein Lernstand“ (Kacheln, Heute fällig, Deine Woche) steht unter dem Baum; `lernstand()` und `?lernstand=1`
+  führen hierher, das Rang-Blatt hat nur noch „Meine Ränge & Lernstand“.
+- Test: `node tests/meine-raenge.js` (Playwright, Handy 390/PC, keine Ränge/gemischt/alles Gold, hell und dunkel, rund 35 s; `SHOTS=Ordner`). Angepasst: `tests/lernstand.js`,
+  `tests/navigation.js`, `tests/rangaufstieg.js`.
 
 ## „Warum? Regel ansehen →“ (seit 05.12.2026, Lenny)
 - Zuordnung jeder Regel-ID (PAT, W4-3, Subwellen-Regeln `s:…` aus „Fehler finden“, interne `SUB-3`/`SUB-5`/`SUB-K` der Unterteilungsprüfung, `IMP-4` für

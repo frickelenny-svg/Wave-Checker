@@ -62,7 +62,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     // 1) Ohne neue Ränge
     let B = await bdg(); ok(B.el && B.txt === undefined, 'Abzeichen ohne neuen Rang');
     await tapSel(SEL); ok(await page.evaluate(() => !document.querySelector('#rku') && !!document.querySelector('.rks .rkall')), 'ohne neue Ränge nicht das Rang-Blatt');
-    await tapSel('.rks .rkall'); ok(await page.evaluate(() => !document.querySelector('.rks') && /Meine Ränge/.test(document.querySelector('#view h2').textContent)), '„Alle Ränge ansehen“ führt nicht zur Ränge-Seite');
+    await tapSel('.rks .rkall'); ok(await page.evaluate(() => !document.querySelector('.rks') && /Meine Ränge/.test(document.querySelector('#view h1').textContent)), '„Alle Ränge ansehen“ führt nicht zur Ränge-Seite');
     // 2) Ein Rangaufstieg über echte gelöste Übungen (10 Impulse = Bronze)
     await page.evaluate(() => { for (let i = 0; i < 10; i++) exSolved('imp', 0); });
     ok(await page.evaluate(() => /Neuer Rang: Bronze in Impulsen/.test(document.querySelector('#toast').textContent)), 'keine Rang-Meldung');
@@ -74,7 +74,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     // 3) Aufstiegs-Ansicht
     let hint = await openUp(); ok(hint === 'Bronze im Impuls', 'Hinweis im Rang-Blatt: ' + hint); let V = await rankUpView();
     ok(V && V.h === 'Impuls' && V.t === 'Bronze im Impuls! Nächstes Ziel: Silber' && V.badges.join('>') === 'Noch kein Rang>Bronze', 'Aufstiegs-Ansicht falsch: ' + JSON.stringify(V));
-    await tapSel('#rkall'); ok(await page.evaluate(() => { const h = [...document.querySelectorAll('.card.rkhl h2')].map(e => e.textContent); return h.length === 1 && /^Impuls/.test(h[0]); }), 'Impuls nicht hervorgehoben');
+    await tapSel('#rkall'); ok(await page.evaluate(() => { const h = [...document.querySelectorAll('.mrn.rkhl b')].map(e => e.textContent); return h.length === 1 && /^Impuls/.test(h[0]); }), 'Impuls nicht hervorgehoben');
     await home(); B = await bdg(); ok(B.txt === undefined && !B.red, 'Abzeichen nach dem Ansehen noch da');
     await reload(); B = await bdg(); ok(B.txt === undefined, 'Abzeichen nach Neuladen wieder da');
     // 4) Mehrere: Zigzag und Flats neu (Bronze), Impuls Bronze → Silber (30 Übungen, Quiz 70 %)
@@ -93,7 +93,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     ok(seen.join(',') === 'Zigzag,Flats,Impuls', 'Reihenfolge der Karten (wie aufgestiegen): ' + seen.join(','));
     ok(V && V.badges.join('>') === 'Bronze>Silber' && V.t === 'Silber im Impuls! Nächstes Ziel: Gold', 'Verbesserung Impuls: ' + JSON.stringify(V));
     await swipe(-1); ok(await page.evaluate(() => !!document.querySelector('#rkall')), 'Wischen über die letzte Karte hinaus verlässt die Ansicht');
-    await tapSel('#rkall'); ok(await page.evaluate(() => [...document.querySelectorAll('.card.rkhl h2')].map(e => e.textContent.split(' ')[0]).join(',') === 'Impuls,Zigzag,Flats'), 'nicht alle drei hervorgehoben');
+    await tapSel('#rkall'); ok(await page.evaluate(() => [...document.querySelectorAll('.mrn.rkhl b')].map(e => e.textContent.split(' ')[0]).join(',') === 'Impuls,Zigzag,Flats'), 'nicht alle drei hervorgehoben');
     await home(); B = await bdg(); ok(B.txt === undefined, 'Abzeichen nach mehreren noch da'); await reload(); B = await bdg(); ok(B.txt === undefined, 'nach Neuladen wieder da');
     // Verbesserung Bronze → Silber als Karte
     await page.evaluate(() => { localStorage.setItem('waveChecker.rankNew', JSON.stringify({ l: [{ c: 'Impuls', f: 1, t: 2 }], pop: 0 })); }); await reload();

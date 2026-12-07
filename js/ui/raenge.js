@@ -27,13 +27,13 @@ function rankSheet(){if(RKS)return;const NL=rnList();rnSeenAll(NL);const l=lvNow
   '<div class="rkpr"><span><span>Level '+l+'</span><span>'+(nx?RNAME[r+1]+' ab Level '+nx:'Höchster Rang')+'</span></span><span class="rkbar" role="progressbar" aria-label="Fortschritt bis zum nächsten Rang" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(pr*100)+'"><i class="r'+r+'" style="width:'+Math.round(pr*100)+'%"></i></span></div>'+
   '<div class="rkst"><div><b id="rklv">'+l+'</b><span>Level</span></div><div><b id="pt">'+st.pts+'</b><span>Punkte</span></div><div><b id="sr">'+st.streak+'</b><span>Serie</span></div></div>'+
   '<p class="rkh">Ränge je Modus</p><div class="rkml">'+Object.keys(MONAME).map(id=>'<span><span>'+MONAME[id]+'</span>'+rkBadge(moRank(id))+'</span>').join('')+'</div>'+
-  '<button class="rkall">Alle Ränge ansehen</button>'+
-  lsDueHtml()+'<div class="rkrow rkls"><span><span class="rksm mut">Nur für dich sichtbar</span><b>Mein Lernstand</b><span class="rksm mut">Welche Muster du schon beherrschst, gezielt üben</span></span><button id="rkls">Ansehen</button></div>'+ // 05.12.2026
+  '<button class="rkall">Meine Ränge &amp; Lernstand</button>'+ // seit 07.12.2026 ein Einstieg: „Mein Lernstand“ ist in „Meine Ränge“ eingegliedert (vorher eigene Zeile #rkls)
+  lsDueHtml()+
   rkAcctHtml()+rkResetHtml()+'</div>';
  const close=()=>rkClose();o.querySelector('.rkx').onclick=close;o.onclick=e=>{if(e.target===o)close()};
  o.querySelector('.rkall').onclick=()=>{rkClose();$('#menu').hidden=false;ranks()};
  const on=(q,fn)=>{const e=o.querySelector(q);if(e)e.onclick=fn};
- on('#rkls',()=>{rkClose();lernstand()});on('#rkup',()=>{rkClose();$('#menu').hidden=false;rankUp(0,false,NL)});on('#rklogin',()=>{rkClose();cmGo('login')});on('#rkgal',()=>{rkClose();charts()});on('#rkst',()=>{rkClose();statistik()});on('#rkfc',()=>{rkClose();cmGo('fc')});on('#rkhd',()=>{rkClose();cmGo('handle')});
+ on('#rkup',()=>{rkClose();$('#menu').hidden=false;rankUp(0,false,NL)});on('#rklogin',()=>{rkClose();cmGo('login')});on('#rkgal',()=>{rkClose();charts()});on('#rkst',()=>{rkClose();statistik()});on('#rkfc',()=>{rkClose();cmGo('fc')});on('#rkhd',()=>{rkClose();cmGo('handle')});
  on('#rkout',async()=>{rkClose();await cmLogout()});on('#psinstb',()=>PUSHBIP&&!pushIOS()?pushInstall():pushHowTo());on('#rkdel',async()=>{if(await cmAcctDelete())rkClose()});rkResetBind(o);
  const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}};addEventListener('keydown',key,true);
  RKS={o,key,y,btn:document.activeElement};document.documentElement.classList.add('fbo-on');document.body.appendChild(o);o.focus({preventScroll:true});
@@ -100,40 +100,4 @@ function rankUp(i,fromLearn,L){L=L||rnList();if(!L.length)return ranks(fromLearn
   if(dx<0&&!last)rankUp(i+1,fromLearn,L);else if(dx>0&&i)rankUp(i-1,fromLearn,L)};
  box.onpointercancel=()=>{sx=null};
  window.scrollTo(0,0);}
-// „Rang verdienen“: Quiz der Kategorie und „Chart durchzählen“ mit ihren Mustern; vor Platin zusätzlich „Muster erkennen – Schwer“
-function earnOpts(cat,lv){const keys=Object.keys(RCAT).filter(k=>RCAT[k]===cat);
- return '<p class="mut">Damit kommst du weiter:</p><p><button class="p" data-eq="'+esc(cat)+'">Quiz: '+esc(cat)+'</button>'+
-  keys.map(k=>'<button data-ec="'+k+'">Chart durchzählen: '+PAT[k].title+'</button>').join('')+
-  (keys.length&&lv===3?'<button data-ec="hard">Muster erkennen – Schwer</button>':'')+'</p>'+
-  (keys.length?'<p class="mut">Auch Fehler finden, Muster erkennen, Subwellen zählen und die Tagesaufgabe zählen, wenn der Chart '+(keys.length>1?'eines dieser Muster':'dieses Muster')+' zeigt.'+
-   (lv===3?' Für Platin zählen bei „schwer“ nur Muster erkennen – Schwer und die Tagesaufgabe.':'')+'</p>':'');}
-// Seite „Meine Ränge“; fromLearn: aus dem Lernbereich geöffnet (Zurück führt zum Regelwerk)
-function ranks(fromLearn,hl){hl=hl||[]; // hl: Kategorien, die gerade aufgestiegen sind (kurz hervorgehoben)
-pathMark('ranks');rankCheck();const o=rLoad(),ex=o.ex||{},qc=qLoad().cats||{};
- if(fromLearn){PEEK=null;if(!LEARN)enterLearn();$('#tolearn').hidden=true;$('#menu').hidden=false}
- const badge=lv=>'<span class="badge r'+lv+'">'+(lv?ICON.medal:'')+RNAME[lv]+'</span>';
- $('#view').innerHTML='<h2>Meine Ränge</h2><p class="mut">Ränge gibt es pro Kategorie für Quiz und gelöste Übungen. Ein erreichter Rang bleibt. Übungen werden erst ab dem '+RSTART+' gezählt, Quiz-Antworten von vorher zählen mit.</p>'+
-  '<div class="card'+(o.master?' daily':'')+(hl.includes('m')?' rkhl':'')+'"><b>Gesamtrang Elliott-Meister</b> '+(o.master?badge(4).replace('Platin','Elliott-Meister'):'<span class="mut">alle Kategorien mindestens Gold ('+RCATS.filter(c=>((o.rank||{})[c]||0)>=3).length+' von '+RCATS.length+')</span>')+
-  (o.master?'<p><button data-share="m">Rang teilen</button></p>':'')+'</div>'+
-  RCATS.map((c,i)=>{const lv=(o.rank||{})[c]||0,e=ex[c]||{solved:0,noTip:0,hard:0},q=qc[c]||{},l=q.last||[],nx=lv<4?rNeeds(c,lv+1):null;
-   const prog=nx?(nx.or?Math.max(...nx.list.map(r=>Math.min(1,r.have/r.need))):nx.list.reduce((s,r)=>s+Math.min(1,r.have/r.need),0)/nx.list.length):1;
-   const open=nx?nx.list.filter(r=>r.have<r.need).map(r=>r.txt):[];
-   return '<div class="card'+(hl.includes(c)?' rkhl':'')+'"><h2>'+esc(c)+' '+badge(lv)+'</h2><p class="mut">Quiz: '+(q.correct||0)+' richtig'+(l.length?', '+Math.round(l.reduce((a,b)=>a+b,0)/l.length*100)+' % der letzten '+l.length:'')+
-    (c==='Grundbegriffe & Fibonacci'?'':' · Übungen: '+e.solved+' gelöst, '+e.noTip+' ohne Tipp, '+e.hard+' schwer/Tagesaufgabe')+'</p>'+
-    (nx?'<div class="bar"><i style="width:'+Math.round(prog*100)+'%"></i></div><p>Bis '+RNAME[lv+1]+': '+open.join(nx.or?' oder ':' und ')+'.</p>':'<p class="ok">Höchster Rang erreicht.</p>')+
-    '<p>'+(lv<4?'<button class="p" data-earn="'+i+'">Rang verdienen</button>':'')+(lv?'<button data-share="'+i+'">Rang teilen</button>':'')+'</p>'+
-    (lv<4?'<div id="earn-'+i+'" hidden>'+earnOpts(c,lv)+'</div>':'')+'</div>'}).join('')+
-  '<h2 class="rkmh">Ränge je Spielmodus</h2><p class="mut">Gelöste Runden je Modus, gezählt ab dem 30.11.2026. Bronze 10, Silber 30, Gold 60 (davon 10 ohne Tipp), Platin 120 (davon 30 ohne Tipp).</p>'+
-  Object.keys(MONAME).map(id=>{const lv=moRank(id),x=(o.mo||{})[id]||{solved:0,noTip:0},q=lv<4?MOREQ[lv+1]:null,pr=q?Math.min(1,(Math.min(1,x.solved/q.n)+(q.t?Math.min(1,x.noTip/q.t):1))/2):1;
-   return '<div class="card'+(hl.includes('mo:'+id)?' rkhl':'')+'"><h2>'+MONAME[id]+' '+badge(lv)+'</h2><p class="mut">'+x.solved+' gelöst, '+x.noTip+' ohne Tipp</p>'+
-    (q?'<div class="bar"><i style="width:'+Math.round(pr*100)+'%"></i></div><p>Bis '+RNAME[lv+1]+': '+q.n+' gelöste Runden'+(q.t?', davon '+q.t+' ohne Tipp':'')+'.</p>':'<p class="ok">Höchster Rang erreicht.</p>')+'</div>'}).join('')+
-  '<p id="shareMsg" class="mut"></p>'+(fromLearn?'<p><button onclick="showLearn()">← Zum Regelwerk</button></p>':'');
- // „Rang verdienen“ klappt die passenden Übungen der Kategorie auf
- document.querySelectorAll('[data-earn]').forEach(b=>b.onclick=()=>{const d=$('#earn-'+b.dataset.earn);d.hidden=!d.hidden});
- document.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>quizStart(b.dataset.eq));
- document.querySelectorAll('[data-ec]').forEach(b=>b.onclick=()=>{LEARN=PEEK=null;$('#menu').hidden=false;$('#tolearn').hidden=true;window.scrollTo(0,0);
-  b.dataset.ec==='hard'?recogHard():count(PAT[b.dataset.ec])});
- document.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>{const s=b.dataset.share,c=RCATS[+s],lv=(o.rank||{})[c];
-  shareOut(s==='m'?'Ich bin Elliott-Meister im Wave Checker 🏆 '+location.origin+'/':'Ich bin '+RNAME[lv]+' '+RIN[c]+' im Wave Checker '+REMO[lv]+' '+location.origin+'/',$('#shareMsg'))});
- window.scrollTo(0,0);
- const h=$('.card.rkhl');if(h)setTimeout(()=>h.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'}),60);} // erste neue Rangkarte ins Bild
+// Seite „Meine Ränge“ (ranks): seit 07.12.2026 in js/ui/meine-raenge.js (Fähigkeitenbaum, Krone, Lernstand).

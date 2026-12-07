@@ -160,15 +160,17 @@ const MKC = PV => { const T = [0]; for (let i = 1; i < PV.length; i++) T.push(T[
         l.push({ i: 'fe-g', t: now - 5e5, m: 'recog', p: 'fe', r: 'f', x: [], g: 'fru' }, { i: 'fe-g2', t: now - 6e5, m: 'blitz', p: 'fe', r: 'f', x: [], g: 'fru' });
         for (let i = 0; i < 8; i++) l.push({ i: 'zz-test' + i, t: now - i * 1e5, m: 'count', p: 'zig', r: 'e', x: [] });
         const s = lsLoad(); s.l = l; lsSave(s); home(); });
-      await tap('#rkb'); await tap('#rkls'); await page.waitForSelector('#view .lsw');
-      const ui = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#view [data-lsp]')].map(b => b.dataset.lsp), chips: [...document.querySelectorAll('#view .lsrow .lsch')].map(c => c.textContent.trim() + (c.querySelector('svg') ? '+' : '')),
-        tiles: [...document.querySelectorAll('.lstile')].map(t => t.textContent), weak: document.querySelector('#lsweak').textContent, menu: !document.querySelector('#menu').hidden, wide: document.documentElement.scrollWidth <= innerWidth + 1 }));
+      // Seit 07.12.2026: „Mein Lernstand“ ist Teil von „Meine Ränge“ (Rang-Blatt → „Meine Ränge & Lernstand“); die Muster stehen im Blatt je Kategorie
+      await tap('#rkb'); await tap('.rks .rkall'); await page.waitForSelector('#view .mr .mrls');
+      const ui = await page.evaluate(() => { const rows = [], chips = [];
+        MRPAT.forEach(c => { mrOpen('c:' + c); document.querySelectorAll('.mrs [data-lsp]').forEach(b => rows.push(b.dataset.lsp)); document.querySelectorAll('.mrs .lsrow .lsch').forEach(x => chips.push(x.textContent.trim() + (x.querySelector('svg') ? '+' : ''))); mrClose(); });
+        return { rows, chips, tiles: [...document.querySelectorAll('.lstile')].map(t => t.textContent), weak: document.querySelector('#lsweak').textContent, menu: !document.querySelector('#menu').hidden, wide: document.documentElement.scrollWidth <= innerWidth + 1 }; });
       ok(ui.rows.length === 12 && ['imp', 'dl', 'db', 'de', 'zig', 'fr', 'fe', 'fru', 'trk', 'tre', 'dz', 'tz'].every(k => ui.rows.includes(k)), 'Muster-Baum: ' + ui.rows);
       ok(ui.chips.every(c => /^(neu|lernend|sicher|gemeistert)\+$/.test(c)), 'Stufe ohne Name oder Symbol: ' + ui.chips);
       ok(/Größte Baustelle/.test(ui.tiles.join()) && /Fehler finden|Expanded Flat/.test(ui.weak), 'Zusammenfassung/Knopf: ' + ui.tiles + ' | ' + ui.weak);
       ok(ui.wide, 'Seite breiter als das Fenster'); ok(ui.menu, 'Hauptmenü-Knopf fehlt');
       await shot('lernstand');
-      await tap('#view [data-lsp="fe"]'); await page.waitForSelector('#view .lsd');
+      await tap('#view [data-mn="c:Flats"]'); await tap('.mrs [data-lsp="fe"]'); await page.waitForSelector('#view .lsd');
       const dt = await page.evaluate(() => ({ h: document.querySelector('.lsd h1').textContent, rules: [...document.querySelectorAll('.lsrl li')].map(x => x.textContent), why: document.querySelectorAll('.lsrl button.why').length,
         wave: (document.querySelector('.lsbig') || {}).textContent, conf: document.querySelector('.lsd').textContent.includes('Du hältst es oft für: Running Flat'), minis: document.querySelectorAll('.lsfc svg').length, hist: !!document.querySelector('.lshist polyline'),
         back: document.querySelector('#back').hidden, ids: /\b(FE-2|FE-3)\b/.test([...document.querySelectorAll('.lsrl li span')].map(x => x.textContent).join()) }));
@@ -291,7 +293,7 @@ const MKC = PV => { const T = [0]; for (let i = 1; i < PV.length; i++) T.push(T[
       await page.evaluate(() => lernstand()); await page.waitForSelector('#view .lswk');
       const wk = await page.evaluate(() => ({ t: document.querySelector('.lswk').textContent, w: lsWeek() }));
       ok(/Deine Woche/.test(wk.t) && wk.t.includes(wk.w.n + 'Runden') && wk.t.includes('Vorwoche: ' + wk.w.prev) && (wk.w.pct == null || wk.t.includes(wk.w.pct + ' %')), 'Karte „Deine Woche“: ' + wk.t);
-      ok(!await page.locator('#view .lsw .lsdue').count(), 'Lernstand ohne fällige Muster: keine Karte');
+      ok(!await page.locator('#view .mrls .lsdue').count(), 'Lernstand ohne fällige Muster: keine Karte');
       // Schalter „Wochenrückblick“ (Konto mit Push-Abo; Browser-Abo nachgestellt)
       const P = await mk(); await P.ctx.grantPermissions(['notifications'], { origin: 'http://localhost:' + PORT });
       const ep = 'https://push.test/ls-' + name, cleo = await P.page.evaluate(() => CM_FAKE_SB.__login('cleo@x.de')); await P.page.evaluate(() => cmLoadMe()); await P.page.waitForTimeout(400);
@@ -302,8 +304,8 @@ const MKC = PV => { const T = [0]; for (let i = 1; i < PV.length; i++) T.push(T[
       await tap('.rks [data-pp="wk"]', P.page); await P.page.waitForTimeout(400);
       ok((await D.db.query('select wk from public.push_prefs where user_id = $1', [cleo])).rows[0].wk === true && await P.page.locator('.rks [data-pp="wk"]').getAttribute('aria-checked') === 'true', 'Schalter „Wochenrückblick“ speichert');
       await P.page.evaluate(() => rkClose()); await P.page.evaluate(() => pushGo('/?lernstand=1')); await P.page.waitForTimeout(200);
-      ok(await P.page.locator('#view .lsw').count() === 1, 'Antippen der Mitteilung öffnet den Lernstand');
-      await P.page.goto('http://localhost:' + PORT + '/?lernstand=1'); await P.page.waitForSelector('#view .lsw', { timeout: 6000 });
+      ok(await P.page.locator('#view .mr .mrls').count() === 1, 'Antippen der Mitteilung öffnet den Lernstand (in „Meine Ränge“)');
+      await P.page.goto('http://localhost:' + PORT + '/?lernstand=1'); await P.page.waitForSelector('#view .mr .mrls', { timeout: 6000 });
       ok(!/lernstand/.test(await P.page.evaluate(() => location.search)), 'Adresse ?lernstand=1 aufgeräumt');
       ok(!P.errs.length, 'Konsole (Mitteilungen): ' + P.errs.join(' | ')); await P.ctx.close();
     } catch (x) { fail('Abbruch: ' + (x && x.stack || x)); }

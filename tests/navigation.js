@@ -73,7 +73,7 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     ok(sh.h === 'Gold' && sh.st.join(',') === '51,2540,3' && sh.mo.length === 6 && /Platin ab Level 55/.test(sh.pr), 'Rang-Blatt: ' + JSON.stringify(sh));
     await tap('.rks .rkx'); ok(!(await page.locator('.rks').count()) && Math.abs(await page.evaluate(() => scrollY) - y0) < 2, 'Schließen nicht an derselben Stelle');
     await tap('#rkb'); await tap('.rks .rkall');
-    ok(await page.evaluate(() => /Meine Ränge/.test(document.querySelector('#view h2').textContent) && [...document.querySelectorAll('#view h2')].some(h => /Ränge je Spielmodus/.test(h.textContent))), '„Alle Ränge ansehen“ ohne Modus-Ränge');
+    ok(await page.evaluate(() => /Meine Ränge/.test(document.querySelector('#view h1').textContent) && document.querySelectorAll('#view .mrn.r[data-mn^="mo:"]').length === 6), '„Meine Ränge“ ohne Modus-Ränge'); // seit 07.12.2026 Baum: rechter Ast = Spielmodi
 
     // 3) Spielmodi-Ordner mit echtem Tipp, Rang je Modus
     await page.evaluate(() => { const o = rLoad(); o.mo = { count: { solved: 30, noTip: 0 } }; localStorage.setItem('waveChecker.ranks', JSON.stringify(o)); rankCheck(true); home(); }); await page.waitForTimeout(300);

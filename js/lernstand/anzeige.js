@@ -1,6 +1,6 @@
 /* js/lernstand/anzeige.js – Ansicht „Mein Lernstand“ (lernstand, lsShow), kleiner Fehler-Chart (lsMiniSvg) mit Vollbild (lsZoom) und
    „Gezielt üben“ (LSU: Serie aus LS_CFG.serie Runden „Chart durchzählen“ und „Fehler finden“ mit einem Muster, am Ende Vorher/Nachher).
-   Neu am 05.12.2026 (Lenny). Erreichbar über das Rang-Blatt (Zeile „Mein Lernstand“). Nur für den Nutzer selbst sichtbar.
+   Neu am 05.12.2026 (Lenny). Seit 07.12.2026 ist die Übersicht Teil von „Meine Ränge“ (js/ui/meine-raenge.js); hier bleiben Detail, Serien und Karten. Nur für den Nutzer selbst sichtbar.
    Daten und Bewertung: js/lernstand/erfassung.js; Gestaltung: DESIGN.md, Abschnitt „Mein Lernstand“. */
 // Stufen: Farbe nie allein, immer Symbol + Name
 const LSIC={neu:ico('<circle cx="12" cy="12" r="8" stroke-dasharray="3 3.2"/>'),
@@ -14,22 +14,8 @@ const lsRunden=n=>n===1?'1 Runde':n+' Runden';
 const lsPctTxt=x=>x.lvl==='neu'?'<span class="mut">'+LSLV.neu.s+(x.n?' ('+x.n+' von '+LS_CFG.neuUnter+')':'')+'</span>':'<b class="lspc">'+x.pct+' %</b>';
 const lsTitle=p=>PAT[p]?PAT[p].title:p;
 // ---- Übersicht
-function lernstand(p){if(p&&PAT[p])return lsShow(p);const S=lsStats(),v=$('#view');
- const row=x=>'<button class="lsrow" data-lsp="'+x.p+'"><span class="lsn"><b>'+lsTitle(x.p)+'</b><span class="mut">'+lsRunden(x.n)+'</span></span><span class="lsv">'+lsChip(x.lvl)+lsPctTxt(x)+lsTr(x.trend)+'</span></button>';
- const tree=LSTREE.map((g,i)=>{const c=S.cats[i];if(g.k.length===1)return '<div class="lsgrp">'+row(S.P[g.k[0]])+'</div>';
-  return '<div class="lsgrp"><div class="lsgh"><span class="lsn"><b>'+g.t+'</b><span class="mut">Durchschnitt der Muster</span></span><span class="lsv">'+lsChip(c.lvl)+(c.pct==null?'<span class="mut">'+LSLV.neu.s+'</span>':'<b class="lspc">'+c.pct+' %</b>')+'</span></div>'+g.k.map(k=>row(S.P[k])).join('')+'</div>'}).join('');
- const weak=lsWeak(S),tile=(l,x,sub)=>'<div class="card lstile"><span class="lstl">'+l+'</span><b class="lstv">'+x+'</b>'+(sub?'<span class="mut">'+sub+'</span>':'')+'</div>';
- v.innerHTML='<div class="lsw"><p class="kick">Nur für dich sichtbar</p><h1 class="cmh1">Mein Lernstand</h1>'+
-  '<p class="mut">Wie sicher du jedes Muster beherrschst, aus deinen Ergebnissen in allen Spielmodi, im Quiz und bei eigenen Charts. Jüngere Runden zählen stärker.</p>'+
-  '<div class="lstiles">'+tile('Stärkstes Muster',S.best?lsTitle(S.best.p):'–',S.best?S.best.pct+' % · '+LSLV[S.best.lvl].t:LSLV.neu.s)+
-   tile('Größte Baustelle',S.worst?lsTitle(S.worst.p):'–',S.worst?S.worst.pct+' % · '+LSLV[S.worst.lvl].t:LSLV.neu.s)+tile('Runden',String(S.n),'insgesamt erfasst')+'</div>'+
-  lsDueHtml()+lsWeekHtml()+
-  '<p><button class="p" id="lsweak"'+(weak?'':' disabled')+'>'+ICON.trend+(weak?'Schwächstes Muster üben: '+lsTitle(weak):'Schwächstes Muster üben')+'</button>'+(weak?'':'<br><span class="mut">Spiel erst ein paar Runden, dann weiß ich, wo du üben solltest.</span>')+'</p>'+
-  '<div class="lstree">'+tree+'</div>'+
-  '<p class="mut lsfoot">Stufen: '+['neu','lern','sicher','gem'].map(lsChip).join(' ')+' · neu unter '+LS_CFG.neuUnter+' Runden, sicher ab '+LS_CFG.sicherAb+' %, gemeistert über '+LS_CFG.gemeistertUeber+' % und ab '+LS_CFG.gemeistertMin+' Runden.</p></div>';
- v.querySelectorAll('[data-lsp]').forEach(b=>b.onclick=()=>{window.scrollTo(0,0);lsShow(b.dataset.lsp)});
- if(weak)$('#lsweak').onclick=()=>lsuStart(weak);
- lsPull(()=>{if($('#view .lsw:not(.lsd):not(.lsue)'))lernstand()})}
+// Seit 07.12.2026 (Lenny) ist die Übersicht Teil von „Meine Ränge“ (js/ui/meine-raenge.js): lernstand() leitet dorthin um, lernstand(p) zeigt ein Muster.
+function lernstand(p){if(p&&PAT[p])return lsShow(p);return ranks()}
 // Schwächstes Muster: niedrigster Prozentwert unter den bewerteten, sonst das mit den meisten Fehlern
 function lsWeak(S){const r=Object.values(S.P).filter(x=>x.lvl!=='neu').sort((a,b)=>a.pct-b.pct||b.n-a.n);if(r.length)return r[0].p;
  const f=Object.values(S.P).filter(x=>x.n).sort((a,b)=>b.list.filter(e=>e.r!=='e').length-a.list.filter(e=>e.r!=='e').length);return f.length?f[0].p:null}
@@ -42,7 +28,7 @@ function lsPull(done){if(typeof lsSync!=='function'||typeof lsOff!=='function'||
 // ---- Detail eines Musters
 function lsShow(p){const s=lsLoad(),x=lsPat(p,s.l),d=lsDetail(p,s.l),v=$('#view'),fmt=t=>new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'short'});
  const sec=(t,h)=>'<div class="card lssec"><h2>'+t+'</h2>'+h+'</div>',none='<p class="mut">Noch keine Fehler erfasst.</p>';
- v.innerHTML='<div class="lsw lsd"><button class="bk" id="lsbk">← Mein Lernstand</button><p class="kick">Mein Lernstand</p><h1 class="cmh1">'+lsTitle(p)+'</h1>'+
+ v.innerHTML='<div class="lsw lsd"><button class="bk" id="lsbk">← Meine Ränge</button><p class="kick">Mein Lernstand</p><h1 class="cmh1">'+lsTitle(p)+'</h1>'+
   '<p class="lsdh">'+lsChip(x.lvl)+lsPctTxt(x)+lsTr(x.trend)+'<span class="mut">'+lsRunden(x.n)+'</span></p>'+
   '<p><button class="p" id="lsgo">'+ICON.trend+'Dieses Muster üben</button></p>'+
   sec('Verlauf',lsHist(d.hist))+
@@ -50,7 +36,7 @@ function lsShow(p){const s=lsLoad(),x=lsPat(p,s.l),d=lsDetail(p,s.l),v=$('#view'
   sec('Häufigste Problem-Welle',d.wave?'<p><b class="lsbig">Welle '+esc(d.wave.w)+'</b> <span class="mut">'+d.wave.n+' × bei Fehlern beteiligt</span></p>':none)+
   (d.conf.length?sec('Verwechslungen','<p>Du hältst es oft für: <b>'+d.conf.map(c=>lsTitle(c.k)+'</b> <span class="mut">('+c.n+' ×)</span>').join(', <b>')+'</p><p class="mut">Aus „Muster erkennen“ und „Blitz-Erkennen“.</p>'):'')+
   sec('Letzte Fehler',d.fails.length?'<div class="lsfl">'+d.fails.map((e,i)=>'<button class="lsfc" data-lsf="'+i+'" aria-label="Fehler vom '+fmt(e.t)+' vergrößern">'+lsMiniSvg(e,p)+'<span class="mut">'+fmt(e.t)+' · '+esc(lsMode(e.m))+'</span></button>').join('')+'</div>':none)+'</div>';
- $('#lsbk').onclick=()=>{window.scrollTo(0,0);lernstand()};$('#lsgo').onclick=()=>lsuStart(p);
+ $('#lsbk').onclick=()=>{window.scrollTo(0,0);mrBack(p)};$('#lsgo').onclick=()=>lsuStart(p);
  v.querySelectorAll('[data-lsf]').forEach(b=>b.onclick=()=>lsZoom(d.fails[+b.dataset.lsf],p));
  lsPull(()=>{if($('#view .lsd'))lsShow(p)})}
 const lsMode=m=>(typeof FBN!=='undefined'&&FBN[m])||({own:'Eigenen Chart prüfen'})[m]||m;
@@ -129,7 +115,7 @@ function lsuEndMix(U,ok,tp){const l=lsLoad().l,R={e:'richtig',t:'mit Tipps',f:'n
   '<p>'+ok+' von '+U.n+' Runden beim ersten Versuch richtig'+(tp?', '+tp+' mit Tipps':'')+'.</p>'+
   '<div class="card"><ul class="lsmx">'+U.ps.map((p,i)=>{const x=lsPat(p,l),d=lsDue(p,l);return '<li><span class="lsn"><b>'+esc(lsTitle(p))+'</b><span class="mut">'+R[U.res[i]||'f']+
    ' · nächste Wiederholung '+when(d)+'</span></span><span class="lsv">'+lsChip(x.lvl)+(x.lvl==='neu'?'':'<b class="lspc">'+x.pct+' %</b>')+'</span></li>'}).join('')+'</ul></div>'+
-  '<p>'+(left?'<button class="p" id="lsua">Weiter wiederholen ('+left+' fällig)</button>':'<span class="ok">Für heute ist nichts mehr fällig.</span><br>')+'<button id="lsub2">Zum Lernstand</button></p></div>';
+  '<p>'+(left?'<button class="p" id="lsua">Weiter wiederholen ('+left+' fällig)</button>':'<span class="ok">Für heute ist nichts mehr fällig.</span><br>')+'<button id="lsub2">Zu meinen Rängen</button></p></div>';
  const a=$('#lsua');if(a)a.onclick=lsDueStart;$('#lsub2').onclick=()=>{window.scrollTo(0,0);lernstand()}}
 // Verlässt man die Serie (anderer Bildschirm), endet sie. Kurz warten: „Fehler finden – Schwer“ zeigt erst „Lädt …“, „Warum?“ öffnet das Regelwerk.
 const lsuOk=()=>{const v=$('#view');return !!(v.querySelector('.lsue')||v.querySelector('.tutbtn:not(.tpre)')&&FB&&/^(count|find|find-schwer)$/.test(FB.m)||PEEK&&PEEK.why&&v.querySelector('.learn')||/Lädt/.test(v.textContent.slice(0,200)))};

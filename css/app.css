@@ -921,3 +921,57 @@ button.why:hover{color:var(--accent-dark);background:none}button.why.f{font-weig
 .ffrep{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:10px 0 0}
 .ffrepb{background:none;border:0;padding:0 2px;min-height:32px;margin:0;color:var(--muted);font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ffrepb.on{color:var(--accent-text);font-weight:700}.ffrep .mut{font-size:12.5px}.ffrep .ffrepok{color:var(--okt,var(--ok));font-weight:600}
+/* ===== „Meine Ränge“ als Fähigkeitenbaum mit Krone (07.12.2026, Lenny; DESIGN.md „Meine Ränge“, js/ui/meine-raenge.js) ===== */
+:root{--rk0:#A7B1C4}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--rk0:#4B5C8E}}:root[data-theme="dark"]{--rk0:#4B5C8E}
+.mr{max-width:760px;margin:0 auto}.mr .cmh1{margin-top:4px}.mri{margin:0 0 10px}
+/* Krone: 7 Zacken, gold ab Gold */
+.mrcr{position:relative;text-align:center;margin:0 auto;max-width:360px;padding:4px 0 0;border-radius:20px}
+.mrcs{display:block;width:min(260px,72vw);height:auto;margin:0 auto;overflow:visible}
+.mrz path,.mrz circle{fill:color-mix(in srgb,var(--rk0) 28%,var(--surface));stroke:var(--rk0);stroke-width:2.5;stroke-linejoin:round}
+.mrz.on path,.mrz.on circle{fill:var(--r3);stroke:var(--r3t)}
+.mrband{fill:var(--surface);stroke:var(--rk0);stroke-width:2.5}.mrband.on{fill:var(--r3);stroke:var(--r3t)}
+.mrgem{fill:var(--rk0)}.mrgem.on{fill:var(--r3t)}.mrband.on~.mrgem{fill:var(--surface)}
+.mrcr.full .mrcs{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--r3) 55%,transparent));animation:mrcrw 1.2s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes mrcrw{0%{transform:scale(.8) rotate(-4deg)}60%{transform:scale(1.08) rotate(2deg)}100%{transform:none}}
+.mrcn{margin:6px 0 0;font-size:15px}.mrcn b{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:1.25rem}.mrcs2{margin:0;font-size:13px}
+.mrct{margin:6px 0 0;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:1.6rem;color:var(--r3t)}.mrcr.full .mrcn{margin:0;color:var(--muted)}.mrcr.full p button{margin:8px 0 0}
+.mrconf{position:absolute;left:50%;top:38%;width:0;height:0;pointer-events:none}
+.mrconf i{position:absolute;width:8px;height:12px;border-radius:2px;opacity:0;animation:mrcf 1.7s cubic-bezier(.2,.7,.3,1) var(--d) forwards}
+@keyframes mrcf{0%{opacity:1;transform:translate(0,0) rotate(0)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 60px)) rotate(var(--r))}}
+.mrcr.rkhl{animation:rkhl 2.6s ease-out 1 both}
+/* Baum: Muster | Stamm | Spielmodi */
+.mrt{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);row-gap:10px;max-width:640px;margin:6px auto 0;--tk:var(--rk0)}
+.mrt.r1{--tk:var(--r1)}.mrt.r2{--tk:var(--r2)}.mrt.r3{--tk:var(--r3)}.mrt.r4{--tk:var(--r4)}
+.mrt::before{content:"";position:absolute;left:50%;top:-6px;bottom:28px;width:6px;margin-left:-3px;border-radius:3px;background:var(--tk);z-index:0}
+.mrth{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center;align-self:end;position:relative;z-index:1}
+.mrk{position:relative}
+.mrtw{position:absolute;top:50%;height:12px;border:0 solid var(--rk0);border-top-width:4px;z-index:0}
+.mrtw.l{left:-2px;right:calc(50% - 1px);border-right-width:4px;border-top-right-radius:14px}
+.mrtw.r{right:-2px;left:calc(50% - 1px);border-left-width:4px;border-top-left-radius:14px}
+.mrtw.r1{border-color:var(--r1)}.mrtw.r2{border-color:var(--r2)}.mrtw.r3{border-color:var(--r3)}.mrtw.r4{border-color:var(--r4)}
+.mrn{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin:0;min-height:64px;padding:8px 10px;border-radius:16px;border:2px dashed var(--rk0);background:var(--surface);color:var(--text);text-align:left;font-weight:400;width:100%}
+.mrn:hover{background:var(--surface-hover)}
+.mrn.r1{border:2px solid var(--r1);background:color-mix(in srgb,var(--r1) 12%,var(--surface))}.mrn.r2{border:2px solid var(--r2);background:color-mix(in srgb,var(--r2) 14%,var(--surface))}
+.mrn.r3{border:2px solid var(--r3);background:color-mix(in srgb,var(--r3) 14%,var(--surface))}.mrn.r4{border:2px solid var(--r4);background:color-mix(in srgb,var(--r4) 14%,var(--surface))}
+.mrm{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--chip)}.mrm svg{width:18px;height:18px;stroke:var(--rk0)}
+.mrn.r1 .mrm{background:var(--r1)}.mrn.r2 .mrm{background:var(--r2)}.mrn.r3 .mrm{background:var(--r3)}.mrn.r4 .mrm{background:var(--r4)}.mrn[class*=" r"]:not(.r0) .mrm svg{stroke:#fff}
+.mrx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.mrx b{font-size:13.5px;line-height:1.2;overflow-wrap:anywhere}
+.mrr{font-size:12px;font-weight:700;color:var(--muted)}.mrn.r1 .mrr{color:var(--r1t)}.mrn.r2 .mrr{color:var(--r2t)}.mrn.r3 .mrr{color:var(--r3t)}.mrn.r4 .mrr{color:var(--r4t)}
+.mrp{display:block;height:4px;border-radius:999px;background:var(--chip);overflow:hidden;margin-top:2px}.mrp i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.mrroot{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;z-index:1;margin-top:2px}.mrroot .mrth{background:var(--bg);padding:0 8px;align-self:center}
+.mrroot .mrn{width:min(280px,100%)}
+.mrn.rkhl{border-color:var(--accent);border-style:solid;animation:rkhl 2.6s ease-out 1 both}
+.mrhint{text-align:center;font-size:13px;margin:10px 0 4px}
+.mrleg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:0 0 18px;font-size:12px;color:var(--muted)}.mrleg span{display:inline-flex;align-items:center;gap:5px}
+.mrleg i{width:14px;height:6px;border-radius:3px;background:var(--rk0)}.mrleg .r1 i{background:var(--r1)}.mrleg .r2 i{background:var(--r2)}.mrleg .r3 i{background:var(--r3)}.mrleg .r4 i{background:var(--r4)}
+.mrls{border-top:1px solid var(--line-soft);padding-top:14px}.mrls h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:1.35rem;margin:0 0 4px}.mrls>.kick{margin:0}
+.mrls button.p svg,.mrs button svg{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+@media(min-width:700px){.mrt{grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr)}.mrx b{font-size:14.5px}.mrn{min-height:68px;padding:10px 12px}}
+/* Blatt eines Knotens */
+.mrs .cmsh-in{gap:12px}.mrs .rkh{margin:0 0 6px}.mrsec{display:flex;flex-direction:column}.mrsm{font-size:13px;margin:0}
+.mrol{margin:6px 0 0;padding-left:20px}.mrol li{margin:0 0 4px}
+.mrs .lsgrp{padding:4px}.mrs .lsrl li{margin:0 0 6px}
+.mrbtns{display:flex;flex-wrap:wrap;gap:8px;margin:0}.mrbtns button{margin:0}
+.mrmore summary{cursor:pointer;color:var(--accent-text);font-weight:700;min-height:44px;display:flex;align-items:center}
+@media(prefers-reduced-motion:reduce){.mrcr.full .mrcs,.mrn.rkhl,.mrcr.rkhl{animation:none}.mrconf{display:none}.mrn.rkhl,.mrcr.rkhl{box-shadow:0 0 0 4px var(--accent-soft)}}
