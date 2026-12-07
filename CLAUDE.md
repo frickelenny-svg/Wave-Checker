@@ -25,7 +25,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Schriften (woff2, Latin, OFL-Lizenz), `@font-face` oben in `css/app.css` | `fonts/` |
 | Impressum, Datenschutz, Community-Regeln (`RECHT`, `recht`, `rechtBack`, `rechtFuss`, `rechtA`) | `js/ui/rechtliches.js` |
 | Feedback (Tally), Zufall mit Startwert, `?chart=` (`fbOpen`, `fbData`, `fbRound`, `fbReg`, `fbLoad`, `FBRND`) | `js/ui/feedback.js` |
-| Seite „Meine Ränge“ (seit 07.12.2026): Krone „Elliott-Meister“ mit 7 Zacken (`mrCrown`, Feier `mrParty`), Fähigkeitenbaum Muster · Stamm · Spielmodi (`ranks`, `mrPage`, `mrNode`), Blatt je Knoten mit Fortschritt, Lernstand, häufigsten Fehlern, „Gezielt üben“ (`mrOpen`, `mrClose`, `mrErr`, `mrWeak`), Rückweg aus dem Muster-Detail (`mrBack`); darunter der Rest von „Mein Lernstand“ | `js/ui/meine-raenge.js` |
+| Seite „Meine Ränge“ (seit 07.12.2026): Krone „Elliott-Meister“ mit 7 Zacken (`mrCrown`, Feier `mrParty`), Basis · Krone · Muster | Spielmodi mit Linien (`ranks`, `mrPage`, `mrNode`, `mrLines`), Vorschlagskarte (`#mrsug`), Blatt je Karte mit Fortschritt, Lernstand, häufigsten Fehlern, „Gezielt üben“ (`mrOpen`, `mrClose`, `mrErr`, `mrWeak`), Rückweg aus dem Muster-Detail (`mrBack`); darunter der Rest von „Mein Lernstand“ | `js/ui/meine-raenge.js` |
 | „Mein Lernstand“: Erfassen (`lsRec`, `lsFail`, `lsOk`, `lsErrs`), Bewertung (`lsStats`, `lsPat`, `lsDetail`, `lsTopRule`), „Heute fällig“ (`lsDue`, `lsDueList`), Woche (`lsWeek`), Musterbaum `LSTREE` | `js/lernstand/erfassung.js` |
 | „Mein Lernstand“: Detail eines Musters (`lsShow`, `lsZoom`; `lernstand()` leitet seit 07.12.2026 auf „Meine Ränge“ um), Karten „Heute fällig“/„Deine Woche“ (`lsDueHtml`, `lsDueStart`, `lsWeekHtml`), Serien „Gezielt üben“/gemischt (`LSU`, `lsuStart`, `lsuNext`, `lsuEnd`) | `js/lernstand/anzeige.js` |
 | Alle Styles, Design-Tokens (CSS-Variablen hell/dunkel in `:root`) | `css/app.css` |
@@ -118,17 +118,25 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 - Tests: `node tests/lernstand-db.js` (ohne Browser, rund 2 s) und `node tests/lernstand.js` (Playwright, Handy/iPad/PC, rund 110 s). Nach Änderungen an Prüfungen
   oder Ergebnissen eines Modus, an `lsRec`, an Push oder am Konto zusammen mit `tests/push-db.js`, `tests/fortschritt.js` und `tests/konto.js`.
 
-## „Meine Ränge“ als Fähigkeitenbaum (seit 07.12.2026, Lenny)
+## „Meine Ränge“ (seit 07.12.2026, Lenny; neu gestaltet 07.12.2026 abends nach Lennys Entwurf)
 - `js/ui/meine-raenge.js`, Gestaltung DESIGN.md „Meine Ränge“. Einleitung „Verdiene Ränge pro Muster und Übung.“ (Datumshinweis und „Ein erreichter Rang bleibt“ entfallen).
 - Krone: 7 Zacken = die 7 Kategorien aus `RCATS` (Grundbegriffe & Fibonacci, Impuls, Zigzag, Flats, Dreiecke, Diagonalen, Komplexe Korrekturen); Zacken gold ab Gold,
   „3 von 7“; alle 7 = `o.master` = volle Krone, „Elliott-Meister“, Konfetti (nicht bei reduzierter Bewegung). Die Spielmodi zählen nicht für die Krone.
-- Baum: links die 6 Muster-Kategorien, rechts die 6 Spielmodi (`MONAME`), Stamm und Wurzel = Grundbegriffe & Fibonacci (die 7. Kategorie ist kein Muster, nur Quiz).
-  Knoten und Aststück in der Rangfarbe, Stamm in der Farbe der Wurzel, ohne Rang grau (`--rk0`). Hervorhebung nach Aufstiegen weiter über `ranks(fromLearn, hl)` (`.mrn.rkhl`).
-- Tipp auf einen Knoten (`mrOpen`): Fortschritt zum nächsten Rang (offene Anforderungen), Muster-Kategorie: Lernstand je Muster (Zeile → `lsShow`, „← Meine Ränge“
+- Eigene Palette nur auf dieser Seite (`body:has(#view .mr)` in `css/app.css`, überschreibt die Tokens samt Kopfzeile und Blatt): keine Blautöne, Weiß/Grau
+  (#6B7280, #E4E6EB), Gold `--mrg` #F2B705 als einziger Akzent, gedämpfte Rangfarben (Bronze #B8733A, Silber #8C9AB0, Gold #D9A21B, Platin #3FA7B8, offen #C4C8D0), dunkel eigene Werte.
+  Keine Baum-Begriffe („Baum“, „Stamm“, „Ast“), sondern „Basis“, „Kategorien“, „x von 13 mit Rang“.
+- Aufbau (`#mrmap`): oben Basis = Grundbegriffe & Fibonacci (die 7. Kategorie ist kein Muster, nur Quiz; offen gestrichelt), gepunktete Goldlinie zur Krone (weiße Karte,
+  Goldrand, „3 / 7 in Gold“, „Elliott-Meister“); links die 6 Muster-Kategorien, rechts die 6 Spielmodi (`MONAME`) als weiße Karten mit Rand/Medaille in der Rangfarbe
+  und Balken zum nächsten Rang. Linien (`mrLines`, SVG `.mrlines`, neu gemessen per ResizeObserver): PC Krone zwischen den Spalten, Bögen zu jeder Karte; Handy Krone
+  darüber, Linien als Bündel in der Lücke zwischen den Spalten. Rangfarbe bzw. grau gestrichelt. Hervorhebung nach Aufstiegen weiter über `ranks(fromLearn, hl)` (`.mrn.rkhl`).
+- Vorschlagskarte `#mrsug` unter der Legende: `lsFocus` (wie „Größte Baustelle / Nächster Schritt“), Medaille in der Rangfarbe der Kategorie, Grund „Größte Baustelle ·
+  62 % sicher“ / „Nächster Schritt · noch nicht geübt“ / „Schwächstes Muster · …“, Knopf „Üben“ (`#mrsugb`) = „Gezielt üben“ für dieses Muster.
+- Tipp auf eine Karte (`mrOpen`): Fortschritt zum nächsten Rang (offene Anforderungen), Muster-Kategorie: Lernstand je Muster (Zeile → `lsShow`, „← Meine Ränge“
   öffnet wieder dieses Blatt, `mrBack`), häufigste Fehler mit „Warum?“, „Gezielt üben“ (schwächstes Muster der Kategorie), „Weitere Übungen“; Spielmodus: Fehler in
-  diesem Modus, „… spielen“, „Gezielt üben“; Wurzel: Quiz. „Mein Lernstand“ (Kacheln, Heute fällig, Deine Woche) steht unter dem Baum; `lernstand()` und `?lernstand=1`
+  diesem Modus, „… spielen“, „Gezielt üben“; Basis: Quiz. „Mein Lernstand“ (Kacheln, Heute fällig, Deine Woche) steht darunter; `lernstand()` und `?lernstand=1`
   führen hierher, das Rang-Blatt hat nur noch „Meine Ränge & Lernstand“.
-- Test: `node tests/meine-raenge.js` (Playwright, Handy 390/PC, keine Ränge/gemischt/alles Gold, hell und dunkel, rund 35 s; `SHOTS=Ordner`). Angepasst: `tests/lernstand.js`,
+- Test: `node tests/meine-raenge.js` (Playwright, Handy 390/PC, keine Ränge/gemischt/alles Gold, hell und dunkel, rund 35 s; `SHOTS=Ordner`; prüft auch Linien,
+  Lage der Krone, keine Blautöne, weißen Hintergrund, Vorschlagskarte mit „Üben“). Angepasst: `tests/lernstand.js`,
   `tests/navigation.js`, `tests/rangaufstieg.js`.
 
 ## „Warum? Regel ansehen →“ (seit 05.12.2026, Lenny)

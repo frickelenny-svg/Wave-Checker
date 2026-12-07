@@ -354,23 +354,30 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
   Tagesaufgabe (weiß, damit sie sich davon abhebt), PC/iPad im Rang-Blatt über „Mein Lernstand“, außerdem im Lernstand. Nichts fällig = keine Karte.
 - „Deine Woche“ (`.lswk`): weiße Karte, drei Felder auf `--bg` (Ecken 14 px): Runden mit „Vorwoche: 8“, „beim 1. Versuch richtig“, „am meisten geübt“; darunter
   „Aufgestiegen: …“ (Pfeil hoch, grün) bzw. „Abgerutscht: …“ (Pfeil runter, rot), angemeldet ein Satz zum Wochenrückblick in `--muted`.
-- Rang-Blatt: seit 07.12.2026 keine eigene Zeile mehr, der Knopf heißt „Meine Ränge & Lernstand“ (Lernstand steht unter dem Baum in „Meine Ränge“).
+- Rang-Blatt: seit 07.12.2026 keine eigene Zeile mehr, der Knopf heißt „Meine Ränge & Lernstand“ (Lernstand steht unter den Kategorien in „Meine Ränge“).
 
-## Meine Ränge (seit 07.12.2026, Lenny)
-- Breite wie „Mein Lernstand“ (760 px), Überschrift „Meine Ränge“ (Bricolage 800), darunter „Verdiene Ränge pro Muster und Übung.“ in `--muted`.
-- Krone (SVG, bis 260 px breit): 7 Zacken mit Kugel, Band mit 7 Punkten. Zacken ohne Gold: Fläche `--rk0` 28 % auf `--surface`, Rand `--rk0`; ab Gold Fläche `--r3`,
-  Rand `--r3t`. Darunter „3 von 7“ (Bricolage 800) „Kategorien in Gold“, klein „Alle 7 in Gold = Elliott-Meister“. Voll: Band gold, goldener Schein, Titel
-  „Elliott-Meister“ (Bricolage 800, `--r3t`), „Rang teilen“; einmal Hineinwippen (1,2 s) und Konfetti in Rangfarben (1,7 s). Bewegung reduzieren: nichts davon.
-- Baum: drei Spalten Muster | Stamm (36 px, PC 56 px) | Spielmodi, Kicker „MUSTER“ und „SPIELMODI“ (12 px Großbuchstaben `--muted`). Stamm 6 px senkrecht in der
-  Rangfarbe der Wurzel, Aststücke 4 px, vom Knoten waagerecht und mit Bogen (14 px) zum Stamm. Knoten: Ecken 16 px, mind. 64 px hoch, Rand 2 px in Rangfarbe,
-  Fläche Rangfarbe 12–14 % auf `--surface`, Medaille weiß im Kreis (32 px) in Rangfarbe, Name 13,5 px fett (PC 14,5), Rang 12 px fett in `--r1t…--r4t`,
-  Balken 4 px (`--accent`) bis zum nächsten Rang. Ohne Rang: Rand gestrichelt `--rk0`, Fläche `--surface`, „ohne Rang“ in `--muted`. Wurzel mittig unten
-  (bis 280 px) mit Kicker „STAMM“. Grau `--rk0`: hell #A7B1C4, dunkel #4B5C8E. Darunter Hinweis und Legende der Rangfarben.
-- Blatt eines Knotens: wie das Rang-Blatt (von unten, Medaille 64 px, Kicker „MUSTER · SILBER“, Name, ✕), Abschnitte mit Kicker: „BIS GOLD“ mit Balken 8 px in der
-  Farbe des nächsten Rangs und offenen Anforderungen als Liste, „MEIN LERNSTAND“ (Zeilen wie im Lernstand), „HÄUFIGSTE FEHLER“ (Liste mit „Warum?“), blauer Knopf
-  „Gezielt üben“ mit Trend-Icon, aufklappbar „Weitere Übungen für diesen Rang“, Link „Rang teilen“.
-- Unter dem Baum nach einer Trennlinie „NUR FÜR DICH SICHTBAR“ / „Mein Lernstand“ (Bricolage 800) mit Kacheln, „Heute fällig“, „Gezielt üben“, „Deine Woche“.
-
+## Meine Ränge (seit 07.12.2026, Lenny; neu gestaltet 07.12.2026 abends nach Lennys Entwurf)
+- Eigene Palette nur auf dieser Seite (samt Kopfzeile und Blatt), keine Blautöne: hell Hintergrund und Karten #FFFFFF, Linien #E4E6EB, Nebentext #6B7280, Text #1F2329;
+  einziger Akzent Gold #F2B705 (`--mrg`; Knöpfe gold mit dunkler Schrift #1F1A00, Schrift-Gold #7F5E00). Rangfarben gedämpft: Bronze #B8733A, Silber #8C9AB0, Gold #D9A21B,
+  Platin #3FA7B8, offen #C4C8D0; Schrift dazu #8A5426, #566275, #7F5E00, #1E6C79. Dunkel: Hintergrund #111214, Karten #1A1C20, Linien #33363D, Nebentext #A3A9B5,
+  Rangfarben #C68048, #9AA7BC, #E0AA25, #46B3C4, offen #50545D, Schrift dazu hell (#E2A877, #C5CDDA, #F2C94C, #86D6E3). Silber ist ein Blaugrau (Vorgabe), kein Blau.
+- Breite 760 px, Überschrift „Meine Ränge“ (Bricolage 800), „Verdiene Ränge pro Muster und Übung.“ in Grau; Zeile „Kategorien“ (Bricolage 800) mit „8 von 13 mit Rang“
+  rechts, darunter eine graue Linie. Keine Begriffe „Baum“, „Stamm“, „Ast“.
+- Oben „BASIS“ (12 px Großbuchstaben, grau) und die Karte „Grundbegriffe & Fibonacci“ (bis 280 px); offen gestrichelt. Von ihr eine gepunktete Goldlinie (3,5 px, runde
+  Punkte) zur Krone.
+- Krone: weiße Karte (bis 250 px, Ecken 20 px, Goldrand 2 px, leichter Goldschein), Krone (SVG bis 190 px) mit 7 Zacken; Zacken ohne Gold grau, ab Gold #F2B705. Darunter
+  „3 / 7“ (Bricolage 800, 1,6 rem) „in Gold“ und „Elliott-Meister“ (grau, voll in Schrift-Gold). Voll: Band gold, Schein, „Rang teilen“, Hineinwippen und Konfetti
+  (nicht bei reduzierter Bewegung).
+- Karten: links „MUSTER“ (6), rechts „SPIELMODI“ (6); weiß, Ecken 16 px, mind. 64 px hoch, Rand 2 px in der Rangfarbe (offen gestrichelt grau), Medaille 30 px im Kreis
+  in der Rangfarbe (Symbol weiß; offen grau), Name 13,5 px fett (PC 14,5), Rang 12 px fett in der Schriftfarbe des Rangs, Balken 4 px in der Farbe des nächsten Rangs.
+- Linien von der Krone zu jeder Karte (2 px Handy, 2,5 px PC) in der Rangfarbe, offen grau gestrichelt. PC (ab 700 px): Krone mittig zwischen den Spalten (Spalte 190–230 px,
+  Abstand 48 px), weiche Bögen. Handy: Krone über den Spalten, Linien laufen als Bündel in der 48 px breiten Lücke nach unten und biegen in ihre Karte ab (oberste außen).
+- Darunter Hinweis „Tippe auf eine Karte: …“ und Legende der Rangfarben, dann die Vorschlagskarte: weiß, Rand 1 px #E4E6EB, Ecken 16 px; links runde Medaille 42 px in
+  der Rangfarbe der Kategorie des Musters, Name 15 px fett, darunter der Grund 13 px grau; rechts umrandeter Knopf „Üben“ (Rand 1,5 px in Textfarbe, 44 px).
+- Blatt einer Karte: wie das Rang-Blatt (von unten, Medaille 64 px, Kicker „MUSTER · SILBER“ bzw. „BASIS · GOLD“, Name, ✕), Abschnitte mit Kicker: „BIS GOLD“ mit Balken
+  8 px in der Farbe des nächsten Rangs und offenen Anforderungen als Liste, „MEIN LERNSTAND“, „HÄUFIGSTE FEHLER“ (mit „Warum?“), goldener Knopf „Gezielt üben“,
+  aufklappbar „Weitere Übungen für diesen Rang“, Link „Rang teilen“.
+- Darunter nach einer Trennlinie „NUR FÜR DICH SICHTBAR“ / „Mein Lernstand“ (Bricolage 800) mit Kacheln, „Heute fällig“, „Gezielt üben“, „Deine Woche“ (in der Palette dieser Seite).
 ## Rang-Symbol und Rang-Blatt (seit 30.11.2026, Vorlage „RangStats“)
 - Kopfzeile rechts, statt der Pillen Level/Punkte/Serie: Pille (Rand 1,5 px in Rangfarbe `--r1…--r4`, Schrift `--r1t…--r4t`, ohne Rang `--line`/`--muted`)
   mit Medaille im getönten Kreis (32 px, Rangfarbe 16 % auf `--surface`) und „Lv 51“. Seit 02.12.2026 zugleich Konto-Knopf: angemeldet Medaille + „@Name“
