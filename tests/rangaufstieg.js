@@ -8,6 +8,8 @@
 //     mit hervorgehobener Karte, Abzeichen weg, auch nach Neuladen.
 //  4) Mehrere Aufstiege (zwei neue Kategorien und eine Verbesserung Bronze → Silber): Abzeichen „3“, Karten nacheinander per Wischen
 //     (Handy, PC mit Maus) bzw. „Weiter“ (iPad), Zurück-Wischen, am Ende alle drei hervorgehoben, Abzeichen weg.
+//     Handy seit 07.12.2026: statt der Zahl wird die Medaille im Rang-Symbol rot. Jeder Aufstieg gilt beim Zeigen seiner Karte als gesehen und kommt nie
+//     wieder (auch nicht nach Abbrechen mitten in der Ansicht, Neuladen oder dem Abgleich mit dem Konto; Abgleich: tests/fortschritt.js).
 //  5) Ab 10 Aufstiegen „9+“. 6) „Bewegung reduzieren“: keine Animationen. 7) Keine Fehler in der Konsole.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -33,7 +35,14 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     const tap = async (x, y) => { if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); };
     const tapSel = async sel => { const b = await page.evaluate(s => { const e = document.querySelector(s); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); if (!b) return fail('nicht gefunden: ' + sel); await page.waitForTimeout(150); await tap(b[0], b[1]); await page.waitForTimeout(350); };
     const home = async () => { await page.evaluate(() => home()); await page.waitForTimeout(300); };
-    const bdg = () => page.evaluate(s => { const e = document.querySelector(s); if (!e) return { el: 0 }; const b = e.querySelector('.nbdg'); if (!b) return { el: 1 };
+    // Handy (seit 07.12.2026): keine Zahl, die Medaille wird rot (weißes Symbol); Zahl dann aus dem aria-label, „Plopp“ an der Medaille
+    const bdg = () => page.evaluate(s => { const e = document.querySelector(s); if (!e) return { el: 0 };
+      if (isPath()) { const b = e.querySelector('.nbdg'), m = e.querySelector('.rkm0'), cs = getComputedStyle(m), r = m.getBoundingClientRect(), lb = e.getAttribute('aria-label'), n = (lb.match(/(\d+) neue/) || [])[1];
+        if (b && getComputedStyle(b).display !== 'none') return { el: 1, txt: 'Zahl sichtbar am Handy' };
+        if (!e.classList.contains('rknew')) return { el: 1, red: cs.backgroundColor === 'rgb(217, 48, 54)' };
+        return { el: 1, txt: n ? (+n > 9 ? '9+' : n) : undefined, bg: cs.backgroundColor, fg: getComputedStyle(m.querySelector('svg')).stroke, red: cs.backgroundColor === 'rgb(217, 48, 54)', pop: m.classList.contains('pop'), w: r.width,
+          inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, topRight: true, label: lb }; }
+      const b = e.querySelector('.nbdg'); if (!b) return { el: 1 };
       e.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(), cs = getComputedStyle(b), host = e.getBoundingClientRect();
       return { el: 1, txt: b.textContent, bg: cs.backgroundColor, fg: cs.color, pop: b.classList.contains('pop'), w: r.width, inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight,
         topRight: r.right > host.right - 14 && r.top < host.top + 4, label: e.getAttribute('aria-label') }; }, SEL);
@@ -55,7 +64,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     await page.evaluate(() => { for (let i = 0; i < 10; i++) exSolved('imp', 0); });
     ok(await page.evaluate(() => /Neuer Rang: Bronze in Impulsen/.test(document.querySelector('#toast').textContent)), 'keine Rang-Meldung');
     await home(); B = await bdg();
-    ok(B.txt === '1', 'Abzeichen zeigt nicht 1 (' + B.txt + ')'); ok(B.inView && B.w >= 20 && B.topRight, 'Abzeichen nicht sichtbar oben rechts ' + JSON.stringify(B));
+    ok(B.txt === '1', 'Abzeichen zeigt nicht 1 (' + B.txt + ')'); if (name === 'Handy') ok(B.red, 'Handy: Medaille nicht rot ' + JSON.stringify(B)); ok(B.inView && B.w >= 20 && B.topRight, 'Abzeichen nicht sichtbar oben rechts ' + JSON.stringify(B));
     ok(contrast(B.bg, B.fg) >= 4.5, 'Kontrast ' + contrast(B.bg, B.fg).toFixed(2)); ok(/1 neuer Rangaufstieg/.test(B.label || ''), 'aria-label ohne Hinweis: ' + B.label);
     await page.waitForTimeout(400); B = await bdg(); ok(B.pop, 'Abzeichen ploppt nicht auf');
     await reload(); B = await bdg(); await page.waitForTimeout(400); B = await bdg(); ok(B.txt === '1' && !B.pop, 'nach Neuladen falsch (Zahl ' + B.txt + ', Plopp ' + B.pop + ')');
@@ -63,7 +72,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     await tapSel(SEL); let V = await rankUpView();
     ok(V && V.h === 'Impuls' && V.t === 'Bronze im Impuls! Nächstes Ziel: Silber' && V.badges.join('>') === 'Noch kein Rang>Bronze', 'Aufstiegs-Ansicht falsch: ' + JSON.stringify(V));
     await tapSel('#rkall'); ok(await page.evaluate(() => { const h = [...document.querySelectorAll('.card.rkhl h2')].map(e => e.textContent); return h.length === 1 && /^Impuls/.test(h[0]); }), 'Impuls nicht hervorgehoben');
-    await home(); B = await bdg(); ok(B.txt === undefined, 'Abzeichen nach dem Ansehen noch da');
+    await home(); B = await bdg(); ok(B.txt === undefined && !B.red, 'Abzeichen nach dem Ansehen noch da');
     await reload(); B = await bdg(); ok(B.txt === undefined, 'Abzeichen nach Neuladen wieder da');
     // 4) Mehrere: Zigzag und Flats neu (Bronze), Impuls Bronze → Silber (30 Übungen, Quiz 70 %)
     await page.evaluate(() => { for (let i = 0; i < 10; i++) { exSolved('zig', 0); exSolved('fr', 1); } for (let i = 0; i < 20; i++) exSolved('imp', 0);
@@ -86,8 +95,16 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     // Verbesserung Bronze → Silber als Karte
     await page.evaluate(() => { localStorage.setItem('waveChecker.rankNew', JSON.stringify({ l: [{ c: 'Impuls', f: 1, t: 2 }], pop: 0 })); }); await reload();
     await tapSel(SEL); V = await rankUpView(); ok(V && V.badges.join('>') === 'Bronze>Silber' && V.t === 'Silber im Impuls! Nächstes Ziel: Gold', 'Verbesserung: ' + JSON.stringify(V));
+    await reload(); B = await bdg(); ok(B.txt === undefined, 'Verbesserung nach dem Zeigen wieder neu');
+    // Abbrechen nach der ersten von zwei Karten: nur die zweite bleibt neu, auch nach Neuladen; danach keine
+    await page.evaluate(() => { rnPush('Zigzag', 1, 2); rnPush('Flats', 1, 2); }); await reload(); B = await bdg(); ok(B.txt === '2', 'zwei neue: ' + B.txt);
+    await tapSel(SEL); V = await rankUpView(); await home(); await reload(); B = await bdg(); ok(B.txt === '1', 'nach Abbrechen nicht 1: ' + B.txt);
+    await tapSel(SEL); V = await rankUpView(); ok(V && V.h === 'Flats' && !(await page.$('#rkn')), 'übrige Karte: ' + JSON.stringify(V));
+    await home(); await reload(); B = await bdg(); ok(B.txt === undefined && !B.red, 'nach dem Zeigen aller Karten noch neu');
+    ok(await page.evaluate(() => { rnPush('Zigzag', 2, 3); return rnCount() === 1 && rnList()[0].f === 2; }), 'neuer Aufstieg derselben Kategorie nach dem Ansehen fehlt');
+    await page.evaluate(() => localStorage.removeItem('waveChecker.rankNew'));
     // 5) 9+
-    await page.evaluate(() => localStorage.setItem('waveChecker.rankNew', JSON.stringify({ l: Array.from({ length: 12 }, (_, i) => ({ c: RCATS[i % 7], f: 0, t: 1 })), pop: 0 }))); await reload(); B = await bdg();
+    await page.evaluate(() => localStorage.setItem('waveChecker.rankNew', JSON.stringify({ l: [...RCATS, 'm', ...Object.keys(MONAME).map(k => 'mo:' + k)].slice(0, 12).map(c => ({ c, f: 0, t: 1 })), pop: 0 }))); await reload(); B = await bdg();
     ok(B.txt === '9+', 'ab 10 nicht „9+“: ' + B.txt);
     await page.evaluate(() => localStorage.removeItem('waveChecker.rankNew'));
     if (errs.length) fail('Konsole: ' + errs.slice(0, 3).join(' | '));

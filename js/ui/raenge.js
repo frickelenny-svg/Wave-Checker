@@ -10,8 +10,9 @@ const rkBadge=(lv,t)=>'<span class="badge r'+lv+'">'+(lv?ICON.medal:'')+(t||RNAM
 // Konto aus waveChecker.commMe (rkAcct, geschrieben von cmMeSave in js/community/community.js), die Kopfzeile fragt Supabase dafür nicht.
 // rkBtn läuft schon beim Laden (js/ui/bausteine.js), also hier nichts aus späteren Dateien (CM_ON, esc, cmMeLoad) benutzen.
 const rkAcct=()=>{if(!APP_CFG.community)return null;try{const a=JSON.parse(localStorage.getItem('waveChecker.commMe'));return a&&a.id?a:null}catch(_){return null}};
+// rknew (07.12.2026): am Handy wird die Medaille rot statt der Zahl im roten Kreis
 function rkBtn(){const b=$('#rkb');if(!b)return;const l=lvNow(),r=lvRank(l),n=rnCount(),a=rkAcct(),h=a&&a.handle&&String(a.handle).replace(/[^A-Za-z0-9_]/g,'');
- b.className='pill rkb r'+r+(h?' rkacc':'');b.innerHTML='<span class="rkm0">'+ICON.medal+'</span>'+'<span class="rktx">'+(h?'<span class="rkhn">@'+h+'</span>':'')+'<span class="rklv">Lv <b id="lv">'+l+'</b></span></span>'+rnBadge();
+ b.className='pill rkb r'+r+(h?' rkacc':'')+(n?' rknew':'');b.innerHTML='<span class="rkm0">'+ICON.medal+'</span>'+'<span class="rktx">'+(h?'<span class="rkhn">@'+h+'</span>':'')+'<span class="rklv">Lv <b id="lv">'+l+'</b></span></span>'+rnBadge();
  b.setAttribute('aria-label',(h?'@'+h+', ':'')+(r?'Rang '+RNAME[r]:'Noch kein Rang')+', Level '+l+(n?', '+rnLabel():'')+'. Rang, Statistik und '+(a?'Konto':'Anmelden')+' anzeigen');}
 function rkOpen(){rankCheck(true);if(rnCount()){rkClose();$('#menu').hidden=false;return rankUp(0)}rankSheet()}
 let RKS=null; // offenes Rang-Blatt
@@ -61,15 +62,18 @@ function rkResetBind(o){const box=o.querySelector('#rkrs');if(!box)return;const 
  box.querySelector('#rkrsb').onclick=ask}
 function rkClose(){if(!RKS)return;const k=RKS;RKS=null;removeEventListener('keydown',k.key,true);k.o.remove();document.documentElement.classList.remove('fbo-on');window.scrollTo(0,k.y);if(k.btn&&k.btn.focus)k.btn.focus({preventScroll:true})}
 // Abzeichen ploppt einmal auf, wenn es erscheint (bzw. die Zahl steigt) und ins Bild kommt; danach ruhig
-function rnPop(){const o=rnLoad(),n=o.l.length;if(n<=(o.pop||0)){if(o.pop>n){o.pop=n;rnSave(o)}return}
- const b=document.querySelector('#rkb .nbdg');if(!b)return;
- const go=()=>{const p=rnLoad();p.pop=p.l.length;rnSave(p);const n=document.querySelector('#rkb .nbdg');if(n)n.classList.add('pop')}; // rnSave zeichnet das Rang-Symbol neu: Klasse erst danach setzen
+// Seit 07.12.2026: „schon aufgeploppt“ = Zeitpunkt des neuesten Aufstiegs (pa), damit der Abgleich im Konto es nicht zurückdreht. Handy: die Medaille ploppt (keine Zahl).
+const rnPopEl=()=>document.querySelector(isPath()?'#rkb.rknew .rkm0':'#rkb .nbdg');
+function rnPop(){const o=rnLoad(),L=rnList(o);if(!L.length)return;const mx=Math.max(...L.map(e=>e.a));if(mx<=(+o.pa||0))return;
+ const b=rnPopEl();if(!b)return;
+ const go=()=>{const p=rnLoad();p.pa=Math.max(+p.pa||0,mx);rnSave(p);const n=rnPopEl();if(n)n.classList.add('pop')}; // rnSave zeichnet das Rang-Symbol neu: Klasse erst danach setzen
  if(!window.IntersectionObserver)return go();
  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();setTimeout(go,calm()?0:200)}});io.observe(b);}
 // Insel bzw. Station: mit neuen Aufstiegen erst die Aufstiegs-Ansicht, sonst direkt die Ränge-Seite
 function ranksOpen(fromLearn){rankCheck(true);return rnCount()?rankUp(0,fromLearn):ranks(fromLearn)}
 const RIM={'Grundbegriffe & Fibonacci':'bei Grundbegriffen & Fibonacci','Impuls':'im Impuls','Zigzag':'im Zigzag','Flats':'bei Flats','Dreiecke':'bei Dreiecken','Diagonalen':'bei Diagonalen','Komplexe Korrekturen':'bei komplexen Korrekturen'};
-function rankUp(i,fromLearn){const L=rnLoad().l;if(!L.length)return ranks(fromLearn);i=Math.max(0,Math.min(L.length-1,i||0));
+// L: Liste beim Öffnen (bleibt beim Blättern gleich, auch wenn gezeigte Karten schon als gesehen gelten). Jede Karte gilt beim Zeigen als gesehen (07.12.2026).
+function rankUp(i,fromLearn,L){L=L||rnList();if(!L.length)return ranks(fromLearn);i=Math.max(0,Math.min(L.length-1,i||0));
  if(fromLearn){PEEK=null;if(!LEARN)enterLearn();$('#tolearn').hidden=true;$('#menu').hidden=false}
  const e=L[i],m=e.c==='m',mo=e.c.startsWith('mo:')&&MONAME[e.c.slice(3)],col=lv=>lv?'var(--r'+lv+')':'var(--muted)',bd=(lv,t)=>'<span class="badge r'+lv+'">'+(lv?ICON.medal:'')+(t||RNAME[lv])+'</span>';
  const last=i===L.length-1;
@@ -81,14 +85,15 @@ function rankUp(i,fromLearn){const L=rnLoad().l;if(!L.length)return ranks(fromLe
   '<div class="bar"><i></i></div><p class="rkt" aria-live="polite">'+txt+'</p>'+
   (L.length>1?'<div class="rkdots" aria-hidden="true">'+L.map((_,j)=>'<i'+(j===i?' class="on"':'')+'></i>').join('')+'</div>':'')+
   '<div class="rknav">'+(i?'<button id="rkb">Zurück</button>':'')+(last?'<button class="p" id="rkall">Alle Ränge ansehen</button>':'<button class="p" id="rkn">Weiter</button>')+'</div></div></section>';
- if(last){const hl=L.map(x=>x.c);rnSave({l:[],pop:0});$('#rkall').onclick=()=>ranks(fromLearn,hl)} // alle Karten gesehen: Abzeichen weg
- else $('#rkn').onclick=()=>rankUp(i+1,fromLearn);
- if(i)$('#rkb').onclick=()=>rankUp(i-1,fromLearn);
+ rnSeen(e.c,e.t);
+ if(last){const hl=L.map(x=>x.c);$('#rkall').onclick=()=>ranks(fromLearn,hl)}
+ else $('#rkn').onclick=()=>rankUp(i+1,fromLearn,L);
+ if(i)$('#rkb').onclick=()=>rankUp(i-1,fromLearn,L);
  // Wischen: nach links = weiter, nach rechts = zurück
  const box=$('#rku');let sx=null,sy=0;
  box.onpointerdown=ev=>{sx=ev.clientX;sy=ev.clientY};
  box.onpointerup=ev=>{if(sx===null)return;const dx=ev.clientX-sx,dy=ev.clientY-sy;sx=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;
-  if(dx<0&&!last)rankUp(i+1,fromLearn);else if(dx>0&&i)rankUp(i-1,fromLearn)};
+  if(dx<0&&!last)rankUp(i+1,fromLearn,L);else if(dx>0&&i)rankUp(i-1,fromLearn,L)};
  box.onpointercancel=()=>{sx=null};
  window.scrollTo(0,0);}
 // „Rang verdienen“: Quiz der Kategorie und „Chart durchzählen“ mit ihren Mustern; vor Platin zusätzlich „Muster erkennen – Schwer“

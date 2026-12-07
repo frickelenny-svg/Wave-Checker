@@ -71,10 +71,21 @@ function rankCheck(quiet){const o=rLoad();o.rank=o.rank||{};const msgs=[];
  o.mr=o.mr||{};Object.keys(MONAME).forEach(id=>{const old=o.mr[id]||0,lv=Math.max(old,moCalc(id));if(lv>old){o.mr[id]=lv;rnPush('mo:'+id,old,lv);msgs.push('Neuer Rang: '+RNAME[lv]+' in „'+MONAME[id]+'“!')}});
  rSave(o);if(msgs.length&&!quiet)toast(msgs.join('<br>'));}
 // ---- Neue Rangaufstiege (23.11.2026, Lenny): Abzeichen an der Ränge-Insel bzw. Station, Aufstiegs-Ansicht vor der Ränge-Seite.
-// localStorage waveChecker.rankNew = {l:[{c:Kategorie oder 'm' (Elliott-Meister), f:alter Rang, t:neuer Rang}], pop:Anzahl, die schon aufgeploppt ist}.
 // Steigt eine Kategorie erneut, bevor man hingeschaut hat, wird ihr Eintrag erweitert (Bronze → Gold statt zwei Karten).
+// Seit 07.12.2026 (Lenny: „Rangaufstieg“ kam nach jedem Neustart wieder): localStorage waveChecker.rankNew =
+//   {v:2, u:{Kategorie:{f:alter Rang, t:neuer Rang, a:Zeitpunkt}}, s:{Kategorie:höchster gesehener Rang}, pa:Zeitpunkt des zuletzt aufgeploppten Aufstiegs}
+// Kategorie = RCATS, 'm' (Elliott-Meister) oder 'mo:<Modus>'. Neu ist ein Aufstieg, solange u[c].t > s[c]; jede Karte merkt sich beim Zeigen als gesehen (rnSeen).
+// Grund: Der Abgleich im Konto (progress_save, _jmax in schema.sql) nimmt je Wert den höheren Stand und bei Listen die längere. Die alte Liste
+// {l:[…], pop} wurde nach dem Ansehen geleert und kam vom Server zurück. Objekte aus Zahlen verschmelzen richtig: „gesehen“ geht nie zurück.
+// Alte Daten ({l, pop} ohne v) werden einmal übernommen (Testdaten in tests/rangaufstieg.js schreiben dieses Format).
 const RNKEY='waveChecker.rankNew';
-const rnLoad=()=>{try{const o=JSON.parse(localStorage.getItem(RNKEY));if(o&&Array.isArray(o.l))return o}catch(_){}return{l:[],pop:0}};
+const rnLoad=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(RNKEY))}catch(_){}if(!o||typeof o!=='object')o={};
+ if(o.v!==2){const u={};(Array.isArray(o.l)?o.l:[]).forEach((e,i)=>{if(e&&e.c&&!u[e.c])u[e.c]={f:+e.f||0,t:+e.t||0,a:i+1}});o={v:2,u,s:{},pa:0}}
+ o.u=o.u&&typeof o.u==='object'?o.u:{};o.s=o.s&&typeof o.s==='object'?o.s:{};delete o.l;delete o.pop;return o};
 const rnSave=o=>{try{localStorage.setItem(RNKEY,JSON.stringify(o))}catch(_){}if(typeof rkBtn==='function')rkBtn();if(typeof fsSoon==='function')fsSoon()}; // Abzeichen am Rang-Symbol sofort aktualisieren
-function rnPush(c,f,t){const o=rnLoad(),e=o.l.find(x=>x.c===c);if(e)e.t=Math.max(e.t,t);else o.l.push({c,f,t});rnSave(o)}
-const rnCount=()=>rnLoad().l.length;
+// Neue Aufstiege in der Reihenfolge, in der sie kamen: [{c, f, t, a}]
+const rnList=(o=rnLoad())=>Object.keys(o.u).filter(c=>(+o.u[c].t||0)>(+o.s[c]||0)).map(c=>({c,f:Math.max(+o.u[c].f||0,+o.s[c]||0),t:+o.u[c].t,a:+o.u[c].a||0})).sort((x,y)=>x.a-y.a);
+function rnPush(c,f,t){const o=rnLoad(),e=o.u[c],a=Math.max(Date.now(),...Object.values(o.u).map(x=>(+x.a||0)+1));
+ if(e&&(+e.t||0)>(+o.s[c]||0))e.t=Math.max(+e.t,t);else o.u[c]={f,t,a};rnSave(o)}
+function rnSeen(c,t){const o=rnLoad();if((+o.s[c]||0)>=t)return;o.s[c]=t;rnSave(o)}
+const rnCount=()=>rnList().length;

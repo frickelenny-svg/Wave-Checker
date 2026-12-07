@@ -552,6 +552,9 @@ html.fbo-on,html.fbo-on body{overflow:hidden}
 .rkb.r3 .rkm0{background:color-mix(in srgb,var(--r3) 16%,var(--surface))}.rkb.r4 .rkm0{background:color-mix(in srgb,var(--r4) 16%,var(--surface))}
 .rkb.r1 .rkm0 svg{stroke:var(--r1)}.rkb.r2 .rkm0 svg{stroke:var(--r2)}.rkb.r3 .rkm0 svg{stroke:var(--r3)}.rkb.r4 .rkm0 svg{stroke:var(--r4)}
 .rkb .nbdg{top:-7px;right:-7px}
+/* Handy (07.12.2026, Lenny): neue Rangaufstiege = Medaille rot statt Zahl im roten Kreis; Anzahl bleibt im aria-label */
+@media(max-width:699px){.rkb .nbdg{display:none}.rkb.rknew .rkm0{background:var(--notify)}.rkb.rknew .rkm0 svg{stroke:#fff}.rkb.rknew .rkm0.pop{animation:nbpop .5s cubic-bezier(.34,1.56,.64,1)}}
+@media(max-width:699px) and (prefers-reduced-motion:reduce){.rkb.rknew .rkm0.pop{animation:none}}
 @media(max-width:699px){.rkb .rkn{display:none}#fbk .fbt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#fbk{width:40px;padding:0;justify-content:center}}
 /* Rang-Blatt (von unten, wie die Blätter der Community) */
 .rks .cmsh-in{gap:14px}.rkhd{display:flex;align-items:center;gap:14px}.rkhd>span:nth-child(2){flex:1}

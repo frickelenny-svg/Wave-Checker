@@ -760,16 +760,23 @@ Kein Spielmodus: keine Punkte, keine Serie, keine Ränge, kein Tutorial. Ohne KI
 
 ## Neue Ränge: Abzeichen und Aufstiegs-Ansicht (seit 23.11.2026)
 - `rankCheck` merkt jeden Rangaufstieg (neu oder verbessert, auch Elliott-Meister als `c:'m'`) in `localStorage`
-  `waveChecker.rankNew` = `{l:[{c,f,t}], pop}` (`rnPush`). Steigt eine Kategorie erneut, bevor man hinschaut, wird ihr Eintrag
+  `waveChecker.rankNew` (`rnPush`). Steigt eine Kategorie erneut, bevor man hinschaut, wird ihr Eintrag
   erweitert (Bronze → Gold statt zwei Karten). Reihenfolge der Karten = Reihenfolge der Aufstiege.
+- **Seit 07.12.2026 (Lenny: „Rangaufstieg“ kam nach jedem Neustart wieder, Hinweis ging nicht weg):** Format `{v:2, u:{Kategorie:{f,t,a}}, s:{Kategorie:
+  gesehener Rang}, pa}`; neu = `u[c].t > s[c]` (`rnList`, `rnCount`). Jede Karte gilt beim Zeigen als gesehen (`rnSeen`), auch wenn man die Ansicht vorher
+  verlässt. Ursache war der Abgleich im Konto (seit 03.12., derselbe Weg wie gegen den Level-Desync): `_jmax` nimmt bei Listen die längere, die nach dem
+  Ansehen geleerte Liste `{l:[], pop:0}` kam bei jedem Start vom Server zurück (`pop` ebenso). Objekte aus Zahlen verschmelzen richtig, „gesehen“ geht nie
+  zurück, schema.sql bleibt unverändert. Alte Daten `{l, pop}` werden einmal übernommen. **In `rankNew` (und allen FSKEYS) keine Listen, die schrumpfen sollen.**
+- Handy (unter 700 px, seit 07.12.2026): keine Zahl, stattdessen wird die Medaille im Rang-Symbol rot (`.rknew`, `--notify`, Symbol weiß); PC/iPad Zahl wie bisher.
 - Abzeichen (`rnBadge`, rot, Zahl, ab 10 „9+“) seit 30.11.2026 am Rang-Symbol in der Kopfzeile (`#rkb`, vorher Insel „Meine Ränge“ bzw. Station), Zahl auch im
-  `aria-label`. Ploppt einmal auf, sobald es ins Bild kommt (`rnPop`, IntersectionObserver; `pop` = schon aufgeploppte Anzahl).
+  `aria-label`. Ploppt einmal auf, sobald es ins Bild kommt (`rnPop`, IntersectionObserver; `pa` = Zeitpunkt des zuletzt aufgeploppten Aufstiegs).
 - Rang-Symbol (`rkOpen`): mit neuen Aufstiegen `ranksOpen()`, sonst das Rang-Blatt. `ranksOpen()`: mit neuen Aufstiegen erst `rankUp(i)` (eine Karte je Aufstieg,
-  Wischen bzw. Weiter/Zurück), sonst direkt `ranks()`. Sobald die letzte Karte zu sehen ist, gelten alle als gesehen (Liste leer);
+  Wischen bzw. Weiter/Zurück, Liste beim Öffnen bleibt fest), sonst direkt `ranks()`;
   „Alle Ränge ansehen“ → `ranks(fromLearn, hl)` mit kurz hervorgehobenen Karten (`.rkhl`).
 - Test: `node tests/rangaufstieg.js [Runden]` (Playwright, Handy/iPad/PC): Aufstieg echt über `exSolved`, Abzeichen sichtbar oben
   rechts, Kontrast, Aufploppen nur einmal, Neuladen, Aufstiegs-Ansicht mit Text und Rängen, mehrere Aufstiege mit Wischen (CDP-Touch
-  bzw. Maus) und Weiter, Hervorhebung, „9+“, reduzierte Bewegung. Nach Änderungen an Rängen oder Startseite laufen lassen.
+  bzw. Maus) und Weiter, Hervorhebung, „9+“, reduzierte Bewegung, Handy rote Medaille, Abbrechen nach der ersten Karte. Abgleich zweier Geräte
+  (gesehen am Handy → am PC weg, neuer Aufstieg am PC → am Handy): `tests/fortschritt.js`. Nach Änderungen an Rängen oder Startseite laufen lassen.
 
 ## „Fehler finden“ (Funktion `findSub`), Schwer seit 14.11.2026
 - Im Menü (`pick('find')`) Schwierigkeit wählen: Leicht (Regel aus einer Auswahl) oder Schwer (Freitext), gemerkt in

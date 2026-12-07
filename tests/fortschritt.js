@@ -59,7 +59,16 @@ const today = new Date().toISOString().slice(0, 10);
     ok(/^\s*Lv\s*54/.test(await B.page.locator('#rkb .rklv, #rkb').first().textContent()) || await lvTxt(B.page) === 54, 'PC: Rang-Symbol zeigt nicht Level 54');
     // ---- Handy lädt neu → Level 54
     await A.page.reload(); await A.page.waitForSelector('#rkb'); await settle(A.page);
-    ok(await lvTxt(A.page) === 54 && await A.page.evaluate(() => rLoad().mr.find === 3 && rnLoad().l.length === 1), 'Handy nach Neuladen nicht Level 54: ' + await lvTxt(A.page));
+    ok(await lvTxt(A.page) === 54 && await A.page.evaluate(() => rLoad().mr.find === 3 && rnCount() === 1), 'Handy nach Neuladen nicht Level 54: ' + await lvTxt(A.page));
+    // Rangaufstieg auf dem Handy angesehen → kommt nach Neustart auf keinem Gerät wieder (07.12.2026; vorher brachte der Abgleich die alte Liste zurück)
+    await A.page.evaluate(() => ranksOpen()); await A.page.waitForSelector('#rku'); await settle(A.page);
+    s = await srv(anna); ok(s.rankNew && s.rankNew.s && s.rankNew.s['mo:find'] === 3, 'gesehen nicht im Konto: ' + JSON.stringify(s.rankNew));
+    for (const P of [A.page, B.page]) { await P.reload(); await P.waitForSelector('#rkb'); await settle(P); }
+    ok(await A.page.evaluate(() => rnCount()) === 0 && await B.page.evaluate(() => rnCount()) === 0, 'Rangaufstieg nach dem Ansehen wieder da (Handy ' + await A.page.evaluate(() => rnCount()) + ', PC ' + await B.page.evaluate(() => rnCount()) + ')');
+    await B.page.evaluate(() => { st.pts += 0; stats(); rnPush('Impuls', 2, 3); }); await settle(B.page); await A.page.reload(); await A.page.waitForSelector('#rkb'); await settle(A.page);
+    ok(await A.page.evaluate(() => rnCount() === 1 && rnList()[0].c === 'Impuls'), 'neuer Aufstieg vom PC kommt nicht aufs Handy');
+    await A.page.evaluate(() => ranksOpen()); await settle(A.page); await B.page.reload(); await B.page.waitForSelector('#rkb'); await settle(B.page);
+    ok(await B.page.evaluate(() => rnCount()) === 0, 'auf dem Handy angesehen, am PC noch neu');
     ok(!A.toasts.some(t => /zusammengeführt/.test(t)), 'Handy: Hinweis beim normalen Laden');
     // ---- gleichzeitig spielen: beide Geräte bekommen Punkte, nichts geht verloren
     await A.page.evaluate(() => { st.pts += 50; stats(); }); await B.page.evaluate(() => { st.pts += 10; stats(); }); await settle(A.page); await settle(B.page);
