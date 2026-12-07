@@ -893,3 +893,8 @@ button.why:hover{color:var(--accent-dark);background:none}button.why.f{font-weig
 .lswu,.lswd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.lswu svg,.lswd svg{width:16px;height:16px;flex:none}
 .lswu svg{color:color-mix(in srgb,var(--ok) 75%,var(--text))}.lswd svg{color:color-mix(in srgb,var(--bad) 85%,var(--text))}.lswh{font-size:.82rem}
 .lsmx{list-style:none;margin:0;padding:0}.lsmx li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0}.lsmx li+li{border-top:1px solid var(--line-soft)}
+/* Gegenzählung sichtbarer (07.12.2026, Lenny): Kasten unter dem Chart im Beitrag, Hinweis an Beiträgen mit Zählung im Feed */
+.glmbox{margin:12px 0 0;padding:12px 14px;border:1.5px solid var(--accent);border-radius:16px;background:var(--accent-soft)}
+.glmbox .glmh{margin:0;font-weight:700;color:var(--accent-text)}.glmbox .mut{margin:2px 0 0;font-size:13px}.glmbox .glmines{margin-top:10px}
+.glmbox button.glmine:not(.p){background:var(--surface)}
+.cmgz{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--accent-text)}.cmgz svg{width:15px;height:15px}

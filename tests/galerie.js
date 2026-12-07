@@ -210,8 +210,12 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       const post = (await q1("select * from public.posts where title = 'BTC Tageschart'"))[0];
       ok(post && post.count_data && post.count_data.pts.length === 6 && post.path_data, 'Beitrag mit Zählung und Verlauf: ' + JSON.stringify(post && [!!post.count_data, !!post.path_data]));
       ok(!(await a.page.$('.cmart .glmine')) && !(await a.page.$('.cmtabs')), 'eigener Beitrag: keine Knöpfe, keine Reiter');
+      // Feed: Hinweis „Gegenzählung möglich“ an fremden Beiträgen mit Zählung (07.12.2026), nicht am eigenen
+      await b.page.evaluate(() => { community(); cmFeed('all-crypto') }); await b.page.waitForSelector('.cmpost[data-post="' + post.id + '"]'); await b.idle();
+      ok(!!(await b.page.$('.cmpost[data-post="' + post.id + '"] .cmgz')), 'Feed: „Gegenzählung möglich“ am fremden Beitrag');
       await b.page.evaluate(id => { community(); cmPost(id) }, post.id); await b.page.waitForSelector('.cmart .glmines'); await b.idle();
-      ok((await b.page.locator('.cmart .glmine').allTextContents()).join('|') === 'Eigene Zählung erstellen|Gegenzählung posten', 'Knöpfe unter fremdem Beitrag: ' + (await b.page.locator('.cmart .glmine').allTextContents()).join('|'));
+      ok(await b.page.evaluate(() => { const x = document.querySelector('.cmart .glmbox'), r = x && x.getBoundingClientRect(); return !!x && /Siehst du es anders/.test(x.textContent) && /Antwort unter diesem Beitrag/.test(x.textContent) && r.width > 200 && r.height > 80 }), 'Kasten „Siehst du es anders?“ sichtbar');
+      ok((await b.page.locator('.cmart .glmine').allTextContents()).join('|') === 'Gegenzählung posten|Eigene Zählung erstellen', 'Knöpfe unter fremdem Beitrag: ' + (await b.page.locator('.cmart .glmine').allTextContents()).join('|'));
       await b.spy(); await b.tap('.cmart .glmine.p'); await b.page.waitForSelector('#svg.pgsvg'); await b.idle();
       mi = await b.page.evaluate(() => ({ ocp: window.__ocp, c: PGS.img.gal && PGS.img.gal.counter, by: PGS.img.tmpl && PGS.img.tmpl.by, note: (document.querySelector('.gltb') || {}).textContent || '' }));
       ok(mi.ocp === 0 && mi.c === post.id && mi.by === 'Anna_EW' && /Gegenzählung zu „BTC Tageschart“/.test(mi.note), 'Gegenzählung vorbereitet: ' + JSON.stringify(mi));

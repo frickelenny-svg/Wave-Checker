@@ -72,7 +72,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Push-Mitteilungen und Web-App: Hinweis, Ein-/Ausschalten, Konto-Schalter, Anleitung „Als App installieren“, Öffnen beim Antippen (`PUSH_KEY`, `pushAskShow`, `pushOn`, `pushOff`, `pushPanelFill`, `pushHowTo`, `pushGo`, `pushDeep`, `pushHere`) | `js/community/mitteilungen.js` |
 | Service Worker (nur Push und Antippen, kein Zwischenspeicher), Manifest, App-Symbole | `sw.js`, `manifest.webmanifest`, `icons/` |
 | Community: Datenbank, Regeln (RLS), Funktionen, Storage | `supabase/schema.sql` |
-| Community: Edge Function Gast-Schreiben mit Turnstile-Prüfung | `supabase/functions/gast-schreiben/index.ts` |
+| Community: Edge Function Gast-Schreiben mit Turnstile-Prüfung (Test `node tests/turnstile.js`, `LIVE=1` auch gegen die veröffentlichte Function) | `supabase/functions/gast-schreiben/index.ts` |
 | Community: Edge Function Löschjob Privatchat-Dateien (90 Tage) | `supabase/functions/dateien-aufraeumen/index.ts` |
 | Community: Edge Function Push-Mitteilungen (Web Push, VAPID) | `supabase/functions/push-senden/index.ts` |
 | Community: Edge Function Prognosen (Kursquellen Binance/Twelve Data, Anlegen, tägliche Auswertung) | `supabase/functions/prognosen/index.ts` |
@@ -200,6 +200,9 @@ und `dm_send`); Edge Functions unverändert.
   Zählung über `progn({img, count})`), Teilen als Kopie (Freund: `dm_send` mit `p_chart`, Karte `dmChartHtml`; Beitrag: `cmShareCount` mit `path`),
   „Eigene Zählung erstellen“ / „Gegenzählung posten“ (`glMine`, `GLSRC`, Vorlage `IMG.tmpl` mit Schalter `#chtpl`, `glTpl`), Gegenzählungen als Reiter
   im Beitrag (`cmTabs`, `CMS.ptab`, `counter_set`/`counter_delete`, Melden Typ `counter`). Vollbild `zlOpen` mit Titel und Knopf (`ZLD[id].title/.act`).
+- Sichtbarer seit 07.12.2026 (Lenny fand die Knöpfe nicht): nur an Beiträgen mit geteilter Zählung aus „Eigenen Chart prüfen“ (nicht an reinen Bildern, nicht am
+  eigenen Beitrag). Im Beitrag Kasten `.glmbox` „Siehst du es anders?“ mit „Gegenzählung posten“ (auch für Gäste, `glMine` bittet um Anmeldung) und „Eigene
+  Zählung erstellen“; im Feed Hinweis `.cmgz` „Gegenzählung möglich“.
 - Datenschutzerklärung: Absatz „Chart-Galerie“ (Text 1:1 von Lenny) im Abschnitt Community, Abschnitt „Eigenen Chart prüfen“ um die Ausnahme ergänzt,
   `RECHT_STAND` 4. Dezember 2026.
 - Tests: `node tests/galerie-db.js` (ohne Browser, rund 2 s) und `node tests/galerie.js` (Playwright, zwei Konten, Handy/iPad/PC, rund 100 s). Nach Änderungen

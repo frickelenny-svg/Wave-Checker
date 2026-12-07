@@ -75,11 +75,14 @@ function cmTabs(p){const L=p.counter_list||[];if(!L.length)return '';
   '<button role="tab" data-ct="'+id+'" aria-selected="'+(CMS.ptab===id)+'" class="'+(CMS.ptab===id?'on':'')+'" onclick="cmTab('+id+')">'+esc(l)+'</button>').join('')+'</div>'}
 function cmTab(id){CMS.ptab=id;cmRender()}
 // Knöpfe unter einem fremden Chart: „Eigene Zählung erstellen“ (alle) und „Gegenzählung posten“ (nur Konten, wer kommentieren darf)
+// Seit 07.12.2026 (Lenny: „finde ich nirgends“) als eigener Kasten „Siehst du es anders?“ direkt unter dem Chart; „Gegenzählung posten“ auch für Gäste
+// (glMine bittet dann um Anmeldung), nur nicht für Gesperrte, ohne Postrecht im Chat oder mit schon geposteter eigener Gegenzählung.
 function cmMineBtns(p,k){const m=CMS.me,D=k?k.count:p.count,by=k?k.handle:p.handle,mine=k?k.mine:p.mine;if(!D||!D.w||!p.image)return '';
- const src={kind:k?'counter':'post',id:k?k.id:p.id,title:p.title,by:by||'',url:cmImg(p.image),D,path:p.path||null};
- let h=mine?'':glMineBtn('p'+p.id+'-'+(k?k.id:0),src);
- if(!p.mine&&m&&!m.anon&&!m.banned&&cmCan(cmChan(p.channel))&&!(p.counter_list||[]).some(x=>x.mine))h+=glMineBtn('c'+p.id,{...src,kind:'post',id:p.id,D:p.count,by:p.handle||'',post:p.id},true);
- return h?'<div class="glmines">'+h+'</div>':''}
+ const src={kind:k?'counter':'post',id:k?k.id:p.id,title:p.title,by:by||'',url:cmImg(p.image),D,path:p.path||null},c=cmChan(p.channel);
+ const post=!p.mine&&!(m&&m.banned)&&(m&&!m.anon?cmCan(c):true)&&!(p.counter_list||[]).some(x=>x.mine);
+ let h=(post?glMineBtn('c'+p.id,{...src,kind:'post',id:p.id,D:p.count,by:p.handle||'',post:p.id},true):'')+(mine?'':glMineBtn('p'+p.id+'-'+(k?k.id:0),src));
+ if(!h)return '';
+ return '<div class="glmbox"><p class="glmh">Siehst du es anders?</p><p class="mut">'+(post?'Übernimm '+(k?'diese':'die')+' Zählung als Vorlage, zähl selbst und poste deine Zählung als Antwort unter diesem Beitrag.':'Übernimm die Zählung als Vorlage und zähl selbst in „Meine Charts“.')+'</p><div class="glmines">'+h+'</div></div>'}
 function cmChk(s,big){if(!s)return '';const t=s==='ok'?'✓ Zählung regelkonform':s==='warn'?ICON.warn+'Subwellen prüfen':s==='none'?'Nicht geprüft':'✗ Regelverstoß'; // Überschriften seit 03.12.2026 ohne „Deine …“
  return '<span class="cmchk c-'+s+'">'+t+'</span>'}
 
@@ -108,7 +111,7 @@ function cmPostCard(p){const z=cmZl(p),img=z?'<span class="zlwr"><span class="zl
   '<span class="zlgo" title="Chart vergrößern" onclick="event.stopPropagation();zlOpen('+z+')">'+ICON.expand+'Vergrößern</span></span>':p.image?'<img class="cmthumb" src="'+esc(cmImg(p.image))+'" alt="" loading="lazy">':'';
  return '<button class="cmpost" data-post="'+p.id+'" onclick="cmPost('+p.id+')"><span class="cmby"><span><b>'+esc(p.author)+'</b> '+cmBadge(p.rank,p.author_anon)+'</span><span class="mut">'+cmAgo(p.created_at)+'</span></span>'+
   img+'<span class="cmtitle">'+esc(p.title)+'</span>'+fcBox(p.forecast,true)+(p.kind==='text'&&p.body?'<span class="cmexc">'+esc(p.body.slice(0,160))+(p.body.length>160?' …':'')+'</span>':'')+
-  '<span class="cmmeta">'+cmChk(p.check_state)+(p.hidden?'<span class="cmchk hid">Ausgeblendet, wird geprüft</span>':'')+'<span class="mut">'+p.comments+(p.comments===1?' Kommentar':' Kommentare')+(p.counters?' · '+p.counters+(p.counters===1?' Gegenzählung':' Gegenzählungen'):'')+'</span></span></button>'}
+  '<span class="cmmeta">'+cmChk(p.check_state)+(p.hidden?'<span class="cmchk hid">Ausgeblendet, wird geprüft</span>':'')+'<span class="mut">'+p.comments+(p.comments===1?' Kommentar':' Kommentare')+(p.counters?' · '+p.counters+(p.counters===1?' Gegenzählung':' Gegenzählungen'):'')+'</span>'+(z&&!p.mine?'<span class="cmgz">'+ICON.count+'Gegenzählung möglich</span>':'')+'</span></button>'}
 
 function cmFeedHtml(){const c=cmChan(CMS.ch),S=CM_SECT[c.section]||CM_SECT.all,can=cmCan(c),m=CMS.me;
  let h='<div class="cmtop"><button class="pill bk" onclick="cmList()">← Chats</button>'+cmMeBtn()+'</div>'+
