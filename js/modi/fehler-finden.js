@@ -20,6 +20,42 @@ function find(P){
  };
  render();
 }
+// Der konkrete Fehler im Chart in einem Satz (07.12.2026, Lenny: „nicht nur die Regel nennen“), z. B. „Welle 2 und Welle 4 sind beide ein Expanded
+// Flat. Das verstößt gegen die Alternation.“ Aus der Runde R berechnet (Richtung, Längen in Prozent, Muster der Teile, Zahl der Subwellen).
+// o = Option aus findSub (main: Hauptebene, sonst k = Welle mit den Subwellen), wv = Welle der Regel. Leerer Text = kein eigener Satz.
+function ffKonkret(P,R,o,id,wv){
+ const v=R.mp.map(i=>R.pr[i]),W=P.waves,k=n=>W.indexOf(n)+1,L=n=>Math.abs(v[n]-v[n-1]),pc=x=>Math.round(x*100)+' %',nm=R.nm||{},w=n=>'Welle '+W[n-1];
+ const up=n=>v[n]>v[n-1],unter=(n,a,b)=>up(n)?a:b; // Welle n steigt: a, fällt: b
+ const sub=c=>'('+['i','ii','iii','iv','v'][c-1]+')';
+ if(!o.main){const kk=o.k,t=R.spAll[kk],n=t?t.length:0,sv=t?[R.pr[R.mp[kk-1]]].concat(t.map(i=>R.pr[i])):[],sL=j=>Math.abs(sv[j]-sv[j-1]),su=j=>sv[j]>sv[j-1];
+  switch(id){
+   case 's:IMP-4':case 's:ZZ-1':case 's:WC-2':return w(kk)+' hat nur '+n+' Subwellen statt 5.';
+   case 's:ZZ-2':case 's:FL-A':case 's:WB-2':case 's:DRE-4':case 's:DB-2':case 's:DE-2':return w(kk)+' hat '+n+' Subwellen statt 3.';
+   case 's:DL-2':return w(kk)+' hat '+n+' Subwellen. Damit passt die Diagonale weder zu 5-3-5-3-5 noch zu 3-3-3-3-3.';
+   case 's:IMP-1':return 'In '+w(kk)+' '+(su(1)?'fällt':'steigt')+' '+sub(2)+' '+(su(1)?'unter':'über')+' den Start von '+sub(1)+' (sie läuft '+pc(sL(2)/sL(1))+' von '+sub(1)+' zurück).';
+   case 's:IMP-2':return 'In '+w(kk)+' ist '+sub(3)+' die kürzeste Antriebswelle: '+pc(sL(3)/sL(1))+' von '+sub(1)+' und '+pc(sL(3)/sL(5))+' von '+sub(5)+'.';
+   case 's:IMP-3':return 'In '+w(kk)+' '+(su(1)?'fällt':'steigt')+' '+sub(4)+' '+(su(1)?'unter das Hoch':'über das Tief')+' von '+sub(1)+': Die beiden überlappen.';
+  }return ''}
+ switch(id){
+  case 'W4-3':return nm[2]&&nm[2]===nm[4]?'Welle 2 und Welle 4 sind beide ein '+nm[2]+'. Das verstößt gegen die Alternation.':'';
+  case 'DRE-1':{const n=Object.keys(nm).find(q=>nm[q]==='Dreieck');return n?w(+n)+' ist ein Dreieck (a bis e). Dort kommt nie ein Dreieck vor.':''}
+  case 'IMP-1':return 'Welle 2 '+unter(1,'fällt unter','steigt über')+' den Start von Welle 1: Sie läuft '+pc(L(2)/L(1))+' von Welle 1 zurück.';
+  case 'IMP-2':return 'Welle 3 ist die kürzeste Antriebswelle: '+pc(L(3)/L(1))+' von Welle 1 und '+pc(L(3)/L(5))+' von Welle 5.';
+  case 'IMP-3':return 'Welle 4 '+unter(1,'fällt unter das Hoch','steigt über das Tief')+' von Welle 1: Die beiden überlappen.';
+  case 'DIAG-2':return 'Welle 4 bleibt '+unter(1,'über dem Hoch','unter dem Tief')+' von Welle 1: Die beiden überlappen nicht.';
+  case 'ZZ-2':case 'FR-2':return 'Welle B '+unter(1,'fällt unter','steigt über')+' den Start von Welle A: Sie läuft '+pc(L(2)/L(1))+' von Welle A zurück.';
+  case 'FE-2':case 'FRU-2':return 'Welle B erreicht den Start von Welle A nicht: Sie läuft nur '+pc(L(2)/L(1))+' von Welle A zurück.';
+  case 'ZZ-3':case 'FR-3':case 'FE-3':return 'Welle C endet '+unter(1,'unter','über')+' dem Ende von Welle A: Sie schafft kein neues '+unter(1,'Hoch','Tief')+' jenseits von Welle A.';
+  case 'FRU-3':return 'Welle C läuft '+unter(1,'über das Hoch','unter das Tief')+' von Welle A hinaus und bildet ein neues Extrem.';
+  case 'DRE-7':case 'DRE-8':{const n=k(wv);return n>1?w(n)+' ist '+(L(n)>L(n-1)?'länger':L(n)<L(n-1)?'kürzer':'genauso lang')+' als '+w(n-1)+' ('+pc(L(n)/L(n-1))+' von ihr).':''}
+  case 'DE-3':{const n=k(wv);return n>1?w(n)+' ist nicht länger als '+w(n-2)+' ('+pc(L(n)/L(n-2))+' von ihr).':''}
+  case 'DL-4':{const n=[3,5].sort((a,b)=>L(b)-L(a))[0];return 'Welle 1 ist nicht die längste: Welle '+n+' ist '+pc(L(n)/L(1))+' so lang wie Welle 1.'}
+  case 'DL-8':case 'DB-10':return 'Welle 5 ist mit '+pc(L(5)/L(3))+' von Welle 3 nicht kürzer als Welle 3.';
+  case 'DB-4':return 'Welle 3 ist mit '+pc(L(3)/L(1))+' von Welle 1 nicht kürzer als Welle 1.';
+  case 'DE-9':return 'Welle 4 läuft '+pc(L(4)/L(3))+' von Welle 3 zurück.';
+  case 'WX-2':{const x=k(W.includes('X')?'X':'X1');return w(x)+' läuft '+pc(L(x)/L(x-1))+' von Welle W zurück.'}
+  case 'WX-2b':{const x=k('X2');return w(x)+' läuft '+pc(L(x)/L(x-1))+' von Welle Y zurück.'}
+ }return ''}
 // Komplettprüfung einer Runde (15.11.2026, Lenny): Hauptwellen und Subwellen durch alle harten Regeln. Liefert Befunde:
 // 'main:ID' (Hauptebene, auch mit dem äußersten Punkt jeder Welle statt ihres Endpunkts, z. B. Welle A eines Dreiecks in X),
 // 'teil:k' (Welle k hat die falsche Teilzahl), 'imp:k:ID' (fünfteilige Welle k verletzt eine Impulsregel),
@@ -74,11 +110,29 @@ const ffVVH=()=>document.documentElement.style.setProperty('--vvh',(window.visua
 function ffFit(){const c=$('#view .chart');if(c&&$('#view').classList.contains('fft-typing'))c.scrollIntoView({block:'start'})}
 function ffTyping(on){const v=$('#view');if(!v)return;v.classList.toggle('fft-typing',on);ffVVH();if(on){setTimeout(ffFit,60);setTimeout(ffFit,380)}}
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{ffVVH();ffFit()});
+// „Wertung falsch?“ (07.12.2026, Lenny): kleiner Link nach jeder Auswertung in Schwer. Ein Tipp schickt Antwort, erwartete Regel, Welle, Wertung
+// und den Chart-Code (wie ?chart=, nachbaubar) an Supabase (ff_report, Tabelle ff_reports, lesen nur der Admin). Nur mit Community (CM_ON), nie in der Übungsrunde.
+const ffCode=()=>{try{const R=FBREG||{},g=R.get?R.get():null;return fbB64(JSON.stringify({v:1,m:FB.m,a:FB.a,s:FB.s,p:g,k:R.k||FB.a.k}))}catch(_){return ''}};
+const ffRepOn=()=>typeof CM_ON!=='undefined'&&CM_ON&&!(FB&&FB.tut);
+const ffRepHtml=()=>ffRepOn()?'<p class="ffrep"><button type="button" class="ffrepb" id="ffrep" aria-describedby="ffrept">Wertung falsch?</button><span class="mut" id="ffrept" hidden>Schickt deine Antwort, die gesuchte Regel und den Chart anonym an uns. So verbessern wir die Prüfung.</span></p>':'';
+function ffRepBind(d){const b=$('#ffrep');if(!b)return;
+ b.onclick=async()=>{const t=$('#ffrept');if(!b.dataset.ask){b.dataset.ask=1;t.hidden=false;b.textContent='Wertung melden';b.classList.add('on');return}
+  b.disabled=true;b.textContent='Sendet …';
+  try{await cmRest('ff_report',{p_rule:d.rule,p_wave:String(d.wave||''),p_chosen:String(d.chosen||''),p_verdict:d.verdict,p_answer:String(d.answer||'').slice(0,280),p_pattern:d.pattern||'',p_code:ffCode().slice(0,1200)});
+   b.remove();t.textContent='Danke, gemeldet. Wir schauen uns deine Antwort an.';t.classList.add('ffrepok')}
+  catch(e){b.disabled=false;b.textContent='Wertung melden';t.textContent=/limit/.test(String(e&&e.message))?'Gerade gehen zu viele Meldungen ein. Versuch es später noch einmal.':'Das hat nicht geklappt. Prüfe die Verbindung und versuch es noch einmal.'}}}
+// Admin: gemeldete Wertungen vom Server (unter #fehlertexte)
+async function ffRepList(){const el=$('#ffsrv');if(!el)return;el.innerHTML='<p class="mut">Lädt …</p>';
+ try{const a=await cmRpc('admin_ff_reports',{p_limit:300})||[];const vd={ok:'als richtig gewertet',offen:'nicht zugeordnet',meinte:'„Das meinte ich“',daneben:'„Lag daneben“',welle:'falsche Welle'};
+  el.innerHTML='<p class="mut">'+a.length+' Meldungen</p>'+a.map(x=>'<div class="ffitem" data-ffr="'+x.id+'"><p class="mut">'+esc(new Date(x.at).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}))+' · '+esc((PAT[x.pattern]||{}).title||x.pattern)+' · Welle '+esc(x.chosen)+' (gesucht '+esc(x.wave)+') · '+esc(vd[x.verdict]||x.verdict)+'</p><p><b>„'+esc(x.answer)+'“</b></p><p class="mut">Regel: '+esc(x.rule)+(x.code?' · <a href="?chart='+esc(x.code)+'" target="_blank" rel="noopener">Chart öffnen</a>':'')+'</p><button class="cmtx dn" onclick="ffRepDel('+x.id+')">Erledigt (löschen)</button></div>').join('')}
+ catch(e){el.innerHTML='<p class="bad">'+(/not_admin/.test(String(e&&e.message))?'Nur für den Admin.':'Konnte nicht geladen werden.')+'</p>'}}
+async function ffRepDel(id){try{await cmRpc('admin_ff_report_del',{p_id:id});const x=document.querySelector('[data-ffr="'+id+'"]');if(x)x.remove()}catch(_){toast('Löschen hat nicht geklappt')}}
 function fehlerTexte(){
  $('#menu').hidden=false;window.scrollTo(0,0);const a=ffLogGet().slice().reverse(),ent={offen:'ohne Entscheidung',meinte:'„Das meinte ich“',daneben:'„Lag daneben“'};
  $('#view').innerHTML='<div class="card"><h2>Nicht erkannte Antworten</h2><p class="mut">„Fehler finden“ Schwer, nur auf diesem Gerät gespeichert ('+a.length+'). Zum Ergänzen der Begriffe in fehler-schluesselwoerter.json nach dem Thema suchen.</p>'+
   (a.length?a.map(x=>'<div class="ffitem"><p class="mut">'+esc(new Date(x.d).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}))+' · '+esc(x.m||'')+' · Welle '+esc(x.w||'')+' · '+(ent[x.e]||'')+'</p><p><b>„'+esc(x.t||'')+'“</b></p><p class="mut">Gesucht: '+esc(x.th||'')+'</p></div>').join(''):'<p>Noch keine.</p>')+
-  '<p><button class="p" id="ffcp" '+(a.length?'':'disabled')+'>Als Text kopieren</button><button id="ffcl" '+(a.length?'':'disabled')+'>Liste leeren</button><button onclick="home()">Zurück</button></p><p class="mut" id="ffmsg"></p></div>';
+  '<p><button class="p" id="ffcp" '+(a.length?'':'disabled')+'>Als Text kopieren</button><button id="ffcl" '+(a.length?'':'disabled')+'>Liste leeren</button><button onclick="home()">Zurück</button></p><p class="mut" id="ffmsg"></p></div>'+
+  (typeof CM_ON!=='undefined'&&CM_ON?'<div class="card"><h2>Gemeldet: „Wertung falsch?“</h2><p class="mut">Von allen Spielern (nur für den Admin, angemeldet).</p><div id="ffsrv"><button onclick="ffRepList()">Meldungen laden</button></div></div>':'');
  $('#ffcp').onclick=()=>{const t=JSON.stringify(ffLogGet(),null,1);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#ffmsg').textContent='Kopiert.',()=>{$('#ffmsg').innerHTML='<textarea rows="6" style="width:100%">'+esc(t)+'</textarea>'})};
  $('#ffcl').onclick=function(){if(!this.dataset.ok){this.dataset.ok=1;this.textContent='Wirklich leeren?';return}ffLogSet([]);fehlerTexte()};
 }
@@ -136,7 +190,8 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  // mk: kleiner Punkt genau auf jedem Wendepunkt, verschobene Labels mit feiner Linie zum Punkt (drawS)
  const pts=fb=>{const a=R.mp.map((i,q)=>({i,l:fb&&R.lab?R.lab[q]:P.labels[q],far:true,mk:true}));
   Object.keys(R.spAll).forEach(q=>{const t=R.spAll[q],lab=t.length===5?(R.tri[q]?['(a)','(b)','(c)','(d)','(e)']:['(i)','(ii)','(iii)','(iv)','(v)']):R.wxy[q]?['(w)','(x)','(y)']:['(a)','(b)','(c)'];t.forEach((i,j)=>a.push({i,l:lab[j],sub:true,mk:true}))});return a};
- const solution=()=>'Gesucht war: Welle '+inv.join(' oder ')+', Regel „'+mt(SR[id].name)+'“ ('+tag({rules:SR},id)+'). '+SR[id].ex+whyLink(id,{Q:P});
+ const kon=ffKonkret(P,R,o,id,wv),konH=kon?'<span class="ffkon"><b>Im Chart:</b> '+esc(kon)+'</span>':''; // konkreter Fehler (07.12.2026)
+ const solution=()=>konH+'Gesucht war: Welle '+inv.join(' oder ')+', Regel „'+mt(SR[id].name)+'“ ('+tag({rules:SR},id)+'). '+SR[id].ex+whyLink(id,{Q:P});
  const FX={}; // aufgefüllte Regelauswahl je Welle
  const render=fb=>{
   let rl=m.w?[...new Set(all.filter(x=>x.wave===m.w||x.wave==='*').map(x=>x.id))]:[];
@@ -169,22 +224,25 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  // „Anders gesagt“ (15.11.2026): derselbe Verstoß aus dem Blickwinkel der anderen beteiligten Welle
  const anders=()=>{if(inv.length<2)return'';const h=m.w===wv,t=FFT.anders(FFJ,id,h?'haupt':'partner');
   return t?'<p class="mut">Anders gesagt: '+esc(t.split('{welle}').join(wv).split('{partner}').join(h?inv.slice(1).join(' bzw. '):m.w))+'</p>':''};
- const hsol=()=>'Gesucht war Welle '+wtxt()+'. <b>'+esc(einf())+'</b> <span class="mut">('+tag({rules:SR},id)+')</span>'+whyLink(id,{Q:P})+'';
+ const hsol=()=>konH+'Gesucht war Welle '+wtxt()+'. <b>'+esc(einf())+'</b> <span class="mut">('+tag({rules:SR},id)+')</span>'+whyLink(id,{Q:P})+'';
  function goHard(){
   const txt=(m.txt||'').trim();if(!txt||!m.w)return;pathMark('find');if(document.activeElement)document.activeElement.blur();
   const k0=o.main?1:o.k,dir=R.pr[R.mp[k0]]>R.pr[R.mp[k0-1]]?'auf':'ab',wOk=inv.includes(m.w);
   const ok=FFT.check(FFJ,id,txt,{welle:wv,partner:inv.slice(1),bezug:FFPS[id]||[],gewaehlt:m.w,dir}).ok,you='<p class="mut">Deine Antwort: „'+esc(txt)+'“</p>',nx='<button class="p" id="nxt">Nächster Chart</button>';
-  const done=h=>{render(h);$('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl))};
-  if(!wOk){st.streak=0;stats();lsF('f');return done('<p class="bad">'+(ok?'Die Regel stimmt, die Welle nicht.':'Leider daneben.')+'</p>'+you+'<p>'+hsol()+'</p>'+nx)}
-  if(ok){st.streak++;st.pts+=10;stats();exSolved(P.key,0);lsF('e');return done('<p class="ok">Richtig erkannt! +10 Punkte</p>'+you+'<p>Die Regel in einfachen Worten: <b>'+esc(einf())+'</b> <span class="mut">('+tag({rules:SR},id)+')</span>'+whyLink(id,{Q:P})+'</p>'+anders()+nx)}
+  // vd = Wertung der App (für „Wertung falsch?“): ok, welle, meinte, daneben
+  const done=(h,vd)=>{render(h+ffRepHtml());$('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl));ffRepBind({rule:id,wave:wv,chosen:m.w,verdict:vd,answer:txt,pattern:P.key})};
+  if(!wOk){st.streak=0;stats();lsF('f');return done('<p class="bad">'+(ok?'Die Regel stimmt, die Welle nicht.':'Leider daneben.')+'</p>'+you+'<p>'+hsol()+'</p>'+nx,'welle')}
+  if(ok){st.streak++;st.pts+=10;stats();exSolved(P.key,0);lsF('e');return done('<p class="ok">Richtig erkannt! +10 Punkte</p>'+you+konH+'<p>Die Regel in einfachen Worten: <b>'+esc(einf())+'</b> <span class="mut">('+tag({rules:SR},id)+')</span>'+whyLink(id,{Q:P})+'</p>'+anders()+nx,'ok')}
   // nicht sicher zugeordnet: richtige Regel zeigen, der Spieler entscheidet selbst; die Antwort wird für die Begriffslisten gemerkt
   const log=ffLogGet(),e={d:new Date().toISOString(),m:P.title,w:m.w,id,th:FFT.thema(FFJ,id)||SR[id].name,t:txt,e:'offen'};log.push(e);ffLogSet(log);
   const mark=v=>{const a=ffLogGet(),x=a.find(q=>q.d===e.d&&q.t===e.t);if(x){x.e=v;ffLogSet(a)}};
-  const ask='<p class="bad">Das konnte ich nicht sicher zuordnen.</p>'+you+'<p>Gesucht war in Welle '+wtxt()+': <b>'+esc(einf())+'</b> <span class="mut">('+tag({rules:SR},id)+')</span>'+whyLink(id,{Q:P})+'</p>';
+  const ask='<p class="bad">Das konnte ich nicht sicher zuordnen.</p>'+you+konH+'<p>Gesucht war in Welle '+wtxt()+': <b>'+esc(einf())+'</b> <span class="mut">('+tag({rules:SR},id)+')</span>'+whyLink(id,{Q:P})+'</p>';
   lsRec({id:m.ls||(m.ls=lsId()),p:P.key,r:'f',x:[id],n:PAT[key].rules[id]?null:{[id]:mt(SR[id].name)},w:wv,c:lsMini(R.pr,R.mp,P.labels)}); // vorläufig falsch, bis der Spieler entscheidet
   render(ask+'<p>Hast du das gemeint?</p><p class="ffb"><button class="p" id="ffy">Das meinte ich</button><button id="ffn">Lag daneben</button></p>');
-  $('#ffy').onclick=()=>{mark('meinte');st.pts+=5;stats();lsRec({id:m.ls,p:P.key,r:'t',fin:true});done(ask+'<p class="ok">Halbe Punkte: +5</p>'+nx)};
-  $('#ffn').onclick=()=>{mark('daneben');st.streak=0;stats();lsF('f');done(ask+'<p class="mut">Keine Punkte. Schau dir die Regel oben noch einmal an.</p>'+nx)};
+  // „Das meinte ich“ (seit 07.12.2026, Lenny): richtig mit Hilfe wie ein Lösen mit Tipps: Serie läuft weiter, zählt für die Ränge (ohne Tipp nicht),
+  // im Lernstand „mit Tipps“ ohne Regel, Welle und Fehler-Chart (xs, nc), also nie bei „Häufigste Fehler“ oder „Gezielt üben“
+  $('#ffy').onclick=()=>{mark('meinte');st.streak++;st.pts+=5;stats();exSolved(P.key,1);lsRec({id:m.ls,p:P.key,r:'t',xs:true,nc:true,fin:true});done(ask+'<p class="ok">Richtig mit Hilfe: +5 Punkte, deine Serie läuft weiter</p>'+nx,'meinte')};
+  $('#ffn').onclick=()=>{mark('daneben');st.streak=0;stats();lsF('f');done(ask+'<p class="mut">Keine Punkte. Schau dir die Regel oben noch einmal an.</p>'+nx,'daneben')};
  }
  window.FFS={id,wv,inv,hard,P,R,o,tries};tutCtx(hard?'find-schwer':'find',()=>findSub(key,lvl)); // Testzugriff (tests/fehler-schwer-ui.js): gesuchte Regel und Welle der laufenden Runde
  fbReg({k:key,get:()=>({w:m.w,r:m.r}),set:a=>{m.w=a.w;m.r=a.r;render()},txt:()=>m.w?'Welle '+m.w+' gewählt'+(m.r?', Regel '+m.r:''):''}); // Feedback (30.11.2026): Freitext wird nicht mitgeschickt

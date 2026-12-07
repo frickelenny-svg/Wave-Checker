@@ -2595,6 +2595,64 @@ exception when others then raise notice 'Zeitplan für den Wochenrückblick nich
 end $$;
 
 -- =====================================================================================================================
+-- „Wertung falsch?“ in „Fehler finden“ Schwer (07.12.2026, Lenny): Wer meint, die Freitext-Prüfung habe falsch gewertet, schickt mit einem Tipp
+-- seine Antwort, die erwartete Regel, die gewählte Welle, die Wertung der App und den Chart-Code (wie ?chart=) an diese Tabelle. Damit verbessert
+-- Lenny später fehler-schluesselwoerter.json. Schreiben nur über ff_report (auch ohne Anmeldung, Grenzen siehe unten), lesen und löschen nur
+-- der Admin (admin_ff_reports, admin_ff_report_del). Anonym: keine Konto-ID, keine Geräte-Kennung.
+-- =====================================================================================================================
+create table if not exists public.ff_reports (
+  id        bigint generated always as identity primary key,
+  at        timestamptz not null default now(),
+  rule      text not null,
+  wave      text not null default '',
+  chosen    text not null default '',
+  verdict   text not null,
+  answer    text not null,
+  pattern   text not null default '',
+  code      text not null default ''
+);
+alter table public.ff_reports enable row level security;
+revoke all on public.ff_reports from anon, authenticated;
+create index if not exists ff_reports_at on public.ff_reports (at desc);
+
+create or replace function public.ff_report(p_rule text, p_wave text, p_chosen text, p_verdict text, p_answer text, p_pattern text, p_code text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare n bigint; a text := btrim(coalesce(p_answer, ''));
+begin
+  if p_rule is null or p_rule !~ '^[A-Za-z0-9:-]{1,20}$' then raise exception 'bad_rule'; end if;
+  if p_verdict is null or p_verdict not in ('ok', 'offen', 'meinte', 'daneben', 'welle') then raise exception 'bad_verdict'; end if;
+  if length(a) < 1 or length(a) > 280 then raise exception 'bad_answer'; end if;
+  if coalesce(p_wave, '') !~ '^[A-Za-z0-9]{0,4}$' or coalesce(p_chosen, '') !~ '^[A-Za-z0-9]{0,4}$' or coalesce(p_pattern, '') !~ '^[a-z]{0,6}$'
+     or coalesce(p_code, '') !~ '^[A-Za-z0-9_-]*$' or length(coalesce(p_code, '')) > 1200 then raise exception 'bad_args'; end if;
+  -- gegen Massen-Einträge: höchstens 30 Meldungen in 10 Minuten (alle zusammen) und 500 je Tag
+  if (select count(*) from public.ff_reports where at > now() - interval '10 minutes') >= 30
+     or (select count(*) from public.ff_reports where at > now() - interval '1 day') >= 500 then raise exception 'limit'; end if;
+  insert into public.ff_reports (rule, wave, chosen, verdict, answer, pattern, code)
+    values (p_rule, coalesce(p_wave, ''), coalesce(p_chosen, ''), p_verdict, a, coalesce(p_pattern, ''), coalesce(p_code, ''))
+    returning id into n;
+  return n;
+end $$;
+
+create or replace function public.admin_ff_reports(p_limit int default 200) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'not_admin'; end if;
+  return coalesce((select jsonb_agg(to_jsonb(r) order by r.at desc) from (select id, at, rule, wave, chosen, verdict, answer, pattern, code
+    from public.ff_reports order by at desc limit least(greatest(coalesce(p_limit, 200), 1), 1000)) r), '[]'::jsonb);
+end $$;
+
+create or replace function public.admin_ff_report_del(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'not_admin'; end if;
+  delete from public.ff_reports where id = p_id;
+end $$;
+
+revoke all on function public.ff_report(text, text, text, text, text, text, text), public.admin_ff_reports(int), public.admin_ff_report_del(bigint) from public, anon, authenticated;
+grant execute on function public.ff_report(text, text, text, text, text, text, text) to anon, authenticated;
+grant execute on function public.admin_ff_reports(int), public.admin_ff_report_del(bigint) to authenticated;
+
+-- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).
 -- Zeile ohne die zwei Striche am Anfang ausführen und deine E-Mail-Adresse einsetzen:
 -- update public.profiles set is_admin = true where id = (select id from auth.users where email = 'DEINE@EMAIL.DE');

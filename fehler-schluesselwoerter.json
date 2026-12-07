@@ -25,19 +25,19 @@
   ],
 
   "listen": {
-    "START": ["start", "anfang", "beginn", "ursprung", "ausgangspunkt", "begonnen", "beginnt", "startet", "gestartet"],
-    "JENSEITS_START": ["unter den", "unter das", "unter dem", "unter die", "unterhalb", "über den", "über das", "über dem", "über die", "oberhalb", "darunter", "darüber", "drunter", "drüber", "tiefer", "höher", "unter * tief", "über * hoch", "unterschreit", "überschreit", "übersteig", "unterbiet", "überbiet", "durchbr", "durchstoß", "bricht", "jenseits", "hinaus", "hinter", "überschieß", "überschoss", "fällt unter", "steigt über", "geht über", "geht unter", "mehr als 100", "über 100", "100 prozent", "komplett", "vollständig", "ganz zurück", "zu tief", "zu hoch", "zu weit", "zu stark", "zu lang", "länger als", "größer als", "überragt", "überschritten", "unterschritten", "gebrochen"],
+    "START": ["start", "anfang", "beginn", "ursprung", "ausgangspunkt", "basis", "nullpunkt", "fußpunkt", "begonnen", "beginnt", "startet", "gestartet"],
+    "JENSEITS_START": ["unter", "über", "mehr als", "unter den", "unter das", "unter dem", "unter die", "unterhalb", "über den", "über das", "über dem", "über die", "oberhalb", "darunter", "darüber", "drunter", "drüber", "tiefer", "höher", "unter * tief", "über * hoch", "unterschreit", "überschreit", "übersteig", "unterbiet", "überbiet", "durchbr", "durchstoß", "bricht", "jenseits", "hinaus", "hinter", "überschieß", "überschoss", "fällt unter", "steigt über", "geht über", "geht unter", "mehr als 100", "über 100", "100 prozent", "komplett", "vollständig", "ganz zurück", "zu tief", "zu hoch", "zu weit", "zu stark", "zu lang", "länger als", "größer als", "überragt", "überschritten", "unterschritten", "gebrochen"],
     "INNERHALB_START": ["bleibt unter", "bleibt über", "bleibt unterhalb", "bleibt oberhalb", "bleibt vor", "bleibt darunter", "bleibt darüber", "weniger als 100", "unter 100", "kürzer als", "kleiner als", "nähert", "annäher", "respektiert"],
-    "UEBERLAPP": ["überlapp", "überschneid", "schneid", "ragt in", "ragt ins", "hineinrag", "reicht in", "reicht ins", "hineinreich", "läuft in", "läuft ins", "hineinläuf", "dringt", "eindring", "territorium", "preisbereich", "preisgebiet", "preiszone", "bereich", "gebiet", "berühr", "unter * hoch", "unter * spitze", "unter * top", "unter * ende", "unter * endpunkt", "tiefer als * hoch", "tiefer als * 1", "unter * 1", "überlagert", "überdeckt", "kreuz", "greift"],
+    "UEBERLAPP": ["überlapp", "overlap", "fällt in", "fällt ins", "kommt in", "hinein", "taucht", "eintauch", "unterschreit", "erreich", "überschneid", "schneid", "ragt in", "ragt ins", "hineinrag", "reicht in", "reicht ins", "hineinreich", "läuft in", "läuft ins", "hineinläuf", "dringt", "eindring", "territorium", "preisbereich", "preisgebiet", "preiszone", "bereich", "gebiet", "berühr", "unter * hoch", "unter * spitze", "unter * top", "unter * ende", "unter * endpunkt", "tiefer als * hoch", "tiefer als * 1", "unter * 1", "überlagert", "überdeckt", "kreuz", "greift"],
     "UEBERLAPP_NICHT": ["bleibt über", "bleibt oberhalb", "über * hoch", "oberhalb * hoch", "höher als * hoch", "abstand", "lücke", "getrennt"],
-    "ENDE_JENSEITS": ["unter * tief", "unterhalb * tief", "unter * a", "unter * ende", "unter * endpunkt", "tiefer", "neues tief", "neue tief", "neuen tief", "unterschreit", "unterbiet", "jenseits", "hinaus", "darunter", "drunter", "fällt unter", "durchbr", "bricht", "erreicht", "weiter als", "überschieß"],
+    "ENDE_JENSEITS": ["länger als", "zu lang", "größer als", "unter * tief", "unterhalb * tief", "unter * a", "unter * ende", "unter * endpunkt", "tiefer", "neues tief", "neue tief", "neuen tief", "unterschreit", "unterbiet", "jenseits", "hinaus", "darunter", "drunter", "fällt unter", "durchbr", "bricht", "erreicht", "weiter als", "überschieß"],
     "ENDE_DIESSEITS": ["über * tief", "oberhalb * tief", "höher als", "bleibt über", "bleibt oberhalb", "über * a", "oberhalb", "darüber", "drüber", "vor * tief", "vor * ende", "kurz vor", "zu kurz", "zu früh", "zu schwach", "kürzer als", "kleiner als"],
     "LAENGER": ["länger", "größer", "weiter", "stärker", "zu lang", "zu groß", "gleich lang", "genauso lang", "so lang wie", "gleich groß", "genauso groß", "ebenso lang"],
     "KUERZER": ["kürzer", "kleiner", "schwächer", "zu kurz", "zu klein"],
     "MEHR_100": ["mehr als 100", "über 100", "100", "komplett", "vollständig", "ganz zurück", "ganz", "zu weit", "zu tief", "zu hoch", "zu stark", "zu lang", "länger als", "größer als", "unter * start", "über * start", "unter * anfang", "über * anfang", "unter * beginn", "über * beginn", "unterschreit", "überschreit", "überschieß", "überschoss", "jenseits", "hinaus", "durchbr"],
     "WENIGER_100": ["weniger als", "unter 100", "unter 99", "kürzer als", "kleiner als", "bleibt"],
-    "DREITEILIG": ["aus 3", "hat 3", "hat nur 3", "nur 3", "3 subwell", "3 unterwell", "3 teil", "3 er", "3 bewegung", "3 abschnitt", "3 wellig", "a b c", "abc", "korrektiv", "korrektur", "zigzag", "zickzack", "flat"],
-    "FUENFTEILIG": ["aus 5", "hat 5", "5 subwell", "5 unterwell", "5 teil", "5 er", "5 wellen", "5 bewegung", "5 abschnitt", "5 wellig", "1 2 3 4 5", "impuls", "motiv"]
+    "DREITEILIG": ["zu wenig", "a bis c", "aus 3", "hat 3", "hat nur 3", "nur 3", "3 subwell", "3 unterwell", "3 teil", "3 er", "3 bewegung", "3 abschnitt", "3 wellig", "a b c", "abc", "korrektiv", "korrektur", "zigzag", "zickzack", "flat"],
+    "FUENFTEILIG": ["zu viel", "1 bis 5", "fehlen 2", "fehlt 2", "aus 5", "hat 5", "5 subwell", "5 unterwell", "5 teil", "5 er", "5 wellen", "5 bewegung", "5 abschnitt", "5 wellig", "1 2 3 4 5", "impuls", "motiv"]
   },
 
   "regeln": {
@@ -56,8 +56,8 @@
       "thema": "Welle 3 ist die kürzeste Impulswelle",
       "einfach": "Welle 3 darf nie die kürzeste der drei Antriebswellen 1, 3 und 5 sein.",
       "varianten": [
-        {"pflicht": [["3 * kürzeste", "3 * am kürzesten", "3 * kleinste", "3 * am kleinsten", "3 * kürzer", "3 * kleiner", "3 * zu kurz", "3 * zu klein", "kürzeste * 3", "3 * länger als", "3 * größer als"]], "sinn": {"gruppe": 1, "fehler": "bejaht", "gegenteil": ["3 * länger als", "3 * größer als"]}},
-        {"welle": ["1", "5"], "pflicht": [["1 * länger als * 3", "5 * länger als * 3", "1 * größer als * 3", "5 * größer als * 3", "1 * kürzer als * 3", "5 * kürzer als * 3", "1 * kleiner als * 3", "5 * kleiner als * 3"]], "sinn": {"gruppe": 1, "fehler": "bejaht", "gegenteil": ["1 * kürzer als * 3", "5 * kürzer als * 3", "1 * kleiner als * 3", "5 * kleiner als * 3"]}}
+        {"pflicht": [["3 * geringste", "3 * schwächste", "3 * am schwächsten", "3 * kürzeste", "3 * am kürzesten", "3 * kleinste", "3 * am kleinsten", "3 * kürzer", "3 * kleiner", "3 * zu kurz", "3 * zu klein", "kürzeste * 3", "3 * länger als", "3 * größer als"]], "sinn": {"gruppe": 1, "fehler": "bejaht", "gegenteil": ["3 * länger als", "3 * größer als"]}},
+        {"pflicht": [["1 * länger als * 3", "5 * länger als * 3", "1 * größer als * 3", "5 * größer als * 3", "1 * kürzer als * 3", "5 * kürzer als * 3", "1 * kleiner als * 3", "5 * kleiner als * 3"]], "sinn": {"gruppe": 1, "fehler": "bejaht", "gegenteil": ["1 * kürzer als * 3", "5 * kürzer als * 3", "1 * kleiner als * 3", "5 * kleiner als * 3"]}}
       ],
       "anders": {"haupt": "Welle {partner} ist länger als Welle 3.", "partner": "Welle 3 ist die kürzeste der Wellen 1, 3 und 5."}
     },
@@ -114,7 +114,7 @@
       "einfach": "Im Expanded Flat läuft Welle B über den Startpunkt von Welle A hinaus.",
       "varianten": [
         {"pflicht": [["b"],["a", "@START"],["@JENSEITS_START", "erreicht"]], "sinn": {"gruppe": 3, "fehler": "verneint", "gegenteil": ["@INNERHALB_START", "zu kurz", "zu schwach", "nur bis", "vor dem start", "vor dem anfang"]}},
-        {"welle": ["B"], "pflicht": [["b * zu kurz", "b * zu schwach", "b * zu klein", "b * kürzer als * a", "b * kleiner als * a", "b * bleibt", "b * über * start", "b * über * anfang", "b * mehr als 100", "b * länger als * a", "b * erreicht"]], "sinn": {"gruppe": 1, "fehler": "verneint", "gegenteil": ["b * zu kurz", "b * zu schwach", "b * zu klein", "b * kürzer als * a", "b * kleiner als * a", "b * bleibt"]}},
+        {"welle": ["B"], "pflicht": [["b * zu kurz", "b * zu schwach", "b * zu klein", "b * kürzer als * a", "b * kleiner als * a", "b * bleibt", "b * neues hoch", "b * neue hoch", "b * neuen hoch", "b * neues tief", "b * neuen tief", "b * über * start", "b * über * anfang", "b * mehr als 100", "b * länger als * a", "b * erreicht"]], "sinn": {"gruppe": 1, "fehler": "verneint", "gegenteil": ["b * zu kurz", "b * zu schwach", "b * zu klein", "b * kürzer als * a", "b * kleiner als * a", "b * bleibt"]}},
         {"welle": ["A"], "pflicht": [["a"],["@START", "komplett", "vollständig", "ganz", "100"],["unterschritten", "überschritten", "gebrochen", "durchbrochen", "übertroffen", "überboten", "unterboten", "retraced", "korrigiert", "zurückgelaufen", "zurückgenommen", "unterschreit", "überschreit", "durchbr", "bricht", "erreicht"]], "sinn": {"gruppe": 3, "fehler": "verneint", "gegenteil": ["bleibt", "weniger als 100", "unter 100", "angenähert"]}}
       ],
       "anders": {"haupt": "Der Startpunkt von Welle A wird nicht überschritten.", "partner": "Welle B läuft nicht über den Startpunkt von Welle A hinaus."}
@@ -149,7 +149,7 @@
       "einfach": "Im kontrahierenden Dreieck ist jede Welle kürzer als die vorherige.",
       "varianten": [
         {"pflicht": [["{welle} * länger", "{welle} * größer", "{welle} * gleich lang", "{welle} * genauso lang", "{welle} * so lang wie", "{welle} * zu lang", "{welle} * zu groß", "{partner} * kürzer als * {welle}", "{partner} * kleiner als * {welle}", "{partner} * zu kurz", "{partner} * gleich lang", "{welle} * kürzer", "{welle} * kleiner", "{partner} * länger als * {welle}", "{partner} * größer als * {welle}"]], "sinn": {"gruppe": 1, "fehler": "bejaht", "gegenteil": ["{welle} * kürzer", "{welle} * kleiner", "{partner} * länger als * {welle}", "{partner} * größer als * {welle}"]}},
-        {"pflicht": [["vorherig", "vorangeh", "vorangegangen", "vorige", "davor", "vorhergehend", "vorausgeh", "jede welle", "alle wellen", "jeweils", "nacheinander", "dreieck"],["@LAENGER", "wächst", "wachs", "expandier", "breiter", "kürzer", "kleiner", "schrumpf", "enger", "zusammen", "kontrahier", "verkürz"]], "sinn": {"gruppe": 2, "fehler": "bejaht", "gegenteil": ["kürzer", "kleiner", "schrumpf", "enger", "zusammen", "kontrahier", "verkürz"]}},
+        {"pflicht": [["vorherig", "vorangeh", "vorangegangen", "vorige", "davor", "vorhergehend", "vorausgeh", "wellen werden", "jede welle", "alle wellen", "jeweils", "nacheinander", "dreieck"],["@LAENGER", "wächst", "wachs", "expandier", "breiter", "kürzer", "kleiner", "schrumpf", "enger", "zusammen", "kontrahier", "verkürz"]], "sinn": {"gruppe": 2, "fehler": "bejaht", "gegenteil": ["kürzer", "kleiner", "schrumpf", "enger", "zusammen", "kontrahier", "verkürz"]}},
         {"welle": ["{partner}"], "pflicht": [["nächste", "folgende", "danach", "darauf", "nachfolgend"],["@LAENGER", "kürzer", "kleiner"]], "sinn": {"gruppe": 2, "fehler": "bejaht", "gegenteil": ["kürzer", "kleiner"]}}
       ],
       "anders": {"haupt": "Welle {partner} ist nicht länger als Welle {welle}.", "partner": "Welle {welle} ist nicht kürzer als Welle {partner}."}
@@ -160,7 +160,7 @@
       "einfach": "Im expandierenden Dreieck ist jede Welle länger als die vorherige.",
       "varianten": [
         {"pflicht": [["{welle} * kürzer", "{welle} * kleiner", "{welle} * gleich lang", "{welle} * genauso lang", "{welle} * so lang wie", "{welle} * zu kurz", "{welle} * zu klein", "{partner} * länger als * {welle}", "{partner} * größer als * {welle}", "{partner} * zu lang", "{partner} * gleich lang", "{welle} * länger", "{welle} * größer", "{partner} * kürzer als * {welle}", "{partner} * kleiner als * {welle}"]], "sinn": {"gruppe": 1, "fehler": "bejaht", "gegenteil": ["{welle} * länger", "{welle} * größer", "{partner} * kürzer als * {welle}", "{partner} * kleiner als * {welle}"]}},
-        {"pflicht": [["vorherig", "vorangeh", "vorangegangen", "vorige", "davor", "vorhergehend", "vorausgeh", "jede welle", "alle wellen", "jeweils", "nacheinander", "dreieck"],["@KUERZER", "schrumpf", "kontrahier", "zusammen", "enger", "gleich lang", "länger", "größer", "wächst", "wachs", "expandier", "breiter"]], "sinn": {"gruppe": 2, "fehler": "bejaht", "gegenteil": ["länger", "größer", "wächst", "wachs", "expandier", "breiter"]}},
+        {"pflicht": [["vorherig", "vorangeh", "vorangegangen", "vorige", "davor", "vorhergehend", "vorausgeh", "wellen werden", "jede welle", "alle wellen", "jeweils", "nacheinander", "dreieck"],["@KUERZER", "schrumpf", "kontrahier", "zusammen", "enger", "gleich lang", "länger", "größer", "wächst", "wachs", "expandier", "breiter"]], "sinn": {"gruppe": 2, "fehler": "bejaht", "gegenteil": ["länger", "größer", "wächst", "wachs", "expandier", "breiter"]}},
         {"welle": ["{partner}"], "pflicht": [["nächste", "folgende", "danach", "darauf", "nachfolgend"],["@KUERZER", "gleich lang", "genauso lang", "länger", "größer"]], "sinn": {"gruppe": 2, "fehler": "bejaht", "gegenteil": ["länger", "größer"]}}
       ],
       "anders": {"haupt": "Welle {partner} ist nicht kürzer als Welle {welle}.", "partner": "Welle {welle} ist nicht länger als Welle {partner}."}
@@ -192,7 +192,7 @@
       "thema": "Leading Diagonale: Welle 5 ist nicht kürzer als Welle 3",
       "einfach": "In der Leading Diagonale muss Welle 5 kürzer als Welle 3 sein. Gleich lang reicht nicht.",
       "varianten": [
-        {"pflicht": [["3"],["5 * kürzer als * 3", "5 * kleiner als * 3", "3 * länger als * 5", "3 * größer als * 5", "3 * zu kurz"]], "sinn": {"gruppe": 2, "fehler": "verneint", "gegenteil": ["5 * länger als * 3", "5 * größer als * 3", "5 * gleich lang", "5 * genauso lang", "5 * so lang wie * 3", "5 * zu lang", "5 * gleich groß", "3 * kürzer als * 5", "3 * kleiner als * 5", "3 * zu kurz", "3 * zu klein"]}},
+        {"pflicht": [["3"],["5 * kürzer als * 3", "5 * kleiner als * 3", "5 * kürzer * 3", "5 * kleiner * 3", "3 * länger als * 5", "3 * größer als * 5", "3 * zu kurz"]], "sinn": {"gruppe": 2, "fehler": "verneint", "gegenteil": ["5 * länger als * 3", "5 * größer als * 3", "5 * gleich lang", "5 * genauso lang", "5 * so lang wie * 3", "5 * zu lang", "5 * gleich groß", "3 * kürzer als * 5", "3 * kleiner als * 5", "3 * zu kurz", "3 * zu klein"]}},
         {"welle": ["5"], "pflicht": [["5 * zu lang", "5 * zu groß"]], "sinn": {"gruppe": 1, "fehler": "bejaht"}}
       ],
       "anders": {"haupt": "Welle 3 ist nicht länger als Welle 5.", "partner": "Welle 5 ist nicht kürzer als Welle 3."}
@@ -208,7 +208,7 @@
       "thema": "Beendende Diagonale: Welle 3 ist nicht kürzer als Welle 1",
       "einfach": "In der Beendenden Diagonale ist Welle 3 kürzer als Welle 1.",
       "varianten": [
-        {"pflicht": [["1"],["3 * kürzer als * 1", "3 * kleiner als * 1", "1 * länger als * 3", "1 * größer als * 3", "1 * zu kurz"]], "sinn": {"gruppe": 2, "fehler": "verneint", "gegenteil": ["3 * länger als * 1", "3 * größer als * 1", "3 * gleich lang", "3 * genauso lang", "3 * so lang wie * 1", "3 * zu lang", "3 * gleich groß", "1 * kürzer als * 3", "1 * kleiner als * 3", "1 * zu kurz", "1 * zu klein"]}},
+        {"pflicht": [["1"],["3 * kürzer als * 1", "3 * kleiner als * 1", "3 * kürzer * 1", "3 * kleiner * 1", "1 * länger als * 3", "1 * größer als * 3", "1 * zu kurz"]], "sinn": {"gruppe": 2, "fehler": "verneint", "gegenteil": ["3 * länger als * 1", "3 * größer als * 1", "3 * gleich lang", "3 * genauso lang", "3 * so lang wie * 1", "3 * zu lang", "3 * gleich groß", "1 * kürzer als * 3", "1 * kleiner als * 3", "1 * zu kurz", "1 * zu klein"]}},
         {"welle": ["3"], "pflicht": [["3 * zu lang", "3 * zu groß"]], "sinn": {"gruppe": 1, "fehler": "bejaht"}}
       ],
       "anders": {"haupt": "Welle 1 ist nicht länger als Welle 3.", "partner": "Welle 3 ist nicht kürzer als Welle 1."}
@@ -261,7 +261,7 @@
     "DRE-1": {
       "thema": "Dreieck an einer verbotenen Stelle (Welle 2, C oder W)",
       "einfach": "Ein Dreieck kommt nie in Welle 2, C oder W vor.",
-      "pflicht": [["dreieck", "triangle"]],
+      "pflicht": [["dreieck", "triangle", "triangel", "a b c d e", "abcde", "a bis e", "5 teil", "5 subwell", "5 unterwell"]],
       "sinn": {"gruppe": 1, "fehler": "bejaht"}
     },
 
@@ -269,8 +269,9 @@
       "thema": "Alternation: Welle 2 und Welle 4 bilden dasselbe Korrekturmuster",
       "einfach": "Alternation: Welle 4 bildet ein anderes Korrekturmuster als Welle 2.",
       "varianten": [
-        {"pflicht": [["2"],["4"],["gleich", "dasselbe", "denselben", "dieselbe", "das selbe", "die selbe", "den selben", "identisch", "beide", "ebenfalls", "auch", "genauso", "wie * 2", "wie die", "ähnlich", "alternation", "altern", "abwechs", "unterschied", "verschieden", "anders", "andere", "variier", "ungleich"]], "sinn": {"gruppe": 3, "fehler": "bejaht", "gegenteil": ["alternation", "altern", "abwechs", "unterschied", "verschieden", "anders", "andere", "variier", "ungleich"]}},
-        {"pflicht": [["muster", "korrektur", "zigzag", "flat", "dreieck", "form", "struktur", "alternation", "altern", "abwechs", "beide"],["gleich", "dasselbe", "denselben", "dieselbe", "das selbe", "die selbe", "den selben", "identisch", "beide", "ebenfalls", "auch", "genauso", "wie * 2", "wie die", "ähnlich", "alternation", "altern", "abwechs", "unterschied", "verschieden", "anders", "andere", "variier", "ungleich"]], "sinn": {"gruppe": 2, "fehler": "bejaht", "gegenteil": ["alternation", "altern", "abwechs", "unterschied", "verschieden", "anders", "andere", "variier", "ungleich"]}}
+        {"pflicht": [["2"],["4"],["gleich", "dasselbe", "denselben", "dieselbe", "das selbe", "die selbe", "den selben", "selb", "identisch", "beide", "beides", "ebenfalls", "auch", "genauso", "wie * 2", "wie * 4", "wie die", "ähnlich", "wiederhol", "doppelt", "zweimal", "2 mal", "2 x", "kopie", "kopiert", "same", "alternation", "altern", "alternanz", "abwechs", "wechsel", "unterschied", "verschieden", "anders", "andere", "variier", "ungleich"]], "sinn": {"gruppe": 3, "fehler": "bejaht", "gegenteil": ["alternation", "altern", "alternanz", "abwechs", "wechsel", "unterschied", "verschieden", "anders", "andere", "variier", "ungleich"]}},
+        {"pflicht": [["muster", "korrektur", "zigzag", "zickzack", "flat", "flach", "expanded", "running", "regular", "double", "dreieck", "form", "struktur", "variante", "typ", "alternation", "altern", "alternanz", "abwechs", "wechsel", "beide", "beides"],["gleich", "dasselbe", "denselben", "dieselbe", "das selbe", "die selbe", "den selben", "selb", "identisch", "beide", "beides", "ebenfalls", "auch", "genauso", "wie * 2", "wie * 4", "wie die", "ähnlich", "wiederhol", "doppelt", "zweimal", "2 mal", "2 x", "kopie", "kopiert", "same", "alternation", "altern", "alternanz", "abwechs", "wechsel", "unterschied", "verschieden", "anders", "andere", "variier", "ungleich"]], "sinn": {"gruppe": 2, "fehler": "bejaht", "gegenteil": ["alternation", "altern", "alternanz", "abwechs", "wechsel", "unterschied", "verschieden", "anders", "andere", "variier", "ungleich"]}},
+        {"pflicht": [["alternation", "altern", "alternanz", "abwechs", "wechsel"],["verletz", "verstoß", "verstöß", "missacht", "gebrochen", "bricht", "ignorier", "umgangen", "eingehalten", "erfüllt", "beachtet", "gegeben", "vorhanden", "fehlt", "fehlen", "fehlend"]], "sinn": {"gruppe": 2, "fehler": "bejaht", "gegenteil": ["eingehalten", "erfüllt", "beachtet", "gegeben", "vorhanden", "fehlt", "fehlen", "fehlend"]}}
       ],
       "anders": {"haupt": "Welle 2 bildet dasselbe Korrekturmuster wie Welle 4.", "partner": "Welle 4 wiederholt das Korrekturmuster von Welle 2."}
     },

@@ -339,7 +339,7 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
 - Detail: „← Mein Lernstand“ (`.bk`), Abschnitte als Karten mit Überschrift Bricolage 700: Verlauf (Linie `--accent`, gestrichelte Hilfslinien bei 0, 60, 85, 100),
   Häufigste Fehler (Liste mit „Warum? Regel ansehen →“), Problem-Welle (groß), Verwechslungen, Letzte Fehler als Raster kleiner Charts (Kurs `--text`, Problem-Welle
   rot 3 px, Punkte `--accent`); Antippen = Vollbild wie das Feedback-Fenster mit großem Chart und „Diese Runde nachspielen“.
-- Serie „Gezielt üben“/„Heute fällig“: Leiste oben (`.lsub`, klebt beim Scrollen, `--accent-soft`, Ecken 16 px) mit Text, Punkten je Runde (grün richtig, orange mit
+- Serie „Gezielt üben“/„Heute fällig“: Leiste oben (`#lsub`, seit 07.12.2026 nicht mehr klebend, damit sie nie den Chart verdeckt, `--accent-soft`, Ecken 16 px) mit Text, Punkten je Runde (grün richtig, orange mit
   Tipps, rot falsch, blauer Rand = jetzt) und „Beenden“. Ende: Vorher → Nachher (zwei Spalten mit Chip und Prozent, Pfeil in `--muted`) bzw. bei „Heute fällig“
   eine Liste je Muster mit Ergebnis, „nächste Wiederholung in 3 Tagen“, Chip und Prozent.
 - „Heute fällig“ (`.lsdue`): weiße Karte (Ecken 16 px, Rand `--line`), links Uhr-Icon + „HEUTE FÄLLIG“ (12 px Großbuchstaben `--accent-text`), fett „2 Muster

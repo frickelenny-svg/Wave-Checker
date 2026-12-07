@@ -64,7 +64,14 @@ const DEV = [['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true, 
       if (kind === 'meinte' || kind === 'daneben') {
         if (!/Das konnte ich nicht sicher zuordnen\./.test(fb) || !(await page.$('#ffy')) || !(await page.$('#ffn'))) { fail('nicht erkannte Antwort ohne Rückfrage: ' + fb.slice(0, 90)); continue; }
         if (/IMP-|DRE-|W4-|s:/.test(fb)) fail('Regel-Kürzel in der Oberfläche: ' + fb.slice(0, 120));
-        await tap(kind === 'meinte' ? '#ffy' : '#ffn'); const p1 = await pts(), log = await page.evaluate(() => JSON.parse(localStorage.getItem('waveChecker.fehlerTexte') || '[]'));
+        const s0 = await page.evaluate(() => st.streak);
+        await tap(kind === 'meinte' ? '#ffy' : '#ffn');
+        // Seit 07.12.2026: „Das meinte ich“ = richtig mit Hilfe (Serie +1, Lernstand „t“ ohne Regel, Welle, Fehler-Chart); „Lag daneben“ = falsch mit Regel
+        const L = await page.evaluate(() => { const l = (JSON.parse(localStorage.getItem('waveChecker.lernstand') || '{}').l || []); const e = l[l.length - 1] || {};
+          return { streak: st.streak, r: e.r, x: e.x || [], w: e.w || null, c: !!e.c, top: lsTopRule(FFS.P.key) }; });
+        if (kind === 'meinte' && (L.streak !== s0 + 1 || L.r !== 't' || L.x.length || L.w || L.c)) fail('„Das meinte ich“ zählt nicht als richtig mit Hilfe: ' + JSON.stringify({ s0, ...L }));
+        if (kind === 'daneben' && (L.streak !== 0 || L.r !== 'f' || !L.x.includes(S.id))) fail('„Lag daneben“ zählt nicht als falsch: ' + JSON.stringify(L));
+        const p1 = await pts(), log = await page.evaluate(() => JSON.parse(localStorage.getItem('waveChecker.fehlerTexte') || '[]'));
         const last = log[log.length - 1] || {};
         if (p1 !== p0 + (kind === 'meinte' ? 5 : 0)) fail(kind + ': Punkte ' + p0 + ' → ' + p1);
         else if (last.t !== txt || last.e !== kind || last.id !== S.id) fail('nicht erkannte Antwort falsch gespeichert: ' + JSON.stringify(last));

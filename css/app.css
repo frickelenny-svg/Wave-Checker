@@ -875,8 +875,10 @@ button.why:hover{color:var(--accent-dark);background:none}button.why.f{font-weig
 .lsmp{fill:var(--accent)}.lsmt{font-size:10px;font-weight:700;fill:var(--accent-text)}.lsmt.w{fill:color-mix(in srgb,var(--bad) 85%,var(--text))}
 .lszo .lsmt{font-size:15px}.lszo .fbo-in{height:auto;max-height:90vh;max-height:90svh;overflow:auto;padding:0 20px 16px}.lszo .fbo-top{padding:12px 0 4px}
 .lszc{border:1px solid var(--line-soft);border-radius:14px;overflow:hidden;margin:6px 0}
-.lsub{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:6px 6px 6px 14px;border-radius:16px;background:var(--accent-soft);border:1px solid var(--line);color:var(--text);font-size:.9rem}
-.lsub[hidden]{display:none}.lsub>span:first-child{flex:1;min-width:0}.lsub button{margin:0;min-height:40px}
+/* Leiste „Gezielt üben“ (07.12.2026, Lenny: klebte oben und lag beim Scrollen über Chart, Labels und Linie): steht jetzt fest über der Runde und
+   scrollt mit, verdeckt also nie etwas. Nur #lsub (vorher .lsub: traf auch die Unterkapitel-Zeilen im Regelwerk, die dadurch mitklebten). */
+#lsub.lsub{position:static;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:6px 6px 6px 14px;border-radius:16px;background:var(--accent-soft);border:1px solid var(--line);color:var(--text);font-size:.9rem}
+#lsub.lsub[hidden]{display:none}#lsub.lsub>span:first-child{flex:1;min-width:0}#lsub.lsub button{margin:0;min-height:40px}
 .lsud{display:inline-flex;gap:4px}.lsud i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface)}
 .lsud i.now{border-color:var(--accent)}.lsud i.r-e{background:var(--ok);border-color:var(--ok)}.lsud i.r-t{background:var(--warn-text);border-color:var(--warn-text)}.lsud i.r-f{background:var(--bad);border-color:var(--bad)}
 .lsvn{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}.lsba{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:120px}
@@ -901,3 +903,8 @@ button.why:hover{color:var(--accent-dark);background:none}button.why.f{font-weig
 /* Fehler finden (07.12.2026): Punkt auf jedem beschrifteten Wendepunkt, feine Linie zu ausgewichenen Labels */
 .fmk{fill:var(--text);stroke:var(--surface);stroke-width:1}.fmk.wpt2{fill:#4A7DFF;stroke:var(--surface)}
 .flead{stroke:var(--muted);stroke-width:1;opacity:.7}
+.ffkon{display:block;margin:0 0 8px;padding:8px 12px;border-radius:12px;background:var(--bg)}
+/* „Wertung falsch?“ (07.12.2026): dezenter Textlink unter dem Ergebnis in „Fehler finden“ Schwer */
+.ffrep{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:10px 0 0}
+.ffrepb{background:none;border:0;padding:0 2px;min-height:32px;margin:0;color:var(--muted);font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ffrepb.on{color:var(--accent-text);font-weight:700}.ffrep .mut{font-size:12.5px}.ffrep .ffrepok{color:var(--okt,var(--ok));font-weight:600}

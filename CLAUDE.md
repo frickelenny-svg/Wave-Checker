@@ -827,6 +827,21 @@ KOM-5 und andere Regeln, die der Generator nicht verletzt, kommen in „Fehler f
 - Test: `node tests/fehler-finden-chart.js [Runden]` (Generator aller Muster: Teilpunkte = Extreme, Kerzen, Gegenbewegungen ≤ 25 %; Handy 390 px und PC:
   Namen erst danach, Punkte auf der Linie; rund 10 s).
 
+### Erklärung, „Das meinte ich“, „Wertung falsch?“ (seit 07.12.2026, Lenny)
+**Dafür muss Lenny schema.sql erneut ausführen** (Tabelle `ff_reports`, `ff_report`, `admin_ff_reports`, `admin_ff_report_del`). Ohne das: „Wertung falsch?“ meldet
+„Das hat nicht geklappt“, sonst nichts.
+- Auflösung (Leicht und Schwer) nennt den konkreten Fehler im Chart (`ffKonkret(P,R,o,id,wv)`, Kasten `.ffkon` „Im Chart: …“), z. B. „Welle 2 und Welle 4 sind beide
+  ein Expanded Flat. Das verstößt gegen die Alternation.“, mit Prozenten und Richtung. **Neue Regel in „Fehler finden“ → Satz in `ffKonkret`.**
+- „Das meinte ich“ = richtig mit Hilfe: +5, Serie +1, Lernstand `t` ohne Regel und ohne Fehler-Chart (`lsRec` mit `xs`, `nc`), also nicht in „häufigste Fehler“
+  und nicht in „Gezielt üben“. „Lag daneben“ = `f` mit Regel.
+- „Wertung falsch?“ (`ffRepHtml`/`ffRepBind`, nur `CM_ON`, nicht im Tutorial) unter jeder Auflösung von Schwer: erster Tipp erklärt, zweiter schickt anonym
+  Antwort, gesuchte Regel, Welle, gewählte Welle, Wertung, Muster und den `?chart=`-Code (`ffCode`) an `ff_report` (über `cmRest`, ohne Anmeldung, 30 je 10 min,
+  500 je Tag). Lesen nur der Admin: `#fehlertexte` → „Meldungen laden“ (`ffRepList`, Link zum Chart, „Erledigt (löschen)“).
+- Leiste „Gezielt üben“ (`#lsub`) klebt nicht mehr (verdeckte am Handy den Chart); ihre Styles gelten nur für `#lsub` (vorher klebten auch die Unterkapitel
+  `p.lsub` im Regelwerk).
+- Tests: `node tests/fehler-wertung.js` (Playwright, Handy 390/PC, rund 10 s: Erklärung für 13 Regeln, Link, Meldung samt Chart-Code, Leiste über dem Chart beim
+  Scrollen, Regelwerk) und `node tests/wertung-db.js` (ohne Browser, rund 2 s). Begriffe: `tests/fehler-text.js` (Alternation und Synonyme ergänzt).
+
 ### Generator: genau ein Verstoß (seit 15.11.2026)
 - Beschriftete Teilmuster (Muster der Wellen 2/4 im Impuls, W/X/Y/Z bei Double Zigzag und Dreifacher Form) kommen aus den echten
   Generatoren (`partF(name)` über `pgFr`, wie in „Wie geht es weiter?“). Dreieck = kontrahierend nach DRE-7 (|A| > |B| > |C| > |D| > |E|),

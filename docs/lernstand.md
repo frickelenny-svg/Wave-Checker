@@ -22,7 +22,7 @@ Eine Runde ruft `lsRec` mehrmals mit derselben ID: erster Fehlversuch sofort `f`
 | Modus | Was zählt |
 |---|---|
 | Chart durchzählen | Prüfen; Fehlversuch mit Regeln und Welle |
-| Fehler finden Leicht/Schwer | gefunden (`e`), „Ich weiß nicht“/daneben = übersehen (`f`) mit der gesuchten Regel; Schwer „Das meinte ich“ = `t` |
+| Fehler finden Leicht/Schwer | gefunden (`e`), „Ich weiß nicht“/daneben = übersehen (`f`) mit der gesuchten Regel; Schwer „Das meinte ich“ = `t` ohne Regel und ohne Fehler-Chart (zählt nicht als Fehler, seit 07.12.2026) |
 | Muster erkennen, Blitz, Tagesaufgabe | richtig/falsch, gewähltes Muster (Verwechslungen); Schwer mit Regeln, wenn das Muster stimmt |
 | Subwellen zählen | Prüfen je Runde, Regeln `s:…` |
 | Wie geht es weiter? | Leicht: Fehler je Welle (`SUB-K`, `W4-3` …); Schwer: Befunde der Prüfung |

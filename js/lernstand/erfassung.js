@@ -26,7 +26,8 @@ function lsMini(pr,pv,lb){if(!pr||pr.length<2)return null;const n=pr.length,lo=M
 function lsRec(o){if(!lsOn()||!o||!o.p||!PAT[o.p])return o&&o.id;const s=lsLoad(),id=o.id||lsId();let e=s.l.find(q=>q.i===id);
  if(!e){e={i:id,t:Date.now(),m:o.m||(typeof FB!=='undefined'&&FB?FB.m:'?'),p:o.p,r:o.r||'f',x:[]};
   if(typeof FB!=='undefined'&&FB&&FB.s&&!o.m&&e.m!=='own')e.k={m:FB.m,a:FB.a,s:FB.s};s.l.push(e)}
- if(o.xs){e.x=[];delete e.w} // xs: Regeln und Welle ersetzen statt sammeln (erneut geprüfter eigener Chart)
+ if(o.xs){e.x=[];delete e.w} // xs: Regeln und Welle ersetzen statt sammeln (erneut geprüfter eigener Chart; „Das meinte ich“ in „Fehler finden“)
+ if(o.nc){delete e.c;delete e.n} // nc: kein Fehler-Chart (07.12.2026, „Das meinte ich“: die Runde gilt nicht mehr als Fehler)
  if(o.r)e.r=o.r;if(o.w&&!e.w)e.w=String(o.w);if(o.g)e.g=o.g;
  if(o.x)o.x.forEach(id=>{if(id&&!e.x.includes(id))e.x.push(id)});if(o.n){e.n=e.n||{};Object.assign(e.n,o.n)}
  if(o.c&&!e.c)e.c=o.c;if(e.r==='e'){delete e.c} // richtig beim ersten Versuch: kein Fehler-Chart nötig
