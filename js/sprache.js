@@ -37,31 +37,37 @@ if(LANG==='en'){try{const x=new XMLHttpRequest();x.open('GET','lang/en.json',fal
    SPR.pat.forEach(l=>l.sort((x,y)=>y.len-x.len));SPR.pat0.sort((x,y)=>y.len-x.len);SPR_ON=true}}catch(_){}}
 // Zahl im englischen Format: 1,5 → 1.5; 1.234 → 1,234
 const sprNum=s=>/^[+\-−]?\d{1,3}(\.\d{3})+(,\d+)?$|^[+\-−]?\d+,\d+$/.test(s)?s.replace(/[.,]/g,c=>c===','?'.':','):s;
+// Alle Zahlen in einem Text ("61,8 % von 1.234" → "61.8 % von 1,234")
+const sprNums=s=>s.replace(/[+\-−]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|[+\-−]?\d+,\d+/g,sprNum);
 // Text übersetzen (exakt, sonst Muster; Einsätze werden selbst übersetzt). null = nicht gefunden
 function sprTr(core,dp){if(!SPR_ON||!core)return null;const e=SPR.ex.get(core);if(e!=null)return e;if((dp|0)>2)return null;
  const ws=core.match(/[A-Za-zÄÖÜäöüß]{2,}/g);let L=[];if(ws){const s=new Set(ws.map(w=>w.toLowerCase()));s.forEach(w=>{const l=SPR.pat.get(w);if(l)L=L.concat(l)})}
  L=L.concat(SPR.pat0);if(L.length>1)L.sort((x,y)=>y.len-x.len);
  for(const p of L){const m=core.match(p.re);if(!m)continue;const cap=[];p.ids.forEach((id,i)=>{cap[id]=m[i+1]});
   return p.v.replace(/\{(\d+)\}/g,(x,i)=>{const c=cap[i];if(c==null)return '';const z=c.trim();if(!z)return c;const r=/[A-Za-zÄÖÜäöüß]/.test(z)?sprTr(z,(dp|0)+1):null;
-   return r!=null?c.replace(z,r):c.replace(z,sprNum(z))})}
+   if(r==null&&/[A-Za-zÄÖÜäöüß]/.test(z))sprMiss(z);return r!=null?c.replace(z,r):c.replace(z,sprNums(z))})}
  return null}
 // Für beliebigen Text zur Laufzeit (z. B. Namen von Mustern): übersetzt, sonst unverändert
 const tx=s=>{if(!SPR_ON||s==null)return s;const v=sprTr(sprNz(s));return v!=null?v:s};
 // Im Code: t('Noch {0} Wellen', n)
 function t(k,...a){let s=k;if(SPR_ON){const v=SPR.raw.get(k);if(v!=null)s=v;else{const w=sprTr(sprNz(k));if(w!=null)s=w}}
  return a.length?String(s).replace(/\{(\d+)\}/g,(m,i)=>a[i]!=null?a[i]:m):s}
-const SPR_DE=/[äöüßÄÖÜ„]|\b(der|die|das|den|dem|und|nicht|ist|mit|ein|eine|einen|du|dein|deine|noch|zum|zur|von|für|auf|bei|oder|wird|sind|Welle|Wellen|Zurück|Weiter|Punkte|Muster|Regel|Chart|Neu|Alle|Keine|Kein|Start|Lernen|Spielmodi)\b/;
+const SPR_DE=/[äöüßÄÖÜ„]|\b(der|die|das|den|dem|und|nicht|ist|mit|ein|eine|einen|du|dein|deine|noch|zum|zur|von|für|auf|bei|oder|wird|sind|Welle|Wellen|Zurück|Weiter|Punkte|Muster|Regel|Neu|Alle|Keine|Kein|Lernen|Spielmodi)\b/;
 const sprMiss=s=>{if(SPR_DE.test(s)&&SPR_MISS.size<5000)SPR_MISS.add(s)};
 // ---- Dokument übersetzen
 const SPRT=new WeakMap(),SPRA=new WeakMap(),SPR_AT=['title','placeholder','aria-label','alt','aria-roledescription'];
-const sprSkip=el=>!el||(el.nodeType===1&&(/^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(el.tagName)||el.getAttribute('translate')==='no'||el.isContentEditable));
+// Inhalte der Nutzer (Titel, Texte, Kommentare, Privatnachrichten, Chart-Titel) bleiben, wie sie geschrieben wurden
+const SPR_USER='.cmtitle,.cmexc,.cmpt,.cmbody,.dmt,.gltt,.zlvt,.cmzt,.fcnm,.fpnote';
+const sprSkip=el=>!el||(el.nodeType===1&&(/^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(el.tagName)||el.getAttribute('translate')==='no'||el.isContentEditable||el.matches(SPR_USER)));
 const sprNo=el=>{for(let e=el;e&&e.nodeType===1;e=e.parentNode)if(sprSkip(e))return true;return false};
 function sprText(n){const d=n.data;if(SPRT.get(n)===d)return;let o=d;const c=sprNz(d);
  if(c&&/[A-Za-zÄÖÜäöüß]/.test(c)){const v=sprTr(c);if(v!=null){o=d.match(/^\s*/)[0]+v+d.match(/\s*$/)[0];if(o!==d)n.data=o}else sprMiss(c)}
  SPRT.set(n,o)}
 function sprAttr(el,a){const v=el.getAttribute(a);if(v==null)return;let m=SPRA.get(el);if(m&&m[a]===v)return;if(!m)SPRA.set(el,m={});let o=v;const c=sprNz(v);
  if(c&&/[A-Za-zÄÖÜäöüß]/.test(c)){const r=sprTr(c);if(r!=null&&r!==v){o=r;el.setAttribute(a,r)}else if(r==null&&a!=='aria-label')sprMiss(c)}m[a]=o}
-function sprWalk(n){if(n.nodeType===3){sprText(n);return}if(n.nodeType!==1&&n.nodeType!==11)return;if(n.nodeType===1){if(sprSkip(n))return;
+function sprWalk(n){if(n.nodeType===3){sprText(n);return}if(n.nodeType!==1&&n.nodeType!==11)return;if(n.nodeType===1){
+  if(n.tagName==='TEXTAREA'&&n.getAttribute('translate')!=='no'){for(const a of SPR_AT)if(n.hasAttribute(a))sprAttr(n,a);return} // Eingabe nie, Platzhalter und Titel schon
+  if(sprSkip(n))return;
   for(const a of SPR_AT)if(n.hasAttribute(a))sprAttr(n,a)}
  for(let c=n.firstChild;c;c=c.nextSibling)sprWalk(c)}
 function sprTree(n){if(!SPR_ON||!n)return;if(n.nodeType===3){if(!sprNo(n.parentNode))sprText(n);return}if(n.nodeType===1&&n.parentNode&&sprNo(n.parentNode))return;sprWalk(n)}
@@ -72,7 +78,7 @@ if(SPR_ON){
  wrap(Node.prototype,'textContent',n=>sprTree(n));
  wrap(HTMLElement.prototype,'innerText',el=>sprTree(el));
  const ia=Element.prototype.insertAdjacentHTML;Element.prototype.insertAdjacentHTML=function(w,h){ia.call(this,w,h);sprTree(/^(beforebegin|afterend)$/i.test(w)&&this.parentNode?this.parentNode:this)};
- const sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(a,v){sa.call(this,a,v);if(SPR_AT.includes(a)&&!sprNo(this))sprAttr(this,a)};
+ const sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(a,v){sa.call(this,a,v);if(SPR_AT.includes(a)&&!sprNo(this.tagName==='TEXTAREA'?this.parentNode:this))sprAttr(this,a)};
  new MutationObserver(rs=>{for(const r of rs){if(r.type==='childList')r.addedNodes.forEach(sprTree);else if(r.type==='characterData'){if(!sprNo(r.target.parentNode))sprText(r.target)}
   else if(r.type==='attributes'&&!sprNo(r.target))sprAttr(r.target,r.attributeName)}})
   .observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:SPR_AT});

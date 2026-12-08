@@ -88,8 +88,8 @@ async function showLearn(kap){pathMark('learn');const v=$('#view');
  catch(_){if(LEARN)v.innerHTML='<div class="card"><p class="bad">Die Lernseite konnte nicht geladen werden.</p><button class="p" onclick="learnBack()">← Zurück</button></div>';return}
  if(!LEARN)return; // inzwischen woandershin gewechselt
  const {html,toc,title}=mdToHtml(md),back='<button onclick="learnBack()">'+(PEEK?(PEEK.why?(PEEK.why.from==='post'?'← Zurück zum Beitrag':PEEK.why.from==='ls'?'← Zurück zum Lernstand':'← Zurück zu meiner Zählung'):'← Zurück zum Quiz'):'← Zurück')+'</button>';
- v.innerHTML='<div class="learn">'+back+(PEEK?'':lernTabs('regel'))+title+'<nav class="toc" aria-label="Kapitel">'+
-  toc.map((t,j)=>{const k=t.replace(/\s*\(.*?\)/g,'').replace(/:.*$/,''); /* Handy: Kurzname ohne Klammern (Lenny, 26.10.2026) */return '<a href="#lk-'+(j+1)+'" data-j="'+(j+1)+'">'+(k===t?inl(t):'<span class="tl">'+inl(t)+'</span><span class="ts">'+inl(k)+'</span>')+'</a>'}).join('')+'</nav>'+html+'<p>'+back+'</p>'+rechtFuss()+'</div>';
+ v.innerHTML='<div class="learn">'+back+(PEEK?'':lernTabs('regel'))+sprNoteLearn()+'<div class="lrnde"'+SPRDE+'>'+title+'<nav class="toc" aria-label="Kapitel">'+
+  toc.map((t,j)=>{const k=t.replace(/\s*\(.*?\)/g,'').replace(/:.*$/,''); /* Handy: Kurzname ohne Klammern (Lenny, 26.10.2026) */return '<a href="#lk-'+(j+1)+'" data-j="'+(j+1)+'">'+(k===t?inl(t):'<span class="tl">'+inl(t)+'</span><span class="ts">'+inl(k)+'</span>')+'</a>'}).join('')+'</nav>'+html+'</div><p>'+back+'</p>'+rechtFuss()+'</div>'; // Lernversion bleibt Deutsch (SPRDE, englische Version 08.12.2026, Lenny)
  tocWatch(v); // aktiver Reiter folgt dem Kapitel, das man gerade liest
  v.querySelectorAll('[data-j]').forEach(a=>a.onclick=e=>{e.preventDefault();$('#lk-'+a.dataset.j).scrollIntoView({behavior:'smooth'})});
  v.querySelectorAll('[data-go],[data-up]').forEach(a=>a.onclick=e=>{e.preventDefault();learnGo(a.dataset.up?'inhalt':a.dataset.go)});

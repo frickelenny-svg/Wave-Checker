@@ -34,8 +34,8 @@ const quizKeep=(R,i)=>resSave({t:'quiz',cat:R.cat,ids:R.qs.map(q=>q.id),i,res:R.
 function quizAsk(R){quizKeep(R,R.i);if(R.i===0)nsHit('r:quiz'); // Nutzungsstatistik: eine Quiz-Runde (05.12.2026)
  fbRound('quiz',{c:R.cat,q:R.qs[R.i].id},true);tutCtx('quiz',()=>{const o=resLoad();o&&o.t==='quiz'?resume():quizRound(R.cat)},{q:R.qs[R.i]});const q=R.qs[R.i],ord=q.typ==='mc'?shuffle(q.antworten.map((_,j)=>j)):q.antworten.map((_,j)=>j);let sel=null; // Multiple Choice: Antworten gemischt
  const render=fb=>{const done=fb!==undefined;
-  $('#view').innerHTML='<p class="kick">Quiz · '+(R.cat?esc(R.cat):'Gemischt')+' · Frage '+(R.i+1)+' von '+R.qs.length+'</p><div class="card"><p><b>'+esc(q.frage)+'</b></p>'+
-   ord.map(j=>'<button class="qa'+(done?(j===q.richtig?' qok':j===sel?' qbad':''):sel===j?' on':'')+'" data-a="'+j+'" '+(done?'disabled':'')+'>'+esc(q.antworten[j])+'</button>').join('')+'</div>'+
+  $('#view').innerHTML='<p class="kick">Quiz · '+(R.cat?esc(R.cat):'Gemischt')+' · Frage '+(R.i+1)+' von '+R.qs.length+'</p><div class="card">'+sprNoteLearn()+'<div'+SPRDE+'><p><b>'+esc(q.frage)+'</b></p>'+
+   ord.map(j=>'<button class="qa'+(done?(j===q.richtig?' qok':j===sel?' qbad':''):sel===j?' on':'')+'" data-a="'+j+'" '+(done?'disabled':'')+'>'+esc(q.antworten[j])+'</button>').join('')+'</div></div>'+ /* Fragen bleiben Deutsch (08.12.2026, Lenny) */
    (done?'<div class="card">'+fb+'</div>':'')+
    '<div class="dock">'+(done?'<button class="p" id="qn">'+(R.i<R.qs.length-1?'Weiter':'Runde auswerten')+'</button>':'<button class="p" id="qg" '+(sel===null?'disabled':'')+'>Antworten</button>')+'</div>';
   if(done){$('#qr').onclick=e=>{e.preventDefault();peek(q.abschnitt)};$('#qn').onclick=()=>{R.i++;R.i<R.qs.length?quizAsk(R):quizEnd(R)};return}
@@ -46,8 +46,8 @@ function quizAsk(R){quizKeep(R,R.i);if(R.i===0)nsHit('r:quiz'); // Nutzungsstati
    if(!ok)o.rep[q.id]=2;else if(o.rep[q.id]&&!--o.rep[q.id])delete o.rep[q.id]; // bis zweimal richtig beantwortet
    qSave(o);if(ok){st.streak++;st.pts+=QPTS}else st.streak=0;stats();R.res.push({q,ok});quizKeep(R,R.i+1);rankCheck();
    const qp=lsQuizPat(q);if(qp)lsRec({p:qp,r:ok?'e':'f',x:!ok&&q.regel?[q.regel]:null,w:!ok&&q.welle?q.welle:null,fin:true}); // Lernstand (05.12.2026): Felder muster/regel/welle der Frage
-   render((ok?'<p class="ok">Richtig! +'+QPTS+' Punkte</p>':'<p class="bad">Leider falsch.</p><p>'+(q.typ==='rf'?'Die Aussage ist <b>'+esc(q.antworten[q.richtig]).toLowerCase()+'</b>.':'Richtig ist: <b>'+esc(q.antworten[q.richtig])+'</b>')+'</p>')+
-    '<p>'+esc(q.erklaerung)+'</p><p><a href="#" id="qr" class="qlink">Im Regelwerk nachlesen →</a></p>');};
+   render((ok?'<p class="ok">Richtig! +'+QPTS+' Punkte</p>':'<p class="bad">Leider falsch.</p><p>'+(q.typ==='rf'?'Die Aussage ist <b'+SPRDE+'>'+esc(q.antworten[q.richtig]).toLowerCase()+'</b>.':'Richtig ist: <b'+SPRDE+'>'+esc(q.antworten[q.richtig])+'</b>')+'</p>')+
+    '<p'+SPRDE+'>'+esc(q.erklaerung)+'</p><p><a href="#" id="qr" class="qlink">Im Regelwerk nachlesen →</a></p>');};
  };
  render();window.scrollTo(0,0);document.querySelectorAll('[data-a]').forEach(lockTap);}
 // Rundenende. Schwäche: 2 Fehler einer Kategorie in dieser Runde oder unter 60 % in den letzten 10 Antworten (ab 5 Antworten)

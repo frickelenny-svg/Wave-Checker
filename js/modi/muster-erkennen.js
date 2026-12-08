@@ -11,7 +11,7 @@ function misfit(Q,R){
  const v=norm(Q,R.piv.map(i=>R.pr[i]));
  if(Q.struct&&!Q.struct(v))return 'Die Richtung der Wellen passt nicht '+sel+'.';
  const f=hardFails(Q,v);
- if(f.length)return 'Verletzte Regel '+sel+': '+f.map(id=>'„'+mt(Q.rules[id].name)+'“'+tagIn(Q,id,' (',')')).join(', ')+'.';
+ if(f.length)return 'Verletzte Regel '+sel+': '+f.map(id=>tx('„'+mt(Q.rules[id].name)+'“'+tagIn(Q,id,' (',')'))).join(', ')+'.';
  if(!Q.subs.includes(R.P.subs[0]))return 'Die Teilwellen passen nicht: Hier sind sie '+fmtSub(R.P.subs[0])+' aufgebaut, '+sel+' '+Q.subs.map(fmtSub).join(' oder ')+'.';
  return null;
 }
@@ -60,7 +60,7 @@ function fitPts(Q,R,idx){
  const f=hardFails(Q,v);return f.length?{kind:'rules',f}:null;
 }
 const fitWhy=(Q,r,P)=>r.kind==='subs'?'Die Teilwellen passen nicht: Hier sind sie '+fmtSub(P.subs[0])+' aufgebaut, beim Muster „'+Q.title+'“ '+Q.subs.map(fmtSub).join(' oder ')+'.':
- r.kind==='struct'?'Die Richtung der Wellen passt nicht zum Muster „'+Q.title+'“.':'Verletzte Regel beim Muster „'+Q.title+'“: '+r.f.map(id=>'„'+mt(Q.rules[id].name)+'“'+tagIn(Q,id,' (',')')).join(', ')+'.';
+ r.kind==='struct'?'Die Richtung der Wellen passt nicht zum Muster „'+Q.title+'“.':'Verletzte Regel beim Muster „'+Q.title+'“: '+r.f.map(id=>tx('„'+mt(Q.rules[id].name)+'“'+tagIn(Q,id,' (',')'))).join(', ') /* tx: Liste je Regel übersetzen (Englisch, 08.12.2026) */+'.';
 function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Versuche, siehe Abschnitt 6), sonst zufällig; k0: festes Muster (Tutorial)
  if(!D)fbRound('recog-schwer',{}); // Startwert der Runde (Feedback, 30.11.2026); Tagesaufgabe: daily()
  const keys=Object.keys(PAT).filter(k=>!PAT[k].noRecog),P=D?D.P:PAT[typeof k0==='string'&&PAT[k0]?k0:keys[Math.floor(Math.random()*keys.length)]],R=D?D.R:makeRound(P,null),

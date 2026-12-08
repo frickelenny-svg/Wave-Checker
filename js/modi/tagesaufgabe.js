@@ -86,7 +86,7 @@ function calendar(el,y,m){const today=berlinDate(),h=dHist(dLoad());if(y===undef
  for(let d=1;d<=days;d++){const s=y+'-'+p2(m+1)+'-'+p2(d),wd=WTAGE[(first+d-1)%7],v=h[s];let c,t;
   if(s<DAY0){c='cx';t='vor dem Start der Tagesaufgabe'}else if(s>today){c='cx';t='kommt noch'}
   else if(v==='s'){c='cs';t='gelöst';ok++}else if(v==='f'){c='cf';t='nicht gelöst';bad++}else if(s===today){c='co';t='heute, noch offen'}else{c='cn';t='nicht gespielt'}
-  cells+='<span class="'+c+(s===today?' ct':'')+'" title="'+wd+', '+p2(d)+'.'+p2(m+1)+'.'+y+': '+t+'">'+d+(v==='s'?'<i>✓</i>':v==='f'?'<i>✗</i>':'')+'</span>';}
+  cells+='<span class="'+c+(s===today?' ct':'')+'" title="'+(LANG==='en'?new Date(Date.UTC(y,m,d)).toLocaleDateString(LOC,{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):wd+', '+p2(d)+'.'+p2(m+1)+'.'+y)+': '+t+'">'+d+(v==='s'?'<i>✓</i>':v==='f'?'<i>✗</i>':'')+'</span>';}
  el.innerHTML='<div class="calh"><button data-cm="-1" '+(ym<=min?'disabled':'')+' aria-label="Vormonat">‹</button><b>'+MONATE[m]+' '+y+'</b><button data-cm="1" '+(ym>=max?'disabled':'')+' aria-label="Nächster Monat">›</button></div>'+
   '<div class="cal">'+WTAGE.map(w=>'<span class="wd">'+w+'</span>').join('')+cells+'</div>'+
   '<p class="mut">'+ok+' gelöst · '+bad+' nicht gelöst in diesem Monat.<br><span class="lgi"><span class="leg cs">✓</span> gelöst</span> <span class="lgi"><span class="leg cf">✗</span> nicht gelöst</span> <span class="lgi"><span class="leg cn"></span> nicht gespielt</span></p>';

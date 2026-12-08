@@ -46,7 +46,8 @@ function recht(k){const P=RECHT[k];if(!P)return;const v=$('#view');closeZoom();
  if(!$('#view .recht')){const y=window.scrollY,f=document.createDocumentFragment();while(v.firstChild)f.appendChild(v.firstChild); // y vorher: ohne Inhalt springt die Seite auf 0
   RECHTBACK={f,y,menu:$('#menu').hidden,tolearn:$('#tolearn').hidden,on:window.onscroll,rs:window.onresize}}
  let n=0;const sec=P.s.filter(s=>s[2]!=='feedback'||APP_CFG.feedback).map(([h,html])=>(h?'<h2>'+(P.num?++n+'. ':'')+h+'</h2>':'')+html).join('');
- v.innerHTML='<article class="card recht"><button class="bk" onclick="rechtBack()">← Zurück</button><h1>'+P.t+'</h1>'+sec+(P.end?P.end():'')+'</article>'+
+ const de=k!=='community-regeln'; // Impressum und Datenschutz bleiben Deutsch, auf Englisch mit Hinweis davor (08.12.2026, Lenny)
+ v.innerHTML='<article class="card recht"><button class="bk" onclick="rechtBack()">← Zurück</button>'+(de?sprNoteLegal()+'<div'+SPRDE+'>':'')+'<h1>'+P.t+'</h1>'+sec+(P.end?P.end():'')+(de?'</div>':'')+'</article>'+
   '<footer class="rfuss"><nav aria-label="Rechtliches">'+Object.keys(RECHT).filter(x=>x!==k&&(x!=='community-regeln'||CM_ON)).map(x=>rechtA(x,x==='datenschutz'?'Datenschutz':null)).join('')+'</nav></footer>';
  $('#menu').hidden=false;$('#tolearn').hidden=true;window.scrollTo(0,0);}
 function rechtBack(){const b=RECHTBACK;RECHTBACK=null;if(!b)return home();
