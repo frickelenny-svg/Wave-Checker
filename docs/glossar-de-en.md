@@ -49,6 +49,37 @@ Stand 08.12.2026. Fachbegriffe, wie sie in `lang/en.json` verwendet werden. Bitt
 | Zeiteinheit | timeframe | W, D, 4h, 1h |
 | Zeitachse | time axis | „↔ Zeitachse ziehen“ → „↔ Drag time axis“ |
 
+## Weitere Fachbegriffe (freigegeben 08.12.2026, Etappe 2)
+
+| Deutsch | Englisch | Anmerkung |
+|---|---|---|
+| impulsiv · korrektiv · Fraktalität | impulsive · corrective · fractality | |
+| Expansion (verlängerte Welle) · Expansionsniveau · Fibonacci-Expansion | extension · extension level · Fibonacci extension | |
+| verlängerte Welle | extended wave | |
+| Preisterritorium | price territory | |
+| Bezugswelle | reference wave | |
+| Kursziel | price target | |
+| Trendrichtung · trendgebende Wellen | trend direction · trend waves | |
+| Korrekturwelle · Korrekturmuster | corrective wave · corrective pattern | |
+| Dreieckswelle · X-Welle | triangle wave · X wave | |
+| Formation (A-B-C-Formation) | formation | |
+| Hauptwelle(n) | main wave(s) | |
+| Wellenebene | degree („of the same degree“) | |
+| Kontrahierende Diagonale | contracting diagonal | |
+| Double-Zigzag / Triple-Zigzag | double zigzag / triple zigzag | wörtlich, wo die Vorlage so schreibt |
+| überschreiten · unterschreiten · überschießen | exceed (go above) · break below · overshoot | |
+| zurücklaufen | retrace | |
+| versagen (Y, Z, Welle 5) | fail | |
+| Pflicht | mandatory | |
+| Übertreibungen | overextended markets | |
+| Börsengang (IPO, ICO) | IPO (ICO) | |
+| spiegelbildlich | mirrored | |
+| Wendepunkt | pivot | durchgehend „pivot“ |
+| Fadenkreuz · Label | crosshair · label | |
+| Abbildung · „Chart erstellt mit TradingView“ | Figure · „Chart created with TradingView“ | |
+| Orientierung (Befund mit typischen Verhältnissen) | guideline | |
+| „Beendende Diagonale (auch Ending Diagonale)“ | „Ending Diagonal“ | Klammer entfällt auf Englisch |
+
 ## Regeln und Prüfung
 
 | Deutsch | Englisch | Anmerkung |
@@ -57,8 +88,11 @@ Stand 08.12.2026. Fachbegriffe, wie sie in `lang/en.json` verwendet werden. Bitt
 | harte Regel | hard rule | |
 | Regelverstoß | rule violation | |
 | regelkonform | rule-compliant | „Deine Zählung ist regelkonform“ → „Your count is rule-compliant“ |
-| Warnsignal(e) | warning sign(s) | |
+| Regel (Stufe in der Lernversion) | rule | Stufen: Regel · Warnsignal · Faustregel = rule · warning sign · rule of thumb |
+| Stufe (einer Aussage) | level | |
+| Warnsignal(e) | warning sign(s) | auch für „Harte Orientierung:“ in den Befunden (Lenny, 08.12.2026) |
 | Faustregel(n) | rule(s) of thumb | |
+| Regelbruch | rule violation | |
 | Hinweise | notes | |
 | „Prüfe die Subwellen“ | „Check the subwaves“ | orange Überschrift |
 
@@ -112,5 +146,5 @@ Stand 08.12.2026. Fachbegriffe, wie sie in `lang/en.json` verwendet werden. Bitt
 
 ## Bleibt Deutsch
 
-Lernversion des Regelwerks, Tutorial-Texte (`tutorials.json`), Quizfragen, Impressum und Datenschutzerklärung. Davor steht in Englisch
-„Learning content coming soon in English“ bzw. „Legal notice in German“. Die Community-Regeln werden übersetzt.
+Impressum und Datenschutzerklärung (davor „Legal notice in German“) und die KI-Fassung des Regelwerks. Seit Etappe 2 (08.12.2026) sind
+Lernversion, Tutorials, Quiz und die Lerntexte der Spielmodi übersetzt. Die Community-Regeln werden übersetzt.
