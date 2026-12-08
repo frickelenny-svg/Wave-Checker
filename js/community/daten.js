@@ -41,7 +41,8 @@ const CM_SEEN='waveChecker.commSeen';let CMTZ=null;
 async function cmRest(fn,args){if(window.CM_FAKE_SB){const r=await window.CM_FAKE_SB.rpc(fn,args||{});if(r.error)throw new Error(r.error.message||'error');return r.data}
  const H={apikey:CM_CFG.key,'Content-Type':'application/json'},tk=cmTok();if(tk)H.Authorization='Bearer '+tk; // mit Anmeldung: Ungelesen aus dem Konto (04.12.2026)
  const r=await fetch(CM_CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:H,body:JSON.stringify(args||{})});
- if(!r.ok)throw new Error('network');return r.json()}
+ if(!r.ok){let m='network';try{const j=await r.json();if(j&&j.message)m=String(j.message)}catch(_){}throw new Error(m)} // Fehlertext des Servers (z. B. limit_user, 08.12.2026)
+ return r.json()}
 // gespeicherte Sitzung (supabase-js) für die REST-Abfragen der Startseite, nur solange gültig
 function cmTok(){try{const s=JSON.parse(localStorage.getItem(CM_AUTHKEY)||'null');return s&&s.access_token&&(s.expires_at||0)*1000>Date.now()+6e4?s.access_token:null}catch(_){return null}}
 // {t: Besuche je Chat, i: erster Start auf diesem Gerät} – der erste Start ist kein Besuch (überdeckt nie den Stand im Konto)

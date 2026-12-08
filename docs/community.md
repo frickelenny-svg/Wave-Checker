@@ -328,6 +328,9 @@ Nur für Konten. Gestaltung: DESIGN.md, Abschnitt „Mitteilungen“.
 | Tabellen `push_subs` (Abo je Gerät), `push_prefs` (Schalter), `push_here` (Chat offen), `push_queue`, `push_cfg`; Trigger; `push_claim`/`push_gone` | `supabase/schema.sql`, Abschnitt „Push-Mitteilungen“ |
 | Versand (Web Push, VAPID, Verschlüsselung RFC 8291, nur fetch und WebCrypto) | `supabase/functions/push-senden/index.ts` |
 
+**Seit 08.12.2026 auch Art `ff`:** Jede neue Meldung „Wertung falsch?“ (`ff_report`) legt für jeden Admin mit Abo einen Eintrag an; `push_claim` liefert ihn nur
+an Admins und nur, solange die Meldung offen ist. Text „Neue Wertungsmeldung: ‚…‘ (Muster)“, Ziel `/?community=1&admin=wertungen` (Moderation, Reiter Wertungen).
+
 **Ablauf:** Neue Zeile in `dm_messages`, `friend_requests`, `friendships` (angenommen) oder `comments` (unter einem Beitrag eines Kontos) → Trigger
 `_push_trg` legt nur dann eine Zeile in `push_queue` an, wenn der Empfänger ein Abo hat, und ruft über **pg_net** die Function `push-senden` mit dem
 Schlüssel aus `push_cfg` (Kopfzeile `x-push-key`; Fehler hier halten das Schreiben nie auf). Die Function holt mit `push_claim` alles ab, was mindestens

@@ -350,6 +350,10 @@ button.cmch.has{color:var(--text);font-weight:700}.cmchn{display:flex;align-item
 @media(hover:hover){button.cmch:not(:disabled):hover{background:var(--accent-soft);color:var(--text);border-color:transparent}}
 button.cmch:not(:disabled):active{background:var(--accent-soft);color:var(--text);border-color:transparent}
 .cmadm{margin:0 0 12px}
+/* Gemeldete Wertungen (08.12.2026): Zähler offener Meldungen am Knopf „Moderation“ und am Reiter, Schalter „Erledigte zeigen“ */
+.ffcnt{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--notify);color:#fff;font-size:12px;font-weight:700;line-height:1;vertical-align:middle}
+.ffsw{margin:0 0 10px}.ffsw .pssw{background:var(--surface);border:1px solid var(--line-soft)}
+.ffad .ffans{font-size:1.05rem}.ffad .ffid{font-size:.8rem}.ffad p{margin:4px 0}
 .cminfo{margin:4px 0 12px;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line-soft);font-size:13px;color:var(--muted)}
 .cmposts{display:flex;flex-direction:column;gap:12px}
 button.cmpost{display:flex;flex-direction:column;gap:10px;width:100%;margin:0;padding:14px;border:1px solid var(--line-soft);border-radius:20px;background:var(--surface);color:var(--text);text-align:left;font-weight:400}

@@ -53,7 +53,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | „Chart durchzählen“ (`count`) | `js/modi/durchzaehlen.js` |
 | „Muster erkennen“ Leicht/Schwer (`recogNormal`, `recogHard`, `fitPts`) | `js/modi/muster-erkennen.js` |
 | „Subwellen zählen“ (`sub`, `pickSub`, `drawS` mit Ansicht `vw`, Geometrie `SUBG`) | `js/modi/subwellen.js` |
-| „Fehler finden“ (`find`, `findSub`, `FFPS`, `ffInv`, `roundFails`, `findOk`, `fehlerTexte`) | `js/modi/fehler-finden.js` |
+| „Fehler finden“ (`find`, `findSub`, `FFPS`, `ffInv`, `roundFails`, `findOk`, `fehlerTexte`), Admin „Gemeldete Wertungen“ (`ffAdmHtml`, `ffAdmLoad`, `ffAdmSet`, `ffAdmCopy`) | `js/modi/fehler-finden.js` |
 | Freitext-Prüfung „Fehler finden“ Schwer (`FFT`, Block FFT-START … FFT-END) | `js/modi/fehler-text.js` |
 | „Blitz“ (`blitz`, `BZLV`, `blitzKap`) | `js/modi/blitz.js` |
 | Tagesaufgabe (`daily`, `seeded`, `dailyKey`, `dailyRound`, Kalender, Teilen) | `js/modi/tagesaufgabe.js` |
@@ -887,9 +887,26 @@ KOM-5 und andere Regeln, die der Generator nicht verletzt, kommen in „Fehler f
   ein Expanded Flat. Das verstößt gegen die Alternation.“, mit Prozenten und Richtung. **Neue Regel in „Fehler finden“ → Satz in `ffKonkret`.**
 - „Das meinte ich“ = richtig mit Hilfe: +5, Serie +1, Lernstand `t` ohne Regel und ohne Fehler-Chart (`lsRec` mit `xs`, `nc`), also nicht in „häufigste Fehler“
   und nicht in „Gezielt üben“. „Lag daneben“ = `f` mit Regel.
-- „Wertung falsch?“ (`ffRepHtml`/`ffRepBind`, nur `CM_ON`, nicht im Tutorial) unter jeder Auflösung von Schwer: erster Tipp erklärt, zweiter schickt anonym
-  Antwort, gesuchte Regel, Welle, gewählte Welle, Wertung, Muster und den `?chart=`-Code (`ffCode`) an `ff_report` (über `cmRest`, ohne Anmeldung, 30 je 10 min,
-  500 je Tag). Lesen nur der Admin: `#fehlertexte` → „Meldungen laden“ (`ffRepList`, Link zum Chart, „Erledigt (löschen)“).
+- „Wertung falsch?“ (`ffRepHtml`/`ffRepBind`, nur `CM_ON`, nicht im Tutorial) unter jeder Auflösung von Schwer: erster Tipp erklärt, zweiter schickt
+  Antwort, gesuchte Regel, Welle, gewählte Welle, Wertung, Muster und den `?chart=`-Code (`ffCode`) an `ff_report` (über `cmRest`, mit Sitzung falls vorhanden).
+  Tabelle **`ff_reports`**.
+
+### Gemeldete Wertungen in der Moderation, Push an den Admin (seit 08.12.2026, Lenny)
+**Dafür muss Lenny schema.sql erneut ausführen und die Function `push-senden` neu deployen** (Spalten `ff_reports.user_id/src/done_at`, `ff_report` mit `p_dev`,
+`admin_ff_reports(p_limit, p_done)`, `admin_ff_open`, `admin_ff_done`, Push-Art `ff`, `account_delete`). Ohne das: Melden geht wie bisher (die App schickt
+nach einem Fehler einmal ohne `p_dev`), der Reiter meldet „noch nicht eingerichtet“, keine Push. `cmRest` gibt seitdem den Fehlertext des Servers weiter (nicht nur „network“).
+- Meldung mit Konto (`user_id`, Admin sieht @Name) bzw. als „Gast“ (Gast-Anmeldung oder ohne Anmeldung). Spamschutz höchstens 10 je Nutzer und Tag (`src` =
+  `u:<Konto>` bzw. `d:<md5 der Geräte-Kennung nsDev()>`, Fehler `limit_user` → „Du hast heute schon 10 Meldungen geschickt“), dazu weiter 30 je 10 min und 500 je Tag.
+- Moderation (`cmAdminHtml`): Reiter „Meldungen · Wertungen · Gesperrt“; Zähler offener Meldungen (`CMS.ffOpen`, `.ffcnt`) am Reiter und am Knopf „Moderation“.
+  Je Meldung (`ffAdmHtml`, `js/modi/fehler-finden.js`): Datum, Freitext, erwartete Regel (Thema aus der Begriffsdatei + ID, nur für den Admin), Muster, Welle,
+  Wertung, Chart-ID mit Link `?chart=`, @Name bzw. „Gast“; „Erledigt“ (`admin_ff_done`, senkt den Zähler; „Erledigte zeigen“ mit „Wieder offen“), „Begriff
+  übernehmen“ (kopiert „Freitext – erwartet Regel (Thema), Muster, Welle“). `#fehlertexte` verweist für Server-Meldungen auf diesen Reiter.
+- Push (Art `ff`, Trigger in `ff_report` über `_push_add` je Admin mit Abo; `push_claim` liefert nur an Admins und nur offene Meldungen): „Neue Wertungsmeldung:
+  ‚no new low‘ (Regular Flat)“, Tipp öffnet `/?community=1&admin=wertungen` (`pushTarget` → `community({adm:'ff'})`). Kein Schalter, Lenny braucht nur Mitteilungen an.
+- Datenschutzerklärung Abschnitt 4 „Wertung falsch?“ neu geschrieben (nicht mehr anonym, Hash der Geräte-Kennung, Push an den Betreiber), `RECHT_STAND` 8. Dezember 2026.
+- Tests: `node tests/wertung-db.js` (ohne Browser, rund 2 s: @Name/Gast, 10 je Nutzer, Erledigt, Push nur an den Admin mit echter Function, Konto löschen) und
+  `node tests/wertung-admin.js` (Playwright, Handy/PC, rund 45 s: melden als Konto und Gast mit echten Tipps, Push, Zähler, Liste, Begriff übernehmen, Erledigt,
+  Adresse aus der Mitteilung, 11. Meldung).
 - Leiste „Gezielt üben“ (`#lsub`) klebt nicht mehr (verdeckte am Handy den Chart); ihre Styles gelten nur für `#lsub` (vorher klebten auch die Unterkapitel
   `p.lsub` im Regelwerk).
 - Tests: `node tests/fehler-wertung.js` (Playwright, Handy 390/PC, rund 10 s: Erklärung für 13 Regeln, Link, Meldung samt Chart-Code, Leiste über dem Chart beim

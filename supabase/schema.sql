@@ -1382,6 +1382,8 @@ declare u uuid := auth.uid();
 begin
   if u is null then raise exception 'not_signed_in'; end if;
   if coalesce((select is_anonymous from auth.users where id = u), true) then raise exception 'need_account'; end if;
+  -- Wertungsmeldungen (08.12.2026): Verbindung zum Konto entfernen (user_id per on delete set null, Spamschutz-Schlüssel nur noch als Hash)
+  update public.ff_reports set src = 'x:' || md5(src) where src = 'u:' || u::text;
   delete from auth.users where id = u;
 end $$;
 
@@ -1449,7 +1451,7 @@ create table if not exists public.push_queue (
 create index if not exists push_queue_open_idx on public.push_queue (created_at) where claimed_at is null;
 -- seit 05.12.2026 auch 'fc' (eigene Prognose ausgewertet; ref = Prognose)
 alter table public.push_queue drop constraint if exists push_queue_kind_check;
-alter table public.push_queue add constraint push_queue_kind_check check (kind in ('dm','req','acc','reply','fc','wk')); -- wk: Wochenrückblick (05.12.2026)
+alter table public.push_queue add constraint push_queue_kind_check check (kind in ('dm','req','acc','reply','fc','wk','ff')); -- wk: Wochenrückblick (05.12.2026), ff: Wertungsmeldung an den Admin (08.12.2026)
 
 create table if not exists public.push_cfg (
   id  int primary key check (id = 1),
@@ -1605,7 +1607,10 @@ begin
       and (c.kind <> 'acc' or public._friends(c.user_id, c.actor))
       and (c.kind <> 'reply' or exists (select 1 from public.comments m where m.id = c.item and not m.hidden))
       and (c.kind <> 'dm' or not public._blocked(c.user_id, c.actor))
-      and (c.kind <> 'fc' or exists (select 1 from public.forecasts f where f.id = c.ref and f.status <> 'open'))),
+      and (c.kind <> 'fc' or exists (select 1 from public.forecasts f where f.id = c.ref and f.status <> 'open'))
+      -- Wertungsmeldung (08.12.2026): nur an Admins und nur, solange sie nicht erledigt ist
+      and (c.kind <> 'ff' or (exists (select 1 from public.profiles p where p.id = c.user_id and p.is_admin)
+                              and exists (select 1 from public.ff_reports r where r.id = c.ref and r.done_at is null)))),
   g as (
     select user_id, kind, ref, count(*) n, count(distinct actor) actors, max(item) item,
       (array_agg(actor order by id desc))[1] actor
@@ -1638,11 +1643,13 @@ begin
                  from (select (date_trunc('week', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin') a) w
                  left join public.learn_results l on l.user_id = x.user_id and l.at >= w.a - interval '7 days' and coalesce(l.data ->> 'm', '') <> 'own'
                  group by w.a) end,
+      'ff', case when x.kind = 'ff' then (select jsonb_build_object('answer', left(r.answer, 120), 'pattern', r.pattern, 'rule', r.rule)
+                                          from public.ff_reports r where r.id = x.ref) end, -- Wertungsmeldung (08.12.2026)
       'subs', (select jsonb_agg(jsonb_build_object('id', s.id, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth))
                from public.push_subs s where s.user_id = x.user_id)) it
     from x
     where exists (select 1 from public.push_subs s where s.user_id = x.user_id)
-      and case x.kind when 'dm' then coalesce(x.dm, true) when 'reply' then coalesce(x.reply, true) when 'fc' then coalesce(x.fc, true) when 'wk' then coalesce(x.wk, false) else coalesce(x.req, true) end
+      and case x.kind when 'dm' then coalesce(x.dm, true) when 'reply' then coalesce(x.reply, true) when 'fc' then coalesce(x.fc, true) when 'wk' then coalesce(x.wk, false) when 'ff' then true else coalesce(x.req, true) end
       and (x.kind <> 'dm' or (
             x.item > case when x.a = x.user_id then x.a_read else x.b_read end          -- noch nicht gelesen
         and (x.here_at is null or x.here_at < now() - interval '35 seconds')))        -- Chat nicht gerade offen
@@ -2615,30 +2622,72 @@ alter table public.ff_reports enable row level security;
 revoke all on public.ff_reports from anon, authenticated;
 create index if not exists ff_reports_at on public.ff_reports (at desc);
 
-create or replace function public.ff_report(p_rule text, p_wave text, p_chosen text, p_verdict text, p_answer text, p_pattern text, p_code text) returns bigint
+-- Seit 08.12.2026 (Lenny: „die Meldungen werden gespeichert, aber ich bekomme nichts mit“): Meldungen tragen das Konto bzw. den Gast (user_id,
+-- für den Admin als @Name bzw. „Gast“), Spamschutz höchstens 10 je Nutzer und Tag (Konto bzw. Gast-Anmeldung, ohne Anmeldung die zufällige
+-- Geräte-Kennung als Hash, Spalte src), Status erledigt (done_at) statt nur Löschen, Push-Mitteilung an jeden Admin (Art ff, _push_add).
+alter table public.ff_reports add column if not exists user_id uuid references public.profiles (id) on delete set null;
+alter table public.ff_reports add column if not exists src text not null default '';
+alter table public.ff_reports add column if not exists done_at timestamptz;
+create index if not exists ff_reports_src on public.ff_reports (src, at);
+create index if not exists ff_reports_open on public.ff_reports (at) where done_at is null;
+
+drop function if exists public.ff_report(text, text, text, text, text, text, text);
+create or replace function public.ff_report(p_rule text, p_wave text, p_chosen text, p_verdict text, p_answer text, p_pattern text, p_code text,
+  p_dev text default null) returns bigint
 language plpgsql security definer set search_path = public as $$
-declare n bigint; a text := btrim(coalesce(p_answer, ''));
+declare n bigint; a text := btrim(coalesce(p_answer, '')); uid uuid := auth.uid(); s text; ad record;
 begin
   if p_rule is null or p_rule !~ '^[A-Za-z0-9:-]{1,20}$' then raise exception 'bad_rule'; end if;
   if p_verdict is null or p_verdict not in ('ok', 'offen', 'meinte', 'daneben', 'welle') then raise exception 'bad_verdict'; end if;
   if length(a) < 1 or length(a) > 280 then raise exception 'bad_answer'; end if;
   if coalesce(p_wave, '') !~ '^[A-Za-z0-9]{0,4}$' or coalesce(p_chosen, '') !~ '^[A-Za-z0-9]{0,4}$' or coalesce(p_pattern, '') !~ '^[a-z]{0,6}$'
-     or coalesce(p_code, '') !~ '^[A-Za-z0-9_-]*$' or length(coalesce(p_code, '')) > 1200 then raise exception 'bad_args'; end if;
+     or coalesce(p_code, '') !~ '^[A-Za-z0-9_-]*$' or length(coalesce(p_code, '')) > 1200 or coalesce(p_dev, '') !~ '^[a-z0-9-]{0,40}$' then raise exception 'bad_args'; end if;
+  if uid is not null and not exists (select 1 from public.profiles where id = uid) then uid := null; end if; -- angemeldet, aber noch nie in der Community
+  if uid is not null and exists (select 1 from public.profiles where id = uid and banned) then raise exception 'banned'; end if;
+  -- Spamschutz je Nutzer: Konto bzw. Gast-Anmeldung, sonst die Geräte-Kennung (nur als Hash gespeichert)
+  s := case when uid is not null then 'u:' || uid::text else 'd:' || md5(coalesce(p_dev, '')) end;
+  if (select count(*) from public.ff_reports where src = s and at > now() - interval '1 day') >= 10 then raise exception 'limit_user'; end if;
   -- gegen Massen-Einträge: höchstens 30 Meldungen in 10 Minuten (alle zusammen) und 500 je Tag
   if (select count(*) from public.ff_reports where at > now() - interval '10 minutes') >= 30
      or (select count(*) from public.ff_reports where at > now() - interval '1 day') >= 500 then raise exception 'limit'; end if;
-  insert into public.ff_reports (rule, wave, chosen, verdict, answer, pattern, code)
-    values (p_rule, coalesce(p_wave, ''), coalesce(p_chosen, ''), p_verdict, a, coalesce(p_pattern, ''), coalesce(p_code, ''))
+  insert into public.ff_reports (rule, wave, chosen, verdict, answer, pattern, code, user_id, src)
+    values (p_rule, coalesce(p_wave, ''), coalesce(p_chosen, ''), p_verdict, a, coalesce(p_pattern, ''), coalesce(p_code, ''), uid, s)
     returning id into n;
+  -- Push nur an Admins (profiles.is_admin), nie an andere; ohne Abo legt _push_add nichts an
+  for ad in select id from public.profiles where is_admin and not banned loop
+    begin perform public._push_add(ad.id, 'ff', n, null, n); exception when others then null; end;
+  end loop;
   return n;
 end $$;
 
-create or replace function public.admin_ff_reports(p_limit int default 200) returns jsonb
+drop function if exists public.admin_ff_reports(int);
+create or replace function public.admin_ff_reports(p_limit int default 200, p_done boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_admin() then raise exception 'not_admin'; end if;
-  return coalesce((select jsonb_agg(to_jsonb(r) order by r.at desc) from (select id, at, rule, wave, chosen, verdict, answer, pattern, code
-    from public.ff_reports order by at desc limit least(greatest(coalesce(p_limit, 200), 1), 1000)) r), '[]'::jsonb);
+  return coalesce((select jsonb_agg(to_jsonb(r) order by r.at desc) from (
+    select f.id, f.at, f.rule, f.wave, f.chosen, f.verdict, f.answer, f.pattern, f.code, f.done_at is not null done,
+      case when p.id is null or p.is_anon then 'Gast' else coalesce('@' || p.handle, p.name, 'Konto') end who
+    from public.ff_reports f left join public.profiles p on p.id = f.user_id
+    where (f.done_at is not null) = coalesce(p_done, false)
+    order by f.at desc limit least(greatest(coalesce(p_limit, 200), 1), 1000)) r), '[]'::jsonb);
+end $$;
+
+-- offene (ungelesene) Meldungen für den Zähler in der Moderation
+create or replace function public.admin_ff_open() returns int
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'not_admin'; end if;
+  return (select count(*) from public.ff_reports where done_at is null);
+end $$;
+
+-- „Erledigt“ (bzw. wieder offen); liefert die neue Zahl offener Meldungen
+create or replace function public.admin_ff_done(p_id bigint, p_done boolean default true) returns int
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'not_admin'; end if;
+  update public.ff_reports set done_at = case when coalesce(p_done, true) then coalesce(done_at, now()) end where id = p_id;
+  return (select count(*) from public.ff_reports where done_at is null);
 end $$;
 
 create or replace function public.admin_ff_report_del(p_id bigint) returns void
@@ -2648,9 +2697,10 @@ begin
   delete from public.ff_reports where id = p_id;
 end $$;
 
-revoke all on function public.ff_report(text, text, text, text, text, text, text), public.admin_ff_reports(int), public.admin_ff_report_del(bigint) from public, anon, authenticated;
-grant execute on function public.ff_report(text, text, text, text, text, text, text) to anon, authenticated;
-grant execute on function public.admin_ff_reports(int), public.admin_ff_report_del(bigint) to authenticated;
+revoke all on function public.ff_report(text, text, text, text, text, text, text, text), public.admin_ff_reports(int, boolean), public.admin_ff_open(),
+  public.admin_ff_done(bigint, boolean), public.admin_ff_report_del(bigint) from public, anon, authenticated;
+grant execute on function public.ff_report(text, text, text, text, text, text, text, text) to anon, authenticated;
+grant execute on function public.admin_ff_reports(int, boolean), public.admin_ff_open(), public.admin_ff_done(bigint, boolean), public.admin_ff_report_del(bigint) to authenticated;
 
 -- =====================================================================================================================
 -- Emoji-Reaktionen (07.12.2026, Lenny) auf Beiträge, Kommentare (Antworten) und Privatnachrichten. Feste Auswahl von 6 Emojis, gespeichert als Schlüssel

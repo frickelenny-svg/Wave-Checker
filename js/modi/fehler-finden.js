@@ -114,25 +114,49 @@ if(window.visualViewport)visualViewport.addEventListener('resize',()=>{ffVVH();f
 // und den Chart-Code (wie ?chart=, nachbaubar) an Supabase (ff_report, Tabelle ff_reports, lesen nur der Admin). Nur mit Community (CM_ON), nie in der Übungsrunde.
 const ffCode=()=>{try{const R=FBREG||{},g=R.get?R.get():null;return fbB64(JSON.stringify({v:1,m:FB.m,a:FB.a,s:FB.s,p:g,k:R.k||FB.a.k}))}catch(_){return ''}};
 const ffRepOn=()=>typeof CM_ON!=='undefined'&&CM_ON&&!(FB&&FB.tut);
-const ffRepHtml=()=>ffRepOn()?'<p class="ffrep"><button type="button" class="ffrepb" id="ffrep" aria-describedby="ffrept">Wertung falsch?</button><span class="mut" id="ffrept" hidden>Schickt deine Antwort, die gesuchte Regel und den Chart anonym an uns. So verbessern wir die Prüfung.</span></p>':'';
+const ffRepHtml=()=>ffRepOn()?'<p class="ffrep"><button type="button" class="ffrepb" id="ffrep" aria-describedby="ffrept">Wertung falsch?</button><span class="mut" id="ffrept" hidden>Schickt deine Antwort, die gesuchte Regel und den Chart an uns (angemeldet mit deinem Namen). So verbessern wir die Prüfung.</span></p>':'';
 function ffRepBind(d){const b=$('#ffrep');if(!b)return;
  b.onclick=async()=>{const t=$('#ffrept');if(!b.dataset.ask){b.dataset.ask=1;t.hidden=false;b.textContent='Wertung melden';b.classList.add('on');return}
   b.disabled=true;b.textContent='Sendet …';
-  try{await cmRest('ff_report',{p_rule:d.rule,p_wave:String(d.wave||''),p_chosen:String(d.chosen||''),p_verdict:d.verdict,p_answer:String(d.answer||'').slice(0,280),p_pattern:d.pattern||'',p_code:ffCode().slice(0,1200)});
+  try{const A={p_rule:d.rule,p_wave:String(d.wave||''),p_chosen:String(d.chosen||''),p_verdict:d.verdict,p_answer:String(d.answer||'').slice(0,280),p_pattern:d.pattern||'',p_code:ffCode().slice(0,1200)};
+   // Geräte-Kennung nur für den Spamschutz (Server speichert den Hash), 08.12.2026; Server ohne p_dev (schema.sql noch nicht ausgeführt): einmal ohne
+   try{await cmRest('ff_report',{...A,p_dev:typeof nsDev==='function'?nsDev():null})}catch(e){if(/limit|banned/.test(String(e&&e.message)))throw e;await cmRest('ff_report',A)}
    b.remove();t.textContent='Danke, gemeldet. Wir schauen uns deine Antwort an.';t.classList.add('ffrepok')}
-  catch(e){b.disabled=false;b.textContent='Wertung melden';t.textContent=/limit/.test(String(e&&e.message))?'Gerade gehen zu viele Meldungen ein. Versuch es später noch einmal.':'Das hat nicht geklappt. Prüfe die Verbindung und versuch es noch einmal.'}}}
-// Admin: gemeldete Wertungen vom Server (unter #fehlertexte)
-async function ffRepList(){const el=$('#ffsrv');if(!el)return;el.innerHTML='<p class="mut">Lädt …</p>';
- try{const a=await cmRpc('admin_ff_reports',{p_limit:300})||[];const vd={ok:'als richtig gewertet',offen:'nicht zugeordnet',meinte:'„Das meinte ich“',daneben:'„Lag daneben“',welle:'falsche Welle'};
-  el.innerHTML='<p class="mut">'+a.length+' Meldungen</p>'+a.map(x=>'<div class="ffitem" data-ffr="'+x.id+'"><p class="mut">'+esc(new Date(x.at).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}))+' · '+esc((PAT[x.pattern]||{}).title||x.pattern)+' · Welle '+esc(x.chosen)+' (gesucht '+esc(x.wave)+') · '+esc(vd[x.verdict]||x.verdict)+'</p><p><b>„'+esc(x.answer)+'“</b></p><p class="mut">Regel: '+esc(x.rule)+(x.code?' · <a href="?chart='+esc(x.code)+'" target="_blank" rel="noopener">Chart öffnen</a>':'')+'</p><button class="cmtx dn" onclick="ffRepDel('+x.id+')">Erledigt (löschen)</button></div>').join('')}
- catch(e){el.innerHTML='<p class="bad">'+(/not_admin/.test(String(e&&e.message))?'Nur für den Admin.':'Konnte nicht geladen werden.')+'</p>'}}
-async function ffRepDel(id){try{await cmRpc('admin_ff_report_del',{p_id:id});const x=document.querySelector('[data-ffr="'+id+'"]');if(x)x.remove()}catch(_){toast('Löschen hat nicht geklappt')}}
+  catch(e){b.disabled=false;b.textContent='Wertung melden';t.textContent=/limit_user/.test(String(e&&e.message))?'Du hast heute schon 10 Meldungen geschickt. Morgen geht es wieder.':/limit/.test(String(e&&e.message))?'Gerade gehen zu viele Meldungen ein. Versuch es später noch einmal.':'Das hat nicht geklappt. Prüfe die Verbindung und versuch es noch einmal.'}}}
+// Admin: „Gemeldete Wertungen“ (08.12.2026, Lenny): Reiter „Wertungen“ in der Moderation (cmAdminHtml) mit Zähler offener Meldungen (CMS.ffOpen,
+// auch am Knopf „Moderation“). Je Meldung Datum, Freitext, erwartete Regel, Muster, Welle, Wertung, Chart, @Name bzw. „Gast“; „Erledigt“ (admin_ff_done,
+// senkt den Zähler) und „Begriff übernehmen“ (kopiert den Freitext mit Regel und Muster, zum Ergänzen von fehler-schluesselwoerter.json).
+const FFVD={ok:'als richtig gewertet',offen:'nicht zugeordnet',meinte:'„Das meinte ich“',daneben:'„Lag daneben“',welle:'falsche Welle'};
+async function ffAdmCount(){try{CMS.ffOpen=await cmRpc('admin_ff_open')}catch(e){CMS.ffOpen=cmMissing(e)?null:CMS.ffOpen}return CMS.ffOpen}
+async function ffAdmLoad(){CMS.ff=null;CMS.ffErr='';try{await ffLoad();const[L,n]=await Promise.all([cmRpc('admin_ff_reports',{p_limit:300,p_done:!!CMS.ffDone}),cmRpc('admin_ff_open')]);CMS.ff=L||[];CMS.ffOpen=n}
+ catch(e){CMS.ff=[];CMS.ffErr=cmMissing(e)?'Diese Funktion ist auf dem Server noch nicht eingerichtet (schema.sql im SQL Editor ausführen).':cmErrText(e)}}
+const ffRegel=id=>{const t=FFJ&&typeof FFT!=='undefined'?FFT.thema(FFJ,id):'';return t||id};
+const ffBadge=n=>n?' <span class="ffcnt" aria-label="'+n+' ungelesen">'+(n>99?'99+':n)+'</span>':'';
+function ffAdmHtml(){const L=CMS.ff;
+ let h='<p class="ffsw"><button class="pssw" role="switch" aria-checked="'+!!CMS.ffDone+'" onclick="ffAdmDone()"><span>Erledigte zeigen</span><i aria-hidden="true"></i></button></p>';
+ if(CMS.ffErr)return h+'<p class="cminfo">'+esc(CMS.ffErr)+'</p>';
+ if(!L)return h+cmLoading;
+ if(!L.length)return h+'<p class="mut cmempty">'+(CMS.ffDone?'Noch nichts erledigt.':'Keine offenen Meldungen.')+'</p>';
+ return h+L.map(x=>'<div class="card cmad ffad" data-ffr="'+x.id+'"><p class="cmby"><span><b>'+esc(x.who||'Gast')+'</b> · '+esc((PAT[x.pattern]||{}).title||x.pattern||'')+'</span><span class="mut">'+
+  esc(new Date(x.at).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}))+'</span></p>'+
+  '<p class="cmtitle ffans">„'+esc(x.answer)+'“</p>'+
+  '<p class="mut">Erwartet: '+esc(ffRegel(x.rule))+' <span class="ffid">('+esc(x.rule)+')</span></p>'+
+  '<p class="mut">Welle '+esc(x.chosen||'–')+' gewählt, gesucht '+esc(x.wave||'–')+' · '+esc(FFVD[x.verdict]||x.verdict)+'</p>'+
+  '<p class="mut">Chart-ID #'+x.id+(x.code?' · <a href="?chart='+esc(x.code)+'" target="_blank" rel="noopener">Chart öffnen</a>':'')+'</p>'+
+  '<div class="cmacts">'+(x.done?'<button onclick="ffAdmSet('+x.id+',false)">Wieder offen</button>':'<button class="p" onclick="ffAdmSet('+x.id+',true)">Erledigt</button>')+
+  '<button onclick="ffAdmCopy('+x.id+')">Begriff übernehmen</button></div></div>').join('')}
+function ffAdmDone(){CMS.ffDone=!CMS.ffDone;CMS.ff=null;cmRender();ffAdmLoad().then(cmRender)}
+async function ffAdmSet(id,done){try{CMS.ffOpen=await cmRpc('admin_ff_done',{p_id:id,p_done:done});CMS.ff=(CMS.ff||[]).filter(x=>x.id!==id);cmRender();toast(done?'Erledigt':'Wieder offen')}
+ catch(e){toast(cmErrText(e))}}
+function ffAdmCopy(id){const x=(CMS.ff||[]).find(q=>q.id===id);if(!x)return;
+ const t='„'+x.answer+'“ – erwartet '+x.rule+' ('+ffRegel(x.rule)+'), '+((PAT[x.pattern]||{}).title||x.pattern)+', Welle '+(x.chosen||'–')+' gewählt, gesucht '+(x.wave||'–');
+ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Kopiert'),()=>{window.prompt('Zum Kopieren markieren:',t)})}
 function fehlerTexte(){
  $('#menu').hidden=false;window.scrollTo(0,0);const a=ffLogGet().slice().reverse(),ent={offen:'ohne Entscheidung',meinte:'„Das meinte ich“',daneben:'„Lag daneben“'};
  $('#view').innerHTML='<div class="card"><h2>Nicht erkannte Antworten</h2><p class="mut">„Fehler finden“ Schwer, nur auf diesem Gerät gespeichert ('+a.length+'). Zum Ergänzen der Begriffe in fehler-schluesselwoerter.json nach dem Thema suchen.</p>'+
   (a.length?a.map(x=>'<div class="ffitem"><p class="mut">'+esc(new Date(x.d).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}))+' · '+esc(x.m||'')+' · Welle '+esc(x.w||'')+' · '+(ent[x.e]||'')+'</p><p><b>„'+esc(x.t||'')+'“</b></p><p class="mut">Gesucht: '+esc(x.th||'')+'</p></div>').join(''):'<p>Noch keine.</p>')+
   '<p><button class="p" id="ffcp" '+(a.length?'':'disabled')+'>Als Text kopieren</button><button id="ffcl" '+(a.length?'':'disabled')+'>Liste leeren</button><button onclick="home()">Zurück</button></p><p class="mut" id="ffmsg"></p></div>'+
-  (typeof CM_ON!=='undefined'&&CM_ON?'<div class="card"><h2>Gemeldet: „Wertung falsch?“</h2><p class="mut">Von allen Spielern (nur für den Admin, angemeldet).</p><div id="ffsrv"><button onclick="ffRepList()">Meldungen laden</button></div></div>':'');
+  (typeof CM_ON!=='undefined'&&CM_ON?'<div class="card"><h2>Gemeldet: „Wertung falsch?“</h2><p class="mut">Die Meldungen aller Spieler stehen jetzt in der Community unter Moderation → Wertungen (nur für den Admin).</p><button onclick="community({adm:\'ff\'})">Gemeldete Wertungen öffnen</button></div>':'');
  $('#ffcp').onclick=()=>{const t=JSON.stringify(ffLogGet(),null,1);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#ffmsg').textContent='Kopiert.',()=>{$('#ffmsg').innerHTML='<textarea rows="6" style="width:100%">'+esc(t)+'</textarea>'})};
  $('#ffcl').onclick=function(){if(!this.dataset.ok){this.dataset.ok=1;this.textContent='Wirklich leeren?';return}ffLogSet([]);fehlerTexte()};
 }

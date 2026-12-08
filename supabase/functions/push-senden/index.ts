@@ -1,6 +1,7 @@
 // Supabase Edge Function „push-senden“ (02.12.2026, Lenny): schickt Push-Mitteilungen (Web Push mit VAPID) bei neuer Privatnachricht,
 // Freundschaftsanfrage, angenommener Anfrage und Kommentar unter einem eigenen Beitrag, seit 05.12.2026 auch, wenn eine eigene Prognose ausgewertet ist,
 // und sonntagabends den Wochenrückblick „Mein Lernstand“ (Schalter wk, anfangs aus; angestoßen von learn_week_kick).
+// Seit 08.12.2026: an Admins jede neue „Wertung falsch?“-Meldung aus „Fehler finden“ (Art ff, angelegt von ff_report; Tipp öffnet die Moderation).
 // Ablauf: Ein Trigger in der Datenbank (supabase/schema.sql, Abschnitt „Push-Mitteilungen“) legt einen Eintrag in push_queue an und ruft
 // diese Function über pg_net mit dem Schlüssel aus push_cfg auf (Kopfzeile x-push-key). Die Function holt mit push_claim alles ab, was
 // mindestens 4 Sekunden alt ist (schnelle Folgen werden so zusammengefasst; Einstellungen, „schon gelesen“ und „Chat gerade offen“ prüft die
@@ -17,7 +18,8 @@ type Sub = { id: number, endpoint: string, p256dh: string, auth: string };
 type Item = { kind: string, ref: number | null, n: number, actors: number, actor: string | null, unread: number | null, body: string | null,
   file: string | null, who: string | null, title: string | null, chat: number | null, subs: Sub[],
   fc?: { symbol: string, market: string, status: string, post: number | null, target?: number | null, inval?: number | null, private?: boolean } | null, // fc: eigene Prognose ausgewertet (05.12.2026)
-  wk?: { n: number, prev: number, e: number, top: string | null } | null }; // wk: Wochenrückblick „Mein Lernstand“ (05.12.2026)
+  wk?: { n: number, prev: number, e: number, top: string | null } | null, // wk: Wochenrückblick „Mein Lernstand“ (05.12.2026)
+  ff?: { answer: string, pattern: string, rule: string } | null }; // ff: neue Wertungsmeldung, nur an Admins (08.12.2026)
 // Namen der Muster für den Wochenrückblick (wie PAT[…].title in der App)
 const MUSTER: Record<string, string> = { imp: 'Impuls', zig: 'Zigzag', dl: 'Leading Diagonale', db: 'Beendende Diagonale', de: 'Expandierende Diagonale',
   fr: 'Regular Flat', fe: 'Expanded Flat', fru: 'Running Flat', trk: 'Kontrahierendes Dreieck', tre: 'Expandierendes Dreieck',
@@ -104,6 +106,11 @@ export function message(it: Item): { title: string, body: string, tag: string, u
       (w.prev ? ' (Vorwoche: ' + w.prev + ')' : '') + '.' + (name ? ' Am meisten geübt: ' + name + '.' : '')
       : 'Diese Woche hast du nicht geübt. Schau, welche Muster heute fällig sind.';
     return { title: 'Deine Woche im Lernstand', body, tag: 'wk', url: '/?lernstand=1' };
+  }
+  if (it.kind === 'ff') { // Wertungsmeldung (08.12.2026): „Neue Wertungsmeldung: ‚no new low‘ (Regular Flat)“
+    const f = it.ff || { answer: '', pattern: '', rule: '' }, name = MUSTER[f.pattern] || f.pattern;
+    return { title: 'Neue Wertungsmeldung: ‚' + cut(f.answer, 70) + '‘' + (name ? ' (' + name + ')' : ''), body: 'Tippe, um die gemeldeten Wertungen zu öffnen.',
+      tag: 'ff-' + it.ref, url: '/?community=1&admin=wertungen' };
   }
   const t = '„' + cut(it.title, 60) + '“';
   return { title: it.n > 1 ? it.n + ' neue Antworten auf ' + t : (it.who || 'Jemand') + ' hat geantwortet', body: it.n > 1 ? 'Zuletzt ' + (it.who || '') + ': ' + cut(it.body, 100) : t + ': ' + cut(it.body, 100),

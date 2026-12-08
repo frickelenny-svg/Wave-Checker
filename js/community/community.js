@@ -14,6 +14,7 @@ function community(go){CMS.err='';pathMark('community');if(!CMS.listen){CMS.list
   // nach dem E-Mail-Link (bzw. Abmelden) Profil neu laden; nicht mitten im Absenden
   if((ev==='SIGNED_IN'||ev==='SIGNED_OUT')&&!CMS.busy&&$('#view .cmw'))cmLoadMe().then(()=>{if(CMS.me&&!CMS.me.anon&&CMS.me.handle===null&&!CMS.hdAsked&&CMS.v!=='handle'){CMS.hdAsked=true;CMS.sheet=null;return dmHandle('first')}if(CMS.me&&!CMS.me.anon&&!CMS.me.name)CMS.sheet={t:'acct'};cmRender()},()=>{})})).catch(()=>{})}
  // Antippen einer Push-Mitteilung (02.12.2026): genau den Chat, Beitrag bzw. die Anfragen öffnen (js/community/mitteilungen.js, pushGo/pushDeep)
+ if(go&&go.adm){CMS.admTab=go.adm;CMS.v='admin';cmRender();cmLoadMe().catch(()=>null).then(()=>cmAdmin());return} // Push „Neue Wertungsmeldung“ → Moderation, Reiter Wertungen (08.12.2026)
  if(go&&typeof go==='object'){CMS.v=go.dm?'dm':go.post?'post':'friends';if(go.dm)CMS.dm={chat:go.dm};cmRender();cmLoadMe().catch(()=>null).then(()=>go.dm?dmChat(go.dm):go.post?cmPost(go.post):dmFriends(go.fr));return}
  if(go==='create'){CMS.v='create';cmRender();Promise.all([cmLoadMe().catch(()=>null),CMS.chans?null:cmRpc('channel_list').then(c=>CMS.chans=c)]).then(cmRender,e=>{CMS.err=cmErrText(e);cmRender()});return}
  cmList()}
@@ -97,7 +98,7 @@ const cmLoading='<p class="mut cmload">Lädt …</p>';
 function cmListHtml(){const C=CMS.chans;
  let h='<div class="cmtop"><p class="kick">Community</p>'+cmMeBtn()+'</div><h1 class="cmh1">Chats</h1>'+
   '<p class="mut cmsub">Lesen kann jeder alles. In Gold+ posten Mitglieder ab Rang Gold oder per Uprank.</p>'+cmErrBox();
- if(CMS.me&&CMS.me.admin)h+='<button class="cmadm" onclick="cmAdmin()">Moderation</button>';
+ if(CMS.me&&CMS.me.admin){h+='<button class="cmadm" onclick="cmAdmin()">Moderation'+ffBadge(CMS.ffOpen)+'</button>';if(CMS.ffOpen===undefined){CMS.ffOpen=0;ffAdmCount().then(n=>{if(n&&CMS.v==='list')cmRender()})}} // Zähler gemeldeter Wertungen (08.12.2026)
  if(!C)return h+(CMS.err?'<button onclick="cmList()">Noch einmal versuchen</button>':cmLoading);
  h+='<div class="card cmchats">';
  ['lernen','all','gold'].forEach(s=>{const L=C.filter(c=>c.section===s);if(!L.length)return;
@@ -179,11 +180,12 @@ function cmCreateHtml(){const f=CMS.form,m=CMS.me,guest=!m||m.anon,A=CMS.chans||
 function cmAdminHtml(){const A=CMS.admin,t=CMS.admTab||'rep',B=CMS.banned;
  let h='<div class="cmtop"><button class="pill bk" onclick="cmList()">← Chats</button>'+cmMeBtn()+'</div><h1 class="cmh1">Moderation</h1>'+
   // Reiter Meldungen · Gesperrt (02.12.2026, Lenny)
-  '<div class="dmtabs cmatabs" role="tablist" aria-label="Moderation">'+[['rep','Meldungen'],['ban','Gesperrt'+(B&&B.length?' ('+B.length+')':'')]].map(([k,l])=>
+  '<div class="dmtabs cmatabs" role="tablist" aria-label="Moderation">'+[['rep','Meldungen'],['ff','Wertungen'+ffBadge(CMS.ffOpen)],['ban','Gesperrt'+(B&&B.length?' ('+B.length+')':'')]].map(([k,l])=> // Wertungen: „Wertung falsch?“ aus „Fehler finden“ (08.12.2026)
    '<button role="tab" id="cmat-'+k+'" aria-selected="'+(t===k)+'" class="'+(t===k?'on':'')+'" onclick="cmAdmTab(\''+k+'\')">'+l+'</button>').join('')+'</div>'+
   '<button class="cmadm nsgo" onclick="statistik()">'+ICON.chart+'Statistik</button>'+ // Nutzungsstatistik (05.12.2026)
-  (t==='ban'?'<p class="mut cmsub">Gesperrte Konten und Geräte können nichts mehr posten, kommentieren, melden oder schreiben.</p>':'<p class="mut cmsub">Gemeldete Inhalte. Ab 3 Meldungen sind sie ausgeblendet, bis du entscheidest.</p>')+cmErrBox();
+  (t==='ban'?'<p class="mut cmsub">Gesperrte Konten und Geräte können nichts mehr posten, kommentieren, melden oder schreiben.</p>':t==='ff'?'<p class="mut cmsub">Gemeldete Wertungen aus „Fehler finden – Schwer“ („Wertung falsch?“). Neue kommen auch als Mitteilung.</p>':'<p class="mut cmsub">Gemeldete Inhalte. Ab 3 Meldungen sind sie ausgeblendet, bis du entscheidest.</p>')+cmErrBox();
  if(t==='ban')return h+cmBannedHtml();
+ if(t==='ff')return h+ffAdmHtml();
  if(!A)return h+(CMS.err?'':cmLoading);
  h+=dmAdmHtml(); // gemeldete Privatchats (01.12.2026)
  if(!A.length)return h+(CMS.admdm&&CMS.admdm.length?'':'<p class="mut cmempty">Nichts zu tun.</p>');
@@ -259,8 +261,8 @@ async function cmPost(id,keep){CMS.v='post';if(!keep){CMS.p=null;CMS.form.cbody=
  try{const[p]=await Promise.all([cmRpc('post_get',{p_id:id}),CMS.chans?null:cmRpc('channel_list').then(c=>CMS.chans=c),CMS.me?null:cmLoadMe().catch(()=>null)]);
   if(!p)CMS.err='Diesen Beitrag gibt es nicht mehr.';else{await dmRelLoad([p].concat(p.list).filter(x=>!x.author_anon).map(x=>x.author_id));CMS.p=p;CMS.ch=p.channel}}catch(e){CMS.err=cmErrText(e)}cmRender()}
 async function cmAdmin(keep){const y=window.scrollY;CMS.v='admin';CMS.admin=null;CMS.err='';cmRender();if(!keep)window.scrollTo(0,0);
- try{CMS.admin=await cmRpc('admin_reports');await Promise.all([dmAdmLoad(),cmBanLoad()]);if(!CMS.chans)CMS.chans=await cmRpc('channel_list')}catch(e){CMS.err=cmErrText(e)}cmRender();if(keep)window.scrollTo(0,y)}
-function cmAdmTab(k){CMS.admTab=k;CMS.err='';cmRender()}
+ try{CMS.admin=await cmRpc('admin_reports');await Promise.all([dmAdmLoad(),cmBanLoad(),ffAdmLoad()]);if(!CMS.chans)CMS.chans=await cmRpc('channel_list')}catch(e){CMS.err=cmErrText(e)}cmRender();if(keep)window.scrollTo(0,y)}
+function cmAdmTab(k){CMS.admTab=k;CMS.err='';cmRender();if(k==='ff')ffAdmLoad().then(cmRender)}
 
 // ---------------------------------------------------------------- Gesperrte Nutzer (02.12.2026, Lenny): Liste in der Moderation, Profil-Blatt nur für den Admin
 async function cmBanLoad(){try{CMS.banned=await cmRpc('admin_banned')}catch(e){CMS.banned=cmMissing(e)?'missing':[]}}

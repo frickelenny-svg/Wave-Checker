@@ -129,7 +129,7 @@ async function pushPanelFill(root){const el=root&&root.querySelector('#rkpush');
 // ---------------------------------------------------------------- Antippen einer Mitteilung: genau den Chat bzw. Beitrag öffnen
 // Ziel aus der Adresse (?community=1&dm=12 | &post=34 | &freunde=anfragen|chats), für community(go) in js/community/community.js
 function pushTarget(search){let q;try{q=new URLSearchParams(search)}catch(_){return null}const dm=+q.get('dm'),post=+q.get('post'),fr=q.get('freunde');
- return dm>0?{dm}:post>0?{post}:fr?{fr:fr==='anfragen'?'req':'chats'}:null}
+ return dm>0?{dm}:post>0?{post}:fr?{fr:fr==='anfragen'?'req':'chats'}:q.get('admin')==='wertungen'?{adm:'ff'}:null} // admin=wertungen: Wertungsmeldung (08.12.2026)
 function pushGo(url){if(!CM_ON)return;let u;try{u=new URL(url,location.href)}catch(_){return}
  if(u.searchParams.has('lernstand')){if(PUSHSHEET)PUSHSHEET.querySelector('#psok').click();if(RKS)rkClose();if($('#view .recht'))RECHTBACK=null;lernstand();return} // Wochenrückblick (05.12.2026)
  const go=pushTarget(u.search);if(!go)return;
