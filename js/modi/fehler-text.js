@@ -8,17 +8,23 @@
 const FFT=(()=>{
  // Umlaute (15.11.2026, Lenny): ä, ae und a gelten gleich (ebenso ö/oe/o, ü/ue/u). Antwort und Begriffe werden gleich vereinfacht.
  const st=s=>s.replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u');
- const FEST=new Set('unter ueber den dem das die der des als von vom zu ist hat in im ins an am auf aus mit nach vor bei bis nur wie so ein eine auch und'.split(' ').map(st)); // nur genau so
- const NUM={eins:'1',zwei:'2',drei:'3',dri:'3',drie:'3',vier:'4',funf:'5',funv:'5',i:'1',ii:'2',iii:'3',iv:'4',v:'5'} /* römisch (Subwellen (i)–(v), seit 27.11.2026) */,ORD=/^(erst|zweit|dritt|viert|funft)(e|er|en|es|em)?$/,ORDN={erst:'1',zweit:'2',dritt:'3',viert:'4',funft:'5'};
+ const FEST=new Set('unter ueber den dem das die der des als von vom zu ist hat in im ins an am auf aus mit nach vor bei bis nur wie so ein eine auch und the than not its was are has have and for'.split(' ').map(st)); // nur genau so
+ // Englisch (08.12.2026, Lenny): Antworten werden in beiden Sprachen erkannt, egal welche Sprache eingestellt ist
+ const NUM={eins:'1',zwei:'2',drei:'3',dri:'3',drie:'3',vier:'4',funf:'5',funv:'5',i:'1',ii:'2',iii:'3',iv:'4',v:'5',
+  one:'1',two:'2',three:'3',four:'4',five:'5',first:'1',second:'2',third:'3',fourth:'4',fifth:'5',percent:'prozent',pct:'prozent'} /* römisch (Subwellen (i)–(v), seit 27.11.2026) */,ORD=/^(erst|zweit|dritt|viert|funft)(e|er|en|es|em)?$/,ORDN={erst:'1',zweit:'2',dritt:'3',viert:'4',funft:'5'};
  const NUMF=[['erste','1'],['zweite','2'],['dritte','3'],['vierte','4'],['fuenfte','5'],['fuenf','5'],['zweiten','2'],['dritten','3'],['vierten','4'],['fuenften','5']].map(([w,d])=>[st(w),d]);
- const SPLIT=new Set('und aber sondern oder doch jedoch waehrend weil denn obwohl deshalb daher also'.split(' ').map(st)),STATT=new Set(['statt','anstatt','anstelle']);
- const NEG=t=>/^(nicht|kein)/.test(t)||/^(nie|niemals|weder|ohne|fehlt|fehlen|fehlend|fehlende|hochstens|maximal|max)$/.test(t)||(t.length>=4&&t.length<=6&&osa(t,'nicht')<=1);
- const MODAL=t=>/^(muss|soll|darf|durf)/.test(t)||/^(kann|kannst|konnen)$/.test(t);
+ const SPLIT=new Set('und aber sondern oder doch jedoch waehrend weil denn obwohl deshalb daher also but however whereas while because although therefore and or'.split(' ').map(st)),STATT=new Set(['statt','anstatt','anstelle','instead']);
+ const NEG=t=>/^(nicht|kein)/.test(t)||/^(nie|niemals|weder|ohne|fehlt|fehlen|fehlend|fehlende|hochstens|maximal|max|not|no|never|neither|nor|without|missing|lacks|lacking|fails|fail|failed|failing)$/.test(t)||(t.length>=4&&t.length<=6&&osa(t,'nicht')<=1);
+ const MODAL=t=>/^(muss|soll|darf|durf)/.test(t)||/^(kann|kannst|konnen|must|mustn|should|shouldn|may|might|can|could|allowed)$/.test(t);
  // Spiegeln (Chart in der Gegenrichtung zur Schreibweise der Begriffe): oben und unten tauschen
  const SW0={unter:'ueber',ueber:'unter',unterhalb:'oberhalb',oberhalb:'unterhalb',darunter:'darueber',darueber:'darunter',drunter:'drueber',drueber:'drunter',
   tief:'hoch',hoch:'tief',tiefer:'hoeher',hoeher:'tiefer',niedriger:'hoeher',tiefe:'hohe',hohe:'tiefe',tiefen:'hohen',hohen:'tiefen',tiefs:'hochs',hochs:'tiefs',
   unten:'oben',oben:'unten',abwaerts:'aufwaerts',aufwaerts:'abwaerts',faellt:'steigt',steigt:'faellt',sinkt:'steigt',fallen:'steigen',steigen:'fallen',fiel:'stieg',stieg:'fiel',
-  gefallen:'gestiegen',gestiegen:'gefallen',top:'boden',spitze:'boden',gipfel:'boden',boden:'top'},SW={};for(const k in SW0)SW[st(k)]=st(SW0[k]);
+  gefallen:'gestiegen',gestiegen:'gefallen',top:'boden',spitze:'boden',gipfel:'boden',boden:'top',
+  // Englisch (08.12.2026): unter/über = below/above (under/over nicht, „over 100“ bleibt)
+  below:'above',above:'below',low:'high',high:'low',lows:'highs',highs:'lows',lower:'higher',higher:'lower',lowest:'highest',highest:'lowest',deeper:'higher',
+  falls:'rises',rises:'falls',fall:'rise',rise:'fall',falling:'rising',rising:'falling',fell:'rose',rose:'fell',drops:'rises',down:'up',up:'down',
+  downward:'upward',upward:'downward',downtrend:'uptrend',uptrend:'downtrend',peak:'bottom',bottom:'top'},SW={};for(const k in SW0)SW[st(k)]=st(SW0[k]);
  const SWP=[['unterschreit','ueberschreit'],['ueberschreit','unterschreit'],['unterbiet','ueberbiet'],['ueberbiet','unterbiet'],['tiefpunkt','hochpunkt'],['hochpunkt','tiefpunkt'],['tiefst','hoechst'],['hoechst','tiefst']].map(([a,b])=>[st(a),st(b)]);
  // Abstand mit Vertauschung (ein vertauschtes Buchstabenpaar zählt als ein Fehler)
  function osa(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>1)return 9;const d=[];for(let i=0;i<=m;i++){d[i]=[i];for(let j=1;j<=n;j++)d[i][j]=i?0:j}
@@ -31,16 +37,26 @@ const FFT=(()=>{
  // Antwort → Wörter mit Satzteil-Nummer; je Satzteil: Zahl der Verneinungen und ob eine Regel-Formulierung (muss, darf …) darin steht
  // Aufzählungen („Welle 1 und 4“, „A oder C“) trennen keine Satzteile. Regel-Formulierungen ohne muss/darf: „geht nicht“, „nicht erlaubt“,
  // „gibt es nie“, „kommt nie vor“, „jede Welle ist …“
- const ITEM=w=>/^\d+$/.test(w)||w.length===1,ITEM2=w=>ITEM(w)||/^(welle|wellen|subwelle|subwellen|unterwelle|unterwellen)$/.test(w);
+ const ITEM=w=>/^\d+$/.test(w)||w.length===1,ITEM2=w=>ITEM(w)||/^(welle|wellen|subwelle|subwellen|unterwelle|unterwellen|wave|waves|subwave|subwaves)$/.test(w);
+ // Englisch (08.12.2026, Lenny): „doesn't“ → „does not“; kleines „a“ vor einem Wort, das kein Verb ist, ist ein Artikel (nicht Welle A),
+ // „I“ ist nur nach „Welle“/„wave“ eine Subwelle (sonst „ich“). Großes „A“ bleibt immer Welle A.
+ const WVW=/^(welle|wellen|wave|waves|subwelle|subwellen|subwave|subwaves|teilwelle|unterwelle)$/i,
+  VB=/^(and|or|und|oder|bis|to|is|ist|has|hat|had|ends|endet|end|falls|rises|fall|rise|goes|retraces|runs|does|was|were|are|should|must|can|may|will|would|could|overlaps|not|nicht|than|als|unter|below|above|exceeds|breaks|makes|reaches|starts|stays|remains)$/i;
+ const pre=t=>{t=String(t).replace(/n['’]t\b/gi,' not').replace(/\bcannot\b/gi,'can not');const w=t.split(/(\s+)/);
+  if(!/\b(the|is|are|wave|waves|than|not|does|of|it|its|below|above|think)\b/i.test(t))return t; // nur englische Antworten (deutsche bleiben wie bisher)
+  for(let i=0;i<w.length;i+=2){const core=w[i].replace(/[^A-Za-z0-9äöüÄÖÜß]/g,''),prev=(w[i-2]||'').replace(/[^A-Za-zäöüÄÖÜß]/g,''),next=(w[i+2]||'').replace(/[^A-Za-zäöüÄÖÜß]/g,'');
+   if((core==='I'||core==='i')&&!/^\(/.test(w[i])&&!WVW.test(prev))w[i]=w[i].replace(/[Ii]/,'ich');
+   else if(core==='a'&&!WVW.test(prev)&&next.length>=2&&!VB.test(next))w[i]=w[i].replace('a','ein')}
+  return w.join('')};
  function prep(text,spiegel){const toks=[],cl=[];
-  base(text).split(/[.;:!?,\n–—]+/).forEach(part=>{let c={neg:0,modal:false};cl.push(c);
+  base(pre(text)).split(/[.;:!?,\n–—]+/).forEach(part=>{let c={neg:0,modal:false};cl.push(c);
    const ws=part.replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean).map(num);
    ws.forEach((w,i)=>{
-    if((SPLIT.has(w)&&!((w==='und'||w==='oder')&&i&&ITEM(ws[i-1])&&ITEM2(ws[i+1]||'')))||STATT.has(w)){c={neg:STATT.has(w)?1:0,modal:false};cl.push(c);return} // „statt“: der Teil danach ist verneint
+    if((SPLIT.has(w)&&!(/^(und|oder|and|or)$/.test(w)&&i&&ITEM(ws[i-1])&&ITEM2(ws[i+1]||'')))||STATT.has(w)){c={neg:STATT.has(w)?1:0,modal:false};cl.push(c);return} // „statt“: der Teil danach ist verneint
     const p=ws[i-1]||'',q=ws[i+1]||'';
     if(NEG(w)){c.neg++;
-     if((/^(geht|gehen)$/.test(p)&&!q)||/^(erlaubt|zulassig|moglich|gestattet|regelkonform)/.test(q)||(/^(nie|niemals)$/.test(w)&&ws.some(x=>/^(gibt|gibts|kommt|kommen|tritt|treten|vorkommen|auftreten)$/.test(x))))c.modal=true}
-    if(MODAL(w)||/^(jede|jeder|jedes|alle|stets)$/.test(w))c.modal=true;
+     if((/^(geht|gehen)$/.test(p)&&!q)||/^(erlaubt|zulassig|moglich|gestattet|regelkonform|allowed|permitted|possible|valid)/.test(q)||(/^(nie|niemals|never)$/.test(w)&&ws.some(x=>/^(gibt|gibts|kommt|kommen|tritt|treten|vorkommen|auftreten|occurs|occur|appears|appear|happens|happen|exists)$/.test(x))))c.modal=true}
+    if(MODAL(w)||/^(jede|jeder|jedes|alle|stets|each|every|always)$/.test(w))c.modal=true;
     if(spiegel)w=swap(w);toks.push({w,c:cl.length-1})})});
   return{toks,cl}}
  const wm=(tw,tok)=>{if(tw===tok)return true;if(/^\d+$/.test(tw)||tw.length<=2||FEST.has(tw))return false;if(tok.startsWith(tw))return true;
