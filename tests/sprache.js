@@ -5,7 +5,8 @@
 //     Rang-Blatt, Lernstand, Rechtliches, Community, Freunde, Meine Charts, Prognosen): kein sichtbarer deutscher Text (Umlaute und typische
 //     deutsche Wörter, auch in title/aria-label/placeholder) außerhalb der bewusst deutschen Inhalte (translate="no"), keine fehlenden Übersetzungen (SPR_MISS).
 //  2. Handy 390 px: nichts ragt seitlich hinaus (lange englische Texte).
-//  3. Lerninhalte und Rechtliches bleiben Deutsch, mit Hinweis davor; Community-Regeln übersetzt.
+//  3. Lerninhalte (Lernversion, Quiz) seit Etappe 2 (08.12.2026) englisch, ohne Hinweis; Rechtliches bleibt Deutsch mit Hinweis davor;
+//     Community-Regeln übersetzt. Englische Lerninhalte (translate="no" lang="en") werden ebenfalls auf deutsche Reste geprüft.
 //  4. Umschalter im Rang-Blatt mit echtem Tipp: Wahl bleibt nach Neuladen, landet im Konto und erscheint auf einem zweiten Gerät; zurück auf Deutsch ebenso.
 //  5. „Fehler finden“ Schwer mit englischen Antworten (Überlappung, gemeldeter Fall „no new low“ im Regular Flat, Alternation).
 //  6. Ohne Wahl: Deutsch (Browser-Sprache der Tests), ?lang=en wählt Englisch.
@@ -47,10 +48,10 @@ const SCR = [['Startseite', 'home()'], ['Spielmodi', 'modes()'], ['Auswahl Durch
   // sichtbarer deutscher Text außerhalb von translate="no"
   const german = p => p.evaluate(() => { const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
     while (n = w.nextNode()) { const t = n.data.replace(/\s+/g, ' ').trim(); if (!t) continue; let e = n.parentElement, skip = false;
-      for (; e; e = e.parentElement) if (e.getAttribute('translate') === 'no' || e.hidden || /^(SCRIPT|STYLE)$/.test(e.tagName) || e.matches(SPR_USER)) { skip = true; break; }
+      for (; e; e = e.parentElement) if (e.getAttribute('translate') === 'no' && e.getAttribute('lang') !== 'en' || e.hidden || /^(SCRIPT|STYLE)$/.test(e.tagName) || e.matches(SPR_USER)) { skip = true; break; }
       if (skip || !n.parentElement.getClientRects().length) continue; const cs = getComputedStyle(n.parentElement); if (cs.visibility === 'hidden') continue;
       if (SPR_DE.test(t)) out.push(t.slice(0, 140)); }
-    document.querySelectorAll('[title],[aria-label],[placeholder]').forEach(e => { if (e.closest('[translate=no]')) return;
+    document.querySelectorAll('[title],[aria-label],[placeholder]').forEach(e => { if (e.closest('[translate=no]:not([lang=en])')) return;
       ['title', 'aria-label', 'placeholder'].forEach(a => { const v = e.getAttribute(a); if (v && SPR_DE.test(v)) out.push('@' + a + ': ' + v.slice(0, 120)); }); });
     return out; });
   const wide = p => p.evaluate(() => { const W = innerWidth; if (document.documentElement.scrollWidth > W + 1) return 'Seite ' + document.documentElement.scrollWidth + ' px breit';
@@ -76,10 +77,10 @@ const SCR = [['Startseite', 'home()'], ['Spielmodi', 'modes()'], ['Auswahl Durch
           await p.waitForTimeout(150); (await german(p)).forEach(t => { if (!found.has(t)) found.set(t, k); }); }
         (await german(p)).forEach(t => { if (!found.has(t)) found.set(t, k); });
         if (name === 'Handy') { const w = await wide(p); if (w) { wideN++; fail(name + ' ' + k + ': ' + w); } }
-        if (k === 'Lernen') ok(await p.evaluate(() => /Learning content coming soon in English/.test(document.querySelector('.sprnote').textContent) && document.querySelector('.lrnde[translate="no"][lang="de"]') && /Elliott/.test(document.querySelector('.lrnde').textContent)), name + ': Lernbereich ohne Hinweis oder nicht als Deutsch markiert');
+        if (k === 'Lernen') ok(await p.evaluate(() => !document.querySelector('#view .sprnote') && document.querySelector('.lrnde[translate="no"][lang="en"]') && /Elliott Wave Rulebook/.test(document.querySelector('.lrnde').textContent)), name + ': Lernbereich nicht englisch bzw. mit altem Hinweis');
         if (k === 'Impressum' || k === 'Datenschutz') ok(await p.evaluate(() => /Legal notice in German/.test(document.querySelector('.recht .sprnote').textContent) && !!document.querySelector('.recht [translate="no"][lang="de"] h1')), name + ': ' + k + ' ohne Hinweis „Legal notice in German“');
         if (k === 'Community-Regeln') ok(await p.evaluate(() => /Stay respectful/.test(document.querySelector('.recht').textContent)), name + ': Community-Regeln nicht übersetzt');
-        if (k === 'Quiz') ok(await p.evaluate(() => !!document.querySelector('#view .sprnote') && !!document.querySelector('#view [translate="no"] b')), name + ': Quizfrage ohne Hinweis bzw. nicht als Deutsch markiert');
+        if (k === 'Quiz') ok(await p.evaluate(() => !document.querySelector('#view .sprnote') && !!document.querySelector('#view [translate="no"][lang="en"] b')), name + ': Quizfrage nicht englisch bzw. mit altem Hinweis');
       }
       checks++; found.forEach((k, t) => fail(name + ' deutsch sichtbar in ' + k + ': „' + t + '“'));
       const miss = await p.evaluate(() => [...SPR_MISS]); checks++; miss.slice(0, 20).forEach(t => fail(name + ' fehlende Übersetzung: „' + t.slice(0, 140) + '“'));

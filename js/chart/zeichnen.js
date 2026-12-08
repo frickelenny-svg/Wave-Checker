@@ -42,6 +42,8 @@ const labStack=(py,up,gaps)=>{let y=py;return gaps.map(g=>y+=(up?-1:1)*g)};
 // Genutzt von progn, drawS und den geteilten Zählungen in der Community (zlSvg).
 const labFit=(py,up,gaps,lo,hi)=>{const ys=labStack(py,up,gaps);if(lo===undefined)return ys;const mn=Math.min(...ys),mx=Math.max(...ys),d=mn<lo?lo-mn:mx>hi?hi-mx:0;return ys.map(y=>y+d)};
 const labX=(x,t,fs)=>{const w=String(t).length*fs*.6;return Math.max(w/2+3,Math.min(W-w/2-3,x))};
+// Beschriftung mit Musternamen („2 Dreieck“): Name in der gewählten Sprache (08.12.2026), Ziffer bzw. Buchstabe bleibt
+const labTx=l=>typeof l==='string'&&l.includes(' ')?l.replace(/ (.+)$/,(m,n)=>' '+tx(n)):l;
 function draw(R,marks,showPiv,tl){ // tl: gesetzte Dreieckspunkte (0,A,B,C,D,E) für die Trendlinien, sonst null
  chartSize();const lo=Math.min(...R.pr),hi=Math.max(...R.pr),Y=p=>44+(hi-p)/(hi-lo)*(H-88),X=i=>X0+i*DX; // oben und unten Platz für die Punkt-Kreise
  let s='<svg id="svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Preischart">';
@@ -53,7 +55,7 @@ function draw(R,marks,showPiv,tl){ // tl: gesetzte Dreieckspunkte (0,A,B,C,D,E) 
   s+=ln(1,3)+ln(2,4);}
  const list=showPiv?R.piv.map((i,k)=>[i,k]):marks.map((i,k)=>[i,k]);
  const pr=innerWidth<=600?17:14; // gesetzte Punkte: blaue Kreise (ca. 28 px) mit weißer Beschriftung
- list.forEach(([i,k])=>{const up=R.pr[i]>=(R.pr[i-1]??-1e9)&&R.pr[i]>=(R.pr[i+1]??-1e9),l=R.lab?R.lab[k]:R.P.labels[k];
+ list.forEach(([i,k])=>{const up=R.pr[i]>=(R.pr[i-1]??-1e9)&&R.pr[i]>=(R.pr[i+1]??-1e9),l=R.lab?labTx(R.lab[k]):R.P.labels[k];
   if(l==='0'){s+=showPiv?'<circle cx="'+X(i)+'" cy="'+Y(R.pr[i])+'" r="3.5" fill="var(--muted)"/>':'<g class="pt'+(k===DRAGK?' drag':'')+'"><circle cx="'+X(i)+'" cy="'+Y(R.pr[i])+'" r="8"/></g>';return} // Start: Marker statt „0“
   if(showPiv)s+='<text class="lab" x="'+labX(X(i),l,LFS())+'" y="'+(Y(R.pr[i])+(up?-7:15))+'">'+l+'</text>';
   else s+='<g class="pt'+(k===DRAGK?' drag':'')+'"><circle cx="'+Math.max(pr+2,Math.min(W-pr-2,X(i)))+'" cy="'+(Y(R.pr[i])+(up?-pr-4:pr+4))+'" r="'+pr+'"/><text x="'+Math.max(pr+2,Math.min(W-pr-2,X(i)))+'" y="'+(Y(R.pr[i])+(up?-pr-4:pr+4))+'">'+l+'</text></g>';});

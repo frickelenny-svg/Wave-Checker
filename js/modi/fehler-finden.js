@@ -23,7 +23,7 @@ function find(P){
 // Der konkrete Fehler im Chart in einem Satz (07.12.2026, Lenny: „nicht nur die Regel nennen“), z. B. „Welle 2 und Welle 4 sind beide ein Expanded
 // Flat. Das verstößt gegen die Alternation.“ Aus der Runde R berechnet (Richtung, Längen in Prozent, Muster der Teile, Zahl der Subwellen).
 // o = Option aus findSub (main: Hauptebene, sonst k = Welle mit den Subwellen), wv = Welle der Regel. Leerer Text = kein eigener Satz.
-function ffKonkret(P,R,o,id,wv){
+function ffKonkret(P,R,o,id,wv){if(LANG==='en')return ffKonkretEn(P,R,o,id,wv);
  const v=R.mp.map(i=>R.pr[i]),W=P.waves,k=n=>W.indexOf(n)+1,L=n=>Math.abs(v[n]-v[n-1]),pc=x=>Math.round(x*100)+' %',nm=R.nm||{},w=n=>'Welle '+W[n-1];
  const up=n=>v[n]>v[n-1],unter=(n,a,b)=>up(n)?a:b; // Welle n steigt: a, fällt: b
  const sub=c=>'('+['i','ii','iii','iv','v'][c-1]+')';
@@ -55,6 +55,40 @@ function ffKonkret(P,R,o,id,wv){
   case 'DE-9':return 'Welle 4 läuft '+pc(L(4)/L(3))+' von Welle 3 zurück.';
   case 'WX-2':{const x=k(W.includes('X')?'X':'X1');return w(x)+' läuft '+pc(L(x)/L(x-1))+' von Welle W zurück.'}
   case 'WX-2b':{const x=k('X2');return w(x)+' läuft '+pc(L(x)/L(x-1))+' von Welle Y zurück.'}
+ }return ''}
+// Englische Fassung von ffKonkret (08.12.2026, Lenny): eigene Sätze statt Wort-für-Wort-Übersetzung, gleiche Zahlen und Wellen
+function ffKonkretEn(P,R,o,id,wv){
+ const v=R.mp.map(i=>R.pr[i]),W=P.waves,k=n=>W.indexOf(n)+1,L=n=>Math.abs(v[n]-v[n-1]),pc=x=>Math.round(x*100)+' %',nm=R.nm||{},w=n=>'Wave '+W[n-1],wl=n=>'wave '+W[n-1];
+ const up=n=>v[n]>v[n-1],unter=(n,a,b)=>up(n)?a:b;
+ const sub=c=>'('+['i','ii','iii','iv','v'][c-1]+')';
+ if(!o.main){const kk=o.k,t=R.spAll[kk],n=t?t.length:0,sv=t?[R.pr[R.mp[kk-1]]].concat(t.map(i=>R.pr[i])):[],sL=j=>Math.abs(sv[j]-sv[j-1]),su=j=>sv[j]>sv[j-1];
+  switch(id){
+   case 's:IMP-4':case 's:ZZ-1':case 's:WC-2':return w(kk)+' has only '+n+' subwaves instead of 5.';
+   case 's:ZZ-2':case 's:FL-A':case 's:WB-2':case 's:DRE-4':case 's:DB-2':case 's:DE-2':return w(kk)+' has '+n+' subwaves instead of 3.';
+   case 's:DL-2':return w(kk)+' has '+n+' subwaves, so the diagonal fits neither 5-3-5-3-5 nor 3-3-3-3-3.';
+   case 's:IMP-1':return 'In '+wl(kk)+', '+sub(2)+' '+(su(1)?'falls below':'rises above')+' the start of '+sub(1)+' (it retraces '+pc(sL(2)/sL(1))+' of '+sub(1)+').';
+   case 's:IMP-2':return 'In '+wl(kk)+', '+sub(3)+' is the shortest impulse wave: '+pc(sL(3)/sL(1))+' of '+sub(1)+' and '+pc(sL(3)/sL(5))+' of '+sub(5)+'.';
+   case 's:IMP-3':return 'In '+wl(kk)+', '+sub(4)+' '+(su(1)?'falls below the high':'rises above the low')+' of '+sub(1)+': the two overlap.';
+  }return ''}
+ switch(id){
+  case 'W4-3':return nm[2]&&nm[2]===nm[4]?'Wave 2 and wave 4 are both '+(/^[AEIOU]/i.test(tx(nm[2]))?'an ':'a ')+tx(nm[2])+'. That violates the alternation.':'';
+  case 'DRE-1':{const n=Object.keys(nm).find(q=>nm[q]==='Dreieck');return n?w(+n)+' is a triangle (a to e). A triangle never occurs there.':''}
+  case 'IMP-1':return 'Wave 2 '+unter(1,'falls below','rises above')+' the start of wave 1: it retraces '+pc(L(2)/L(1))+' of wave 1.';
+  case 'IMP-2':return 'Wave 3 is the shortest impulse wave: '+pc(L(3)/L(1))+' of wave 1 and '+pc(L(3)/L(5))+' of wave 5.';
+  case 'IMP-3':return 'Wave 4 '+unter(1,'falls below the high','rises above the low')+' of wave 1: the two overlap.';
+  case 'DIAG-2':return 'Wave 4 stays '+unter(1,'above the high','below the low')+' of wave 1: the two do not overlap.';
+  case 'ZZ-2':case 'FR-2':return 'Wave B '+unter(1,'falls below','rises above')+' the start of wave A: it retraces '+pc(L(2)/L(1))+' of wave A.';
+  case 'FE-2':case 'FRU-2':return 'Wave B does not reach the start of wave A: it retraces only '+pc(L(2)/L(1))+' of wave A.';
+  case 'ZZ-3':case 'FR-3':case 'FE-3':return 'Wave C ends '+unter(1,'below','above')+' the end of wave A: it makes no new '+unter(1,'high','low')+' beyond wave A.';
+  case 'FRU-3':return 'Wave C moves '+unter(1,'above the high','below the low')+' of wave A and makes a new extreme.';
+  case 'DRE-7':case 'DRE-8':{const n=k(wv);return n>1?w(n)+' is '+(L(n)>L(n-1)?'longer than':L(n)<L(n-1)?'shorter than':'as long as')+' '+wl(n-1)+' ('+pc(L(n)/L(n-1))+' of it).':''}
+  case 'DE-3':{const n=k(wv);return n>1?w(n)+' is not longer than '+wl(n-2)+' ('+pc(L(n)/L(n-2))+' of it).':''}
+  case 'DL-4':{const n=[3,5].sort((a,b)=>L(b)-L(a))[0];return 'Wave 1 is not the longest: wave '+n+' is '+pc(L(n)/L(1))+' as long as wave 1.'}
+  case 'DL-8':case 'DB-10':return 'At '+pc(L(5)/L(3))+' of wave 3, wave 5 is not shorter than wave 3.';
+  case 'DB-4':return 'At '+pc(L(3)/L(1))+' of wave 1, wave 3 is not shorter than wave 1.';
+  case 'DE-9':return 'Wave 4 retraces '+pc(L(4)/L(3))+' of wave 3.';
+  case 'WX-2':{const x=k(W.includes('X')?'X':'X1');return w(x)+' retraces '+pc(L(x)/L(x-1))+' of wave W.'}
+  case 'WX-2b':{const x=k('X2');return w(x)+' retraces '+pc(L(x)/L(x-1))+' of wave Y.'}
  }return ''}
 // Komplettprüfung einer Runde (15.11.2026, Lenny): Hauptwellen und Subwellen durch alle harten Regeln. Liefert Befunde:
 // 'main:ID' (Hauptebene, auch mit dem äußersten Punkt jeder Welle statt ihres Endpunkts, z. B. Welle A eines Dreiecks in X),
@@ -212,7 +246,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  // Beschriftung: alle Hauptpunkte (weiter außen) und alle Subpunkte jeder Welle, einschließlich des letzten ((v) bzw. (c)); Subwellen in Größe 4 der Schreibweise (seit 27.11.2026)
  // Musternamen („2 Running Flat“, „W Zigzag“) erst nach dem Auswerten (07.12.2026, Lenny: sie verrieten z. B. die Alternation); vorher nur die Ziffer bzw. der Buchstabe.
  // mk: kleiner Punkt genau auf jedem Wendepunkt, verschobene Labels mit feiner Linie zum Punkt (drawS)
- const pts=fb=>{const a=R.mp.map((i,q)=>({i,l:fb&&R.lab?R.lab[q]:P.labels[q],far:true,mk:true}));
+ const pts=fb=>{const a=R.mp.map((i,q)=>({i,l:fb&&R.lab?labTx(R.lab[q]):P.labels[q],far:true,mk:true}));
   Object.keys(R.spAll).forEach(q=>{const t=R.spAll[q],lab=t.length===5?(R.tri[q]?['(a)','(b)','(c)','(d)','(e)']:['(i)','(ii)','(iii)','(iv)','(v)']):R.wxy[q]?['(w)','(x)','(y)']:['(a)','(b)','(c)'];t.forEach((i,j)=>a.push({i,l:lab[j],sub:true,mk:true}))});return a};
  const kon=ffKonkret(P,R,o,id,wv),konH=kon?'<span class="ffkon"><b>Im Chart:</b> '+esc(kon)+'</span>':''; // konkreter Fehler (07.12.2026)
  const solution=()=>konH+'Gesucht war: Welle '+inv.join(' oder ')+', Regel „'+mt(SR[id].name)+'“'+tagIn({rules:SR},id,' (',')')+'. '+SR[id].ex+whyLink(id,{Q:P});
@@ -244,10 +278,10 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  };
  // Schwer: Freitext prüfen. Richtung der Bezugswelle: Hauptebene = erste Welle des Musters, Subwellen = die Welle, in der sie liegen.
  function canGo(){return hard?!!(m.w&&(m.txt||'').trim().length>=3):!!(m.w&&m.r)}
- const einf=()=>(hard&&FFT.einfach(FFJ,id))||mt(SR[id].ex),wtxt=()=>inv.join(' oder ');
+ const einf=()=>(hard&&FFT.einfach(FFJ,id,LANG))||tx(mt(SR[id].ex)),wtxt=()=>inv.join(' oder ');
  // „Anders gesagt“ (15.11.2026): derselbe Verstoß aus dem Blickwinkel der anderen beteiligten Welle
- const anders=()=>{if(inv.length<2)return'';const h=m.w===wv,t=FFT.anders(FFJ,id,h?'haupt':'partner');
-  return t?'<p class="mut">Anders gesagt: '+esc(t.split('{welle}').join(wv).split('{partner}').join(h?inv.slice(1).join(' bzw. '):m.w))+'</p>':''};
+ const anders=()=>{if(inv.length<2)return'';const h=m.w===wv,t=FFT.anders(FFJ,id,h?'haupt':'partner',LANG);
+  return t?'<p class="mut">Anders gesagt: '+esc(t.split('{welle}').join(wv).split('{partner}').join(h?inv.slice(1).join(LANG==='en'?' or ':' bzw. '):m.w))+'</p>':''};
  const hsol=()=>konH+'Gesucht war Welle '+wtxt()+'. <b>'+esc(einf())+'</b>'+tagIn({rules:SR},id,' <span class="mut">(',')</span>')+whyLink(id,{Q:P})+'';
  function goHard(){
   const txt=(m.txt||'').trim();if(!txt||!m.w)return;pathMark('find');if(document.activeElement)document.activeElement.blur();

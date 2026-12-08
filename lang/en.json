@@ -1,5 +1,7 @@
 {
  "_anleitung": "Englische Texte. Schlüssel = deutscher Text aus dem Code (genau so geschrieben), Wert = englischer Text. {0}, {1} … stehen für Zahlen, Namen usw. (beliebiger Text, auch leer) und dürfen umgestellt werden. Fehlt ein Eintrag, bleibt der deutsche Text stehen. Übersicht: docs/sprache.md, Fachbegriffe: docs/glossar-de-en.md.",
+ "Diagonale": "Diagonals",
+ "Komplexe Korrekturen und Welle X": "Complex corrections and Wave X",
  "Wave Checker – Elliott-Wellen trainieren": "Wave Checker – Elliott Wave Trainer",
  "": "(mirrored with rising prices)",
  ", {0} % bis {1}": ", {0} % to {1}",

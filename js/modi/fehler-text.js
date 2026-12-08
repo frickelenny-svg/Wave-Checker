@@ -109,8 +109,9 @@ const FFT=(()=>{
    const sp=!!(v.richtung&&opts.dir&&v.richtung!==opts.dir);P[sp]=P[sp]||prep(text,sp);const r=tryVar(v,P[sp],J,O);if(r.ok)return r;why.push(r.why)}
   return{ok:false,why:why.join('; ')||'keine passende Variante'}}
  // „Anders gesagt“: derselbe Verstoß aus dem Blickwinkel der anderen beteiligten Welle (rolle 'haupt' = Welle der Regel gewählt, sonst 'partner')
- const anders=(J,id,rolle)=>{const r=J.regeln&&J.regeln[id];if(!r)return'';return(r.anders&&r.anders[rolle])||(r.wie?anders(J,r.wie,rolle):'')};
- const einfach=(J,id)=>{const r=J.regeln&&J.regeln[id];return r?(r.einfach||(r.wie?einfach(J,r.wie):'')):''};
+ // l = 'en': englische Fassung (einfach_en, anders_en; seit 08.12.2026), fehlt sie, gilt die deutsche
+ const anders=(J,id,rolle,l)=>{const r=J.regeln&&J.regeln[id];if(!r)return'';const a=l==='en'&&r.anders_en||r.anders;return(a&&a[rolle])||(r.wie?anders(J,r.wie,rolle,l):'')};
+ const einfach=(J,id,l)=>{const r=J.regeln&&J.regeln[id];return r?((l==='en'&&r.einfach_en)||r.einfach||(r.wie?einfach(J,r.wie,l):'')):''};
  const thema=(J,id)=>{const r=J.regeln&&J.regeln[id];return r&&r.thema||''};
  return{check,einfach,thema,prep,anders};
 })();
