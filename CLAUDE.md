@@ -22,6 +22,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 |---|---|
 | Gerüst (Kopfzeile, `#view`), Design sofort setzen, Liste der Skripte | `index.html` |
 | Schalter der App (`APP_CFG`, z. B. `feedback` für Tally), Werte „Mein Lernstand“ (`LS_CFG`), erstes Skript | `js/konfig.js` |
+| Sprache (seit 08.12.2026): `LANG`, `LOC`, `t()`, `tx()`, Übersetzung beim Einfügen ins Dokument, Nutzertexte `SPR_USER`, nicht übersetzen `SPRDE`, Hinweise `sprNoteLearn`/`sprNoteLegal`, Umschalter `sprPickHtml`; Texte in `lang/en.json` (Schlüssel = deutscher Text), zweites Skript | `js/sprache.js`, `lang/` |
 | Schriften (woff2, Latin, OFL-Lizenz), `@font-face` oben in `css/app.css` | `fonts/` |
 | Impressum, Datenschutz, Community-Regeln (`RECHT`, `recht`, `rechtBack`, `rechtFuss`, `rechtA`) | `js/ui/rechtliches.js` |
 | Feedback (Tally), Zufall mit Startwert, `?chart=` (`fbOpen`, `fbData`, `fbRound`, `fbReg`, `fbLoad`, `FBRND`) | `js/ui/feedback.js` |
@@ -90,12 +91,23 @@ Oberfläche (`frRender`, `toolBar`, `tipUI`, `verify`). Mit `grep -n "const name
 localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `waveChecker.progress`, `.resume`, `.path`, `.daily`, `.ranks`,
 `.rankNew` (`js/speicher.js`), `.quiz` (`js/modi/quiz.js`), `.blitz…` (`js/modi/blitz.js`), `.findLvl`, `.fehlerTexte` (`js/modi/fehler-finden.js`),
 `.guide`, `.intro` (`js/ui/wegfuehrer.js`), `.tutSeen`, `.tutLast` (zuletzt gewählte Einstellung je Modus, seit 05.12.2026; beide `js/ui/tutorial.js`), `.pgTools`, `.ocFade` (`js/modi/prognose.js`, `eigener-chart.js`),
-`.theme` (`index.html`, `js/ui/kopfzeile.js`), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (letzter Besuch je Chat `{t, i}`, seit 04.12.2026; vorher Anzahl je Kanal; `js/community/daten.js`), `.zlFade` („Original ausblenden“ im Vollbild; `js/chart/zaehlung.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`),
+`.theme` (`index.html`, `js/ui/kopfzeile.js`), `.lang` (Sprachwahl `{de, en}` mit Zeitpunkt, die jüngere gilt; `js/sprache.js`, seit 08.12.2026), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (letzter Besuch je Chat `{t, i}`, seit 04.12.2026; vorher Anzahl je Kanal; `js/community/daten.js`), `.zlFade` („Original ausblenden“ im Vollbild; `js/chart/zaehlung.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`),
 `.pushAsk` („Später“ bzw. „Alle aus“), `.pushEp` (Adresse des eigenen Push-Abos auf diesem Gerät; beide `js/community/mitteilungen.js`),
 `.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`), `.lernstand` („Mein Lernstand“: Ergebnisse je Runde, Konto, Warteschlange; `js/lernstand/erfassung.js`, seit 05.12.2026), `.statDev` (zufällige Geräte-Kennung der Statistik), `.statDay` (Tag und Konto des letzten „aktiv“), `.statQ` (noch nicht geschickte Zähler; alle drei `js/community/erfassung.js`). Die Galerie speichert nichts im localStorage (nur Supabase).
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
+
+## Englische Version (seit 08.12.2026, Lenny; Etappe 1 von 3: Grundgerüst und Oberfläche)
+**Details: [docs/sprache.md](docs/sprache.md), Glossar zum Prüfen: [docs/glossar-de-en.md](docs/glossar-de-en.md). Dafür muss Lenny schema.sql erneut ausführen**
+(`lang` in der Liste von `progress_save`); ohne das bleibt die Sprachwahl nur auf dem Gerät.
+- Schlüssel = deutscher Text, `lang/en.json` übersetzt; fehlt ein Eintrag, bleibt Deutsch. Übersetzt wird beim Einfügen ins Dokument (der Code der Modi bleibt
+  deutsch). **Neuer sichtbarer Text → Eintrag in `lang/en.json`** (Platzhalter `{0}`), **neue Stelle mit Nutzertext → Klasse in `SPR_USER`.**
+- Sprachwahl: erst Browsersprache (Tests mit `navigator.webdriver` immer Deutsch, `?lang=en`), Umschalter „Deutsch / English“ im Rang-Blatt, Abgleich im Konto über `FSKEYS` `lang`.
+- Bleibt Deutsch (mit `SPRDE`): Lernversion, Tutorial-Texte, Quizfragen („Learning content coming soon in English“), Impressum und Datenschutz („Legal notice in German“).
+- „Fehler finden“ Schwer versteht deutsche und englische Antworten in jeder Einstellung (englische Begriffe in `fehler-schluesselwoerter.json`).
+- Tests: `node tests/sprache.js` (Playwright, Handy/iPad/PC, rund 3,5 min) und `node tests/fehler-text-en.js` (ohne Browser, rund 1 s). Nach neuen Texten bzw.
+  Begriffen laufen lassen.
 
 ## „Mein Lernstand“ (seit 05.12.2026, Lenny)
 **Details: [docs/lernstand.md](docs/lernstand.md). Dafür muss Lenny schema.sql erneut ausführen und die Function `push-senden` neu deployen** (Tabelle `learn_results`,
