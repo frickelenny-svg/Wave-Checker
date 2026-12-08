@@ -3,7 +3,7 @@
    als DOM-Knoten aufgehoben, nichts neu aufgebaut). Darunter „Noch unklar? Frag die Community“: „Neuer Beitrag“ in # Fragen & Antworten mit der
    Zählung als Bild bzw. geteilter Chart und vorausgefülltem Titel.
    Zuordnung Regel-ID → Stelle: regel-anker.json (Anleitung oben in der Datei). Link: whyLink(id, {p: Musterschlüssel, lv: 'r'|'w'|'f'}). */
-const WHYF='regel-anker.json';let WHYA=null; // geladene Zuordnung
+const WHYF=LANG==='en'?'regel-anker.en.json':'regel-anker.json';let WHYA=null; // geladene Zuordnung; Englisch (08.12.2026): Stellen in der englischen Lernversion
 const whyLoad=()=>WHYA?Promise.resolve(WHYA):fetch(WHYF,{cache:'no-cache'}).then(r=>r.json()).then(j=>WHYA=j.regeln||{}).catch(()=>WHYA={});
 // Link hinter einem Befund. lv: r = Regel, w = Warnsignal, f = Faustregel (dezenter). from: 'post' = aus einem Beitrag (ohne eigene Zählung)
 const whyKey=Q=>Q?Object.keys(PAT).find(k=>PAT[k]===Q):'';
@@ -42,9 +42,9 @@ function whyHL(a){const el=whyFind(a),W=PEEK&&PEEK.why;if(!el||!W)return;
  learnGo(el.id)}
 // Titel der Frage aus Regel und Welle
 function whyTitle(W){const a=whyAnc(W.id,W.p)||{},w=a.welle;
- if(W.lv==='f')return 'Was bedeutet diese Faustregel für meine Zählung?';
- if(W.lv==='w')return w?'Warum ist meine Welle '+w+' hier ein Warnsignal?':'Warum zeigt meine Zählung hier ein Warnsignal?';
- return w?'Warum verstößt meine Welle '+w+' gegen diese Regel?':'Warum verstößt meine Zählung gegen diese Regel?'}
+ if(W.lv==='f')return t('Was bedeutet diese Faustregel für meine Zählung?');
+ if(W.lv==='w')return w?t('Warum ist meine Welle {0} hier ein Warnsignal?',w):t('Warum zeigt meine Zählung hier ein Warnsignal?');
+ return w?t('Warum verstößt meine Welle {0} gegen diese Regel?',w):t('Warum verstößt meine Zählung gegen diese Regel?')}
 async function whyAsk(){const W=PEEK&&PEEK.why;if(!W)return;const btn=$('#whyask');if(btn){btn.disabled=true;btn.textContent='Einen Moment …'}
  const title=whyTitle(W),s=W.shot?await W.shot.catch(()=>null):null;PEEK=null;LEARN=null;$('#menu').hidden=false;
  const res=s&&s.res||{state:W.lv==='r'?'bad':'warn',head:W.lv==='r'?'Frage zu einem Regelverstoß':'Frage zu einem Warnsignal',lines:[]};

@@ -1,0 +1,127 @@
+{
+ "_anleitung": [
+  "Englische Fassung von tutorials.json (seit 08.12.2026, Lenny). Gleicher Aufbau, gleiche ids; die Anleitung steht in tutorials.json.",
+  "Neuer Schritt oder Modus in tutorials.json → hier ebenfalls eintragen (tests/lerninhalte-en.js prüft, dass beide Dateien dieselben ids haben)."
+ ],
+ "knopf": "How it works",
+ "weiter": "Next",
+ "ueberspringen": "Skip",
+ "los": "Let's go",
+ "jetzt_du": "Your turn.",
+ "fehler_laden": "The tutorial could not be loaded. Check your internet connection.",
+ "keine_punkte": "no points (practice round)",
+ "weiter_zaehlen": "Carry on now, your points stay where they are.",
+ "modi": {
+  "count": {
+   "titel": "Count the chart",
+   "schritte": [
+    {"id": "punkt", "text": "Tap the points onto the pivots one after the other, starting with the start. The text above the chart tells you which point is next."},
+    {"id": "rest", "text": "Now set the remaining points up to the end. If one is off, simply drag it to the right spot."},
+    {"id": "pruefen", "text": "Done? Tap “Check”."},
+    {"id": "tipp", "text": "Not rule-compliant yet. Get a hint with “Show hint”, there are up to three."},
+    {"id": "ergebnis", "text": "Here is the result with an explanation. The fewer hints you need, the more points you get."}
+   ]
+  },
+  "find": {
+   "titel": "Spot the error",
+   "schritte": [
+    {"id": "chart", "text": "This count contains exactly one rule violation. The large labels are the main waves, the small ones in brackets their subwaves."},
+    {"id": "welle", "text": "Tap the wave where you suspect the error."},
+    {"id": "regel", "text": "Now choose the rule this wave violates."},
+    {"id": "auswerten", "text": "Tap “Evaluate”."},
+    {"id": "ergebnis", "text": "Here you see the solution. With “I don't know” you can get it at any time without losing your streak."}
+   ]
+  },
+  "find-schwer": {
+   "titel": "Spot the error · Hard",
+   "schritte": [
+    {"id": "chart", "text": "This count contains exactly one rule violation. The large labels are the main waves, the small ones in brackets their subwaves."},
+    {"id": "welle", "text": "Tap the wave where you suspect the error."},
+    {"id": "text", "text": "Describe in one or two sentences, in your own words, what is wrong. Then tap “Evaluate” or press Enter."},
+    {"id": "ergebnis", "text": "Here you see whether your description fits. If the app could not match it, you decide yourself: “That's what I meant” or “I was wrong”."}
+   ]
+  },
+  "recog": {
+   "titel": "Recognize the pattern",
+   "schritte": [
+    {"id": "chart", "text": "Which pattern does this chart show? Pay attention to how many waves there are and where they turn."},
+    {"id": "muster", "text": "Tap the pattern you recognize."},
+    {"id": "antworten", "text": "Tap “Answer”."},
+    {"id": "ergebnis", "text": "Here you see whether it is correct and how to recognize the pattern. If the chart also fits your choice, it counts as correct too."}
+   ]
+  },
+  "recog-schwer": {
+   "titel": "Recognize the pattern · Hard",
+   "schritte": [
+    {"id": "zaehlweise", "text": "First choose the count type that fits the chart. To do so, count the large pivots."},
+    {"id": "punkte", "text": "Now set the points on the pivots, starting with the start. You can move points you have set."},
+    {"id": "pruefen", "text": "Tap “Check”."},
+    {"id": "bonus", "text": "Bonus question: which pattern exactly? Tap it."},
+    {"id": "ergebnis", "text": "Here is the result. If something does not fit yet, the hints will help you."}
+   ]
+  },
+  "daily": {
+   "titel": "Daily challenge",
+   "geloest": "Solved!",
+   "nicht_geloest": "Not solved this time.",
+   "abschluss": "In the real daily challenge you see the solution here, can share your result and see when the next one comes.",
+   "schritte": [
+    {"id": "aufgabe", "text": "Every day there is a new chart, the same for everyone. You have three attempts; here you practise with an example."},
+    {"id": "zaehlweise", "text": "First choose the count type that fits the chart."},
+    {"id": "punkte", "text": "Set the points on the pivots, starting with the start."},
+    {"id": "pruefen", "text": "Tap “Check”. Every failed attempt costs one of your three attempts."},
+    {"id": "bonus", "text": "Bonus question: which pattern exactly? Tap it."},
+    {"id": "ergebnis", "text": "Made it? Afterwards you can share your result, and your daily streak grows."}
+   ]
+  },
+  "sub": {
+   "titel": "Count subwaves",
+   "schritte": [
+    {"id": "haupt", "text": "First count the main waves: set the start and then the points up to the end on the large pivots."},
+    {"id": "pruefen", "text": "Tap “Check”."},
+    {"id": "tipp", "text": "Not rule-compliant yet. With “Show hint” you get a hint."},
+    {"id": "weiter", "text": "The main waves are correct. Tap “Next”, then it's on to the subwaves."},
+    {"id": "ende", "text": "Then you count the subwaves of each wave that is currently highlighted in grey. This way you work your way forward wave by wave."}
+   ]
+  },
+  "blitz": {
+   "titel": "Blitz recognition",
+   "schritte": [
+    {"id": "chart", "text": "The chart is visible for only a few seconds; the bar below shows the time. Memorize the shape well."},
+    {"id": "antwort", "text": "Which pattern was it? Tap it; under two seconds you get extra points."},
+    {"id": "ergebnis", "text": "Three correct in a row make the display shorter, a mistake makes it longer. Mixed-up patterns come up again in the round."},
+    {"id": "runde", "text": "A round has 20 charts. With “Cancel” you can leave at any time."}
+   ]
+  },
+  "progn": {
+   "titel": "What comes next?",
+   "schritte": [
+    {"id": "aufgabe", "text": "The chart breaks off. You plan the missing waves in the grey zone to the right of the dashed line."},
+    {"id": "zaehlweise", "text": "Choose how the next wave in the circle subdivides."},
+    {"id": "punkt", "text": "Tap in the grey zone where the first subwave should end. Swiping moves the chart without setting a point."},
+    {"id": "zeit", "text": "With W, D, 4h and 1h you switch the timeframe, with + and − you zoom."},
+    {"id": "pruefen", "text": "Once all waves are in place, tap “Check”. The “Undo” arrow in the toolbar takes back the last step."}
+   ]
+  },
+  "progn-schwer": {
+   "titel": "What comes next? · Hard",
+   "schritte": [
+    {"id": "zaehlweise", "text": "Choose a count type, for example 1-2-3-4-5. Below it you see which label will be set next."},
+    {"id": "punkt", "text": "Tap roughly on a high or low: the point snaps to the pivot by itself. Set the start and the next wave this way."},
+    {"id": "werkzeug", "text": "The arrow switches to “Select”. The crosshair above it is “Draw” and sets new points."},
+    {"id": "auswahl", "text": "Tap your first point. Now you can drag it, rename it below or delete the count with the bin."},
+    {"id": "zeit", "text": "With W, D, 4h and 1h you switch the timeframe. Small waves are best counted on the 4h or 1h chart."},
+    {"id": "zone", "text": "In the grey zone you place your forecast freely; there are no candles there. Once at least the next wave of your largest count is there, you can check."}
+   ]
+  },
+  "quiz": {
+   "titel": "Quiz",
+   "schritte": [
+    {"id": "antwort", "text": "Read the question and tap the answer you think is correct."},
+    {"id": "antworten", "text": "Tap “Answer”."},
+    {"id": "erklaerung", "text": "Here you see whether it is correct, with a short explanation. The link takes you to the passage in the rulebook."},
+    {"id": "runde", "text": "A round has five questions. Questions you answered wrongly come up again in later rounds."}
+   ]
+  }
+ }
+}

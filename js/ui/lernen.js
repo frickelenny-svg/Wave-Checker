@@ -4,7 +4,20 @@
 // Die Markdown-Datei ist die Quelle: Text nur dort ändern, die Seite liest sie bei jedem Öffnen neu.
 // Unterstützt wird genau das, was die Datei nutzt: Überschriften, Absätze, fett/kursiv, Listen, Tabellen,
 // Bilder mit kursiver Bildunterschrift in der Zeile darunter.
-const LMD='lernen/regelwerk-lernversion.md';
+// Englisch (08.12.2026, Lenny): eigene Datei lernen/regelwerk-lernversion.en.md, inhaltlich identisch. Kapitel und Unterkapitel werden
+// im Code weiter mit den deutschen Überschriften angesprochen (Quiz-Abschnitte, Blitz, „Jetzt üben“); lrnEn übersetzt sie für die Suche.
+const LMD=LANG==='en'?'lernen/regelwerk-lernversion.en.md':'lernen/regelwerk-lernversion.md';
+const LRN_EN={'Was sind Elliott-Wellen?':'What are Elliott waves?','So liest du dieses Regelwerk':'How to read this rulebook','Grundbegriffe und Fibonacci':'Basics and Fibonacci',
+ 'Alle Muster auf einen Blick':'All patterns at a glance','Der Impuls (1-2-3-4-5)':'The Impulse (1-2-3-4-5)','Das Zigzag (A-B-C)':'The Zigzag (A-B-C)',
+ 'Die Flats (A-B-C, 3-3-5)':'The Flats (A-B-C, 3-3-5)','Dreiecke (A-B-C-D-E)':'Triangles (A-B-C-D-E)','Diagonalen (1-2-3-4-5)':'Diagonals (1-2-3-4-5)',
+ 'Komplexe Korrekturen: W-X-Y und W-X-Y-X-Z':'Complex corrections: W-X-Y and W-X-Y-X-Z','Quelle':'Source',
+ 'Die Regeln des Impulses':'The rules of the impulse','Was für alle Flats gilt':'What applies to all flats','Die drei Varianten im Vergleich':'The three variants compared',
+ 'Wo Dreiecke vorkommen':'Where triangles occur','Die zwei Arten':'The two types','Was für alle Diagonalen gilt':'What applies to all diagonals',
+ 'Leading Diagonale':'Leading Diagonal','Beendende Diagonale':'Ending Diagonal','Expandierende Diagonale':'Expanding Diagonal'};
+// Deutsche Überschrift (ganz oder Anfang, klein geschrieben wie in UEBEN/QUIZKAP) → englische; auf Deutsch unverändert
+const lrnEn=s=>{if(LANG!=='en'||!s)return s;if(LRN_EN[s])return LRN_EN[s];const w=s.match(/^Welle (w)$/);if(w)return 'Wave '+w[1];
+ const l=s.toLowerCase(),k=Object.keys(LRN_EN).find(x=>x.toLowerCase().startsWith(l));return k?LRN_EN[k]:s};
+
 // „Jetzt üben“ am Ende eines Kapitels: Anfang der Kapitelüberschrift (klein geschrieben) → Muster für „Chart durchzählen“
 const UEBEN=[['der impuls',['imp']],['das zigzag',['zig']],['die flats',['fr','fe','fru']],['dreiecke',['trk','tre']],['diagonalen',['dl','db','de']],['komplexe korrekturen',['dz','tz']]];
 // „Kapitel abfragen“: Anfang der Kapitelüberschrift → Quiz-Kategorie in quiz/fragen.json (gilt auch umgekehrt für „Kapitel lesen“)
@@ -15,8 +28,8 @@ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').r
 const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');
 // Listenpunkte, die mit „Regel“, „Warnsignal“ oder „Faustregel“ beginnen, werden Karten mit Stufen-Abzeichen.
 // Der Text bleibt 1:1: Das Abzeichen zeigt genau das Anfangswort, ein folgender Doppelpunkt bleibt (unsichtbar) erhalten.
-function lvLi(x){const m=x.match(/^(Regel|Warnsignal|Faustregel)(:?)/);if(!m)return '<li>'+inl(x)+'</li>';
- const s={Regel:'regel',Warnsignal:'warn',Faustregel:'faust'}[m[1]];
+function lvLi(x){const m=x.match(/^(Regel|Warnsignal|Faustregel|Rule of thumb|Warning sign|Rule)(:?)/);if(!m)return '<li>'+inl(x)+'</li>';
+ const s={Regel:'regel',Warnsignal:'warn',Faustregel:'faust',Rule:'regel','Warning sign':'warn','Rule of thumb':'faust'}[m[1]];
  return '<li class="lv '+{regel:'r',warn:'w',faust:'f'}[s]+'"><span class="stufe s-'+s+'">'+m[1]+(m[2]?'<span class="c">:</span>':'')+'</span>'+inl(x.slice(m[0].length).replace(/^ /,' '))+'</li>'}
 // Kapitel-Reiter: der Reiter des Kapitels, das gerade oben steht, ist blau
 // Kapitelleiste (Lenny, 26.10.2026): eine Zeile innerhalb der Textkanten. Sichtbar ist ein Fenster aufeinanderfolgender Kapitel,
@@ -38,10 +51,11 @@ function mdToHtml(md){
  const L=md.replace(/\r/g,'').split('\n'),out=[],toc=[],subs=[];let i=0,chap=null,title='',tocAt=-1;
  // Inhaltsverzeichnis (02.12.2026, Lenny): automatisch aus den Kapitelüberschriften (##) und Unterkapiteln (Zeile nur aus **fett**),
  // steht direkt nach dem ersten Kapitel („Was sind Elliott-Wellen?“); jedes Kapitel danach endet mit „↑ Inhalt“.
- const upLink=()=>{if(chap&&tocAt>=0)out.push('<p class="lup"><a href="#inhalt" data-up="1">↑ Inhalt</a></p>')};
- const ueben=()=>{const e=chap&&UEBEN.find(([p])=>chap.toLowerCase().startsWith(p)),q=chap&&QUIZKAP.find(([p])=>chap.toLowerCase().startsWith(p));
-  if(e||q)out.push('<p class="ueben">'+(e?e[1].map(k=>'<button class="p" data-ueben="'+k+'" data-kap="lk-'+toc.length+'">Jetzt üben'+(e[1].length>1?': '+PAT[k].title:'')+'</button>').join(''):'')+
-   (e?'<button data-blitz="'+e[0]+'" data-kap="lk-'+toc.length+'">Blitz-Training</button>':'')+(e?'<button class="p" data-progn="'+e[1].join(',')+'" data-kap="lk-'+toc.length+'">Prognose üben</button>':'')+(q?'<button data-quiz="'+esc(q[1])+'">Kapitel abfragen</button>':'')+'</p>')};
+ const upLink=()=>{if(chap&&tocAt>=0)out.push('<p class="lup"><a href="#inhalt" data-up="1">'+t('↑ Inhalt')+'</a></p>')};
+ const cm=p=>{const c=chap.toLowerCase();return c.startsWith(p)||c.startsWith(lrnEn(p).toLowerCase())};
+ const ueben=()=>{const e=chap&&UEBEN.find(([p])=>cm(p)),q=chap&&QUIZKAP.find(([p])=>cm(p));
+  if(e||q)out.push('<p class="ueben">'+(e?e[1].map(k=>'<button class="p" data-ueben="'+k+'" data-kap="lk-'+toc.length+'">'+t('Jetzt üben')+(e[1].length>1?': '+tx(PAT[k].title):'')+'</button>').join(''):'')+
+   (e?'<button data-blitz="'+e[0]+'" data-kap="lk-'+toc.length+'">'+t('Blitz-Training')+'</button>':'')+(e?'<button class="p" data-progn="'+e[1].join(',')+'" data-kap="lk-'+toc.length+'">'+t('Prognose üben')+'</button>':'')+(q?'<button data-quiz="'+esc(q[1])+'">'+t('Kapitel abfragen')+'</button>':'')+'</p>')};
  const isBlock=l=>/^(#{1,3} |\||!\[|- |\d+\. )/.test(l);
  while(i<L.length){const l=L[i];
   if(!l.trim()){i++;continue}
@@ -67,7 +81,7 @@ function mdToHtml(md){
   const p=[];do p.push(L[i++]);while(i<L.length&&L[i].trim()&&!isBlock(L[i]));out.push('<p>'+inl(p.join(' '))+'</p>');
  }
  ueben();upLink();
- if(tocAt>=0)out.splice(tocAt,0,'<nav class="ltoc" id="inhalt" aria-labelledby="ltoch"><p class="ltoch" id="ltoch">Inhalt</p><ol>'+
+ if(tocAt>=0)out.splice(tocAt,0,'<nav class="ltoc" id="inhalt" aria-labelledby="ltoch"><p class="ltoch" id="ltoch">'+t('Inhalt')+'</p><ol>'+
   toc.map((t,j)=>'<li><a href="#lk-'+(j+1)+'" data-go="lk-'+(j+1)+'">'+inl(t)+'</a>'+(subs[j].length?'<ol>'+subs[j].map((u,k)=>'<li><a href="#lk-'+(j+1)+'-'+(k+1)+'" data-go="lk-'+(j+1)+'-'+(k+1)+'">'+inl(u)+'</a></li>').join('')+'</ol>':'')+'</li>').join('')+'</ol></nav>');
  return{html:out.join(''),toc,title};
 }
@@ -88,7 +102,7 @@ async function showLearn(kap){pathMark('learn');const v=$('#view');
  catch(_){if(LEARN)v.innerHTML='<div class="card"><p class="bad">Die Lernseite konnte nicht geladen werden.</p><button class="p" onclick="learnBack()">← Zurück</button></div>';return}
  if(!LEARN)return; // inzwischen woandershin gewechselt
  const {html,toc,title}=mdToHtml(md),back='<button onclick="learnBack()">'+(PEEK?(PEEK.why?(PEEK.why.from==='post'?'← Zurück zum Beitrag':PEEK.why.from==='ls'?'← Zurück zum Lernstand':'← Zurück zu meiner Zählung'):'← Zurück zum Quiz'):'← Zurück')+'</button>';
- v.innerHTML='<div class="learn">'+back+(PEEK?'':lernTabs('regel'))+sprNoteLearn()+'<div class="lrnde"'+SPRDE+'>'+title+'<nav class="toc" aria-label="Kapitel">'+
+ v.innerHTML='<div class="learn">'+back+(PEEK?'':lernTabs('regel'))+'<div class="lrnde"'+SPRLRN+'>'+title+'<nav class="toc" aria-label="'+t('Kapitel')+'">'+
   toc.map((t,j)=>{const k=t.replace(/\s*\(.*?\)/g,'').replace(/:.*$/,''); /* Handy: Kurzname ohne Klammern (Lenny, 26.10.2026) */return '<a href="#lk-'+(j+1)+'" data-j="'+(j+1)+'">'+(k===t?inl(t):'<span class="tl">'+inl(t)+'</span><span class="ts">'+inl(k)+'</span>')+'</a>'}).join('')+'</nav>'+html+'</div><p>'+back+'</p>'+rechtFuss()+'</div>'; // Lernversion bleibt Deutsch (SPRDE, englische Version 08.12.2026, Lenny)
  tocWatch(v); // aktiver Reiter folgt dem Kapitel, das man gerade liest
  v.querySelectorAll('[data-j]').forEach(a=>a.onclick=e=>{e.preventDefault();$('#lk-'+a.dataset.j).scrollIntoView({behavior:'smooth'})});
@@ -115,7 +129,7 @@ function learnGo(id){const el=document.getElementById(id);if(!el)return;const rm
   if(y!==last){last=y;still=0;return}if(++still<3)return;
   if(Math.abs(want()-y)>2&&n++<4){still=0;go()}else stop()},50)}
 function jumpTo(kap){let el=kap&&document.getElementById(kap);
- if(kap&&!el){const [c,sub]=kap.split(' › '),lc=c.toLowerCase();
+ if(kap&&!el){const [c,sub]=kap.split(' › ').map(lrnEn),lc=c.toLowerCase();
   el=[...document.querySelectorAll('.learn h2')].find(h=>h.textContent===c||h.textContent.toLowerCase().startsWith(lc));
   if(el&&sub)for(let n=el.nextElementSibling;n&&n.tagName!=='H2';n=n.nextElementSibling)if(n.textContent.trim().startsWith(sub)){el=n;break}}
  el?el.scrollIntoView():window.scrollTo(0,0);}

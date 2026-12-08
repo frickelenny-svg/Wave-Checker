@@ -12,7 +12,7 @@ const TUTKEY='waveChecker.tutSeen',TUTFB={knopf:"So geht's",weiter:'Weiter',uebe
  fehler_laden:'Das Tutorial konnte nicht geladen werden. Prüfe die Internetverbindung.',keine_punkte:'keine Punkte (Übungsrunde)',
  weiter_zaehlen:'Mach jetzt weiter, deine Punkte bleiben stehen.'}; // nur falls tutorials.json fehlt
 const tutTxt=k=>(TUTJ&&typeof TUTJ[k]==='string'?TUTJ[k]:TUTFB[k]);
-async function tutLoad(){if(TUTJ)return true;try{const r=await fetch('tutorials.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);TUTJ=await r.json();
+async function tutLoad(){if(TUTJ)return true;try{const r=await fetch(LANG==='en'?'tutorials.en.json':'tutorials.json',{cache:'no-cache'}) /* Englisch seit 08.12.2026 */;if(!r.ok)throw new Error(r.status);TUTJ=await r.json();
  document.querySelectorAll('.tutbtn span').forEach(s=>s.textContent=tutTxt('knopf'));return true}catch(_){return false}}
 // Jeder Spielbildschirm meldet sich hier an: Tutorial-Schlüssel, normale neue Runde, Daten der Runde für die Ziele (R, m …)
 function tutCtx(key,restart,data){TUTCTX={key,restart,data:data||{}}}
@@ -132,7 +132,7 @@ async function tutStart(){if(TUT||!TUTCTX)return;const ctx=TUTCTX,d=TUTDEF[ctx.k
  if(DRAG)DRAG();if(GEST)GEST();BZ++;$('#view').classList.remove('fft-typing');
  const ov=document.createElement('div');ov.className='tut';
  ov.innerHTML='<div class="tut-spot" hidden></div><div class="tut-rip"></div><div class="tut-hand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 9.5V4a2 2 0 0 0-4 0v10l-1.6-1.6a2 2 0 0 0-2.8 2.8l3.6 3.6C6.7 20.3 8.4 22 12 22h2a8 8 0 0 0 8-8v-3a2 2 0 0 0-4 0v-1a2 2 0 0 0-4 0V9a2 2 0 0 0-4 0z"/><path d="M14 10v1M18 11v1"/></svg></div>'+
-  '<div class="gd-bub tut-bub" role="dialog" aria-live="polite" aria-labelledby="tutTxt" hidden><span class="gd-arr"></span><p class="tut-h"></p><p id="tutTxt"'+SPRDE+'></p>'+sprNoteLearn()+'<p class="tut-do"></p><p class="tut-end"'+SPRDE+' hidden></p>'+
+  '<div class="gd-bub tut-bub" role="dialog" aria-live="polite" aria-labelledby="tutTxt" hidden><span class="gd-arr"></span><p class="tut-h"></p><p id="tutTxt"'+SPRLRN+'></p><p class="tut-do"></p><p class="tut-end"'+SPRLRN+' hidden></p>'+
   '<div class="gd-row"><span class="gd-n"></span><button type="button" class="gd-skip">'+esc(tutTxt('ueberspringen'))+'</button><button type="button" class="p gd-next">'+esc(tutTxt('weiter'))+'</button></div></div>';
  document.body.appendChild(ov);document.body.classList.add('tut-on');
  TUT={ctx,d,J,L:(Array.isArray(J.schritte)?J.schritte:[]).filter(s=>s&&d.steps[s.id]&&typeof s.text==='string'),i:-1,snap,pts:st.pts,streak:st.streak,rnd:Math.random,shown:0,ov,ids:[]};

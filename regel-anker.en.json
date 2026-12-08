@@ -1,0 +1,283 @@
+{
+ "_anleitung": "Englische Fassung von regel-anker.json für lernen/regelwerk-lernversion.en.md (seit 08.12.2026, Lenny). Gleiche Regel-IDs und Felder wie dort (Anleitung dort); kapitel, abschnitt und text wie in der englischen Lernversion. Neue Regel in regel-anker.json → hier ebenfalls eintragen (tests/warum.js prüft beide Sprachen).",
+ "regeln": {
+  "IMP-1": {
+   "kapitel": "The Impulse (1-2-3-4-5)",
+   "text": "Wave 2 must not break below the start of wave 1",
+   "welle": "2",
+   "je_muster": {
+    "dl": {
+     "kapitel": "Diagonals (1-2-3-4-5)",
+     "text": "just like in the impulse"
+    },
+    "db": {
+     "kapitel": "Diagonals (1-2-3-4-5)",
+     "text": "just like in the impulse"
+    },
+    "de": {
+     "kapitel": "Diagonals (1-2-3-4-5)",
+     "text": "just like in the impulse"
+    }
+   }
+  },
+  "IMP-2": {
+   "kapitel": "The Impulse (1-2-3-4-5)",
+   "text": "Wave 3 is never the shortest",
+   "welle": "3"
+  },
+  "IMP-3": {
+   "kapitel": "The Impulse (1-2-3-4-5)",
+   "text": "Wave 4 must not move into the price territory of wave 1",
+   "welle": "4"
+  },
+  "IMP-4": {
+   "kapitel": "The Impulse (1-2-3-4-5)",
+   "text": "Waves 1, 3 and 5 always move with the trend"
+  },
+  "W3-4": {
+   "kapitel": "The Impulse (1-2-3-4-5)",
+   "abschnitt": "Wave 3",
+   "text": "Wave 3 should reach at least 123.6 %",
+   "welle": "3"
+  },
+  "W4-3": {
+   "kapitel": "The Impulse (1-2-3-4-5)",
+   "abschnitt": "Wave 4",
+   "text": "alternation: Wave 4 forms a different corrective pattern",
+   "welle": "4"
+  },
+  "W5-3": {
+   "kapitel": "The Impulse (1-2-3-4-5)",
+   "abschnitt": "Wave 5",
+   "text": "Wave 5 should reach at least 38.2 %",
+   "welle": "5"
+  },
+  "ZZ-2": {
+   "kapitel": "The Zigzag (A-B-C)",
+   "abschnitt": "Wave B",
+   "text": "must not exceed the start of wave A",
+   "welle": "B"
+  },
+  "ZZ-3": {
+   "kapitel": "The Zigzag (A-B-C)",
+   "abschnitt": "Wave C",
+   "text": "must end below the end of wave A",
+   "welle": "C"
+  },
+  "FR-2": {
+   "kapitel": "The Flats (A-B-C, 3-3-5)",
+   "text": "Regular Flat",
+   "welle": "B"
+  },
+  "FR-3": {
+   "kapitel": "The Flats (A-B-C, 3-3-5)",
+   "text": "Regular Flat",
+   "welle": "C"
+  },
+  "FE-2": {
+   "kapitel": "The Flats (A-B-C, 3-3-5)",
+   "text": "Expanded Flat",
+   "welle": "B"
+  },
+  "FE-3": {
+   "kapitel": "The Flats (A-B-C, 3-3-5)",
+   "text": "Expanded Flat",
+   "welle": "C"
+  },
+  "FRU-2": {
+   "kapitel": "The Flats (A-B-C, 3-3-5)",
+   "text": "Running Flat",
+   "welle": "B"
+  },
+  "FRU-3": {
+   "kapitel": "The Flats (A-B-C, 3-3-5)",
+   "text": "Running Flat",
+   "welle": "C"
+  },
+  "WB-2": {
+   "kapitel": "The Flats (A-B-C, 3-3-5)",
+   "text": "B should retrace at least 88.7 % and at most 161.8 %",
+   "welle": "B"
+  },
+  "DRE-1": {
+   "kapitel": "Triangles (A-B-C-D-E)",
+   "abschnitt": "Where triangles occur",
+   "text": "never in wave 2, C, W or Z"
+  },
+  "DRE-7": {
+   "kapitel": "Triangles (A-B-C-D-E)",
+   "text": "Contracting Triangle"
+  },
+  "DRE-8": {
+   "kapitel": "Triangles (A-B-C-D-E)",
+   "text": "Expanding Triangle"
+  },
+  "DIAG-2": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "text": "Wave 4 overlaps wave 1",
+   "welle": "4"
+  },
+  "DIAG-5": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "text": "The diagonal makes progress"
+  },
+  "DL-4": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "abschnitt": "Leading Diagonal",
+   "text": "Wave 1 is the longest of the trend waves",
+   "welle": "1"
+  },
+  "DL-6": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "abschnitt": "Leading Diagonal",
+   "text": "Wave 1 is the longest of the trend waves",
+   "welle": "3"
+  },
+  "DL-8": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "abschnitt": "Leading Diagonal",
+   "text": "Wave 1 is the longest of the trend waves",
+   "welle": "5"
+  },
+  "DB-4": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "abschnitt": "Ending Diagonal",
+   "text": "Wave 3 is shorter than wave 1",
+   "welle": "3"
+  },
+  "DB-8": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "abschnitt": "Ending Diagonal",
+   "text": "Wave 3 is shorter than wave 1",
+   "welle": "3"
+  },
+  "DB-10": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "abschnitt": "Ending Diagonal",
+   "text": "not longer than wave 3",
+   "welle": "5"
+  },
+  "DE-3": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "abschnitt": "Expanding Diagonal",
+   "text": "The waves get longer and longer"
+  },
+  "DE-9": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "abschnitt": "Expanding Diagonal",
+   "text": "Wave 4 retraces at most 99.9 %",
+   "welle": "4"
+  },
+  "DE-9o": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "abschnitt": "Expanding Diagonal",
+   "text": "Wave 4 retraces at most 99.9 %",
+   "welle": "4"
+  },
+  "WX-2": {
+   "kapitel": "Complex corrections: W-X-Y and W-X-Y-X-Z",
+   "abschnitt": "Wave X",
+   "text": "X retraces less than 100 % of W",
+   "welle": "X"
+  },
+  "WX-2b": {
+   "kapitel": "Complex corrections: W-X-Y and W-X-Y-X-Z",
+   "abschnitt": "Wave X",
+   "text": "X retraces less than 100 % of W",
+   "welle": "X"
+  },
+  "WX-2w": {
+   "kapitel": "Complex corrections: W-X-Y and W-X-Y-X-Z",
+   "abschnitt": "Wave X",
+   "text": "More than 88.7 %",
+   "welle": "X"
+  },
+  "WX-2wb": {
+   "kapitel": "Complex corrections: W-X-Y and W-X-Y-X-Z",
+   "abschnitt": "Wave X",
+   "text": "More than 88.7 %",
+   "welle": "X"
+  },
+  "WX-3": {
+   "kapitel": "Complex corrections: W-X-Y and W-X-Y-X-Z",
+   "abschnitt": "Wave X",
+   "text": "X should reach at least 38.2 %",
+   "welle": "X"
+  },
+  "WX-3b": {
+   "kapitel": "Complex corrections: W-X-Y and W-X-Y-X-Z",
+   "abschnitt": "Wave X",
+   "text": "X should reach at least 38.2 %",
+   "welle": "X"
+  },
+  "KOM-4": {
+   "kapitel": "Complex corrections: W-X-Y and W-X-Y-X-Z",
+   "text": "Y and Z must not both fail"
+  },
+  "KOM-5": {
+   "kapitel": "Complex corrections: W-X-Y and W-X-Y-X-Z",
+   "text": "Y should end below the end of W"
+  },
+  "s:IMP-4": {
+   "kapitel": "The Impulse (1-2-3-4-5)",
+   "text": "Waves 1, 3 and 5 always move with the trend"
+  },
+  "s:ZZ-1": {
+   "kapitel": "The Zigzag (A-B-C)",
+   "abschnitt": "Wave A",
+   "text": "impulsive, five-part"
+  },
+  "s:ZZ-2": {
+   "kapitel": "The Zigzag (A-B-C)",
+   "abschnitt": "Wave B",
+   "text": "three-part, as a zigzag, flat, triangle or double zigzag",
+   "welle": "B"
+  },
+  "s:FL-A": {
+   "kapitel": "The Flats (A-B-C, 3-3-5)",
+   "text": "Wave A: three-part",
+   "welle": "A"
+  },
+  "s:WB-2": {
+   "kapitel": "The Flats (A-B-C, 3-3-5)",
+   "text": "Wave B: three-part",
+   "welle": "B"
+  },
+  "s:WC-2": {
+   "kapitel": "The Flats (A-B-C, 3-3-5)",
+   "text": "Wave C: a classic five-wave move",
+   "welle": "C"
+  },
+  "s:DRE-4": {
+   "kapitel": "Triangles (A-B-C-D-E)",
+   "text": "each of them is three-part"
+  },
+  "s:DL-2": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "abschnitt": "Leading Diagonal",
+   "text": "Structure: 5-3-5-3-5 or 3-3-3-3-3"
+  },
+  "s:DB-2": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "abschnitt": "Ending Diagonal",
+   "text": "Structure: 3-3-3-3-3"
+  },
+  "s:DE-2": {
+   "kapitel": "Diagonals (1-2-3-4-5)",
+   "abschnitt": "Expanding Diagonal",
+   "text": "Structure: always 3-3-3-3-3"
+  },
+  "SUB-5": {
+   "kapitel": "The Impulse (1-2-3-4-5)",
+   "text": "Waves 1, 3 and 5 always move with the trend"
+  },
+  "SUB-3": {
+   "kapitel": "Basics and Fibonacci",
+   "text": "Corrective: three-part"
+  },
+  "SUB-K": {
+   "kapitel": "All patterns at a glance",
+   "text": "Elliott waves consist of moves with the trend"
+  }
+ }
+}

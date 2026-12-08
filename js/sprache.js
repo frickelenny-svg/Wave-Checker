@@ -85,11 +85,12 @@ if(SPR_ON){
  const w=window.confirm,al=window.alert,pr=window.prompt;window.confirm=m=>w(tx(m));window.alert=m=>al(tx(m));window.prompt=(m,d)=>pr(tx(m),d);
  sprTree(document.documentElement);
 }
-// ---- Hinweise auf Englisch: Lerninhalte noch deutsch, Rechtliches deutsch
-const sprNoteLearn=()=>LANG==='en'?'<p class="sprnote" lang="en">Learning content coming soon in English</p>':'';
+// ---- Hinweis auf Englisch: Rechtliches deutsch (Lerninhalte sind seit 08.12.2026 übersetzt, der Hinweis „coming soon“ entfällt)
 const sprNoteLegal=()=>LANG==='en'?'<p class="sprnote" lang="en">Legal notice in German</p>':'';
 // Inhalt, der deutsch bleibt (Lerninhalte, Rechtstexte, Beiträge): nicht übersetzen, Sprache für Vorlesen und Silbentrennung
 const SPRDE=' translate="no" lang="de"';
+// Lerninhalte (Lernversion, Quiz, Tutorials, seit 08.12.2026): kommen schon in der gewählten Sprache aus eigener Datei, werden nie nachgeschlagen
+const SPRLRN=LANG==='en'?' translate="no" lang="en"':SPRDE;
 // ---- Umschalter „Deutsch / English“ (Rang-Blatt, js/ui/raenge.js). Wahl speichern, angemeldet sofort ins Konto, dann neu laden
 const sprPickHtml=()=>'<div class="sprpick" translate="no"><p class="rkh">'+(LANG==='en'?'Language':'Sprache')+'</p><div class="sprsw" role="group" aria-label="'+(LANG==='en'?'Language':'Sprache')+'">'+
  [['de','Deutsch'],['en','English']].map(([l,n])=>'<button type="button" data-lang="'+l+'" lang="'+l+'" aria-pressed="'+(LANG===l)+'">'+n+'</button>').join('')+'</div></div>';
