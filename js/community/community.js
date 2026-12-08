@@ -266,7 +266,7 @@ function cmAdmTab(k){CMS.admTab=k;CMS.err='';cmRender();if(k==='ff')ffAdmLoad().
 
 // ---------------------------------------------------------------- Gesperrte Nutzer (02.12.2026, Lenny): Liste in der Moderation, Profil-Blatt nur für den Admin
 async function cmBanLoad(){try{CMS.banned=await cmRpc('admin_banned')}catch(e){CMS.banned=cmMissing(e)?'missing':[]}}
-const cmDate=ts=>ts?new Date(ts).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'}):'';
+const cmDate=ts=>ts?new Date(ts).toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'}):'';
 // Name eines Mitglieds: Konto = @Name (sonst Anzeigename), Gerät = Kennung (erste 8 Zeichen der Geräte-ID) und zuletzt benutzter Name
 const cmUName=u=>u.anon?'Gerät '+String(u.id||'').slice(0,8):u.handle?'@'+esc(u.handle):esc(u.name||'Konto');
 // Name im Beitrag bzw. in der Moderation: für den Admin ein Knopf zum Profil, für alle anderen nur Text

@@ -143,7 +143,7 @@ function dmFcHtml(m){return '<div class="dmm '+(m.mine?'me':'you')+' dmfc" data-
 async function mcPrivFill(o){const el=o.querySelector('#rkfcp'),a=rkAcct();if(!el||!a||!a.id)return;
  let P=null;try{const s=await cmRpc('forecast_stats',{p_user:a.id});P=s&&s.priv}catch(e){if(cmMissing(e)){el.remove();return}}
  if(!P){el.remove();return}mcPrivDraw(el,P)}
-function mcPrivDraw(el,P,err){const again=P.again_at&&new Date(P.again_at)>new Date()?new Date(P.again_at):null,dt=again?again.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'';
+function mcPrivDraw(el,P,err){const again=P.again_at&&new Date(P.again_at)>new Date()?new Date(P.again_at):null,dt=again?again.toLocaleDateString(LOC,{day:'numeric',month:'long',year:'numeric'}):'';
  const lock=!P.on&&!!again;
  el.innerHTML='<button class="pssw fcsw" id="rkfcpsw" role="switch" aria-checked="'+!!P.on+'"'+(lock?' disabled aria-disabled="true"':'')+'><span><b>Trefferquote inkl. privater Prognosen im Profil zeigen</b>'+
   '<span class="rksm mut">'+(P.on?'Andere sehen in deinem Profil zusätzlich „Inklusive privater Prognosen“, nur Zahlen. Ausschalten geht jederzeit.':lock?'Wieder einschaltbar ab '+dt+' (30 Tage nach dem Ausschalten).':'Aus: Im Profil steht nur die Quote der öffentlich erstellten Prognosen.')+'</span>'+

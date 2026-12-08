@@ -165,7 +165,7 @@ const cmRankOf=l=>l>=55?4:l>=35?3:l>=20?2:l>=5?1:0; // wie rank_of_level() in sc
 const cmBadge=(rk,anon)=>anon?'<span class="badge cmguest">Gast</span>':rk?'<span class="badge r'+rk+'">'+ICON.medal+RNAME[rk]+'</span>':'';
 function cmAgo(ts){const d=(Date.now()-new Date(ts).getTime())/1000;if(d<60)return 'gerade eben';if(d<3600)return 'vor '+Math.floor(d/60)+' Min.';
  if(d<86400)return 'vor '+Math.floor(d/3600)+' Std.';if(d<172800)return 'gestern';if(d<7*86400)return 'vor '+Math.floor(d/86400)+' Tagen';
- return new Date(ts).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'})}
+ return new Date(ts).toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'})}
 const cmTxt=s=>esc(String(s||'')).replace(/\n/g,'<br>');
 const cmNick=()=>{try{return localStorage.getItem(CM_NICK)||''}catch(_){return ''}};
 const cmNickSave=n=>{try{localStorage.setItem(CM_NICK,n)}catch(_){}};

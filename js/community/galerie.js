@@ -57,7 +57,7 @@ function glLogin(why){glSheet('login',{},'<h2>Anmelden</h2><p>'+esc(why||'Melde 
  '<div class="cmrow"><button onclick="glSheetClose()">Später</button><button class="p" onclick="glSheetClose();cmGo(\'login\')">Anmelden</button></div>')}
 
 // ---------------------------------------------------------------- Galerie
-const glDate=ts=>ts?new Date(ts).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'}):'';
+const glDate=ts=>ts?new Date(ts).toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'}):'';
 const glChip=s=>cmChk(s||'none');
 async function charts(){TUTCTX=null;GLS.err='';GLS.list=null;glRender();window.scrollTo(0,0);
  let s=null;try{s=await glAcct()}catch(_){}
@@ -99,7 +99,7 @@ async function glDel(id){const c=glById(id);if(!c||!confirm('„'+c.title+'“ w
 
 // ---------------------------------------------------------------- Speichern (aus „Eigenen Chart prüfen“)
 // Titelvorschlag: Muster der größten geprüften Zählung und Datum, sonst „Chart vom …“
-function glTitle(D){const r=D&&D.res&&D.res.rows&&D.res.rows.find(x=>/ als /.test(x.t||'')),d=new Date().toLocaleDateString('de-DE',{day:'numeric',month:'short'});
+function glTitle(D){const r=D&&D.res&&D.res.rows&&D.res.rows.find(x=>/ als /.test(x.t||'')),d=new Date().toLocaleDateString(LOC,{day:'numeric',month:'short'});
  return r?(r.t.split(' als ').pop()+' · '+d).slice(0,80):'Chart vom '+d}
 async function glSave(IMG,D,ask){let s=null;try{s=await glAcct()}catch(_){}
  if(!s)return glLogin('Melde dich an, um Charts zu speichern.');

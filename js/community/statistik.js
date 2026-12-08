@@ -8,8 +8,8 @@ const NSS={d:null,span:30,per:'d7',busy:false};
 const NSMODE={count:'Chart durchzählen',find:'Fehler finden',recog:'Muster erkennen',daily:'Tagesaufgabe',sub:'Subwellen zählen',blitz:'Blitz-Erkennen',
  progn:'Wie geht es weiter?',quiz:'Quiz'};
 const NSTYP=[['h','Handy'],['t','Tablet'],['p','PC']];
-const nsNum=n=>(+n||0).toLocaleString('de-DE'),nsGast=n=>nsNum(n)+((+n||0)===1?' Gast':' Gäste');
-const nsDate=(s,o)=>new Date(s+'T12:00:00').toLocaleDateString('de-DE',o||{day:'numeric',month:'short'});
+const nsNum=n=>(+n||0).toLocaleString(LOC),nsGast=n=>nsNum(n)+((+n||0)===1?' Gast':' Gäste');
+const nsDate=(s,o)=>new Date(s+'T12:00:00').toLocaleDateString(LOC,o||{day:'numeric',month:'short'});
 
 async function statistik(){CMS.v='stats';CMS.err='';CMS.sheet=null;NSS.d=null;cmRender();window.scrollTo(0,0);
  NS.sync=()=>{const e=$('#nson');if(e)e.textContent=NS.online==null?'–':nsNum(NS.online)};

@@ -28,13 +28,13 @@ function rankSheet(){if(RKS)return;const NL=rnList();rnSeenAll(NL);const l=lvNow
   '<div class="rkst"><div><b id="rklv">'+l+'</b><span>Level</span></div><div><b id="pt">'+st.pts+'</b><span>Punkte</span></div><div><b id="sr">'+st.streak+'</b><span>Serie</span></div></div>'+
   '<p class="rkh">Ränge je Modus</p><div class="rkml">'+Object.keys(MONAME).map(id=>'<span><span>'+MONAME[id]+'</span>'+rkBadge(moRank(id))+'</span>').join('')+'</div>'+
   '<button class="rkall">Meine Ränge &amp; Lernstand</button>'+ // seit 07.12.2026 ein Einstieg: „Mein Lernstand“ ist in „Meine Ränge“ eingegliedert (vorher eigene Zeile #rkls)
-  lsDueHtml()+
+  lsDueHtml()+sprPickHtml()+ // Sprache Deutsch / English (08.12.2026, js/sprache.js)
   rkAcctHtml()+rkResetHtml()+'</div>';
  const close=()=>rkClose();o.querySelector('.rkx').onclick=close;o.onclick=e=>{if(e.target===o)close()};
  o.querySelector('.rkall').onclick=()=>{rkClose();$('#menu').hidden=false;ranks()};
  const on=(q,fn)=>{const e=o.querySelector(q);if(e)e.onclick=fn};
  on('#rkup',()=>{rkClose();$('#menu').hidden=false;rankUp(0,false,NL)});on('#rklogin',()=>{rkClose();cmGo('login')});on('#rkgal',()=>{rkClose();charts()});on('#rkst',()=>{rkClose();statistik()});on('#rkfc',()=>{rkClose();cmGo('fc')});on('#rkhd',()=>{rkClose();cmGo('handle')});
- on('#rkout',async()=>{rkClose();await cmLogout()});on('#psinstb',()=>PUSHBIP&&!pushIOS()?pushInstall():pushHowTo());on('#rkdel',async()=>{if(await cmAcctDelete())rkClose()});rkResetBind(o);
+ on('#rkout',async()=>{rkClose();await cmLogout()});on('#psinstb',()=>PUSHBIP&&!pushIOS()?pushInstall():pushHowTo());on('#rkdel',async()=>{if(await cmAcctDelete())rkClose()});rkResetBind(o);sprPickBind(o);
  const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}};addEventListener('keydown',key,true);
  RKS={o,key,y,btn:document.activeElement};document.documentElement.classList.add('fbo-on');document.body.appendChild(o);o.focus({preventScroll:true});
  if(o.querySelector('#rkpush'))pushPanelFill(o);if(o.querySelector('#rkfcp')&&typeof mcPrivFill==='function')mcPrivFill(o);}
@@ -43,7 +43,7 @@ function rankSheet(){if(RKS)return;const NL=rnList();rnSeenAll(NL);const l=lvNow
 function rkAcctHtml(){if(!CM_ON)return '';const a=rkAcct();
  const inst=typeof pushInstHtml==='function'?pushInstHtml():''; // „Als App installieren“ und „Mitteilungen“ (02.12.2026, js/community/mitteilungen.js)
  if(!a)return '<div class="rkacct"><p class="rkh">Konto</p><p class="mut rksm">Mit Konto: Community ab Gold+, Freunde und Privatchats. Kein Passwort nötig.</p><button class="p" id="rklogin">Anmelden</button>'+inst+'</div>';
- const wait=a.handle&&a.next&&new Date(a.next)>new Date()?new Date(a.next).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'';
+ const wait=a.handle&&a.next&&new Date(a.next)>new Date()?new Date(a.next).toLocaleDateString(LOC,{day:'numeric',month:'long',year:'numeric'}):'';
  return '<div class="rkacct"><p class="rkh">Konto</p>'+
   '<div class="rkrow"><span><span class="rksm mut">@Name</span><b>'+(a.handle?'@'+esc(a.handle):'noch keiner')+'</b><span class="rksm mut">'+(a.handle?wait?'Wieder änderbar ab '+wait:'Änderbar höchstens alle 30 Tage':'Unter diesem Namen finden dich andere')+'</span></span>'+
    '<button id="rkhd"'+(wait?' disabled':'')+'>'+(a.handle?'Ändern':'Wählen')+'</button></div>'+

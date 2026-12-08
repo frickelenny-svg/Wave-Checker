@@ -1728,7 +1728,7 @@ begin
     elsif p_mode = 'pull' and old #> '{progress,streak}' is not null then n := jsonb_set(n, '{progress,streak}', old #> '{progress,streak}');
     end if;
   end if;
-  n := (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(n) e where e.key in ('progress','ranks','daily','rankNew','quiz'));
+  n := (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(n) e where e.key in ('progress','ranks','daily','rankNew','quiz','lang')); -- 'lang': Sprachwahl (08.12.2026)
   insert into public.progress (user_id, data, updated_at) values (me.id, n, now())
   on conflict (user_id) do update set data = excluded.data, updated_at = now();
   return jsonb_build_object('data', n, 'had', had);

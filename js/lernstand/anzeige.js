@@ -25,7 +25,7 @@ const lsSig=()=>lsLoad().l.map(e=>e.i+e.r+(e.x||[]).length+(e.w||'')+(e.g||'')).
 function lsPull(done){if(typeof lsSync!=='function'||typeof lsOff!=='function'||lsOff())return;const h=lsSig();
  lsSync().then(ok=>{if(ok&&lsSig()!==h){const y=window.scrollY;done();window.scrollTo(0,y)}})}
 // ---- Detail eines Musters
-function lsShow(p){const s=lsLoad(),x=lsPat(p,s.l),d=lsDetail(p,s.l),v=$('#view'),fmt=t=>new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'short'});
+function lsShow(p){const s=lsLoad(),x=lsPat(p,s.l),d=lsDetail(p,s.l),v=$('#view'),fmt=t=>new Date(t).toLocaleDateString(LOC,{day:'numeric',month:'short'});
  const sec=(t,h)=>'<div class="card lssec"><h2>'+t+'</h2>'+h+'</div>',none='<p class="mut">Noch keine Fehler erfasst.</p>';
  v.innerHTML='<div class="lsw lsd"><button class="bk" id="lsbk">← Meine Ränge</button><p class="kick">Mein Lernstand</p><h1 class="cmh1">'+lsTitle(p)+'</h1>'+
   '<p class="lsdh">'+lsChip(x.lvl)+lsPctTxt(x)+lsTr(x.trend)+'<span class="mut">'+lsRunden(x.n)+'</span></p>'+
@@ -58,7 +58,7 @@ function lsMiniSvg(e,p,big){const c=e.c;if(!c)return '';const W=big?640:200,H=bi
 function lsZoom(e,p){if(!e)return;const o=document.createElement('div');o.className='fbo lszo';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','lszh');o.tabIndex=-1;
  const rl=(e.x||[]).map(id=>lsRuleName(id,p,e));
  o.innerHTML='<div class="fbo-in"><div class="fbo-top"><h2 id="lszh">'+esc(lsTitle(p))+'</h2><button class="fbx" aria-label="Schließen">'+ICON.x+'Schließen</button></div>'+
-  '<p class="mut">'+new Date(e.t).toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' · '+esc(lsMode(e.m))+' · '+(e.r==='t'?'mit Tipps gelöst':'nicht gelöst')+'</p>'+
+  '<p class="mut">'+new Date(e.t).toLocaleString(LOC,{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' · '+esc(lsMode(e.m))+' · '+(e.r==='t'?'mit Tipps gelöst':'nicht gelöst')+'</p>'+
   '<div class="lszc">'+lsMiniSvg(e,p,true)+'</div>'+(e.w?'<p>Problem-Welle: <b>Welle '+esc(e.w)+'</b> (rot)</p>':'')+(rl.length?'<p>'+rl.map(esc).join('<br>')+'</p>':'')+
   (e.k?'<p><button class="p" id="lszr">Diese Runde nachspielen</button></p>':'')+'</div>';
  const y=window.scrollY,close=()=>{removeEventListener('keydown',key,true);o.remove();document.documentElement.classList.remove('fbo-on');window.scrollTo(0,y)};

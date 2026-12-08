@@ -1032,3 +1032,9 @@ button.rxadd svg{width:18px;height:18px}button.rxadd:hover{color:var(--accent-te
 .rxwho .rxwe{font-size:16px}
 @keyframes rxin{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.rxbar{animation:none}button.rxadd{transition:none}}
+/* Sprache Deutsch / English (08.12.2026, js/sprache.js): Umschalter im Rang-Blatt, Hinweis bei deutschen Lerninhalten bzw. Rechtstexten */
+.sprpick{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding-top:14px;border-top:1px solid var(--line-soft)}.sprpick .rkh{margin:0}
+.sprsw{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--bg)}
+.sprsw button{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.sprsw button[aria-pressed="true"]{background:var(--accent);color:#fff}.sprsw button:disabled{cursor:default}
+.sprnote{margin:0 0 12px;padding:8px 12px;border-radius:12px;background:var(--accent-soft);color:var(--accent-text);font-size:13px;font-weight:600}

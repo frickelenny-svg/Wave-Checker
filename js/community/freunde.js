@@ -25,9 +25,9 @@ const dmH=u=>'@'+esc(String(u&&(u.handle||u.name)||'?'));
 const dmRk=r=>r?'<span class="dmrk r'+r+'">'+RNAME[r]+'</span>':'';
 const dmAv=u=>'<span class="dmav r'+(u.rank||0)+'" aria-hidden="true">'+esc(String(u.handle||u.name||'?').charAt(0).toUpperCase())+'</span>';
 const dmAcct=()=>!!(CMS.me&&!CMS.me.anon);
-function dmTime(ts){const d=new Date(ts),n=new Date(),hm=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+function dmTime(ts){const d=new Date(ts),n=new Date(),hm=d.toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});
  if(d.toDateString()===n.toDateString())return hm;const y=new Date(n);y.setDate(n.getDate()-1);
- return (d.toDateString()===y.toDateString()?'gestern':d.toLocaleDateString('de-DE',{day:'numeric',month:'short'}))+' '+hm}
+ return (d.toDateString()===y.toDateString()?'gestern':d.toLocaleDateString(LOC,{day:'numeric',month:'short'}))+' '+hm}
 const dmSize=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
 
 // Freunde-Symbol (zwei Personen, seit 02.12.2026; vorher Sprechblase) oben in der Community: offene Anfragen + ungelesene Nachrichten (roter Zähler, --notify)
@@ -67,7 +67,7 @@ const dmHdLocal=v=>!v?'hint':/[^A-Za-z0-9_]/.test(v)?'chars':v.length<3?'short':
 const dmHdErrSt=e=>cmMissing(e)?'setup':/network/.test(e&&e.message)?'net':/handle_taken/.test(e&&e.message)?'taken':/handle_bad/.test(e&&e.message)?'bad':'';
 function dmHdStatus(){const H=CMS.hd;if(H.st==='ok')return['✓ @'+esc(H.val)+' ist frei','ok'];const s=DMHST[H.st]||DMHST.hint;return[s[0],s[1]]}
 function dmHandleHtml(){const H=CMS.hd||{mode:'first',st:'hint',val:''},m=CMS.me,ch=H.mode==='change',st=dmHdStatus();
- const wait=ch&&m&&m.handle_next&&new Date(m.handle_next)>new Date()?new Date(m.handle_next).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'';
+ const wait=ch&&m&&m.handle_next&&new Date(m.handle_next)>new Date()?new Date(m.handle_next).toLocaleDateString(LOC,{day:'numeric',month:'long',year:'numeric'}):'';
  return '<div class="cmtop"><button class="pill bk" onclick="dmHdBack()">← Community</button></div>'+
   '<div class="card dmhd"><p class="kick">'+(ch?'Einstellungen':'Einmalig')+'</p><h1 class="cmh1">'+(ch?'@Namen ändern':'Wähle deinen @Namen')+'</h1>'+
   '<p class="mut">Unter diesem Namen können andere dich finden und dir eine Freundschaftsanfrage schicken.</p>'+

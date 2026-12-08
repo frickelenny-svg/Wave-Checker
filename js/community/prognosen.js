@@ -28,8 +28,8 @@ function fcNum(s){let t=String(s||'').replace(/[\s'’]/g,'');if(!t)return NaN;
  if(t.includes(',')&&t.includes('.'))t=t.replace(/\./g,'').replace(',','.');else if(t.includes(','))t=t.replace(/,/g,'.');
  else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');
  return /^\d*\.?\d+$/.test(t)?parseFloat(t):NaN}
-const fcFmt=v=>{const x=+v;return Number.isFinite(x)?x.toLocaleString('de-DE',{maximumFractionDigits:x>=100?2:x>=1?4:6}):'–'};
-const fcDate=ts=>new Date(ts).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'});
+const fcFmt=v=>{const x=+v;return Number.isFinite(x)?x.toLocaleString(LOC,{maximumFractionDigits:x>=100?2:x>=1?4:6}):'–'};
+const fcDate=ts=>new Date(ts).toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'});
 const fcShort=f=>f.market==='crypto'?f.symbol.replace(/USD$/,''):f.symbol;
 
 // ---------------------------------------------------------------- Formular in „Neuer Beitrag“
@@ -39,9 +39,9 @@ const fcShort=f=>f.market==='crypto'?f.symbol.replace(/USD$/,''):f.symbol;
 const fcCur=(symbol,market)=>market==='fx'&&/^[A-Z]{6}$/.test(symbol)?symbol.slice(3):'USD'; // wie currency() in der Edge Function
 const fcCurOf=F=>F.px&&F.sym&&F.px.sym===F.sym.symbol&&F.px.cur||(F.sym?fcCur(F.sym.symbol,F.sym.market):'USD');
 const fcP=F=>F.px&&F.sym&&F.px.sym===F.sym.symbol&&F.px.p>0?F.px.p:0;
-const fcTime=ts=>new Date(ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr';
+const fcTime=ts=>new Date(ts).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'})+' Uhr';
 function fcPct(F,k){const p=fcP(F),v=fcNum(k==='tg'?F.target:F.inval);if(!(p>0)||!(v>0))return '';const x=(v/p-1)*100;
- return (x>0?'+':x<0?'−':'±')+Math.abs(x).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' % zum Kurs'}
+ return (x>0?'+':x<0?'−':'±')+Math.abs(x).toLocaleString(LOC,{minimumFractionDigits:1,maximumFractionDigits:1})+' % zum Kurs'}
 // Fehler je Feld: nur für Felder, die man schon verlassen hat (tch), bzw. alle nach „Posten“ (show)
 function fcFE(F,all){const o={tg:'',iv:''},p=fcP(F),dn=F.dir==='down',R=dn?'„fällt“':'„steigt“',t=fcNum(F.target),i=fcNum(F.inval),tch=F.tch||{};all=all||F.show;
  const chk=(k,raw,v,name,above)=>{if(!(all||tch[k])||!String(raw||'').trim())return;

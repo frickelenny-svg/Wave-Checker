@@ -138,7 +138,7 @@ function ffAdmHtml(){const L=CMS.ff;
  if(!L)return h+cmLoading;
  if(!L.length)return h+'<p class="mut cmempty">'+(CMS.ffDone?'Noch nichts erledigt.':'Keine offenen Meldungen.')+'</p>';
  return h+L.map(x=>'<div class="card cmad ffad" data-ffr="'+x.id+'"><p class="cmby"><span><b>'+esc(x.who||'Gast')+'</b> · '+esc((PAT[x.pattern]||{}).title||x.pattern||'')+'</span><span class="mut">'+
-  esc(new Date(x.at).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}))+'</span></p>'+
+  esc(new Date(x.at).toLocaleString(LOC,{dateStyle:'short',timeStyle:'short'}))+'</span></p>'+
   '<p class="cmtitle ffans">„'+esc(x.answer)+'“</p>'+
   '<p class="mut">Erwartet: '+esc(ffRegel(x.rule))+' <span class="ffid">('+esc(x.rule)+')</span></p>'+
   '<p class="mut">Welle '+esc(x.chosen||'–')+' gewählt, gesucht '+esc(x.wave||'–')+' · '+esc(FFVD[x.verdict]||x.verdict)+'</p>'+
@@ -154,7 +154,7 @@ function ffAdmCopy(id){const x=(CMS.ff||[]).find(q=>q.id===id);if(!x)return;
 function fehlerTexte(){
  $('#menu').hidden=false;window.scrollTo(0,0);const a=ffLogGet().slice().reverse(),ent={offen:'ohne Entscheidung',meinte:'„Das meinte ich“',daneben:'„Lag daneben“'};
  $('#view').innerHTML='<div class="card"><h2>Nicht erkannte Antworten</h2><p class="mut">„Fehler finden“ Schwer, nur auf diesem Gerät gespeichert ('+a.length+'). Zum Ergänzen der Begriffe in fehler-schluesselwoerter.json nach dem Thema suchen.</p>'+
-  (a.length?a.map(x=>'<div class="ffitem"><p class="mut">'+esc(new Date(x.d).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}))+' · '+esc(x.m||'')+' · Welle '+esc(x.w||'')+' · '+(ent[x.e]||'')+'</p><p><b>„'+esc(x.t||'')+'“</b></p><p class="mut">Gesucht: '+esc(x.th||'')+'</p></div>').join(''):'<p>Noch keine.</p>')+
+  (a.length?a.map(x=>'<div class="ffitem"><p class="mut">'+esc(new Date(x.d).toLocaleString(LOC,{dateStyle:'short',timeStyle:'short'}))+' · '+esc(x.m||'')+' · Welle '+esc(x.w||'')+' · '+(ent[x.e]||'')+'</p><p><b>„'+esc(x.t||'')+'“</b></p><p class="mut">Gesucht: '+esc(x.th||'')+'</p></div>').join(''):'<p>Noch keine.</p>')+
   '<p><button class="p" id="ffcp" '+(a.length?'':'disabled')+'>Als Text kopieren</button><button id="ffcl" '+(a.length?'':'disabled')+'>Liste leeren</button><button onclick="home()">Zurück</button></p><p class="mut" id="ffmsg"></p></div>'+
   (typeof CM_ON!=='undefined'&&CM_ON?'<div class="card"><h2>Gemeldet: „Wertung falsch?“</h2><p class="mut">Die Meldungen aller Spieler stehen jetzt in der Community unter Moderation → Wertungen (nur für den Admin).</p><button onclick="community({adm:\'ff\'})">Gemeldete Wertungen öffnen</button></div>':'');
  $('#ffcp').onclick=()=>{const t=JSON.stringify(ffLogGet(),null,1);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#ffmsg').textContent='Kopiert.',()=>{$('#ffmsg').innerHTML='<textarea rows="6" style="width:100%">'+esc(t)+'</textarea>'})};

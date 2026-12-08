@@ -1,0 +1,4 @@
+{
+ "_anleitung": "Englische Texte. Schlüssel = deutscher Text aus dem Code (genau so geschrieben), Wert = englischer Text. {0}, {1} … stehen für Zahlen, Namen usw. und dürfen umgestellt werden. Fehlt ein Eintrag, bleibt der deutsche Text stehen. Übersicht: docs/sprache.md, Fachbegriffe: docs/glossar-de-en.md.",
+ "Wave Checker – Elliott-Wellen trainieren": "Wave Checker – Elliott Wave Trainer"
+}
