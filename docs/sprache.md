@@ -1,6 +1,20 @@
 # Englische Version (seit 08.12.2026, Lenny)
 
-Etappe 1 von 3: Grundgerüst und Oberfläche. Lerninhalte (Lernversion, Tutorials, Quiz) folgen später. Glossar zum Prüfen: [glossar-de-en.md](glossar-de-en.md).
+Etappe 1 von 3: Grundgerüst und Oberfläche. Etappe 2 (08.12.2026): Lerninhalte (Lernversion, Tutorials, Quiz, Erklärtexte der Modi, Ziele von „Why? See rule“).
+Glossar: [glossar-de-en.md](glossar-de-en.md). Prüfliste mit 20 Regelsätzen Deutsch neben Englisch: [uebersetzung-pruefen.md](uebersetzung-pruefen.md).
+
+## Lerninhalte (Etappe 2)
+
+- Eigene englische Dateien, inhaltlich identisch, geladen je nach `LANG`: `lernen/regelwerk-lernversion.en.md` (`LMD` in `js/ui/lernen.js`),
+  `quiz/fragen.en.json` (nur frage, antworten, erklaerung je id; Rest aus `quiz/fragen.json`), `tutorials.en.json` (gleicher Aufbau),
+  `regel-anker.en.json` (`WHYF` in `js/ui/warum.js`). **Änderung an einer deutschen Datei → englische ebenso** (`tests/lerninhalte-en.js` prüft Vollständigkeit).
+- Kapitel und Unterkapitel werden im Code weiter mit den deutschen Überschriften angesprochen (Quiz-Abschnitte, Blitz, „Jetzt üben“, `UEBEN`, `QUIZKAP`);
+  `lrnEn` mit der Tabelle `LRN_EN` (`js/ui/lernen.js`) übersetzt sie für die Suche. **Neue Überschrift → Eintrag in `LRN_EN`.**
+- Stufen-Abzeichen erkennen auch „Rule“, „Warning sign“, „Rule of thumb“ (`lvLi`).
+- Lerninhalte stehen in `SPRLRN` (`translate="no" lang="en"` bzw. wie bisher `lang="de"`): Sie werden nie nachgeschlagen, kommen schon fertig.
+- „Fehler finden“: „In the chart: …“ aus `ffKonkretEn` (eigene Sätze, `js/modi/fehler-finden.js`; **neue Regel → Satz in `ffKonkret` und `ffKonkretEn`**),
+  Schwer „The rule in simple words“ und „In other words“ aus `einfach_en`/`anders_en` in `fehler-schluesselwoerter.json`. Musternamen an den Wellen über `labTx`.
+- Regeltexte, Tipps 1–3 und Befunde der Modi kommen wie in Etappe 1 aus `lang/en.json`; „Harte Orientierung:“ heißt „Warning sign:“.
 
 ## Wie es funktioniert
 
@@ -21,9 +35,8 @@ Etappe 1 von 3: Grundgerüst und Oberfläche. Lerninhalte (Lernversion, Tutorial
 ## Was nicht übersetzt wird
 
 - Alles in einem Element mit `translate="no"` (und darin). Kurzform: `SPRDE` = `' translate="no" lang="de"'`.
-  Genutzt für Lernversion (`js/ui/lernen.js`), Quizfrage und -erklärung (`js/modi/quiz.js`), Tutorial-Texte (`js/ui/tutorial.js`),
-  Impressum und Datenschutz (`js/ui/rechtliches.js`). Die Community-Regeln werden übersetzt.
-- Hinweise davor: `sprNoteLearn()` „Learning content coming soon in English“, `sprNoteLegal()` „Legal notice in German“ (bei Deutsch leer).
+  Genutzt für Impressum und Datenschutz (`js/ui/rechtliches.js`). Die Community-Regeln werden übersetzt. Lerninhalte: `SPRLRN` (siehe oben).
+- Hinweis davor: `sprNoteLegal()` „Legal notice in German“ (bei Deutsch leer). Der Hinweis „Learning content coming soon in English“ ist seit Etappe 2 weg.
 - **Inhalte von Nutzern** (Titel, Texte, Kommentare, Privatnachrichten, Chart-Titel, Notizen): Klassen in `SPR_USER`. **Neue Stelle mit
   Nutzertext → Klasse dort ergänzen**, sonst würde z. B. ein Beitrag mit dem Titel „Neu“ zu „New“.
 - `TEXTAREA`, `SCRIPT`, `STYLE`, editierbare Elemente.
@@ -60,3 +73,6 @@ neben den deutschen in denselben Gruppen (rund 1.400). Neue Formulierungen dort 
   „no new low/high“ bei FR-3, W4-3), Umschalter mit echtem Tipp, Neuladen, Konto, zweites Gerät.
 - `node tests/fehler-text-en.js` (ohne Browser, rund 1 s): alle 37 Regeln mit englischen Formulierungen, gemischte Sprache, vage Antworten.
 - `node tests/fehler-text.js` muss weiter bestehen (deutsche Formulierungen).
+- `node tests/lerninhalte-en.js` (Playwright, Handy 390/PC, Etappe 2): Dateien vollständig (Lernversion gleich aufgebaut, Quiz-ids, Tutorial-ids, Regel-Anker),
+  Lernversion englisch mit Abzeichen, alle „Why? See rule“-Links (jede Regel, auch je Muster) mit echtem Tipp, ganze Quiz-Runde, jedes Tutorial, „Fehler finden“
+  mit allen Regeln, keine deutschen Reste, nichts breiter als 390 px; Deutsch unverändert (deutsche Datei, deutsche Sprungziele, deutsches Tutorial).
