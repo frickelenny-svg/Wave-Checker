@@ -442,6 +442,11 @@ laufen** (`posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `pr
   Abbrechen mit/ohne Rückfrage, Handy/iPad mit halbem sichtbarem Bereich (Tastatur), Layout Handy/PC, Kontrast hell/dunkel.
 
 ## Arbeitsweise
+- **Zweisprachigkeit (feste Regel, seit 09.12.2026, Lenny):** Jede Änderung an sichtbaren Texten (neu, geändert, gelöscht) wird immer gleichzeitig in
+  lang/de.json und lang/en.json gemacht, ebenso in den englischen Lerninhalten und Schlüsselwortlisten. Englische Fachbegriffe nach docs/glossar-de-en.md.
+  Vor jedem Commit prüfen, dass kein Schlüssel nur in einer Sprache existiert: `node tests/sprache-schluessel.js` (ohne Browser, unter 1 s; prüft lang/,
+  Tutorials, Quiz, Sprungziele, `einfach`/`anders` in fehler-schluesselwoerter.json, Platzhalter `{0}`). Läuft bei jedem Testlauf mit (`tests/typ.js`,
+  `tests/community/pg.js` melden Befunde als Warnung).
 - Texte in der App auf Deutsch, Anrede „du“. Kommentare im Code ebenfalls Deutsch, mit Datum und „Lenny“ bei Umbauten.
 - Testen mit Playwright (Chromium ist vorinstalliert), immer auf Handy (iPhone), iPad (Touch) und PC (Maus).
   `PGS` (globale Variable) gibt Testzugriff auf die laufende Runde von „Wie geht es weiter?“:

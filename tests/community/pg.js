@@ -42,3 +42,5 @@ async function makeDb() {
   return { db, as, rpc, grpc, user };
 }
 module.exports = { makeDb };
+// Zweisprachigkeit (09.12.2026, Lenny): auch bei den Datenbank-Tests melden, wenn ein Schlüssel nur in einer Sprache existiert
+require('../sprache-schluessel').warnen();

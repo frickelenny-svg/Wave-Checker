@@ -8,3 +8,5 @@ const TYP = {
   '.webmanifest': 'application/manifest+json'
 };
 module.exports = p => TYP[(p.match(/\.[a-z0-9]+$/i) || [''])[0].toLowerCase()] || 'application/octet-stream';
+// Zweisprachigkeit (09.12.2026, Lenny): bei jedem Testlauf prüfen, ob ein Schlüssel nur in einer Sprache existiert (meldet, bricht nicht ab)
+require('./sprache-schluessel').warnen();
