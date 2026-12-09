@@ -22,7 +22,8 @@ Blitz: ein Versuch. Gesamt = Summe; Gleichstand → kürzere Gesamtzeit (Summe d
 - Edge Function `supabase/functions/marathon/index.ts` (Verify JWT aus). Aktionen `state`, `start`, `ready`, `open`, `try`, `quit`, `claim`. Der Browser schickt nur
   Antworten, Tipps und Zeitpunkte, nie Punkte; die Function erzeugt die Runde aus dem Seed und prüft mit derselben Logik (`recogChk`, `ffHardOk` mit
   `fehler-schluesselwoerter.json`, `pgLeichtOk`).
-- Die App-Dateien sind in `supabase/functions/marathon/logik.js` gebündelt: **nach jeder Änderung an Regeln, Generatoren, Prüfungen oder der Begriffsdatei
+- Die App-Dateien sind unten in `supabase/functions/marathon/index.ts` gebündelt (zwischen `LOGIK-START` und `LOGIK-END`; die Function ist damit eine
+  einzige Datei, das Dashboard lädt beim Deployen nur `index.ts` hoch): **nach jeder Änderung an Regeln, Generatoren, Prüfungen oder der Begriffsdatei
   `node tools/marathon-logik.js` ausführen und die Function neu deployen.** `tests/marathon-db.js` meldet ein veraltetes Bündel.
 - Tabellen (`schema.sql`, Abschnitt „EW-Marathon“): `marathon_runs` (Läufe, nicht lesbar), `marathon_results` (Rangliste, lesbar für alle), `marathon_cfg`
   (Testverschiebung). Schreiben nur die `mt_srv_*`-Funktionen mit der Service-Rolle. Lesen: `marathon_board`, `marathon_weeks`, `marathon_badges`.

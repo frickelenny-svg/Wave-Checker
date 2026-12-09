@@ -24,7 +24,7 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
   const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m); } };
   const D = await makeDb(), IMG = new Map(), errs = [];
   const FN = await import(pathToFileURL(path.join(ROOT, 'supabase/functions/marathon/index.ts')).href);
-  const { SRC, FFJ } = await import(pathToFileURL(path.join(ROOT, 'supabase/functions/marathon/logik.js')).href);
+  const { SRC, FFJ } = FN; // Bündel steht in index.ts
   const L = new Function('FFJ_DATA', SRC.replace('return{MT_CFG', 'return{PGKOF,MT_CFG'))(FFJ);
   const ENV = { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_test' };
   const J = (s, b) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });

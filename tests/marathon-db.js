@@ -1,6 +1,6 @@
 // Test „EW-Marathon“ ohne Browser (09.12.2026, Lenny): supabase/schema.sql in PGlite (wie tests/community-db.js) und die echte Edge Function
-// supabase/functions/marathon/index.ts (Node streicht die Typen) mit der gebündelten App-Logik (logik.js).
-// Prüft: logik.js aktuell, Woche/Seed (gleiche Runden für alle, neue Woche = neue Runden), Gast und Konto ganz durch, Punkte (Tipps, Fehlversuche,
+// supabase/functions/marathon/index.ts (Node streicht die Typen) mit der gebündelten App-Logik (unten in index.ts).
+// Prüft: Bündel aktuell, Woche/Seed (gleiche Runden für alle, neue Woche = neue Runden), Gast und Konto ganz durch, Punkte (Tipps, Fehlversuche,
 // „Das meinte ich“ + Auswahl richtig/falsch, Blitz), Reihenfolge (Etappe erst nach „bereit“, keine Runde überspringen), zweiter Versuch verhindert,
 // Neuladen mitten in Etappe 2 (angefangene Runde falsch, weiter an derselben Stelle), bewusst beenden, Gast trägt sich nach der Anmeldung ein
 // (erstes Ergebnis zählt), manipulierte Punkte und direkte Schreibzugriffe abgelehnt, Rangliste (Platz, Gleichstand nach Zeit, Teilnehmer),
@@ -17,12 +17,12 @@ const ROOT = path.join(__dirname, '..');
   const rej = async (p, code, m) => { try { await p; ok(false, m + ' (kein Fehler)'); } catch (e) { ok(!code || String(e.message).includes(code), m + ': ' + e.message); } };
 
   // ---- 0) Bündel aktuell
-  const { bauen, OUT } = require('../tools/marathon-logik');
-  ok(fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === bauen(), 'supabase/functions/marathon/logik.js ist nicht aktuell: node tools/marathon-logik.js');
+  const { aktuell } = require('../tools/marathon-logik');
+  ok(aktuell(), 'Bündel in supabase/functions/marathon/index.ts ist nicht aktuell: node tools/marathon-logik.js');
 
   const D = await makeDb(), q = async (s, a) => plain((await D.db.query(s, a || [])).rows);
   const FN = await import(pathToFileURL(path.join(ROOT, 'supabase/functions/marathon/index.ts')).href);
-  const { SRC, FFJ } = await import(pathToFileURL(path.join(ROOT, 'supabase/functions/marathon/logik.js')).href);
+  const { SRC, FFJ } = FN; // Bündel steht in index.ts
   const L = new Function('FFJ_DATA', SRC.replace('return{MT_CFG', 'return{PGKOF,MT_CFG'))(FFJ); // Testinstanz mit Zugriff auf PGKOF
   const ENV = { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_test' };
   const J = (s, b) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });

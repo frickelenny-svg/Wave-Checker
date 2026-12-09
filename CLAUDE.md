@@ -84,7 +84,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | EW-Marathon: Punkte und Ablauf (`MT_CFG`, einzige Stelle), Woche (`mtWeek`), Runden aus dem Wochen-Seed (`mtGen`), Prüfung (`mtJudge`, `mtPts`); auch auf dem Server | `js/marathon/wertung.js` |
 | EW-Marathon: Oberfläche (`marathon`, `ewmStart`, `ewmReady`, `ewmPlay`, `ewmEnd`, `ewmArchive`), Dialog beim Verlassen (`ewmAsk`), Fortsetzen (`ewmBoot`), Gast eintragen (`ewmClaimSoon`), Kachel (`ewmTileHtml`), Abzeichen, Teilen | `js/marathon/marathon.js` |
 | „Wie geht es weiter?“ Leicht prüfen ohne Oberfläche (`pgLeichtOk`, `pgPruefer`), auch auf dem Server | `js/modi/prognose-pruefen.js` |
-| EW-Marathon: Edge Function (Wertung) und gebündelter App-Code (`node tools/marathon-logik.js`) | `supabase/functions/marathon/`, `tools/marathon-logik.js` |
+| EW-Marathon: Edge Function (Wertung), App-Code unten in `index.ts` gebündelt (`node tools/marathon-logik.js`, eine Datei fürs Dashboard) | `supabase/functions/marathon/`, `tools/marathon-logik.js` |
 | Start der App, Menü-Knopf um die Modus-Funktionen, `TUTS` | `js/start.js` |
 
 `js/modi/prognose.js` ist eine einzige Funktion `progn` (rund 920 Zeilen), weil alle Teile denselben Zustand teilen (Ansicht, Punkte, Bild);
