@@ -74,12 +74,12 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
  if(!D)fbRound('recog-schwer',{}); // Startwert der Runde (Feedback, 30.11.2026); Tagesaufgabe: daily()
  const keys=Object.keys(PAT).filter(k=>!PAT[k].noRecog),P=D?D.P:PAT[typeof k0==='string'&&PAT[k0]?k0:keys[Math.floor(Math.random()*keys.length)]],R=D?D.R:makeRound(P,null),
   m={z:D&&D.z!=null?D.z:null,sel:D&&D.sel?D.sel.slice():[],tips:D?D.tips:0,failed:D?D.tries>0:false,done:false};
- const Z=()=>ZW[m.z],pic=()=>draw({...R,P:{labels:Z()?Z().labels:[]}},m.sel,false,null);tutCtx(D?'daily':'recog-schwer',D?daily:()=>recogHard(),{R,m,P}); // nackter Chart, Beschriftung nur an gesetzten Punkten
- const fail=(html,o)=>{m.failed=true;m.sig=JSON.stringify([m.z,m.sel]);if(st.streak)st.streak=0,stats();if(D){D.tries++;D.save()}lsFail(m,{p:P.key,c:lsMini(R.pr,R.piv,P.labels),...o});return html}; // Lernstand (05.12.2026) // m.sig: Prüfen bleibt gesperrt, bis sich etwas ändert (Doppeltipp kostet keinen Versuch) // Tagesaufgabe: jeder Fehlversuch zählt
+ const Z=()=>ZW[m.z],pic=()=>draw({...R,P:{labels:Z()?Z().labels:[]}},m.sel,false,null);if(!(D&&D.mt))tutCtx(D?'daily':'recog-schwer',D?daily:()=>recogHard(),{R,m,P}); // nackter Chart, Beschriftung nur an gesetzten Punkten
+ const fail=(html,o)=>{m.failed=true;m.sig=JSON.stringify([m.z,m.sel]);if(st.streak&&!(D&&D.mt))st.streak=0,stats();if(D){D.tries++;D.save()}lsFail(m,{p:P.key,c:lsMini(R.pr,R.piv,P.labels),...o});return html}; // Lernstand (05.12.2026) // m.sig: Prüfen bleibt gesperrt, bis sich etwas ändert (Doppeltipp kostet keinen Versuch) // Tagesaufgabe: jeder Fehlversuch zählt
  const render=fb=>keepView(m,()=>render0(fb)),render0=(fb)=>{ // keepView: kein Verrutschen beim Punktsetzen (26.11.2026)
   const z=Z(),n=z?z.labels.length:0;
   if(D&&!m.done){D.z=m.z;D.sel=m.sel.slice();D.fb=(fb||'').replace(/<button id="tip">[^<]*<\/button>/,'');D.save()} // Stand der Tagesaufgabe merken
-  $('#view').innerHTML='<p class="kick">'+(D?'Tagesaufgabe #'+D.no+' · Versuch '+Math.min(3,D.tries+1)+' von 3':'Muster erkennen · Schwer')+'</p><p class="task">'+(D?'':'Zähle den Chart selbst. ')+(z?'Zählweise '+z.name+': Tippe nacheinander die Punkte '+z.labels.map(L0).join(', ')+' auf den Chart. Gesetzte Punkte kannst du anfassen und verschieben. Nächster Punkt: <span class="nextpt">'+(m.sel.length<n?L0(z.labels[m.sel.length]):'fertig')+'</span>':'Wähle zuerst die Zählweise.')+'</p>'+
+  $('#view').innerHTML='<p class="kick">'+(D&&D.mt?t('Versuch {0} von {1}',Math.min(3,D.tries+1),3):D?'Tagesaufgabe #'+D.no+' · Versuch '+Math.min(3,D.tries+1)+' von 3':'Muster erkennen · Schwer')+'</p><p class="task">'+(D?'':'Zähle den Chart selbst. ')+(z?'Zählweise '+z.name+': Tippe nacheinander die Punkte '+z.labels.map(L0).join(', ')+' auf den Chart. Gesetzte Punkte kannst du anfassen und verschieben. Nächster Punkt: <span class="nextpt">'+(m.sel.length<n?L0(z.labels[m.sel.length]):'fertig')+'</span>':'Wähle zuerst die Zählweise.')+'</p>'+
    '<div class="chart">'+pic()+'</div><div class="card"><b>Zählweise</b><br>'+ZW.map((w,i)=>'<button data-z="'+i+'" class="'+(m.z===i?'on':'')+'" '+(m.done?'disabled':'')+'>'+w.name+' · '+w.hint+'</button>').join('')+'</div>'+
    (z?'<div class="dock"><button class="p" id="chk" '+(m.sel.length<n||m.done||m.sig===JSON.stringify([m.z,m.sel])?'disabled':'')+'>Prüfen</button><button id="und" '+(m.done?'disabled':'')+'>Rückgängig</button><button id="rst" '+(m.done?'disabled':'')+'>Neu setzen</button></div>':'')+
    '<div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
@@ -94,7 +94,7 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
  };
  const verify=()=>{
   const z=Z(),n=z.labels.length,c=recogChk(P,R,m.z,m.sel); // Prüfung ohne Oberfläche, auch für den EW-Marathon (09.12.2026)
-  if(D&&D.mt)D.mt.tryR({z:m.z,sel:m.sel.slice(),tips:m.tips},!c.k); // EW-Marathon: Antwort an den Server (wertet selbst)
+  if(D&&D.mt)D.mt.tryR({z:m.z,sel:m.sel.slice()},m.tips,!c.k); // EW-Marathon: Antwort an den Server (wertet selbst)
   if(c.k==='n')return render(fail('<p class="bad">Noch nicht ganz.</p><p>Die Zählweise '+z.name+' passt nicht zu diesem Chart. Zähle die großen Wendepunkte: Wie viele Wellen hat der Chart? Wähle dann eine andere Zählweise.</p>'));
   // Passt die Zählweise grundsätzlich? Geprüft an den echten Wendepunkten, bevor es um einzelne Punkte geht (Lenny, 26.10.2026)
   if(c.k==='zw')return render(fail('<p class="bad">Noch nicht ganz.</p><p>Die Zählweise '+z.name+' passt nicht zu diesem Chart. Achte auf den Aufbau der Wellen: Welche sind dreiteilig, welche fünfteilig? Wähle dann eine andere Zählweise.</p>'));
@@ -107,7 +107,8 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
    const rank=x=>({subs:300,struct:200,rules:100})[x.r.kind]+(x.r.f?x.r.f.length:0)-(x.Q===P?.5:0),bst=res.sort((a,b)=>rank(a)-rank(b))[0];
    fail('',bst.r.f&&bst.Q===P?{x:bst.r.f,w:lsWave(bst.r.f[0],P.key)}:{}); // Lernstand: Regeln nur, wenn sie zum generierten Muster gehören
    return tipUI(bst);}
-  m.done=true;m.ok=okQ;if(D)D.solvedNow(m.tips);const gain=Math.max(8,20-6*m.tips)-(m.failed?4:0);
+  m.done=true;m.ok=okQ;if(D&&D.mt){lsOk(m,{p:P.key});return render('<p class="ok">'+t('Regelkonform!')+'</p>')} // EW-Marathon: Punkte vom Server, keine Bonusfrage
+  if(D)D.solvedNow(m.tips);const gain=Math.max(8,20-6*m.tips)-(m.failed?4:0);
   if(!m.failed)st.streak++;st.pts+=gain;stats();exSolved(P.key,m.tips,true);lsOk(m,{p:P.key});if(!D)pathMark('recog'); // Rang: Schwer bzw. Tagesaufgabe; Lernstand
   bonus('<p class="ok">Regelkonform! +'+gain+' Punkte</p>');
  };

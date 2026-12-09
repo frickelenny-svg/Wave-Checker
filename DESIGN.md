@@ -407,6 +407,19 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
   Name 11 px in Rangfarbe, ohne Rang „ohne Rang“ in `--muted`), unten Titel (Bricolage 700, 15 px) und ein kurzer Satz (12 px `--muted`).
 - Lernbereich: Reiter „Regelwerk · Quiz“ als Segment-Schalter (`.ltabs`, Pille `--chip`, aktiver Reiter weiß mit `--accent-text`).
 
+## EW-Marathon (seit 09.12.2026, Lenny, Vorlage „EW-Marathon“)
+- Kopf über jeder Marathon-Seite (`.ewmh`): Kicker „EW-MARATHON · KW 50“, Titel, vier Balken (Etappen) 6 px hoch: fertig grün `--mtok`, aktuell `--accent`,
+  offen `--mtpend` (#C9D7F5). In Runden darunter „Modus · Stufe“, „Runde x / y“ und „Punkte gesamt“ (fett).
+- Start: Karte „Diese Woche“ mit „endet in X Tagen · Mo 0 Uhr“, Etappen mit nummerierten Kreisen (`--accent-soft`), Hinweistext, Knopf „Marathon starten“
+  (Handy volle Breite, ≥ 48 px). Darunter Rangliste, Link „Archiv vergangener Wochen“.
+- Bereit-Seite: „✓ Etappe N geschafft: …“ grün, Kicker „ETAPPE X VON 4“, Titel, „Bisher: N Punkte“, Pausen-Hinweis, „Ich bin bereit“.
+- Ergebnis: große Zahl (Bricolage 800), „Punkte · Platz x von n“; Gast-Kasten gelb (`--mtgb` #FFF6DA, Schrift `--mtgt` #6B5200).
+- Rangliste: Zeilen mit Platz-Kreis (1 Gold `--r3`, 2 Silber `--r2`, 3 Bronze `--r1`, dunkle Ziffer), eigene Zeile `--accent-soft` mit Rand 1,5 px `--accent`,
+  Gast gestrichelt „Du (Gast, nicht eingetragen)“. Teilnehmerzahl rechts oben.
+- Kachel auf der Startseite (`.ewmtile`): blauer Verlauf #1E5EFF → #1238C9, weiße Schrift, weiße Pille „Mitmachen“; Countdown „endet in X Tagen“.
+- Dialog beim Verlassen (`.ewmdlg`): Karte mittig, „Weiterspielen“ (primär, Fokus) und „Beenden“.
+- Während einer Runde ist „So geht's“ ausgeblendet, nach dem Rundenende Chart und Leiste gesperrt (`.ewmlock`), Ergebnis-Karte mit „Weiter“.
+
 ## Übersetzen (seit 09.12.2026, Lenny)
 - Unter einem fremdsprachigen Beitrag, Kommentar bzw. in der Sprechblase einer Privatnachricht eine kleine Zeile `.trw`: Text-Knopf `.trb` in `--accent-text`,
   unterstrichen, ohne Rahmen, mind. 32 px hoch (Fingerfläche), 13 px. Nach dem Übersetzen „Übersetzt mit DeepL“ (`.trn`, `--muted`) · „Original anzeigen“.

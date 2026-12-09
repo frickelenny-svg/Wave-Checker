@@ -147,7 +147,7 @@ if(window.visualViewport)visualViewport.addEventListener('resize',()=>{ffVVH();f
 // „Wertung falsch?“ (07.12.2026, Lenny): kleiner Link nach jeder Auswertung in Schwer. Ein Tipp schickt Antwort, erwartete Regel, Welle, Wertung
 // und den Chart-Code (wie ?chart=, nachbaubar) an Supabase (ff_report, Tabelle ff_reports, lesen nur der Admin). Nur mit Community (CM_ON), nie in der Übungsrunde.
 const ffCode=()=>{try{const R=FBREG||{},g=R.get?R.get():null;return fbB64(JSON.stringify({v:1,m:FB.m,a:FB.a,s:FB.s,p:g,k:R.k||FB.a.k}))}catch(_){return ''}};
-const ffRepOn=()=>typeof CM_ON!=='undefined'&&CM_ON&&!(FB&&FB.tut);
+const ffRepOn=()=>typeof CM_ON!=='undefined'&&CM_ON&&!(FB&&FB.tut)&&!FFMT; // nicht im EW-Marathon
 const ffRepHtml=()=>ffRepOn()?'<p class="ffrep"><button type="button" class="ffrepb" id="ffrep" aria-describedby="ffrept">Wertung falsch?</button><span class="mut" id="ffrept" hidden>Schickt deine Antwort, die gesuchte Regel und den Chart an uns (angemeldet mit deinem Namen). So verbessern wir die Prüfung.</span></p>':'';
 function ffRepBind(d){const b=$('#ffrep');if(!b)return;
  b.onclick=async()=>{const t=$('#ffrept');if(!b.dataset.ask){b.dataset.ask=1;t.hidden=false;b.textContent='Wertung melden';b.classList.add('on');return}
@@ -199,6 +199,9 @@ document.addEventListener('keydown',e=>{if(e.code==='KeyF'&&e.altKey&&e.shiftKey
 // Runde von „Fehler finden“ erzeugen (09.12.2026, Lenny, aus findSub herausgelöst für den EW-Marathon: Browser und Edge Function erzeugen
 // dieselbe Runde mit derselben Funktion). Rückgabe: P, SR (alle möglichen Regeln), all (Regeln je Welle), o (gewollter Verstoß), R, id, wv, inv.
 let FFPRE=null; // vorgegebene Runde für den nächsten Aufruf von findSub (EW-Marathon, 09.12.2026)
+// EW-Marathon (09.12.2026, Lenny): {send(a) → Promise mit dem Urteil des Servers}. Dann wertet der Server; nicht erkannt zeigt keine Lösung,
+// nur „Nicht erkannt“ und „Das meinte ich“, danach drei Regeln; erst nach der Auswahl die Lösung (js/marathon/marathon.js, ewmFind/ewmFindEnd).
+let FFMT=null;
 function ffGen(key,want){
  const P=PAT[key],IM=PAT.imp,sub5=['IMP-1','IMP-2','IMP-3'],imp=key==='imp';
  const SR={}; // alle möglichen Regeln: Hauptebene unter der Regel-ID, Teilstruktur mit Präfix „s:“
@@ -251,14 +254,15 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  if(hard&&!FFJ){$('#view').innerHTML='<p class="kick">Fehler finden · Schwer</p><p class="mut">Lädt …</p>';
   return ffLoad().then(ok=>ok?findSub(key,'schwer',want):($('#view').innerHTML='<div class="card"><p class="bad">Die Begriffsliste für „Schwer“ konnte nicht geladen werden.</p><p>Prüfe die Internetverbindung oder spiele „Leicht“.</p><p><button class="p" id="ffl">Leicht spielen</button><button onclick="home()">Zurück</button></p></div>',$('#ffl').onclick=()=>findSub(key,'leicht')))}
  fbRound(hard?'find-schwer':'find',want?{k:key,l:hard?'schwer':'leicht',w:want}:{k:key,l:hard?'schwer':'leicht'}); // Startwert der Runde (Feedback, 30.11.2026)
- const G=FFPRE||ffGen(key,want);FFPRE=null;const {P,SR,all,o,R,tries}=G; // FFPRE: vorgegebene Runde (EW-Marathon)
+ const G=FFPRE||ffGen(key,want);FFPRE=null;const MT=FFMT; // MT: EW-Marathon
+ const {P,SR,all,o,R,tries}=G; // FFPRE: vorgegebene Runde (EW-Marathon)
  const id=o.id,m={w:null,r:null},wv=G.wv,inv=G.inv; // inv: alle beteiligten Wellen, jede zählt als richtig
  // Lernstand (05.12.2026): gefunden = richtig, übersehen (falsch, „Ich weiß nicht“, „Lag daneben“) = falsch mit der gesuchten Regel; „Das meinte ich“ = mit Tipps
  const lsF=r=>lsRec({id:m.ls||(m.ls=lsId()),p:P.key,r,x:r==='e'?null:[id],n:PAT[key].rules[id]?null:{[id]:mt(SR[id].name)},w:r==='e'?null:wv,c:r==='e'?null:lsMini(R.pr,R.mp,P.labels),fin:r!=='?'});
  // Beschriftung: alle Hauptpunkte (weiter außen) und alle Subpunkte jeder Welle, einschließlich des letzten ((v) bzw. (c)); Subwellen in Größe 4 der Schreibweise (seit 27.11.2026)
  // Musternamen („2 Running Flat“, „W Zigzag“) erst nach dem Auswerten (07.12.2026, Lenny: sie verrieten z. B. die Alternation); vorher nur die Ziffer bzw. der Buchstabe.
  // mk: kleiner Punkt genau auf jedem Wendepunkt, verschobene Labels mit feiner Linie zum Punkt (drawS)
- const pts=fb=>{const a=R.mp.map((i,q)=>({i,l:fb&&R.lab?labTx(R.lab[q]):P.labels[q],far:true,mk:true}));
+ const pts=fb=>{const a=R.mp.map((i,q)=>({i,l:fb&&!m.mtHide&&R.lab?labTx(R.lab[q]):P.labels[q],far:true,mk:true}));
   Object.keys(R.spAll).forEach(q=>{const t=R.spAll[q],lab=t.length===5?(R.tri[q]?['(a)','(b)','(c)','(d)','(e)']:['(i)','(ii)','(iii)','(iv)','(v)']):R.wxy[q]?['(w)','(x)','(y)']:['(a)','(b)','(c)'];t.forEach((i,j)=>a.push({i,l:lab[j],sub:true,mk:true}))});return a};
  const kon=ffKonkret(P,R,o,id,wv),konH=kon?'<span class="ffkon"><b>Im Chart:</b> '+esc(kon)+'</span>':''; // konkreter Fehler (07.12.2026)
  const solution=()=>konH+'Gesucht war: Welle '+inv.join(' oder ')+', Regel „'+mt(SR[id].name)+'“'+tagIn({rules:SR},id,' (',')')+'. '+SR[id].ex+whyLink(id,{Q:P});
@@ -276,7 +280,8 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
   if(fb)return;
   document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{m.w=b.dataset.w;if(!all.some(x=>(x.wave===m.w||x.wave==='*')&&x.id===m.r))m.r=null;render()});
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{m.r=b.dataset.r;render()});
-  $('#dk').onclick=()=>{pathMark('find');lsF('f');render('<p class="mut">Kein Problem, hier die Auflösung (keine Punkte, deine Serie bleibt).</p><p>'+(hard?hsol():solution())+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl));};
+  $('#dk').onclick=()=>{if(MT){$('#dk').disabled=true;return MT.send({skip:true}).then(()=>{lsF('f');render('<p>'+hsol()+'</p>');ewmFindEnd('')},()=>{$('#dk').disabled=false;toast(esc(t('Keine Verbindung. Prüfe dein Internet und versuche es erneut.')))})}
+   pathMark('find');lsF('f');render('<p class="mut">Kein Problem, hier die Auflösung (keine Punkte, deine Serie bleibt).</p><p>'+(hard?hsol():solution())+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl));};
   if(hard){const ta=$('#fft');if(!ta)return;
    const upd=()=>{m.txt=ta.value;$('#go').disabled=!canGo();const g=$('#fftgo');if(g)g.disabled=!canGo()};upd();
    ta.oninput=upd;ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(canGo())goHard()}};
@@ -299,6 +304,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
   const txt=(m.txt||'').trim();if(!txt||!m.w)return;pathMark('find');if(document.activeElement)document.activeElement.blur();
   const {wOk,ok}=ffHardOk(G,m.w,txt),you='<p class="mut">Deine Antwort: „'+esc(txt)+'“</p>',nx='<button class="p" id="nxt">Nächster Chart</button>';
   // vd = Wertung der App (für „Wertung falsch?“): ok, welle, meinte, daneben
+  if(MT)return ffMarathon(txt);
   const done=(h,vd)=>{render(h+ffRepHtml());$('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl));ffRepBind({rule:id,wave:wv,chosen:m.w,verdict:vd,answer:txt,pattern:P.key})};
   if(!wOk){st.streak=0;stats();lsF('f');return done('<p class="bad">'+(ok?'Die Regel stimmt, die Welle nicht.':'Leider daneben.')+'</p>'+you+'<p>'+hsol()+'</p>'+nx,'welle')}
   if(ok){st.streak++;st.pts+=10;stats();exSolved(P.key,0);lsF('e');return done('<p class="ok">Richtig erkannt! +10 Punkte</p>'+you+konH+'<p>Die Regel in einfachen Worten: <b>'+esc(einf())+'</b>'+tagIn({rules:SR},id,' <span class="mut">(',')</span>')+whyLink(id,{Q:P})+'</p>'+anders()+nx,'ok')}
@@ -313,6 +319,21 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
   $('#ffy').onclick=()=>{mark('meinte');st.streak++;st.pts+=5;stats();exSolved(P.key,1);lsRec({id:m.ls,p:P.key,r:'t',xs:true,nc:true,fin:true});done(ask+'<p class="ok">Richtig mit Hilfe: +5 Punkte, deine Serie läuft weiter</p>'+nx,'meinte')};
   $('#ffn').onclick=()=>{mark('daneben');st.streak=0;stats();lsF('f');done(ask+'<p class="mut">Keine Punkte. Schau dir die Regel oben noch einmal an.</p>'+nx,'daneben')};
  }
+ // EW-Marathon: der Server entscheidet (gleiche Prüfung ffHardOk). Erkannt: Punkte und Lösung. Nicht erkannt: keine Lösung, kein „Im Chart“, kein
+ // „Gesucht war“, nur „Nicht erkannt“ und „Das meinte ich“; danach drei Regeln (richtige + zwei falsche); erst nach der Auswahl die Lösung.
+ function ffMarathon(txt){const you='<p class="mut">'+t('Deine Antwort: „{0}“',esc(txt))+'</p>',sol=()=>'<p>'+hsol()+'</p>';
+  const busy=b=>{document.querySelectorAll('#go,#fftgo,#dk,#ffy,[data-pk]').forEach(x=>x.disabled=b)};busy(true);
+  const net=()=>{busy(false);toast(esc(t('Keine Verbindung. Prüfe dein Internet und versuche es erneut.')))};
+  MT.send({w:m.w,txt}).then(v=>{
+   if(v.ok){lsF('e');render('<p class="ok">'+t('Richtig erkannt!')+'</p>'+you+konH+'<p>'+t('Die Regel in einfachen Worten:')+' <b>'+esc(einf())+'</b></p>');return ewmFindEnd('')}
+   m.mtHide=true; // Musternamen an den Wellen erst nach der Auswahl (sie verraten sonst die Lösung)
+   render('<p class="bad">'+t('Nicht erkannt')+'</p>'+you+'<p class="ffb"><button class="p" id="ffy">'+t('Das meinte ich')+'</button></p>');
+   $('#ffy').onclick=()=>{const opts=(v.opts||[]).filter(x=>SR[x]);
+    render('<p class="bad">'+t('Nicht erkannt')+'</p>'+you+'<p><b>'+t('Welche Regel meintest du?')+'</b></p><p class="ffopt">'+opts.map(x=>'<button data-pk="'+esc(x)+'">'+mt(SR[x].name)+'</button>').join('')+'</p>');
+    document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const pk=b.dataset.pk;busy(true);
+     MT.send({pick:pk}).then(w=>{lsF(w.ok?'t':'f');m.mtHide=false;render('<p class="'+(w.ok?'ok':'bad')+'">'+(w.ok?t('Richtig mit Hilfe: halbe Punktzahl'):t('Leider falsch'))+'</p>'+you+
+      '<p class="ffopt">'+opts.map(x=>'<button disabled class="'+(x===id?'qok':x===pk?'qbad':'')+'">'+mt(SR[x].name)+'</button>').join('')+'</p>'+sol());ewmFindEnd('')},net)})};
+  },net)}
  window.FFS={id,wv,inv,hard,P,R,o,tries};tutCtx(hard?'find-schwer':'find',()=>findSub(key,lvl)); // Testzugriff (tests/fehler-schwer-ui.js): gesuchte Regel und Welle der laufenden Runde
  fbReg({k:key,get:()=>({w:m.w,r:m.r}),set:a=>{m.w=a.w;m.r=a.r;render()},txt:()=>m.w?'Welle '+m.w+' gewählt'+(m.r?', Regel '+m.r:''):''}); // Feedback (30.11.2026): Freitext wird nicht mitgeschickt
  render();

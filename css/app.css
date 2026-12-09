@@ -1044,3 +1044,35 @@ button.rxadd svg{width:18px;height:18px}button.rxadd:hover{color:var(--accent-te
 button.trb{display:inline-flex;align-items:center;min-height:32px;padding:0 2px;margin:0;border:0;background:none;box-shadow:none;color:var(--accent-text);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 button.trb:disabled{color:var(--muted);text-decoration:none;cursor:default}
 .dmm .dmb .trw{font-size:12px;margin:0}.dmm.me .dmb .trw,.dmm.me .dmb button.trb{color:#fff}
+
+/* ---- EW-Marathon (09.12.2026, Lenny; Vorlage „EW-Marathon“ auf dem Design-Canvas, DESIGN.md „EW-Marathon“) ---- */
+:root{--mtok:#0E8A5F;--mtpend:#C9D7F5;--mtgb:#FFF6DA;--mtgt:#6B5200;--mtgl:rgba(107,82,0,.35)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--mtok:#3DCB95;--mtpend:#2A3A6A;--mtgb:#3A3012;--mtgt:#F2D98A;--mtgl:rgba(242,217,138,.4)}}
+:root[data-theme="dark"]{--mtok:#3DCB95;--mtpend:#2A3A6A;--mtgb:#3A3012;--mtgt:#F2D98A;--mtgl:rgba(242,217,138,.4)}
+.ewmh{margin:0 0 12px}.ewmh .kick{margin:0 0 2px}.ewmh h2{font-size:1.5rem;margin:0 0 10px}
+.ewmbars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}.ewmbars i{display:block;height:6px;border-radius:3px;background:var(--mtpend)}
+.ewmbars i.ok{background:var(--mtok)}.ewmbars i.cur{background:var(--accent)}
+.ewmrow{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;font-weight:500;color:var(--muted)}.ewmsum{margin:2px 0 0;font-size:.9rem;color:var(--muted)}.ewmsum b{color:var(--text);font-size:1.05rem}
+.ewmweek .kick,.ewmrd .kick,.ewmfin .kick{margin:0}.ewmend{margin:2px 0 10px;font-weight:700;font-size:1.05rem}
+.ewmst{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:10px}.ewmst li{display:flex;gap:12px;align-items:flex-start}
+.ewmn{flex:none;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent-text);font-weight:700}
+.ewmgo{width:100%;margin:8px 0 0;min-height:48px;font-size:1rem}@media(min-width:700px){.ewmgo{width:auto;min-width:240px}}
+.ewmrd h2{font-size:1.4rem;margin:2px 0}.ewmdone{margin:0 0 10px;font-weight:700}.ewmsofar{font-weight:700;margin:10px 0 4px}
+.ewmfin{text-align:center}.ewmbig{font:800 3.4rem/1.05 "Bricolage Grotesque",system-ui,sans-serif;margin:6px 0 2px;color:var(--text)}.ewmplace{margin:0 0 12px;color:var(--muted);font-weight:500}
+.ewmguest{background:var(--mtgb);color:var(--mtgt);border:1px solid var(--mtgl);border-radius:14px;padding:12px 14px;margin:8px 0 10px;text-align:left}.ewmguest p{margin:0 0 8px}.ewmguest button{margin:0}
+.ewmbt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px}
+.ewmlist{list-style:none;padding:0;margin:0;display:grid;gap:4px}.ewmlist li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:1.5px solid transparent}
+.ewmlist li.me{background:var(--accent-soft);border-color:var(--accent)}.ewmlist li.guest{border-style:dashed}
+.ewmpl{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-weight:700;font-size:.85rem;background:var(--chip);color:var(--text)}
+.ewmpl.m1{background:var(--r3);color:#14181F}.ewmpl.m2{background:var(--r2);color:#14181F}.ewmpl.m3{background:var(--r1);color:#14181F} /* dunkle Ziffer: Kontrast ≥ 4,5:1 auf allen drei */
+.ewmnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ewmps{font-weight:700;font-variant-numeric:tabular-nums}.ewmdots{margin:2px 0 2px 14px}
+.ewmlink{background:none;border:0;color:var(--accent-text);text-decoration:underline;padding:6px 0;min-height:44px}
+.ewmwk{display:grid;width:100%;text-align:left;gap:2px;margin:0 0 8px;border-radius:14px}.ewmtop{font-size:.88rem}.ewmtop .ewmpl{width:20px;height:20px;font-size:.72rem}
+.ewmres{border-color:var(--accent)}.ewmres .ewmp{font-size:1.15rem;font-weight:700;margin:0 0 4px}
+#view.ewmlock .chart,#view.ewmlock .dock,#view.ewmlock .card:not(.ewmres){pointer-events:none}#view.ewmlock .dock{opacity:.5}
+body.ewm-on .tutbtn{display:none!important}
+.ffopt button{display:block;width:100%;text-align:left;margin:0 0 8px}
+.ewmdlg{position:fixed;inset:0;z-index:90;background:rgba(5,12,30,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.ewmdc{background:var(--surface);color:var(--text);border-radius:20px;padding:20px;max-width:420px;width:100%;box-shadow:var(--shadow)}.ewmdc h2{margin:0 0 8px}.ewmdb{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.ewmbadges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.ewmbadge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:var(--chip);font-size:.85rem;font-weight:600}
+.ewmbadge .ewmpl{width:22px;height:22px;font-size:.75rem}

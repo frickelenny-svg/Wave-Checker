@@ -171,7 +171,8 @@ function fcBox(fc,small){if(!fc)return '';const st=fc.status||'open',up=fc.dir==
   '<p class="fcfine mut">Meinung des Verfassers, keine Anlageberatung.</p></div>'}
 
 // ---------------------------------------------------------------- Profil mit Trefferquote (Blatt, für alle)
-async function fcProfile(id){CMS.sheet={t:'fcp',o:{id,s:null},msg:''};cmRender();
+async function fcProfile(id){CMS.sheet={t:'fcp',o:{id,s:null,b:null},msg:''};cmRender();
+ cmRpc('marathon_badges',{p_user:id}).then(b=>{if(CMS.sheet&&CMS.sheet.t==='fcp'&&CMS.sheet.o.id===id&&b&&b.length){CMS.sheet.o.b=b;cmRender()}},()=>{}); // Abzeichen EW-Marathon (09.12.2026)
  try{const s=await cmRpc('forecast_stats',{p_user:id});if(CMS.sheet&&CMS.sheet.t==='fcp'&&CMS.sheet.o.id===id){CMS.sheet.o.s=s;cmRender()}}
  catch(e){if(CMS.sheet&&CMS.sheet.t==='fcp'){CMS.sheet.msg=cmMissing(e)?'Prognosen sind auf dem Server noch nicht eingerichtet.':cmErrText(e);cmRender()}}}
 function fcStatsHtml(k,pre,cls){return '<div class="fcstats'+(cls?' '+cls:'')+'">'+FC_PER.map(([p,t,sub])=>{const x=(k||{})[p]||{},hit=+x.hit||0,miss=+x.miss||0,n=hit+miss;
@@ -182,7 +183,7 @@ function fcStatsHtml(k,pre,cls){return '<div class="fcstats'+(cls?' '+cls:'')+'"
 function fcProfileHtml(S){const s=S.o.s;if(!s)return '<h2>Profil</h2>'+(S.msg?'':cmLoading)+'<button class="cmtx" onclick="cmSheet()">Schließen</button>';
  const u=s.user;if(!u)return '<h2>Profil</h2><p class="mut">Dieses Mitglied gibt es nicht mehr.</p><button class="cmtx" onclick="cmSheet()">Schließen</button>';
  const me=CMS.me&&CMS.me.id===u.id;
- return '<h2>'+(u.handle?'@'+esc(u.handle):esc(u.name||'Mitglied'))+'</h2><p class="mut">'+(u.handle&&u.name&&u.name!==u.handle?esc(u.name)+' · ':'')+(me?'Das bist du':'Mitglied')+' '+cmBadge(u.rank,u.anon)+'</p>'+
+ return '<h2>'+(u.handle?'@'+esc(u.handle):esc(u.name||'Mitglied'))+'</h2><p class="mut">'+(u.handle&&u.name&&u.name!==u.handle?esc(u.name)+' · ':'')+(me?'Das bist du':'Mitglied')+' '+cmBadge(u.rank,u.anon)+'</p>'+(S.o.b?ewmBadgesHtml(S.o.b):'')+
   '<p class="rkh fch">'+(me?'Deine Prognosen':'Prognosen')+'</p>'+fcStatsHtml(s.k)+
   // Schalter „Trefferquote inkl. privater Prognosen im Profil zeigen“ (05.12.2026 abends): zusätzliche Zeile, nur Zahlen
   (s.priv_on&&s.ka?'<p class="rkh fch">Inklusive privater Prognosen</p>'+fcStatsHtml(s.ka,'Inklusive privater Prognosen:','fcka'):'')+

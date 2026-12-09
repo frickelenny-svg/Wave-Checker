@@ -18,6 +18,7 @@ $('#tolearn').onclick=()=>learn($('#tolearn').dataset.kap);
 // (Klasse .bk, z. B. „← Chats“, „← # Aktien“, „← Spielmodi“, „← Zurück“ im Rechtlichen), entfällt „← Zurück“ oben. Höchstens Hauptmenü + ein Ziel.
 let SCR=null;
 function backTarget(){
+ if(typeof EWM!=='undefined'&&EWM.on)return null; // EW-Marathon (09.12.2026): kein „← Zurück“, Verlassen nur über den Dialog
  if($('#view .recht'))return rechtBack;
  if($('#view .learn'))return PEEK?learnBack:null;
  if($('#view .rku'))return null; // Aufstiegs-Karten haben eigene Knöpfe

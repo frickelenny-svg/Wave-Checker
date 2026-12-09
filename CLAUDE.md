@@ -81,6 +81,10 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Community: Edge Function Löschjob Privatchat-Dateien (90 Tage) | `supabase/functions/dateien-aufraeumen/index.ts` |
 | Community: Edge Function Push-Mitteilungen (Web Push, VAPID) | `supabase/functions/push-senden/index.ts` |
 | Community: Edge Function Prognosen (Kursquellen Binance/Twelve Data, Anlegen, tägliche Auswertung) | `supabase/functions/prognosen/index.ts` |
+| EW-Marathon: Punkte und Ablauf (`MT_CFG`, einzige Stelle), Woche (`mtWeek`), Runden aus dem Wochen-Seed (`mtGen`), Prüfung (`mtJudge`, `mtPts`); auch auf dem Server | `js/marathon/wertung.js` |
+| EW-Marathon: Oberfläche (`marathon`, `ewmStart`, `ewmReady`, `ewmPlay`, `ewmEnd`, `ewmArchive`), Dialog beim Verlassen (`ewmAsk`), Fortsetzen (`ewmBoot`), Gast eintragen (`ewmClaimSoon`), Kachel (`ewmTileHtml`), Abzeichen, Teilen | `js/marathon/marathon.js` |
+| „Wie geht es weiter?“ Leicht prüfen ohne Oberfläche (`pgLeichtOk`, `pgPruefer`), auch auf dem Server | `js/modi/prognose-pruefen.js` |
+| EW-Marathon: Edge Function (Wertung) und gebündelter App-Code (`node tools/marathon-logik.js`) | `supabase/functions/marathon/`, `tools/marathon-logik.js` |
 | Start der App, Menü-Knopf um die Modus-Funktionen, `TUTS` | `js/start.js` |
 
 `js/modi/prognose.js` ist eine einzige Funktion `progn` (rund 920 Zeilen), weil alle Teile denselben Zustand teilen (Ansicht, Punkte, Bild);
@@ -94,10 +98,23 @@ localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `wa
 `.guide`, `.intro` (`js/ui/wegfuehrer.js`), `.tutSeen`, `.tutLast` (zuletzt gewählte Einstellung je Modus, seit 05.12.2026; beide `js/ui/tutorial.js`), `.pgTools`, `.ocFade` (`js/modi/prognose.js`, `eigener-chart.js`),
 `.theme` (`index.html`, `js/ui/kopfzeile.js`), `.lang` (Sprachwahl `{de, en}` mit Zeitpunkt, die jüngere gilt; `js/sprache.js`, seit 08.12.2026), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (letzter Besuch je Chat `{t, i}`, seit 04.12.2026; vorher Anzahl je Kanal; `js/community/daten.js`), `.zlFade` („Original ausblenden“ im Vollbild; `js/chart/zaehlung.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`),
 `.pushAsk` („Später“ bzw. „Alle aus“), `.pushEp` (Adresse des eigenen Push-Abos auf diesem Gerät; beide `js/community/mitteilungen.js`),
-`.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`), `.lernstand` („Mein Lernstand“: Ergebnisse je Runde, Konto, Warteschlange; `js/lernstand/erfassung.js`, seit 05.12.2026), `.statDev` (zufällige Geräte-Kennung der Statistik), `.statDay` (Tag und Konto des letzten „aktiv“), `.statQ` (noch nicht geschickte Zähler; alle drei `js/community/erfassung.js`). Die Galerie speichert nichts im localStorage (nur Supabase).
+`.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`), `.lernstand` („Mein Lernstand“: Ergebnisse je Runde, Konto, Warteschlange; `js/lernstand/erfassung.js`, seit 05.12.2026), `.statDev` (zufällige Geräte-Kennung der Statistik), `.statDay` (Tag und Konto des letzten „aktiv“), `.statQ` (noch nicht geschickte Zähler; alle drei `js/community/erfassung.js`), `.marathon` (EW-Marathon dieser Woche: Lauf offen, Punkte, Gast-Schlüssel zum Eintragen; `js/marathon/marathon.js`, seit 09.12.2026). Die Galerie speichert nichts im localStorage (nur Supabase).
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
+
+## EW-Marathon (seit 09.12.2026, Lenny; Vorlage „EW-Marathon“ auf dem Design-Canvas)
+**Details: [docs/marathon.md](docs/marathon.md). Dafür muss Lenny schema.sql erneut ausführen (Abschnitt „EW-Marathon“) und die Function `marathon` deployen
+(Verify JWT aus).** Ohne das: Kachel da, der Marathon meldet „auf dem Server noch nicht eingerichtet“.
+- Wöchentlich, 12 Charts in 4 Etappen aus dem Wochen-Seed, ein Versuch, Wertung nur auf dem Server (Browser schickt Antworten, nie Punkte). Punkte nur in `MT_CFG`.
+- Modi mit Haken: `recogHard` mit `D.mt`, `findSub` mit `FFPRE`/`FFMT` (nicht erkannt: keine Lösung, erst „Das meinte ich“ und drei Regeln), `progn({mt})`,
+  Blitz als eigene kleine Runde (`ewmBlitz`). Außerhalb des Marathons unverändert. Kein Tutorial, kein „← Zurück“ (`backTarget`), Verlassen nur über den Dialog.
+- **Nach Änderungen an Regeln, Generatoren, `recogChk`, `ffGen`/`ffHardOk`, `pgLeichtOk` oder `fehler-schluesselwoerter.json`: `node tools/marathon-logik.js`
+  und die Function `marathon` neu deployen** (sonst wertet der Server mit dem alten Stand; `tests/marathon-db.js` meldet das).
+- Wochenwechsel testen: `select public.marathon_shift(7);`, zurück `select public.marathon_shift(0);`.
+- Datenschutzerklärung: Absatz „EW-Marathon“ im Abschnitt Community (von Claude geschrieben, 09.12.2026).
+- Tests: `node tests/marathon-db.js` (ohne Browser, rund 3 s) und `node tests/marathon.js` (Playwright, Handy 390/PC, Deutsch/Englisch, rund 40 s).
+  Nach Änderungen an „Muster erkennen – Schwer“, „Fehler finden“ Schwer, „Wie geht es weiter?“ Leicht oder Blitz zusätzlich laufen lassen.
 
 ## Englische Version (seit 08.12.2026, Lenny; Etappe 1: Grundgerüst und Oberfläche, Etappe 2: Lerninhalte, Etappe 3: Server, Teilen, Formate, DeepL)
 **Details: [docs/sprache.md](docs/sprache.md), Glossar zum Prüfen: [docs/glossar-de-en.md](docs/glossar-de-en.md). Dafür muss Lenny schema.sql erneut ausführen**

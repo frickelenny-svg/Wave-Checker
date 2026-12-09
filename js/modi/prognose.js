@@ -24,9 +24,11 @@ function progn(arg,lvl){
  // „Eigenen Chart prüfen“ (20.11.2026, Lenny): arg = {img} → statt erzeugter Kerzen das zugeschnittene Bild. Zeit = Bildspalte (t = 0 … w-1),
  // Preis = Pixelhöhe von unten (p = h - Zeile - 0,5, immer linear). Keine Zukunftszone, keine Zeiteinheiten, keine Punkte oder Ränge.
  const IMG=arg&&typeof arg==='object'&&arg.img?arg.img:null;if(IMG&&!IMG.path)ocPath(IMG);
- fbRound(IMG?'own':lvl==='schwer'?'progn-schwer':'progn',IMG?{}:{a:arg||null,l:lvl},!!IMG); // Startwert der Runde (Feedback, 30.11.2026)
- const pool=IMG?['imp']:arg?String(arg).split(','):Object.keys(PAT),key=pool[Math.floor(Math.random()*pool.length)],P=PAT[key],R=IMG?{o:[],h:[],l:[],c:[],pr:[0,IMG.h],N:IMG.w-1,mp:[0,IMG.w-1],piv:[],tree:{kids:null},T0:0}:pgData(P);
- const cuts=P.waves.length===5?[2,3,4]:[2],cut0=cuts[Math.floor(Math.random()*cuts.length)],c0=IMG?IMG.w-1:R.mp[cut0],N=R.N;
+ // EW-Marathon (09.12.2026, Lenny): arg = {mt:{P, R, cut0, tryR}} → Runde aus dem Wochen-Seed (js/marathon/wertung.js), jede Prüfung geht an den Server
+ const MT=!IMG&&arg&&typeof arg==='object'&&arg.mt?arg.mt:null;
+ fbRound(IMG?'own':lvl==='schwer'?'progn-schwer':'progn',IMG?{}:{a:MT?null:arg||null,l:lvl},!!IMG); // Startwert der Runde (Feedback, 30.11.2026)
+ const pool=IMG?['imp']:MT?[MT.P.key]:arg?String(arg).split(','):Object.keys(PAT),key=pool[Math.floor(Math.random()*pool.length)],P=PAT[key],R=IMG?{o:[],h:[],l:[],c:[],pr:[0,IMG.h],N:IMG.w-1,mp:[0,IMG.w-1],piv:[],tree:{kids:null},T0:0}:MT?MT.R:pgData(P);
+ const cuts=P.waves.length===5?[2,3,4]:[2],cut0=MT?MT.cut0:cuts[Math.floor(Math.random()*cuts.length)],c0=IMG?IMG.w-1:R.mp[cut0],N=R.N;
  // Zählung des sichtbaren Teils: lab = Beschriftung der Ebene 1, t/p = Hauptpunkte, vk = Unterteilung je Welle, wp[w] = Punkte der Welle w
  // (Start, Teilpunkte, Ende), sub = Beschriftung der Ebenen 2 und 3. Leicht: die erzeugte Zählung. Schwer: die des Spielers, nach dem Prüfen.
  const truthCount=()=>pgTruth(P,R,cut0); // seit 09.12.2026 in js/modi/prognose-pruefen.js
@@ -125,7 +127,7 @@ function progn(arg,lvl){
  PGS={share:()=>{if(!IMG||!FR||!FR.done||!IMG.res)return null;const b=ocPng(),r=ocRaw();return Promise.all([b,r]).then(([blob,raw])=>({blob,res:IMG.res,live:{raw,data:ocData(),path:glPathOut(IMG)}}))}, /* „Warum?“ → Community-Frage (05.12.2026, Lenny): geprüfte eigene Zählung wie „In Community teilen“ */data:()=>ocData(),his:()=>({u:HIS.u.length,r:HIS.r.length}),undo:()=>frUndo(),redo:()=>frRedo(),vis:()=>({...FRVIS}),P,R,cut:cut0,m,lvl,img:IMG,ocG:()=>IMG?ocG():0,setOCF:v=>{OCF=v},X:t=>X(t),Y:p=>Y(p),plot:()=>({W,H:H-BP}),tf:()=>tf,setTf:h=>{const b=document.querySelector('[data-tf="'+h+'"]');if(b)b.click()},truth:truthPlan,FR:()=>FR,mode:()=>FR&&FR.md,fadd:(z,i,t,p,c)=>{const r=frAdd(z,i,t,p,c);frRender();return r},levels:()=>{const o={};frSeries().forEach(S=>o[S.c]=S.lev);return o},fc:()=>fcAgg(fcNodes()),lbx:()=>LBX.slice(),snapAt:(px,py,o)=>snapPt(px,py,o),ring:()=>SNAPR,
   view:()=>({BW,sc,yr:yr.slice(),tf,W,H}),Tof:x=>Tof(x),Pof:y=>Pof(y),zoom:(f,px,py)=>{zoomAt(f,px,py);saveV();redraw($('#svg'),pic())},
   show:(t,p)=>{sc=clampSc((t+.5)*BW/tf-W/2);peek=p===undefined?null:p;fitY();redraw($('#svg'),pic())}}; // show: Stelle (und Preis) ins Bild holen
- if(!IMG)tutCtx(lvl==='schwer'?'progn-schwer':'progn',()=>progn(arg,lvl));
+ if(!IMG&&!MT)tutCtx(lvl==='schwer'?'progn-schwer':'progn',()=>progn(arg,lvl));
  const segs=()=>pgSegs(CNT,m.ch,m.pts); // geplante Wellen (js/modi/prognose-pruefen.js, 09.12.2026)
  const cur=()=>{for(const g of segs())if(g.pts.length<g.n)return{k:g.k,kind:g.kind,n:g.n,have:g.pts.length};const k=waves().find(k=>!m.ch[k]);return k?{k,needChar:true}:null};
  const mainP=()=>pgMainP(CNT,segs()); // Hauptpunkte: gezählt + fertig geplante Wellen (js/modi/prognose-pruefen.js)
@@ -536,7 +538,7 @@ function progn(arg,lvl){
  // Fensterbreite geändert (z. B. Handy gedreht): neu zeichnen. Die Höhe bleibt, damit der Chart beim Scrollen am Handy nicht springt.
  const onRs=()=>{if(PGS.m!==m||!$('#svg.pgsvg'))return removeEventListener('resize',onRs);const w=W;size();if(W!==w&&!GEST)render(fbLast)};
  addEventListener('resize',onRs);
- const fail=()=>{m.failed=true;if(st.streak)st.streak=0,stats()};
+ const fail=()=>{m.failed=true;if(st.streak&&!MT)st.streak=0,stats()};
  const {extVis,terFails,fitsK,reads,subFail,altInfo,evalQ}=pgPruefer(()=>({CNT,R})); // seit 09.12.2026 in js/modi/prognose-pruefen.js (EW-Marathon)
  // ---- Schwer (Neubau 11.11.2026, Lenny): frei zählen und prognostizieren. Die App gibt nichts vor und schließt nichts selbst ab.
  // Seit dem zweiten Umbau am selben Tag wählt man keine Ebene mehr: Man wählt nur die Zählweise und setzt Punkte. Jede Folge von Punkten,
@@ -979,6 +981,7 @@ function progn(arg,lvl){
  const bindRedo=()=>{const rd=$('#redo');if(rd)rd.onclick=()=>{const gs=segs(),i=gs.findIndex(g=>g.k===+rd.dataset.k),keep=gs.slice(0,i).reduce((a,g)=>a+g.n,0); // diese und alle späteren Wellen neu
    gs.slice(i).forEach(g=>delete m.ch[g.k]);m.pts=m.pts.slice(0,keep);m.lines=[];render()}};
  const verify=()=>{const gs=segs(),mp=mainP(),res=fam().map(Q=>({Q,r:evalQ(Q,gs,mp)})),ok=res.filter(x=>!x.r);m.lines=[];
+  if(MT)MT.tryR({ch:{...m.ch},pts:m.pts.map(q=>({x:q.x,p:q.p}))},m.tips,ok.length>0); // EW-Marathon: der Server prüft dieselbe Planung (pgLeichtOk)
   if(!ok.length){ // Befund des Musters, das am weitesten kommt (bei Gleichstand das generierte)
    const x=res.sort((a,b)=>(b.r.st+(b.Q===P?.5:0))-(a.r.st+(a.Q===P?.5:0)))[0],r=x.r,v=norm(x.Q,mp);fail();
    { const rid=r.kind==='unt'?'SUB-K':r.kind==='alt'?'W4-3':r.id||null; // Lernstand (05.12.2026): Unterteilung je Welle (Welle aus r.g), Muster = generiertes
@@ -990,6 +993,7 @@ function progn(arg,lvl){
   // angenommen: das Muster, zu dem die Planung passt (das generierte, wenn es passt). Die Grenzlinien gehören zu diesem Muster.
   const Q=(ok.find(x=>x.Q===P)||ok[0]).Q,v=norm(Q,mp);m.lines=lines(Q,mp,gs);
   const h=hints(Q,v,gs),gain=Math.max(4,10-3*m.tips)-(m.failed?2:0),bF=h.inR?5:0,bC=m.chErr?0:5;
+  if(MT){m.done=true;lsOk(m,{p:P.key});return render('<p class="ok">'+t('Regelkonform!')+'</p><p>Deine Fortsetzung passt zum Muster <b>'+Q.title+'</b>. Generiert wurde übrigens: '+P.title+'.</p>'+h.html+plan(Q,v))} // EW-Marathon: Punkte vom Server
   m.done=true;if(!m.failed)st.streak++;st.pts+=gain+bF+bC;stats();exSolved(key,m.tips);lsOk(m,{p:P.key});pathMark('progn'); // zählt für die Ränge und den Lernstand
   render('<p class="ok">Regelkonform! +'+gain+' Punkte</p><p>Deine Fortsetzung passt zum Muster <b>'+Q.title+'</b>. Generiert wurde übrigens: '+P.title+'.</p>'+
    (bF?'<p class="ok">Bonus +5: Keine Warnsignale, alle gezeichneten Wellen liegen in den Faustregel-Bereichen.</p>':'')+(bC?'<p class="ok">Bonus +5: Zählweise aller Wellen beim ersten Versuch passend.</p>':'')+
