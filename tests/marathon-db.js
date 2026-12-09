@@ -18,7 +18,7 @@ const ROOT = path.join(__dirname, '..');
 
   // ---- 0) Bündel aktuell
   const { bauen, OUT } = require('../tools/marathon-logik');
-  ok(fs.readFileSync(OUT, 'utf8') === bauen(), 'supabase/functions/marathon/logik.js ist nicht aktuell: node tools/marathon-logik.js');
+  ok(fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === bauen(), 'supabase/functions/marathon/logik.js ist nicht aktuell: node tools/marathon-logik.js');
 
   const D = await makeDb(), q = async (s, a) => plain((await D.db.query(s, a || [])).rows);
   const FN = await import(pathToFileURL(path.join(ROOT, 'supabase/functions/marathon/index.ts')).href);

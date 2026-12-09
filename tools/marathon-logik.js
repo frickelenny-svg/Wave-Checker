@@ -12,7 +12,7 @@ const FILES = ['js/regeln/impuls-zigzag.js', 'js/regeln/flat.js', 'js/regeln/dre
 const LINES = [['js/chart/zeichnen.js', /^const TOL=/], ['js/modi/quiz.js', /^const shuffle=/]];
 
 function bauen() {
-  const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n'); // Zeilenenden wie im Repo (Git wandelt unter Windows um)
   const lines = LINES.map(([f, re]) => { const l = rd(f).split('\n').find(x => re.test(x)); if (!l) throw new Error('Zeile fehlt in ' + f + ': ' + re); return l; });
   // Ersatz für Browser-Dinge, die beim Laden berührt werden; Texte bleiben deutsch (der Server gibt keine Texte aus)
   const pre = 'const Math=Object.create(globalThis.Math); // eigener Zufall je Instanz (mtWith setzt Math.random)\n' +
@@ -29,7 +29,7 @@ module.exports = { bauen, OUT };
 if (require.main === module) {
   const neu = bauen();
   if (process.argv.includes('--pruefen')) {
-    const alt = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
+    const alt = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') : '';
     if (alt !== neu) { console.log('supabase/functions/marathon/logik.js ist nicht aktuell: node tools/marathon-logik.js'); process.exit(1); }
     console.log('logik.js aktuell');
   } else { fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, neu); console.log('geschrieben:', path.relative(ROOT, OUT), Math.round(neu.length / 1024) + ' KB'); }
