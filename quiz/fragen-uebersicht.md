@@ -497,14 +497,14 @@ Abschnitt: Diagonalen (1-2-3-4-5) › Leading Diagonale
 Erklärung: Richtig, das ist eine Regel. Welle 3 ist kürzer als Welle 1, aber nie die kürzeste Welle.  
 Abschnitt: Diagonalen (1-2-3-4-5) › Beendende Diagonale
 
-**6. Was bedeutet die Regel „Die Diagonale kommt voran“ (bei steigenden Kursen)?** _(Multiple Choice, di-06)_
+**6. Was gilt in jeder Diagonale für die Enden der Wellen (bei steigenden Kursen)?** _(Multiple Choice, di-06)_
 
 - Welle 3 endet über dem Ende von Welle 1, und Welle 5 endet über dem Ende von Welle 3 ✅
 - Welle 4 endet über dem Ende von Welle 2
 - Welle 5 bricht immer die obere Trendlinie
 - Jede Welle ist länger als die vorherige
 
-Erklärung: Die Diagonale kommt voran: Welle 3 endet über dem Ende von Welle 1, Welle 5 über dem Ende von Welle 3.  
+Erklärung: Regel für alle Diagonalen: Welle 3 endet über dem Ende von Welle 1, Welle 5 über dem Ende von Welle 3.  
 Abschnitt: Diagonalen (1-2-3-4-5) › Was für alle Diagonalen gilt
 
 **7. Was gilt bei der Expandierenden Diagonale für die Wellen 1, 3 und 5?** _(Multiple Choice, di-08)_
