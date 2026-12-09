@@ -112,6 +112,8 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 - **Nach Änderungen an Regeln, Generatoren, `recogChk`, `ffGen`/`ffHardOk`, `pgLeichtOk` oder `fehler-schluesselwoerter.json`: `node tools/marathon-logik.js`
   und die Function `marathon` neu deployen** (sonst wertet der Server mit dem alten Stand; `tests/marathon-db.js` meldet das).
 - Wochenwechsel testen: `select public.marathon_shift(7);`, zurück `select public.marathon_shift(0);`.
+- Mitteilung „Neuer EW-Marathon ist live“ montags 8 Uhr (Art `mt`, Schalter `push_prefs.mt` anfangs an, `marathon_week_kick`, pg_cron `marathon-montag`).
+  **Dafür muss Lenny zusätzlich `push-senden` neu deployen.** `push_prefs_set` hat seitdem sechs Parameter (`p_mt`).
 - Datenschutzerklärung: Absatz „EW-Marathon“ im Abschnitt Community (von Claude geschrieben, 09.12.2026).
 - Tests: `node tests/marathon-db.js` (ohne Browser, rund 3 s) und `node tests/marathon.js` (Playwright, Handy 390/PC, Deutsch/Englisch, rund 40 s).
   Nach Änderungen an „Muster erkennen – Schwer“, „Fehler finden“ Schwer, „Wie geht es weiter?“ Leicht oder Blitz zusätzlich laufen lassen.

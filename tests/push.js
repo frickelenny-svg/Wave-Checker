@@ -164,9 +164,9 @@ const FAKEPUSH = ua => `(()=>{const K='__fakeSub',ua=${JSON.stringify(ua)};
       // ---- 5) Anna schaltet im Rang-Blatt ein
       await A.page.goto(ORIGIN + '/?community=1'); await A.page.waitForSelector('.cmchats'); await A.login('anna@x.de');
       await A.tap('#rkb'); await A.page.waitForSelector('#rkpush #pson'); await A.tap('#rkpush #pson');
-      ok(await A.wait(() => document.querySelectorAll('#rkpush .pssw').length === 5), 'Schalter nach dem Einschalten fehlen'); // seit 05.12.2026 mit „Wochenrückblick“
+      ok(await A.wait(() => document.querySelectorAll('#rkpush .pssw').length === 6), 'Schalter nach dem Einschalten fehlen'); // seit 05.12.2026 mit „Wochenrückblick“, seit 09.12.2026 „Neuer EW-Marathon“
       ok((await subs(anna)).length === 1, 'Abo Anna fehlt');
-      ok((await A.page.locator('#rkpush .pssw').allTextContents()).join('|') === 'Privatnachrichten|Freundschaftsanfragen|Antworten auf meine Beiträge|Meine Prognosen ausgewertet|Wochenrückblick am Sonntagabend', 'Schalter-Texte');
+      ok((await A.page.locator('#rkpush .pssw').allTextContents()).join('|') === 'Privatnachrichten|Freundschaftsanfragen|Antworten auf meine Beiträge|Meine Prognosen ausgewertet|Wochenrückblick am Sonntagabend|Neuer EW-Marathon am Montag', 'Schalter-Texte');
       ok(await A.page.locator('#rkpush [data-pp="wk"]').getAttribute('aria-checked') === 'false', 'Wochenrückblick anfangs aus');
       await A.page.keyboard.press('Escape');
 

@@ -21,6 +21,7 @@ type Item = { kind: string, ref: number | null, n: number, actors: number, actor
   fc?: { symbol: string, market: string, status: string, post: number | null, target?: number | null, inval?: number | null, private?: boolean } | null, // fc: eigene Prognose ausgewertet (05.12.2026)
   wk?: { n: number, prev: number, e: number, top: string | null } | null, // wk: Wochenrückblick „Mein Lernstand“ (05.12.2026)
   ff?: { answer: string, pattern: string, rule: string } | null, // ff: neue Wertungsmeldung, nur an Admins (08.12.2026)
+  mt?: string | null, // mt: neuer EW-Marathon, Woche '2026-W51' (09.12.2026)
   lang?: string, // Sprache des Empfängers 'de' | 'en' aus dem Konto (09.12.2026)
   ev?: { typ: string, symbol?: string, dir?: string } | null }; // Ereignis einer Privatnachricht: geteilte Prognose bzw. Chart (09.12.2026)
 // Namen der Muster für den Wochenrückblick (wie PAT[…].title in der App)
@@ -122,6 +123,13 @@ export function message(it: Item): { title: string, body: string, tag: string, u
       : en ? (n === 1 ? '1 round' : n + ' rounds') + ', ' + p + '% right on the 1st try' + (w.prev ? ' (last week: ' + w.prev + ')' : '') + '.' + (name ? ' Practiced most: ' + name + '.' : '')
       : (n === 1 ? '1 Runde' : n + ' Runden') + ', ' + p + ' % beim 1. Versuch richtig' + (w.prev ? ' (Vorwoche: ' + w.prev + ')' : '') + '.' + (name ? ' Am meisten geübt: ' + name + '.' : '');
     return { title: L('Deine Woche im Lernstand', 'Your week in My progress'), body, tag: 'wk', url: '/?lernstand=1' };
+  }
+  if (it.kind === 'mt') { // EW-Marathon (09.12.2026): montags „Neuer EW-Marathon ist live“, Antippen öffnet den Marathon
+    const kw = Number(String(it.mt || '').slice(-2)) || 0;
+    return { title: L('Neuer EW-Marathon ist live', 'New EW Marathon is live'),
+      body: kw ? L('KW ' + kw + ': 12 Charts, eine Rangliste. Ein Versuch, Zeit bis Sonntag.', 'Week ' + kw + ': 12 charts, one leaderboard. One attempt, open until Sunday.')
+        : L('12 Charts, eine Rangliste. Ein Versuch, Zeit bis Sonntag.', '12 charts, one leaderboard. One attempt, open until Sunday.'),
+      tag: 'mt', url: '/?marathon=1' };
   }
   if (it.kind === 'ff') { // Wertungsmeldung (08.12.2026): „Neue Wertungsmeldung: ‚no new low‘ (Regular Flat)“
     const f = it.ff || { answer: '', pattern: '', rule: '' }, name = (en ? MUSTER_EN : MUSTER)[f.pattern] || f.pattern;

@@ -1436,6 +1436,9 @@ alter table public.push_prefs add column if not exists fc boolean not null defau
 -- Wochenrückblick „Mein Lernstand“ (05.12.2026): anfangs aus; wk_at = letzter Versand (höchstens einmal je Woche, learn_week_kick)
 alter table public.push_prefs add column if not exists wk boolean not null default false;
 alter table public.push_prefs add column if not exists wk_at timestamptz;
+-- EW-Marathon (09.12.2026): „Neuer EW-Marathon ist live“ montags, anfangs an; mt_at = letzter Versand (marathon_week_kick)
+alter table public.push_prefs add column if not exists mt boolean not null default true;
+alter table public.push_prefs add column if not exists mt_at timestamptz;
 
 -- „Chat gerade offen“: die App meldet alle 15 Sekunden, solange ein Privatchat sichtbar ist (dm_here); 35 Sekunden gilt er als offen
 create table if not exists public.push_here (
@@ -1458,7 +1461,7 @@ create table if not exists public.push_queue (
 create index if not exists push_queue_open_idx on public.push_queue (created_at) where claimed_at is null;
 -- seit 05.12.2026 auch 'fc' (eigene Prognose ausgewertet; ref = Prognose)
 alter table public.push_queue drop constraint if exists push_queue_kind_check;
-alter table public.push_queue add constraint push_queue_kind_check check (kind in ('dm','req','acc','reply','fc','wk','ff')); -- wk: Wochenrückblick (05.12.2026), ff: Wertungsmeldung an den Admin (08.12.2026)
+alter table public.push_queue add constraint push_queue_kind_check check (kind in ('dm','req','acc','reply','fc','wk','ff','mt')); -- wk: Wochenrückblick (05.12.2026), ff: Wertungsmeldung an den Admin (08.12.2026), mt: neuer EW-Marathon (09.12.2026)
 
 create table if not exists public.push_cfg (
   id  int primary key check (id = 1),
@@ -1518,20 +1521,22 @@ begin
   select * into pr from public.push_prefs where user_id = me.id;
   return jsonb_build_object('on', exists (select 1 from public.push_subs where user_id = me.id and endpoint = p_endpoint),
     'devices', (select count(*) from public.push_subs where user_id = me.id),
-    'dm', coalesce(pr.dm, true), 'req', coalesce(pr.req, true), 'reply', coalesce(pr.reply, true), 'fc', coalesce(pr.fc, true), 'wk', coalesce(pr.wk, false));
+    'dm', coalesce(pr.dm, true), 'req', coalesce(pr.req, true), 'reply', coalesce(pr.reply, true), 'fc', coalesce(pr.fc, true), 'wk', coalesce(pr.wk, false), 'mt', coalesce(pr.mt, true));
 end $$;
 
 -- p_fc (05.12.2026): Prognose ausgewertet; null = unverändert (ältere App-Versionen schicken nur drei Werte)
 -- p_wk (05.12.2026): Wochenrückblick „Mein Lernstand“; null = unverändert
 drop function if exists public.push_prefs_set(boolean, boolean, boolean);
+-- p_mt (09.12.2026): „Neuer EW-Marathon“ am Montag; null = unverändert
 drop function if exists public.push_prefs_set(boolean, boolean, boolean, boolean);
-create or replace function public.push_prefs_set(p_dm boolean, p_req boolean, p_reply boolean, p_fc boolean default null, p_wk boolean default null) returns void
+drop function if exists public.push_prefs_set(boolean, boolean, boolean, boolean, boolean);
+create or replace function public.push_prefs_set(p_dm boolean, p_req boolean, p_reply boolean, p_fc boolean default null, p_wk boolean default null, p_mt boolean default null) returns void
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles := public._acct();
 begin
-  insert into public.push_prefs (user_id, dm, req, reply, fc, wk) values (me.id, coalesce(p_dm, true), coalesce(p_req, true), coalesce(p_reply, true), coalesce(p_fc, true), coalesce(p_wk, false))
+  insert into public.push_prefs (user_id, dm, req, reply, fc, wk, mt) values (me.id, coalesce(p_dm, true), coalesce(p_req, true), coalesce(p_reply, true), coalesce(p_fc, true), coalesce(p_wk, false), coalesce(p_mt, true))
   on conflict (user_id) do update set dm = excluded.dm, req = excluded.req, reply = excluded.reply, fc = coalesce(p_fc, public.push_prefs.fc),
-    wk = coalesce(p_wk, public.push_prefs.wk);
+    wk = coalesce(p_wk, public.push_prefs.wk), mt = coalesce(p_mt, public.push_prefs.mt);
 end $$;
 
 -- Privatchat sichtbar (p_on) bzw. verlassen
@@ -1625,7 +1630,7 @@ begin
       (array_agg(actor order by id desc))[1] actor
     from live group by user_id, kind, ref),
   x as (
-    select g.*, pr.dm, pr.req, pr.reply, pr.fc, pr.wk, ch.a, ch.b, ch.a_read, ch.b_read, h.at here_at
+    select g.*, pr.dm, pr.req, pr.reply, pr.fc, pr.wk, pr.mt, ch.a, ch.b, ch.a_read, ch.b_read, h.at here_at
     from g
     left join public.push_prefs pr on pr.user_id = g.user_id
     left join public.dm_chats ch on g.kind = 'dm' and ch.id = g.ref
@@ -1652,6 +1657,7 @@ begin
                  from (select (date_trunc('week', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin') a) w
                  left join public.learn_results l on l.user_id = x.user_id and l.at >= w.a - interval '7 days' and coalesce(l.data ->> 'm', '') <> 'own'
                  group by w.a) end,
+      'mt', case when x.kind = 'mt' then public._mt_week() end, -- neuer EW-Marathon: Woche '2026-W51' (09.12.2026)
       'lang', public._user_lang(x.user_id), -- Sprache des Empfängers (09.12.2026)
       'ev', case when x.kind = 'dm' then (select case when m.fc is not null then jsonb_build_object('typ', 'prognose', 'symbol', m.fc->>'symbol', 'dir', m.fc->>'dir')
                                                       when m.chart is not null then jsonb_build_object('typ', 'chart') end
@@ -1662,7 +1668,7 @@ begin
                from public.push_subs s where s.user_id = x.user_id)) it
     from x
     where exists (select 1 from public.push_subs s where s.user_id = x.user_id)
-      and case x.kind when 'dm' then coalesce(x.dm, true) when 'reply' then coalesce(x.reply, true) when 'fc' then coalesce(x.fc, true) when 'wk' then coalesce(x.wk, false) when 'ff' then true else coalesce(x.req, true) end
+      and case x.kind when 'dm' then coalesce(x.dm, true) when 'reply' then coalesce(x.reply, true) when 'fc' then coalesce(x.fc, true) when 'wk' then coalesce(x.wk, false) when 'mt' then coalesce(x.mt, true) when 'ff' then true else coalesce(x.req, true) end
       and (x.kind <> 'dm' or (
             x.item > case when x.a = x.user_id then x.a_read else x.b_read end          -- noch nicht gelesen
         and (x.here_at is null or x.here_at < now() - interval '35 seconds')))        -- Chat nicht gerade offen
@@ -1687,9 +1693,9 @@ revoke all on function public._push_add(uuid, text, bigint, uuid, bigint), publi
   public.push_gone(text, bigint[], bigint[]) from public, anon, authenticated;
 grant execute on function public.push_claim(text), public.push_gone(text, bigint[], bigint[]) to service_role;
 revoke all on function public.push_sub_save(text, text, text, text), public.push_sub_delete(text), public.push_state(text),
-  public.push_prefs_set(boolean, boolean, boolean, boolean, boolean), public.dm_here(bigint, boolean) from public, anon;
+  public.push_prefs_set(boolean, boolean, boolean, boolean, boolean, boolean), public.dm_here(bigint, boolean) from public, anon;
 grant execute on function public.push_sub_save(text, text, text, text), public.push_sub_delete(text), public.push_state(text),
-  public.push_prefs_set(boolean, boolean, boolean, boolean, boolean), public.dm_here(bigint, boolean) to authenticated;
+  public.push_prefs_set(boolean, boolean, boolean, boolean, boolean, boolean), public.dm_here(bigint, boolean) to authenticated;
 
 -- =====================================================================================================================
 -- Lernfortschritt im Konto (03.12.2026, Lenny): Level/Punkte/Serie (progress), Ränge (ranks), Tagesaufgabe (daily), Rangaufstiege (rankNew),
@@ -3141,6 +3147,40 @@ grant execute on function public._mt_week(), public._mt_name(uuid) to anon, auth
 grant execute on function public.marathon_board(text, int), public.marathon_weeks(int), public.marathon_badges(uuid) to anon, authenticated;
 grant execute on function public.marathon_shift(int), public.mt_srv_get(uuid), public.mt_srv_start(uuid, text, boolean),
   public.mt_srv_save(uuid, int, boolean, jsonb, text, int, bigint), public.mt_srv_claim(uuid, uuid) to service_role;
+
+-- Mitteilung „Neuer EW-Marathon ist live“ (09.12.2026): montags ab 8 Uhr deutscher Zeit je Konto mit Push-Abo und Schalter „Neuer EW-Marathon“
+-- (push_prefs.mt, anfangs an) eine Zeile 'mt' in push_queue, dann push-senden anstoßen. mt_at verhindert einen zweiten Versand in derselben Woche.
+-- Text: push-senden (message, kind 'mt'), Ziel /?marathon=1.
+create or replace function public.marathon_week_kick() returns int
+language plpgsql security definer set search_path = public as $$
+declare n int; cfg public.push_cfg;
+begin
+  insert into public.push_prefs (user_id) select distinct s.user_id from public.push_subs s on conflict (user_id) do nothing; -- Standard: an
+  with u as (
+    update public.push_prefs pr set mt_at = now()
+    where pr.mt and (pr.mt_at is null or pr.mt_at < now() - interval '6 days')
+      and exists (select 1 from public.push_subs s where s.user_id = pr.user_id)
+    returning pr.user_id)
+  insert into public.push_queue (user_id, kind) select user_id, 'mt' from u;
+  get diagnostics n = row_count;
+  if n > 0 then
+    select * into cfg from public.push_cfg where id = 1;
+    begin
+      perform net.http_post(url := cfg.url, body := '{}'::jsonb,
+        headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-key', cfg.key), timeout_milliseconds := 3000);
+    exception when others then null;
+    end;
+  end if;
+  return n;
+end $$;
+revoke all on function public.marathon_week_kick() from public, anon, authenticated;
+
+-- Zeitplan: montags 6 und 7 Uhr UTC; gesendet wird, sobald es in Deutschland 8 Uhr ist (Sommer 6 Uhr UTC, Winter 7 Uhr UTC), einmal je Woche
+do $$ begin
+  perform cron.schedule('marathon-montag', '0 6,7 * * 1',
+    $c$select public.marathon_week_kick() where extract(hour from now() at time zone 'Europe/Berlin') >= 8$c$);
+exception when others then raise notice 'Zeitplan für den EW-Marathon nicht angelegt: %', sqlerrm;
+end $$;
 
 -- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).

@@ -207,6 +207,38 @@ const ROOT = path.join(__dirname, '..');
   await D.as(eva, tx => tx.query('select public.account_delete()')).catch(() => D.db.query('delete from auth.users where id = $1', [eva]));
   ok((await q('select count(*)::int n from marathon_results where user_id = $1', [eva]))[0].n === 0, 'Konto gelöscht: Ergebnis weg');
 
+  // ---- 11) Montags-Mitteilung „Neuer EW-Marathon ist live“ (push_prefs.mt, marathon_week_kick, Text aus push-senden)
+  {
+    const { makeUa, makeFn } = require('./push/hilfe');
+    const pa = await acct('push-a@x.de', 'PushA'), pb = await acct('push-b@x.de', 'PushB'), pc = await acct('push-c@x.de', 'PushC');
+    const U = { a: await makeUa('pa'), b: await makeUa('pb') }, F = await makeFn(D, () => Object.values(U));
+    await D.rpc(pa, 'push_sub_save', { p_endpoint: U.a.endpoint, p_p256dh: U.a.p256dh, p_auth: U.a.auth, p_device: 'PC' });
+    await D.rpc(pb, 'push_sub_save', { p_endpoint: U.b.endpoint, p_p256dh: U.b.p256dh, p_auth: U.b.auth, p_device: 'Handy' });
+    await D.rpc(pb, 'progress_save', { p_data: { lang: { v: 'en', t: Date.now() } } }).catch(() => {}); // Ben liest Englisch (falls _user_lang so arbeitet)
+    ok((await D.rpc(pa, 'push_state', {})).mt === true, 'Schalter „Neuer EW-Marathon“ anfangs an');
+    await D.db.query('delete from public.push_queue'); // Reste anderer Abschnitte
+    let err = ''; try { await D.rpc(pa, 'marathon_week_kick', {}); } catch (e) { err = e.message; } ok(/permission denied/.test(err), 'marathon_week_kick nur für den Zeitplan');
+    ok((await D.db.query('select public.marathon_week_kick() n')).rows[0].n === 2, 'zwei Konten mit Abo bekommen die Mitteilung (Cara ohne Abo nicht)');
+    ok((await D.db.query('select public.marathon_week_kick() n')).rows[0].n === 0, 'kein zweiter Versand in derselben Woche');
+    const r1 = await F.run(), ma = r1.new.find(x => x.to === 'pa'), mb = r1.new.find(x => x.to === 'pb');
+    const kw = +WK.slice(-2);
+    ok(ma && ma.msg.title === 'Neuer EW-Marathon ist live' && ma.msg.url === '/?marathon=1' && ma.msg.tag === 'mt'
+      && ma.msg.body === 'KW ' + kw + ': 12 Charts, eine Rangliste. Ein Versuch, Zeit bis Sonntag.', 'Text Deutsch: ' + JSON.stringify(ma && ma.msg));
+    ok(mb && (mb.msg.title === 'New EW Marathon is live' || mb.msg.title === 'Neuer EW-Marathon ist live'), 'Mitteilung an das zweite Konto: ' + JSON.stringify(mb && mb.msg));
+    const en = F.FN.message({ kind: 'mt', mt: '2026-W51', lang: 'en' });
+    ok(en.title === 'New EW Marathon is live' && en.body === 'Week 51: 12 charts, one leaderboard. One attempt, open until Sunday.', 'Text Englisch: ' + JSON.stringify(en));
+    // Schalter aus: nichts; eine Woche später wieder
+    await D.rpc(pb, 'push_prefs_set', { p_dm: true, p_req: true, p_reply: true, p_mt: false });
+    ok((await D.rpc(pb, 'push_state', {})).mt === false && (await D.rpc(pb, 'push_state', {})).wk === false, 'Schalter aus, andere unverändert');
+    await D.db.query("update public.push_prefs set mt_at = now() - interval '7 days'");
+    ok((await D.db.query('select public.marathon_week_kick() n')).rows[0].n === 1, 'nächste Woche: nur noch Anna (Ben hat abgeschaltet)');
+    const r2 = await F.run(); ok(r2.new.length === 1 && r2.new[0].to === 'pa', 'zugestellt nur an Anna: ' + JSON.stringify(r2.new.map(x => x.to)));
+    // ältere App ohne p_mt ändert den Schalter nicht
+    await D.rpc(pb, 'push_prefs_set', { p_dm: false, p_req: true, p_reply: true }); ok((await D.rpc(pb, 'push_state', {})).mt === false, 'push_prefs_set ohne p_mt lässt mt');
+    ok(!F.out.bad.length, 'Push-Dienst ohne Beanstandung: ' + F.out.bad.join('; '));
+    void pc;
+  }
+
   console.log((bad ? bad + ' Fehler' : 'Alles in Ordnung') + ' (' + n + ' Prüfungen, ' + Math.round((Date.now() - t0) / 100) / 10 + ' s)');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

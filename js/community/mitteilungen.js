@@ -103,7 +103,8 @@ async function pushInstall(){const e=PUSHBIP;if(!e)return pushHowTo();PUSHBIP=nu
 function pushInstHtml(){if(pushStandalone())return '';
  return '<div class="rkrow psinst"><span><b>Als App installieren</b><span class="rksm mut">'+(pushIOS()?'Teilen → „Zum Home-Bildschirm“. Auf dem iPhone nötig für Mitteilungen.':
   'Mit dem Installieren-Knopf deines Browsers, startet dann wie eine App.')+'</span></span><button id="psinstb">'+(PUSHBIP&&!pushIOS()?'Installieren':'Anleitung')+'</button></div>'}
-const PUSHPREF=[['dm','Privatnachrichten'],['req','Freundschaftsanfragen'],['reply','Antworten auf meine Beiträge'],['fc','Meine Prognosen ausgewertet'],['wk','Wochenrückblick am Sonntagabend']]; // fc seit 05.12.2026, wk („Mein Lernstand“, anfangs aus) seit 05.12.2026
+const PUSHPREF=[['dm','Privatnachrichten'],['req','Freundschaftsanfragen'],['reply','Antworten auf meine Beiträge'],['fc','Meine Prognosen ausgewertet'],['wk','Wochenrückblick am Sonntagabend'],['mt','Neuer EW-Marathon am Montag']]; // mt: EW-Marathon (09.12.2026, anfangs an)
+// fc seit 05.12.2026, wk („Mein Lernstand“, anfangs aus) seit 05.12.2026
 // Teil „Mitteilungen“ (nur Konten). Zuerst sofort aus dem Browser, dann der Stand aus Supabase (push_state)
 async function pushPanelFill(root){const el=root&&root.querySelector('#rkpush');if(!el)return;
  const set=h=>{if(el.isConnected||root.isConnected)el.innerHTML='<p class="rkh">Mitteilungen</p>'+h;bind()};
@@ -112,7 +113,7 @@ async function pushPanelFill(root){const el=root&&root.querySelector('#rkpush');
   on('#pson',async()=>{if(await pushOn())pushPanelFill(root)});on('#pshow',pushHowTo);
   on('#psoff',async()=>{if(!confirm('Alle Mitteilungen ausschalten? Das Abo wird auf allen deinen Geräten gelöscht.'))return;await pushOff(true);toast('Mitteilungen sind aus');pushPanelFill(root)});
   el.querySelectorAll('[data-pp]').forEach(b=>b.onclick=async()=>{const S=el.__st;if(!S)return;const k=b.dataset.pp,v=!S[k];S[k]=v;b.setAttribute('aria-checked',v);
-   try{await cmRpc('push_prefs_set',{p_dm:S.dm,p_req:S.req,p_reply:S.reply,p_fc:S.fc,...('wk' in S?{p_wk:S.wk}:{})})}catch(e){S[k]=!v;b.setAttribute('aria-checked',!v);toast(esc(cmErrText(e,CMS.me)))}})}
+   try{await cmRpc('push_prefs_set',{p_dm:S.dm,p_req:S.req,p_reply:S.reply,p_fc:S.fc,...('wk' in S?{p_wk:S.wk}:{}),...('mt' in S?{p_mt:S.mt}:{})})}catch(e){S[k]=!v;b.setAttribute('aria-checked',!v);toast(esc(cmErrText(e,CMS.me)))}})}
  if(pushNeedHome())return set('<p class="mut rksm">Auf dem iPhone und iPad kommen Mitteilungen nur, wenn Wave Checker auf dem Home-Bildschirm liegt.</p>'+btn('pshow','So geht’s','p'));
  if(!pushOk())return set('<p class="mut rksm">Dieser Browser kann keine Mitteilungen empfangen.</p>');
  set('<p class="mut rksm">Lädt …</p>');
@@ -123,7 +124,7 @@ async function pushPanelFill(root){const el=root&&root.querySelector('#rkpush');
  if(!st.on){if(s&&pushEp()===s.endpoint)try{localStorage.removeItem(PUSH_EP)}catch(_){} // auf einem anderen Gerät „Alle aus“ gewählt
   return set(pushPerm()==='denied'?'<p class="mut rksm">Mitteilungen sind für diese Seite im Browser blockiert. Erlaube sie in den Website-Einstellungen (Symbol links neben der Adresse) und tippe dann hier.</p>'+btn('pson','Mitteilungen einschalten','p'):
    '<p class="mut rksm">Erfahre sofort von neuen Privatnachrichten, Freundschaftsanfragen und Antworten auf deine Beiträge.</p>'+btn('pson','Mitteilungen einschalten','p'))}
- set('<div class="pssws">'+PUSHPREF.filter(([k])=>!/^(fc|wk)$/.test(k)||k in st).map(([k,t])=>'<button class="pssw" role="switch" aria-checked="'+!!st[k]+'" data-pp="'+k+'"><span>'+t+'</span><i aria-hidden="true"></i></button>').join('')+'</div>'+
+ set('<div class="pssws">'+PUSHPREF.filter(([k])=>!/^(fc|wk|mt)$/.test(k)||k in st).map(([k,t])=>'<button class="pssw" role="switch" aria-checked="'+!!st[k]+'" data-pp="'+k+'"><span>'+t+'</span><i aria-hidden="true"></i></button>').join('')+'</div>'+
   '<p class="mut rksm">An auf '+(st.devices>1?st.devices+' Geräten':'diesem Gerät')+'. Du kannst Mitteilungen auch im Browser abschalten.</p>'+btn('psoff','Alle Mitteilungen aus','cmdn'))}
 
 // ---------------------------------------------------------------- Antippen einer Mitteilung: genau den Chat bzw. Beitrag öffnen
@@ -132,6 +133,7 @@ function pushTarget(search){let q;try{q=new URLSearchParams(search)}catch(_){ret
  return dm>0?{dm}:post>0?{post}:fr?{fr:fr==='anfragen'?'req':'chats'}:q.get('admin')==='wertungen'?{adm:'ff'}:null} // admin=wertungen: Wertungsmeldung (08.12.2026)
 function pushGo(url){if(!CM_ON)return;let u;try{u=new URL(url,location.href)}catch(_){return}
  if(u.searchParams.has('lernstand')){if(PUSHSHEET)PUSHSHEET.querySelector('#psok').click();if(RKS)rkClose();if($('#view .recht'))RECHTBACK=null;lernstand();return} // Wochenrückblick (05.12.2026)
+ if(u.searchParams.has('marathon')){if(PUSHSHEET)PUSHSHEET.querySelector('#psok').click();if(RKS)rkClose();if($('#view .recht'))RECHTBACK=null;if(!(typeof EWM!=='undefined'&&EWM.on))marathon();return} // EW-Marathon (09.12.2026); läuft er schon, bleibt alles, wie es ist
  const go=pushTarget(u.search);if(!go)return;
  if(PUSHSHEET)PUSHSHEET.querySelector('#psok').click();if(RKS)rkClose();if($('#view .recht'))RECHTBACK=null;window.community(go)}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.wc==='open')pushGo(e.data.url)});

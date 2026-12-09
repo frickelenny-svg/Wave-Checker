@@ -39,7 +39,9 @@ Woche trägt `ewmClaimSoon` (aus `cmMeSave`) das Ergebnis ein. Hat das Konto die
 - „Archiv vergangener Wochen“: Wochen mit Teilnehmerzahl und Top 3, Tipp zeigt die Rangliste.
 - Platz 1–3 einer vergangenen Woche = Abzeichen Gold/Silber/Bronze mit KW im Profil (`fcProfile`) und im Rang-Blatt (`ewmBadgeFill`).
 - „Ergebnis teilen“: Bild 1080 × 1080 mit Punkten, Platz und KW in der Sprache des Teilenden (Datei-Teilen, sonst Download).
-- Push „Neuer EW-Marathon ist live“ am Montag: noch nicht gebaut (optional).
+- Mitteilung „Neuer EW-Marathon ist live“ (seit 09.12.2026 abends): montags 8 Uhr deutscher Zeit an alle Konten mit Push-Abo, Schalter „Neuer EW-Marathon
+  am Montag“ im Konto-Bereich (`push_prefs.mt`, anfangs an). `marathon_week_kick` (pg_cron `marathon-montag`, 6 und 7 Uhr UTC, sendet ab 8 Uhr Berlin,
+  `mt_at` = einmal je Woche) → `push_queue` Art `mt` → `push-senden` (Text Deutsch/Englisch mit KW, Ziel `/?marathon=1`).
 
 ## Einstieg
 Hervorgehobene Kachel auf der Startseite (Handy unter der Tagesaufgabe, PC in der Mitte) mit „endet in X Tagen“ (`ewmTileHtml`), nur mit `CM_ON`.
