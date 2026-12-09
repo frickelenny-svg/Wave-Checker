@@ -49,10 +49,12 @@ function dailyResult(o,P,R,no){const d=o.day,s=dStreak(o,d.date);window.scrollTo
   '<p><button class="p" id="share">Ergebnis teilen</button></p><p id="shareMsg" class="mut"></p><p>Nächste Aufgabe in <b id="cd">…</b></p></div>'+
   '<p class="mut">Die Lösung im Chart:</p><div class="chart">'+draw(R,[],true,P.tri?R.piv:null)+'</div><p>Generiert wurde: <b>'+P.title+'</b>. '+P.recog+'</p><p><button class="p" id="dkap">Im Regelwerk nachlesen: '+RCAT[P.key]+'</button></p><div class="card" id="cal"></div>';
   $('#dkap').onclick=()=>peek(qChap(RCAT[P.key]));$('#share').onclick=()=>shareResult(o,no);countdown(d.date);calendar($('#cal'));}
-// Teilen-Text verrät das Muster nicht
-function shareText(o,no){const d=o.day,s=dStreak(o,d.date);
- return 'Wave Checker Tagesaufgabe #'+no+'\n'+(d.solved?'✅ im '+dAtt(d)+'. Versuch · Bonus '+(d.bonus===null?'–':d.bonus?'✅':'❌'):'❌ nicht gelöst')+' · '+tipTxt(d.tips)+
-  '\n🔥 Serie: '+s+(s===1?' Tag':' Tage')+'\n'+location.origin+'/'}
+// Teilen-Text verrät das Muster nicht. Seit 09.12.2026 in der Sprache des Teilenden, Link auf die Startseite dieser Sprache (shareUrl, js/sprache.js)
+function shareText(o,no){const d=o.day,s=dStreak(o,d.date),b=d.bonus===null?'–':d.bonus?'✅':'❌';
+ if(LANG==='en')return 'Wave Checker Daily challenge #'+no+'\n'+(d.solved?'✅ on try '+dAtt(d)+' · Bonus '+b:'❌ not solved')+' · '+(d.tips===1?'1 hint':d.tips+' hints')+
+  '\n🔥 Streak: '+s+(s===1?' day':' days')+'\n'+shareUrl();
+ return 'Wave Checker Tagesaufgabe #'+no+'\n'+(d.solved?'✅ im '+dAtt(d)+'. Versuch · Bonus '+b:'❌ nicht gelöst')+' · '+tipTxt(d.tips)+
+  '\n🔥 Serie: '+s+(s===1?' Tag':' Tage')+'\n'+shareUrl()}
 async function shareResult(o,no){shareOut(shareText(o,no),$('#shareMsg'))}
 // Teilen: am Handy Teilen-Menü, sonst Zwischenablage, notfalls Text zum Selbstkopieren (auch für „Rang teilen“)
 async function shareOut(t,msg){

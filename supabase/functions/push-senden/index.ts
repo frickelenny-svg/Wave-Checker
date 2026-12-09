@@ -2,6 +2,7 @@
 // Freundschaftsanfrage, angenommener Anfrage und Kommentar unter einem eigenen Beitrag, seit 05.12.2026 auch, wenn eine eigene Prognose ausgewertet ist,
 // und sonntagabends den Wochenrückblick „Mein Lernstand“ (Schalter wk, anfangs aus; angestoßen von learn_week_kick).
 // Seit 08.12.2026: an Admins jede neue „Wertung falsch?“-Meldung aus „Fehler finden“ (Art ff, angelegt von ff_report; Tipp öffnet die Moderation).
+// Seit 09.12.2026: Text in der Sprache des Empfängers (Feld lang aus push_claim, Sprachwahl im Konto; sonst Deutsch).
 // Ablauf: Ein Trigger in der Datenbank (supabase/schema.sql, Abschnitt „Push-Mitteilungen“) legt einen Eintrag in push_queue an und ruft
 // diese Function über pg_net mit dem Schlüssel aus push_cfg auf (Kopfzeile x-push-key). Die Function holt mit push_claim alles ab, was
 // mindestens 4 Sekunden alt ist (schnelle Folgen werden so zusammengefasst; Einstellungen, „schon gelesen“ und „Chat gerade offen“ prüft die
@@ -19,11 +20,16 @@ type Item = { kind: string, ref: number | null, n: number, actors: number, actor
   file: string | null, who: string | null, title: string | null, chat: number | null, subs: Sub[],
   fc?: { symbol: string, market: string, status: string, post: number | null, target?: number | null, inval?: number | null, private?: boolean } | null, // fc: eigene Prognose ausgewertet (05.12.2026)
   wk?: { n: number, prev: number, e: number, top: string | null } | null, // wk: Wochenrückblick „Mein Lernstand“ (05.12.2026)
-  ff?: { answer: string, pattern: string, rule: string } | null }; // ff: neue Wertungsmeldung, nur an Admins (08.12.2026)
+  ff?: { answer: string, pattern: string, rule: string } | null, // ff: neue Wertungsmeldung, nur an Admins (08.12.2026)
+  lang?: string, // Sprache des Empfängers 'de' | 'en' aus dem Konto (09.12.2026)
+  ev?: { typ: string, symbol?: string, dir?: string } | null }; // Ereignis einer Privatnachricht: geteilte Prognose bzw. Chart (09.12.2026)
 // Namen der Muster für den Wochenrückblick (wie PAT[…].title in der App)
 const MUSTER: Record<string, string> = { imp: 'Impuls', zig: 'Zigzag', dl: 'Leading Diagonale', db: 'Beendende Diagonale', de: 'Expandierende Diagonale',
   fr: 'Regular Flat', fe: 'Expanded Flat', fru: 'Running Flat', trk: 'Kontrahierendes Dreieck', tre: 'Expandierendes Dreieck',
   dz: 'Double Zigzag (W-X-Y)', tz: 'Dreifache Form (W-X-Y-X-Z)' };
+const MUSTER_EN: Record<string, string> = { imp: 'Impulse', zig: 'Zigzag', dl: 'Leading Diagonal', db: 'Ending Diagonal', de: 'Expanding Diagonal',
+  fr: 'Regular Flat', fe: 'Expanded Flat', fru: 'Running Flat', trk: 'Contracting Triangle', tre: 'Expanding Triangle',
+  dz: 'Double Zigzag (W-X-Y)', tz: 'Triple Three (W-X-Y-X-Z)' }; // Glossar docs/glossar-de-en.md (09.12.2026)
 
 const SUBJECT = 'mailto:wavechecker.info@gmail.com'; // Kontakt für die Push-Dienste (steht auch im Impressum)
 const enc = new TextEncoder();
@@ -73,47 +79,58 @@ export async function encrypt(sub: { p256dh: string, auth: string }, text: strin
 }
 
 const cut = (s: string | null, n: number) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
-// Text der Mitteilung (Deutsch, du); url öffnet beim Antippen genau den Chat bzw. Beitrag (js/community/mitteilungen.js, pushGo)
+// Text der Mitteilung in der Sprache des Empfängers (seit 09.12.2026, Lenny: it.lang aus dem Fortschritt im Konto, _user_lang in schema.sql;
+// Gäste und Konten ohne Wahl: Deutsch). Deutsch mit „du“. url öffnet beim Antippen genau den Chat bzw. Beitrag (js/community/mitteilungen.js, pushGo)
 export function message(it: Item): { title: string, body: string, tag: string, url: string } {
-  const who = it.actor || 'Jemand';
+  const en = it.lang === 'en', L = (de: string, e: string) => en ? e : de;
+  const who = it.actor || L('Jemand', 'Someone');
   if (it.kind === 'dm') {
-    const n = Math.max(1, it.unread || it.n || 1), what = it.file === 'image' ? 'hat ein Bild gesendet' : it.file === 'pdf' ? 'hat eine PDF-Datei gesendet' : cut(it.body, 120);
-    return { title: n > 1 ? n + ' neue Nachrichten von ' + who : who, body: n > 1 ? (it.file ? who + ' ' + what : what) : what,
+    // Ereignisse statt fertiger Sätze (09.12.2026): geteilte Prognose bzw. geteilter Chart, Text erst hier in der Sprache des Empfängers
+    const ev = it.ev, evTxt = ev && ev.typ === 'prognose' ? L('Prognose ', 'Forecast ') + (ev.symbol || '') + (ev.dir === 'up' ? L(' ▲ steigt', ' ▲ rises') : L(' ▼ fällt', ' ▼ falls'))
+      : ev && ev.typ === 'chart' ? L('hat einen Chart geteilt', 'shared a chart') : '';
+    const n = Math.max(1, it.unread || it.n || 1), what = it.file === 'image' ? L('hat ein Bild gesendet', 'sent an image') : it.file === 'pdf' ? L('hat eine PDF-Datei gesendet', 'sent a PDF file')
+      : evTxt || cut(it.body, 120);
+    return { title: n > 1 ? L(n + ' neue Nachrichten von ' + who, n + ' new messages from ' + who) : who, body: n > 1 ? (it.file || (ev && ev.typ === 'chart') ? who + ' ' + what : what) : what,
       tag: 'dm-' + it.ref, url: '/?community=1&dm=' + it.ref };
   }
-  if (it.kind === 'req') return { title: it.n > 1 ? it.n + ' neue Freundschaftsanfragen' : 'Neue Freundschaftsanfrage',
-    body: it.n > 1 ? 'Von ' + who + ' und ' + (it.n - 1 === 1 ? 'einer weiteren Person' : (it.n - 1) + ' weiteren') : who + ' möchte mit dir befreundet sein.',
+  if (it.kind === 'req') return { title: it.n > 1 ? L(it.n + ' neue Freundschaftsanfragen', it.n + ' new friend requests') : L('Neue Freundschaftsanfrage', 'New friend request'),
+    body: it.n > 1 ? L('Von ' + who + ' und ' + (it.n - 1 === 1 ? 'einer weiteren Person' : (it.n - 1) + ' weiteren'), 'From ' + who + ' and ' + (it.n - 1 === 1 ? 'one other person' : (it.n - 1) + ' others'))
+      : L(who + ' möchte mit dir befreundet sein.', who + ' wants to be your friend.'),
     tag: 'req', url: '/?community=1&freunde=anfragen' };
-  if (it.kind === 'acc') return { title: 'Anfrage angenommen', body: who + ' hat deine Freundschaftsanfrage angenommen.',
+  if (it.kind === 'acc') return { title: L('Anfrage angenommen', 'Request accepted'), body: L(who + ' hat deine Freundschaftsanfrage angenommen.', who + ' accepted your friend request.'),
     tag: 'acc-' + (it.chat || ''), url: it.chat ? '/?community=1&dm=' + it.chat : '/?community=1&freunde=chats' };
   if (it.kind === 'fc') { // Prognose ausgewertet (05.12.2026): „Deine BTC-Prognose hat das Ziel erreicht“
     const f = it.fc || { symbol: '', market: '', status: '', post: null }, s = f.market === 'crypto' ? f.symbol.replace(/USD$/, '') : f.symbol;
-    const what = ({ hit: 'hat das Ziel erreicht', invalid: 'wurde invalidiert', expired: 'ist abgelaufen', unclear: 'ist unklar ausgegangen' } as Record<string, string>)[f.status] || 'wurde ausgewertet';
-    // Werte mit Währung (05.12.2026 abends): Krypto und US-Aktien in USD, Forex in der zweiten Währung (wie currency() in der Function prognosen)
+    const what = (en ? { hit: 'reached its target', invalid: 'was invalidated', expired: 'has expired', unclear: 'ended unclear' }
+      : { hit: 'hat das Ziel erreicht', invalid: 'wurde invalidiert', expired: 'ist abgelaufen', unclear: 'ist unklar ausgegangen' } as Record<string, string>)[f.status] || L('wurde ausgewertet', 'has been evaluated');
+    // Werte mit Währung (05.12.2026 abends): Krypto und US-Aktien in USD, Forex in der zweiten Währung (wie currency() in der Function prognosen);
+    // Zahlenformat je Sprache (09.12.2026): 1.234,5 bzw. 1,234.5
     const cur = f.market === 'fx' && /^[A-Z]{6}$/.test(f.symbol) ? f.symbol.slice(3) : 'USD';
-    const v = (x: number | null | undefined) => x == null ? '' : Number(x).toLocaleString('de-DE', { maximumFractionDigits: Number(x) >= 100 ? 2 : Number(x) >= 1 ? 4 : 6 }) + ' ' + cur;
-    const t = v(f.target), i = v(f.inval);
-    const body = f.status === 'unclear' ? (t && i ? 'Ziel (' + t + ') und Invalidierung (' + i + ') wurden am selben Tag erreicht.' : 'Ziel und Invalidierung wurden am selben Tag erreicht.')
-      : f.status === 'hit' && t ? 'Ziel ' + t + ' erreicht. Tippe, um den Beitrag zu öffnen.'
-      : f.status === 'invalid' && i ? 'Invalidierung ' + i + ' erreicht. Tippe, um den Beitrag zu öffnen.'
-      : f.status === 'expired' && t ? 'Frist vorbei, Ziel ' + t + ' nicht erreicht. Tippe, um den Beitrag zu öffnen.' : 'Tippe, um den Beitrag zu öffnen.';
-    return { title: 'Deine ' + s + '-Prognose ' + what, body,
+    const v = (x: number | null | undefined) => x == null ? '' : Number(x).toLocaleString(en ? 'en-US' : 'de-DE', { maximumFractionDigits: Number(x) >= 100 ? 2 : Number(x) >= 1 ? 4 : 6 }) + ' ' + cur;
+    const t = v(f.target), i = v(f.inval), tap = L('Tippe, um den Beitrag zu öffnen.', 'Tap to open the post.');
+    const body = f.status === 'unclear' ? (t && i ? L('Ziel (' + t + ') und Invalidierung (' + i + ') wurden am selben Tag erreicht.', 'Target (' + t + ') and invalidation (' + i + ') were both reached on the same day.')
+        : L('Ziel und Invalidierung wurden am selben Tag erreicht.', 'Target and invalidation were both reached on the same day.'))
+      : f.status === 'hit' && t ? L('Ziel ' + t + ' erreicht. ', 'Target ' + t + ' reached. ') + tap
+      : f.status === 'invalid' && i ? L('Invalidierung ' + i + ' erreicht. ', 'Invalidation ' + i + ' reached. ') + tap
+      : f.status === 'expired' && t ? L('Frist vorbei, Ziel ' + t + ' nicht erreicht. ', 'Deadline passed, target ' + t + ' not reached. ') + tap : tap;
+    return { title: L('Deine ' + s + '-Prognose ' + what, 'Your ' + s + ' forecast ' + what), body,
       tag: 'fc-' + it.ref, url: f.post ? '/?community=1&post=' + f.post : f.private ? '/?prognosen=1' : '/?community=1' }; // private ohne Beitrag: Reiter „Prognosen“ (05.12.2026 abends)
   }
   if (it.kind === 'wk') { // Wochenrückblick (05.12.2026): „12 Runden, 75 % beim 1. Versuch richtig (Vorwoche: 8). Am meisten geübt: Impuls.“
-    const w = it.wk || { n: 0, prev: 0, e: 0, top: null }, n = Number(w.n) || 0, name = w.top ? MUSTER[w.top] : '';
-    const body = n ? (n === 1 ? '1 Runde' : n + ' Runden') + ', ' + Math.round((Number(w.e) || 0) / n * 100) + ' % beim 1. Versuch richtig' +
-      (w.prev ? ' (Vorwoche: ' + w.prev + ')' : '') + '.' + (name ? ' Am meisten geübt: ' + name + '.' : '')
-      : 'Diese Woche hast du nicht geübt. Schau, welche Muster heute fällig sind.';
-    return { title: 'Deine Woche im Lernstand', body, tag: 'wk', url: '/?lernstand=1' };
+    const w = it.wk || { n: 0, prev: 0, e: 0, top: null }, n = Number(w.n) || 0, name = w.top ? (en ? MUSTER_EN : MUSTER)[w.top] : '', p = Math.round((Number(w.e) || 0) / (n || 1) * 100);
+    const body = !n ? L('Diese Woche hast du nicht geübt. Schau, welche Muster heute fällig sind.', "You didn't practice this week. See which patterns are due today.")
+      : en ? (n === 1 ? '1 round' : n + ' rounds') + ', ' + p + '% right on the 1st try' + (w.prev ? ' (last week: ' + w.prev + ')' : '') + '.' + (name ? ' Practiced most: ' + name + '.' : '')
+      : (n === 1 ? '1 Runde' : n + ' Runden') + ', ' + p + ' % beim 1. Versuch richtig' + (w.prev ? ' (Vorwoche: ' + w.prev + ')' : '') + '.' + (name ? ' Am meisten geübt: ' + name + '.' : '');
+    return { title: L('Deine Woche im Lernstand', 'Your week in My progress'), body, tag: 'wk', url: '/?lernstand=1' };
   }
   if (it.kind === 'ff') { // Wertungsmeldung (08.12.2026): „Neue Wertungsmeldung: ‚no new low‘ (Regular Flat)“
-    const f = it.ff || { answer: '', pattern: '', rule: '' }, name = MUSTER[f.pattern] || f.pattern;
-    return { title: 'Neue Wertungsmeldung: ‚' + cut(f.answer, 70) + '‘' + (name ? ' (' + name + ')' : ''), body: 'Tippe, um die gemeldeten Wertungen zu öffnen.',
-      tag: 'ff-' + it.ref, url: '/?community=1&admin=wertungen' };
+    const f = it.ff || { answer: '', pattern: '', rule: '' }, name = (en ? MUSTER_EN : MUSTER)[f.pattern] || f.pattern;
+    return { title: (en ? 'New scoring report: “' + cut(f.answer, 70) + '”' : 'Neue Wertungsmeldung: ‚' + cut(f.answer, 70) + '‘') + (name ? ' (' + name + ')' : ''),
+      body: L('Tippe, um die gemeldeten Wertungen zu öffnen.', 'Tap to open the reported scorings.'), tag: 'ff-' + it.ref, url: '/?community=1&admin=wertungen' };
   }
-  const t = '„' + cut(it.title, 60) + '“';
-  return { title: it.n > 1 ? it.n + ' neue Antworten auf ' + t : (it.who || 'Jemand') + ' hat geantwortet', body: it.n > 1 ? 'Zuletzt ' + (it.who || '') + ': ' + cut(it.body, 100) : t + ': ' + cut(it.body, 100),
+  const t = en ? '“' + cut(it.title, 60) + '”' : '„' + cut(it.title, 60) + '“';
+  return { title: it.n > 1 ? L(it.n + ' neue Antworten auf ' + t, it.n + ' new replies to ' + t) : L((it.who || 'Jemand') + ' hat geantwortet', (it.who || 'Someone') + ' replied'),
+    body: it.n > 1 ? L('Zuletzt ', 'Latest: ') + (it.who || '') + ': ' + cut(it.body, 100) : t + ': ' + cut(it.body, 100),
     tag: 'reply-' + it.ref, url: '/?community=1&post=' + it.ref };
 }
 

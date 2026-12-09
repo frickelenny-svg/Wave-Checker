@@ -20,7 +20,7 @@ window.TUTS=()=>TUT&&{key:TUT.ctx.key,i:TUT.i,id:TUT.c&&TUT.c.s.id,act:!!(TUT.c&
 tutLoad();
 tabInit();stats();home();rankCheck();nsStart(); // Nutzungsstatistik (05.12.2026)
  // bisherige Quiz-Daten zählen mit
-if(CM_ON&&CM_DIRECT)community(pushDeep()); // &dm=…, &post=…, &freunde=… aus einer Push-Mitteilung (02.12.2026) öffnen genau diese Stelle // ?community=1 öffnet die Community direkt (Anmelde-Link aus der E-Mail); seit 30.11.2026 freigeschaltet, Insel im Hauptmenü
+if(CM_ON&&(CM_DIRECT||CM_AUTHERR))community(pushDeep()); // &dm=…, &post=…, &freunde=… aus einer Push-Mitteilung (02.12.2026) öffnen genau diese Stelle // ?community=1 öffnet die Community direkt (Anmelde-Link aus der E-Mail); seit 30.11.2026 freigeschaltet, Insel im Hauptmenü
 if(CM_ON&&new URLSearchParams(location.search).has('prognosen'))prognosen(); // Push „Prognose ausgewertet“ bei privaten Prognosen (05.12.2026 abends)
 if(new URLSearchParams(location.search).has('lernstand')){try{history.replaceState(null,'',location.pathname+location.hash)}catch(_){}lernstand()} // Push „Wochenrückblick“ (Mein Lernstand, 05.12.2026)
 {const c=new URLSearchParams(location.search).get('chart');if(c)fbLoad(c)} // Entwickler-Adresse ?chart=<Code> aus dem Feedback (30.11.2026, CLAUDE.md)

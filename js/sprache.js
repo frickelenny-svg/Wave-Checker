@@ -22,6 +22,12 @@ const LANG=(()=>{let q=null;try{q=new URLSearchParams(location.search).get('lang
  const l=String((navigator.languages&&navigator.languages[0])||navigator.language||'');return /^en\b/i.test(l)?'en':'de'})();
 const LOC=LANG==='en'?'en-US':'de-DE'; // für toLocaleDateString usw.
 document.documentElement.lang=LANG;
+// Titel, Beschreibung, Vorschau-Texte und Manifest auf Englisch (09.12.2026). Vorschau-Dienste lesen kein JavaScript: für sie gibt es en/index.html
+if(LANG==='en'){const T='Wave Checker – Elliott Wave Trainer',D='Learn and practice Elliott waves and check your own counts against the rulebook. Free in your browser, no sign-up.';
+ document.title=T;const m=(s,v)=>{const e=document.head.querySelector(s);if(e)e.setAttribute('content',v)};
+ m('meta[name="description"]',D);m('meta[property="og:title"]',T);m('meta[property="og:description"]',D);m('meta[property="og:locale"]','en_US');m('meta[property="og:locale:alternate"]','de_DE');
+ m('meta[property="og:image"]',location.origin+'/icons/og-en.png');m('meta[property="og:url"]',location.origin+'/en/');
+ const mf=document.head.querySelector('link[rel="manifest"]');if(mf)mf.setAttribute('href','/manifest.en.webmanifest')}
 // Englische Texte laden (nur auf Englisch; synchron, damit beim Laden berechnete Texte und die erste Ansicht schon englisch sind)
 const SPR={ex:new Map(),raw:new Map(),pat:new Map(),pat0:[]};
 let SPR_ON=false;const SPR_MISS=new Set();
@@ -35,10 +41,14 @@ if(LANG==='en'){try{const x=new XMLHttpRequest();x.open('GET','lang/en.json',fal
     const ws=lit.match(/[A-Za-zÄÖÜäöüß]{2,}/g),p={re,ids,v,len:lit.replace(/\s/g,'').length};
     if(!ws){SPR.pat0.push(p);return}const a=ws.sort((x,y)=>y.length-x.length)[0].toLowerCase();if(!SPR.pat.has(a))SPR.pat.set(a,[]);SPR.pat.get(a).push(p)});
    SPR.pat.forEach(l=>l.sort((x,y)=>y.len-x.len));SPR.pat0.sort((x,y)=>y.len-x.len);SPR_ON=true}}catch(_){}}
-// Zahl im englischen Format: 1,5 → 1.5; 1.234 → 1,234
-const sprNum=s=>/^[+\-−]?\d{1,3}(\.\d{3})+(,\d+)?$|^[+\-−]?\d+,\d+$/.test(s)?s.replace(/[.,]/g,c=>c===','?'.':','):s;
+// Zahl im englischen Format: 1,5 → 1.5; 1.234 → 1,234. Schon englisch formatierte Zahlen (toLocaleString(LOC): 65,000 bzw. 1,234.5) bleiben
+// (09.12.2026: vorher wurde aus „65,000“ in einem Muster „65.000“). Deutsche Zahlen mit genau drei Nachkommastellen und ohne Tausenderpunkt
+// erzeugt die App nicht (Prozente 1 Stelle, Kurse über toLocaleString).
+const sprNum=s=>/^[+\-−]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s:/^[+\-−]?\d{1,3}(\.\d{3})+(,\d+)?$|^[+\-−]?\d+,\d+$/.test(s)?s.replace(/[.,]/g,c=>c===','?'.':','):s;
 // Alle Zahlen in einem Text ("61,8 % von 1.234" → "61.8 % von 1,234")
-const sprNums=s=>s.replace(/[+\-−]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|[+\-−]?\d+,\d+/g,sprNum);
+const sprNums=s=>s.replace(/[+\-−]?\d+(?:[.,]\d+)+/g,sprNum);
+// Link zum Teilen (09.12.2026): Startseite in der Sprache des Teilenden. /en/ hat englische Vorschau-Texte (Open Graph) und leitet auf /?lang=en
+const shareUrl=()=>location.origin+(LANG==='en'?'/en/':'/');
 // Text übersetzen (exakt, sonst Muster; Einsätze werden selbst übersetzt). null = nicht gefunden
 function sprTr(core,dp){if(!SPR_ON||!core)return null;const e=SPR.ex.get(core);if(e!=null)return e;if((dp|0)>2)return null;
  const ws=core.match(/[A-Za-zÄÖÜäöüß]{2,}/g);let L=[];if(ws){const s=new Set(ws.map(w=>w.toLowerCase()));s.forEach(w=>{const l=SPR.pat.get(w);if(l)L=L.concat(l)})}

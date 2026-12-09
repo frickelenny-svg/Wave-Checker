@@ -96,7 +96,7 @@ function mrPage(fromLearn,hl,party){const o=rLoad(),R=o.rank||{},gold=MRCROWN.ma
  const v=$('#view');
  v.querySelectorAll('[data-mn]').forEach(b=>b.onclick=()=>mrOpen(b.dataset.mn));
  if(weak){$('#lsweak').onclick=()=>lsuStart(weak);$('#lsfoc').onclick=()=>lsuStart(weak);$('#mrsugb').onclick=()=>lsuStart(weak)}
- v.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>shareOut('Ich bin Elliott-Meister im Wave Checker 🏆 '+location.origin+'/',$('#shareMsg')));
+ v.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>shareOut(t('Ich bin Elliott-Meister im Wave Checker 🏆')+' '+shareUrl(),$('#shareMsg'))); // Sprache des Teilenden (09.12.2026)
  mrLines();if(MRRO)MRRO.disconnect();if(window.ResizeObserver){MRRO=new ResizeObserver(()=>mrLines());MRRO.observe($('#mrmap'))}
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(mrLines);
  if(full&&party)mrParty($('#mrcr'))}
@@ -152,7 +152,7 @@ function mrOpen(k){if(MRS)mrClose();const n=mrKey(k),mo=k.startsWith('mo:'),isRo
  const pl=o.querySelector('#mrplay');if(pl)pl.onclick=go(()=>moGo(n.id));
  o.querySelectorAll('[data-eq]').forEach(b=>b.onclick=go(()=>quizStart(b.dataset.eq)));
  o.querySelectorAll('[data-ec]').forEach(b=>b.onclick=go(()=>{LEARN=PEEK=null;$('#menu').hidden=false;$('#tolearn').hidden=true;window.scrollTo(0,0);b.dataset.ec==='hard'?recogHard():count(PAT[b.dataset.ec])}));
- o.querySelectorAll('[data-shc]').forEach(b=>b.onclick=()=>shareOut('Ich bin '+RNAME[n.lv]+' '+RIN[n.c]+' im Wave Checker '+REMO[n.lv]+' '+location.origin+'/',o.querySelector('#mrmsg')));
+ o.querySelectorAll('[data-shc]').forEach(b=>b.onclick=()=>shareOut((LANG==='en'?'I am '+tx(RNAME[n.lv])+' in '+tx(n.c)+' on Wave Checker ':'Ich bin '+RNAME[n.lv]+' '+RIN[n.c]+' im Wave Checker ')+REMO[n.lv]+' '+shareUrl(),o.querySelector('#mrmsg')));
  const key=ev=>{if(ev.key==='Escape'){ev.stopImmediatePropagation();mrClose()}};addEventListener('keydown',key,true);
  MRS={o,key,y,k,btn:document.activeElement};document.documentElement.classList.add('fbo-on');document.body.appendChild(o);o.focus({preventScroll:true})}
 // leave: Blatt schließt, weil eine andere Ansicht folgt (keine Scrollposition und kein Fokus zurück)

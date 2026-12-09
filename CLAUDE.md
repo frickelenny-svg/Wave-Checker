@@ -65,6 +65,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Community: Supabase-Verbindung, Gast-Anmeldung, Bilder, Fehlertexte (`CM_CFG`, `CM_ON`, `cmSb`, `cmRpc`, `cmAuth`, `cmShrink`, `CM_LINK`) | `js/community/daten.js` |
 | Community: Oberfläche (`community`, `cmList`, `cmFeed`, `cmPost`, `cmPublish`, `cmAdmin`, `cmSheet`, `cmShareCount`), Gesperrte (`cmBannedHtml`, `cmUser`, `cmBan`), Konto (`cmMeSave`, `cmGo`, `cmLogout`, `cmAcctDelete`) | `js/community/community.js` |
 | Community: Freunde und Privatchats (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
+| Nutzertexte übersetzen mit DeepL (seit 09.12.2026): `TRX`, `trEl` (Text mit Original), `trBtn` (Knopf/Hinweis), `trGo`, `trErr`; Edge Function (Secret `DEEPL_KEY`) | `js/community/uebersetzen.js`, `supabase/functions/uebersetzen/index.ts` |
 | Emoji-Reaktionen auf Beiträge, Kommentare, Privatnachrichten (seit 07.12.2026): `RXE`, `rxHtml`/`rxSum`/`rxDm` (Einbau), `rxScan` (Laden nach `cmRender`), `rxToggle`, Leiste `rxBar`, `rxWho`, Echtzeit `rxLive` | `js/community/reaktionen.js` |
 | Chart-Galerie „Meine Charts“, Teilen als Kopie, eigene Zählung mit Vorlage, Gegenzählungen (`charts`, `glSave`, `glOpen`, `glMine`, `glTpl`, `glPathOut`, `GLSRC`) | `js/community/galerie.js` |
 | Lernfortschritt im Konto abgleichen (`fsRun`, `fsSoon`, `fsLogin`, `fsReset`, `FSKEYS`) | `js/community/fortschritt.js` |
@@ -98,7 +99,7 @@ localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `wa
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
 
-## Englische Version (seit 08.12.2026, Lenny; Etappe 1: Grundgerüst und Oberfläche, Etappe 2: Lerninhalte)
+## Englische Version (seit 08.12.2026, Lenny; Etappe 1: Grundgerüst und Oberfläche, Etappe 2: Lerninhalte, Etappe 3: Server, Teilen, Formate, DeepL)
 **Details: [docs/sprache.md](docs/sprache.md), Glossar zum Prüfen: [docs/glossar-de-en.md](docs/glossar-de-en.md). Dafür muss Lenny schema.sql erneut ausführen**
 (`lang` in der Liste von `progress_save`); ohne das bleibt die Sprachwahl nur auf dem Gerät.
 - Schlüssel = deutscher Text, `lang/en.json` übersetzt; fehlt ein Eintrag, bleibt Deutsch. Übersetzt wird beim Einfügen ins Dokument (der Code der Modi bleibt
@@ -111,6 +112,14 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 - „Fehler finden“ Schwer versteht deutsche und englische Antworten in jeder Einstellung (englische Begriffe in `fehler-schluesselwoerter.json`).
 - Tests: `node tests/sprache.js` (Playwright, Handy/iPad/PC, rund 3,5 min), `node tests/lerninhalte-en.js` (Playwright, Handy/PC) und
   `node tests/fehler-text-en.js` (ohne Browser, rund 1 s). Nach neuen Texten bzw. Begriffen laufen lassen.
+- **Etappe 3 (09.12.2026), Details docs/sprache.md. Dafür muss Lenny schema.sql erneut ausführen, `push-senden` neu deployen, die Function `uebersetzen` deployen (Verify JWT aus)
+  und das Secret `DEEPL_KEY` anlegen** (Anleitung docs/community.md, „Übersetzen (DeepL)“). Push in der Sprache des Empfängers (`_user_lang`, `push_claim` → `lang`, `message()`).
+  **Von der App erzeugte Texte nie als fertigen Satz speichern**, sondern als Ereignis mit Werten (z. B. Prognose im Privatchat: `body` leer, Karte `fc`); der Leser baut den Satz.
+  Sätze mit Datum/Zahl im Code über `t('… {0} …')`, Formate über `toLocaleString(LOC)`. Teilen mit `shareUrl()`; Vorschau `index.html`/`en/index.html`, `icons/og-*.png`,
+  `manifest.en.webmanifest`. Anmelde-Fehler aus dem E-Mail-Link: `CM_AUTHERR`/`cmAuthErrText`. Feedback-Feld `sprache`, englisches Formular optional `APP_CFG.feedbackEn`.
+  Nutzertexte: `lang` an Beitrag/Kommentar/Nachricht (Trigger `_text_lang`), Knopf „Übersetzen“ (`trEl`, `trBtn`, `js/community/uebersetzen.js`), höchstens 50 je Tag,
+  Zwischenspeicher `translations`. **Neue Stelle mit Nutzertext und Übersetzen: Text über `trEl`, danach `trBtn`; neuer Typ auch in `tr_source`.** Tests:
+  `node tests/sprache-server.js`, `node tests/uebersetzen-db.js` (ohne Browser, je rund 2 s), `node tests/uebersetzen.js` (rund 20 s), `node tests/sprache-teilen.js` (rund 17 s).
 
 ## „Mein Lernstand“ (seit 05.12.2026, Lenny)
 **Details: [docs/lernstand.md](docs/lernstand.md). Dafür muss Lenny schema.sql erneut ausführen und die Function `push-senden` neu deployen** (Tabelle `learn_results`,

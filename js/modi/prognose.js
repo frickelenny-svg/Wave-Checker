@@ -782,8 +782,8 @@ function progn(arg,lvl){
   const cv=document.createElement('canvas'),g=cv.getContext('2d'),F='"DM Sans",system-ui,sans-serif';
   // Fazit umbrechen (Breite W − 32)
   const wrap=(t,f)=>{g.font=f;const out=[];let ln='';t.split(' ').forEach(wd=>{const s=ln?ln+' '+wd:wd;if(g.measureText(s).width>W-32&&ln){out.push(ln);ln=wd}else ln=s});if(ln)out.push(ln);return out};
-  const r=IMG.res||{ok:true,head:'',lines:[]},rst=r.state||(r.ok?'ok':'bad'),head=wrap((rst==='ok'?'✓ ':rst==='warn'?'! ':'✗ ')+r.head,'700 16px '+F),body=[].concat(...r.lines.slice(0,4).map(t=>wrap(t,'14px '+F))).slice(0,6),
-   disc=wrap('Prüfung nach dem Regelwerk, keine Kursprognose oder Anlageempfehlung.','11px '+F),FH=18+head.length*21+6+body.length*19+14+disc.length*15+24;
+  const r=IMG.res||{ok:true,head:'',lines:[]},rst=r.state||(r.ok?'ok':'bad'),head=wrap((rst==='ok'?'✓ ':rst==='warn'?'! ':'✗ ')+tx(r.head),'700 16px '+F),body=[].concat(...r.lines.slice(0,4).map(t=>wrap(tx(t),'14px '+F))).slice(0,6), // tx: Bild in der Sprache des Teilenden (09.12.2026)
+   disc=wrap(t('Prüfung nach dem Regelwerk, keine Kursprognose oder Anlageempfehlung.'),'11px '+F),FH=18+head.length*21+6+body.length*19+14+disc.length*15+24;
   cv.width=Math.round(W*k);cv.height=Math.round((PH+FH)*k);g.scale(k,k);g.fillStyle=col('--surface');g.fillRect(0,0,W,PH+FH);
   g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.translate(0,-T0);g.drawImage(IMG.cv,x0,y0,iw,ih);g.globalAlpha=IMG.fade;g.fillStyle='#FFFFFF';g.fillRect(x0,y0,iw,ih);g.restore();if(IMG.fade>=1){g.fillStyle='#FFFFFF';g.fillRect(0,0,W,PH)}
   const im=new Image();im.onload=()=>{g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.translate(0,-T0);g.drawImage(im,0,0,W,H);g.restore();g.fillStyle=col('--line');g.fillRect(0,PH,W,1);

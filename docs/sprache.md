@@ -1,6 +1,7 @@
 # Englische Version (seit 08.12.2026, Lenny)
 
 Etappe 1 von 3: Grundgerüst und Oberfläche. Etappe 2 (08.12.2026): Lerninhalte (Lernversion, Tutorials, Quiz, Erklärtexte der Modi, Ziele von „Why? See rule“).
+Etappe 3 (09.12.2026): alles außerhalb der Oberfläche (Push, Teilen und Vorschau, Formate, Fehlermeldungen, Nutzertexte übersetzen mit DeepL), siehe unten.
 Glossar: [glossar-de-en.md](glossar-de-en.md). Prüfliste mit 20 Regelsätzen Deutsch neben Englisch: [uebersetzung-pruefen.md](uebersetzung-pruefen.md).
 
 ## Lerninhalte (Etappe 2)
@@ -66,6 +67,29 @@ englische Zahlwörter und Ordnungszahlen, Verneinungen (not, no, never, without,
 Spiegelung (below/above, low/high …), Kurzformen (doesn't, isn't …). In `fehler-schluesselwoerter.json` stehen die englischen Begriffe
 neben den deutschen in denselben Gruppen (rund 1.400). Neue Formulierungen dort ergänzen, dann beide Tests laufen lassen.
 
+## Etappe 3: Server, Teilen, Formate, Übersetzen (09.12.2026, Lenny)
+**Dafür muss Lenny schema.sql erneut ausführen, `push-senden` neu deployen, die Function `uebersetzen` deployen (Verify JWT aus) und das Secret `DEEPL_KEY` anlegen.**
+- **Sprache eines Kontos auf dem Server:** `_user_lang(uid)` (schema.sql, nach `progress_save`) liest `progress.data.lang` = {de, en} mit Zeitpunkt, die jüngere gilt;
+  ohne Wahl, Gäste und ohne Profil Deutsch. `push_claim` liefert sie je Eintrag (`lang`), `message()` in `push-senden` schreibt jede Art (dm, req, acc, reply, fc, wk, ff)
+  in dieser Sprache, Zahlen mit `toLocaleString('en-US' | 'de-DE')`, Musternamen aus `MUSTER_EN`. Die Function `prognosen` liefert nur Fehlercodes, keine Sätze.
+- **Ereignisse statt fertiger Sätze:** geteilte Prognose im Privatchat hat `body = ''` und die Karte `fc`; Chat-Liste und Push bauen den Satz beim Leser
+  („Prognose BTCUSD ▲ steigt“ bzw. „Forecast BTCUSD ▲ rises“). Alte Nachrichten wandelt schema.sql beim Ausführen um (nur der feste Satz, eigene Texte bleiben).
+  Gegenzählungen in der Moderation: Text im Browser. Alte `posts.check_text` („n: Text; n: Text“) teilt `cmCheckCard` in Zeilen, die übersetzt werden.
+- **Teilen und Vorschau:** `shareUrl()` = `/` bzw. `/en/`; Teilen-Texte der Tagesaufgabe, der Ränge und das Export-Bild von „Eigenen Chart prüfen“ in der Sprache des
+  Teilenden. `index.html` hat deutsche Beschreibung, Open Graph (`icons/og-de.png`), Twitter-Karte, hreflang; `en/index.html` dasselbe auf Englisch
+  (`icons/og-en.png`) für Vorschau-Crawler (die kein JavaScript ausführen) und leitet Besucher auf `/` weiter (Sprache dann wie sonst). In Englisch setzt
+  `js/sprache.js` Titel, Beschreibung, Open Graph und das Manifest `manifest.en.webmanifest`.
+- **Formate:** Datum, Uhrzeit, Zahlen über `toLocaleString(LOC)`; Sätze mit Datum über `t('… {0} …')` (Prognose-Kasten `fcBox`, „bis {0}“, „{0} am {1}“), Uhrzeit
+  ohne „Uhr“ in Englisch (`fcTime`). `sprNum` lässt englisch formatierte Zahlen (65,000.5) unverändert.
+- **Fehlermeldungen:** `cmErrText` übersetzt Meldungen von Supabase (abgelaufene Sitzung, nicht bestätigt, gesperrt, RLS, Datenbankfehler …); Anmelde-Link mit
+  Fehler (`#error_code=otp_expired`, `bad_code_verifier`, `access_denied`) liest `CM_AUTHERR` (`js/community/daten.js`), räumt die Adresse auf und öffnet das
+  Anmelde-Blatt mit Satz (`cmAuthErrText`). Turnstile mit `language: LANG`, Anmelde-Link mit `&lang=en`.
+- **Feedback:** Feld `sprache` (de/en) im Tally-Formular; englisches Formular optional über `APP_CFG.feedbackEn` (`js/konfig.js`), sonst dasselbe Formular.
+- **Nutzertexte übersetzen (DeepL):** `posts.lang`, `comments.lang`, `dm_messages.lang` setzt ein Trigger beim Absenden (`_text_lang`: Wortlisten, Umlaute, sonst die
+  Sprache des Verfassers). Knopf „Übersetzen“ (`trBtn`, `js/community/uebersetzen.js`) bei anderer Sprache als der App, nie automatisch; Gäste „Zum Übersetzen anmelden“.
+  Edge Function `uebersetzen` → `tr_source` (Rechte, Zwischenspeicher `translations`, Grenze 50 neue je Nutzer und Tag) → DeepL → `tr_save`. Einrichtung:
+  [community.md](community.md), Abschnitt „Übersetzen (DeepL)“.
+
 ## Tests
 
 - `node tests/sprache.js` (Playwright, Handy 390/iPad/PC, rund 3,5 min): 32 Bereiche in Englisch ohne deutschen Text, nichts breiter als
@@ -76,3 +100,7 @@ neben den deutschen in denselben Gruppen (rund 1.400). Neue Formulierungen dort 
 - `node tests/lerninhalte-en.js` (Playwright, Handy 390/PC, Etappe 2): Dateien vollständig (Lernversion gleich aufgebaut, Quiz-ids, Tutorial-ids, Regel-Anker),
   Lernversion englisch mit Abzeichen, alle „Why? See rule“-Links (jede Regel, auch je Muster) mit echtem Tipp, ganze Quiz-Runde, jedes Tutorial, „Fehler finden“
   mit allen Regeln, keine deutschen Reste, nichts breiter als 390 px; Deutsch unverändert (deutsche Datei, deutsche Sprungziele, deutsches Tutorial).
+- Etappe 3 (09.12.2026): `node tests/sprache-server.js` (ohne Browser, rund 2 s: Sprache je Konto, Push an ein englisches und ein deutsches Konto, alle Arten
+  von `message()` mit Zahlenformat, Prognose als Ereignis, Umwandlung alter Nachrichten, Sprache beim Absenden), `node tests/uebersetzen-db.js` (ohne Browser,
+  rund 2 s), `node tests/uebersetzen.js` (Playwright, Handy 390/PC, rund 20 s), `node tests/sprache-teilen.js` (Playwright, Handy 390/PC je Deutsch/Englisch,
+  rund 17 s: Kopf und Vorschau, Teilen-Texte, Formate im Prognose-Kasten, Feedback mit `sprache`, Rechtliches mit Hinweis, Anmelde-Fehler).

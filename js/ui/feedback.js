@@ -3,7 +3,9 @@
    Neu am 30.11.2026 (Lenny). Tally wird erst beim Tippen auf „Feedback“ geladen (iframe, kein Skript). Datenschutz: js/ui/rechtliches.js.
    Jeder Spielbildschirm meldet sich zweimal: fbRound(modus, args) ganz am Anfang, bevor irgendetwas gelost wird (setzt den Startwert),
    fbReg({k, get, set, txt}) nach dem Aufbau (Muster, Punkte lesen/setzen, Punkte als Text). */
-const FB_FORM='7XxG1A'; // Tally-Formular https://tally.so/r/7XxG1A (Hidden fields: modus, chart, geraet, version)
+// Tally-Formular https://tally.so/r/7XxG1A (Hidden fields: modus, chart, geraet, version, seit 09.12.2026 sprache). Englisch: eigenes Formular, falls in
+// APP_CFG.feedbackEn (js/konfig.js) eingetragen, sonst dasselbe deutsche Formular (Feld sprache = en).
+const FB_FORM=LANG==='en'&&APP_CFG.feedbackEn?APP_CFG.feedbackEn:'7XxG1A';
 // ---- Zufall mit Startwert: Math.random ist für die ganze App dieser Generator (mulberry32); fbRound setzt ihn je Runde neu.
 let FBA=(()=>{try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]|0}catch(_){return Date.now()|0}})();
 const FBRND=()=>{FBA=FBA+0x6D2B79F5|0;let t=Math.imul(FBA^FBA>>>15,1|FBA);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -38,7 +40,7 @@ function fbData(){const game=fbOnGame();let modus,chart='';
   else parts.push('Code: '+fbB64(JSON.stringify({v:1,m:FB.m,a:FB.a,s:FB.s,p:st,k})));
   chart=parts.join(' · ')}
  else modus=fbScreen();
- return{modus,chart,geraet:fbDevice(),version:fbVersion()}}
+ return{modus,chart,geraet:fbDevice(),version:fbVersion(),sprache:LANG}} // sprache = de | en (Hidden field, 09.12.2026)
 function fbDevice(){const u=navigator.userAgent,coarse=matchMedia('(pointer:coarse)').matches,s=Math.min(screen.width,screen.height);
  const ios=/iPhone|iPad|iPod/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1,t=coarse||ios?(s<600?'Handy':'Tablet'):'PC';
  const v=(re,n)=>{const x=re.exec(u);return x?n+' '+x[1]:null};
@@ -53,7 +55,7 @@ let FBO=null;
 function fbOpen(){if(FBO)return;const d=fbData(),q=new URLSearchParams({hideTitle:'1',alignLeft:'1',...d}),y=window.scrollY,btn=document.activeElement;
  const o=document.createElement('div');o.className='fbo';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','fboh');o.tabIndex=-1;
  o.innerHTML='<div class="fbo-in"><div class="fbo-top"><h2 id="fboh">Feedback</h2><button class="fbx" aria-label="Feedback schließen">'+ICON.x+'Schließen</button></div>'+
-  '<p class="fbo-note">Mitgeschickt werden nur Modus, Chart, Gerätetyp, Browser und App-Version, damit ich Fehler nachstellen kann. '+rechtA('datenschutz','Datenschutz')+'</p>'+
+  '<p class="fbo-note">Mitgeschickt werden nur Modus, Chart, Gerätetyp, Browser, App-Version und Sprache, damit ich Fehler nachstellen kann. '+rechtA('datenschutz','Datenschutz')+'</p>'+
   '<iframe src="https://tally.so/embed/'+FB_FORM+'?'+q+'" title="Feedback-Formular" loading="eager"></iframe></div>';
  const close=()=>{if(!FBO)return;removeEventListener('keydown',FBO.key,true);removeEventListener('message',FBO.msg);o.remove();document.documentElement.classList.remove('fbo-on');FBO=null;
   window.scrollTo(0,y);if(btn&&btn.focus)btn.focus({preventScroll:true})};

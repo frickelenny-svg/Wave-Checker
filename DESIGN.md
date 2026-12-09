@@ -407,6 +407,11 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
   Name 11 px in Rangfarbe, ohne Rang „ohne Rang“ in `--muted`), unten Titel (Bricolage 700, 15 px) und ein kurzer Satz (12 px `--muted`).
 - Lernbereich: Reiter „Regelwerk · Quiz“ als Segment-Schalter (`.ltabs`, Pille `--chip`, aktiver Reiter weiß mit `--accent-text`).
 
+## Übersetzen (seit 09.12.2026, Lenny)
+- Unter einem fremdsprachigen Beitrag, Kommentar bzw. in der Sprechblase einer Privatnachricht eine kleine Zeile `.trw`: Text-Knopf `.trb` in `--accent-text`,
+  unterstrichen, ohne Rahmen, mind. 32 px hoch (Fingerfläche), 13 px. Nach dem Übersetzen „Übersetzt mit DeepL“ (`.trn`, `--muted`) · „Original anzeigen“.
+  In der eigenen (blauen) Sprechblase weiß. Kein Icon, keine Farbe für die Übersetzung selbst; der Text steht an Stelle des Originals.
+
 ## Feedback (seit 30.11.2026)
 - Knopf „Feedback“ als erste Pille rechts in der Kopfzeile (`#fbk`, Sprechblase als Strich-Icon in `--accent`, Text; am Handy nur Icon), 40 px hoch, auf jedem
   Bildschirm. Zusätzlich „Feedback“ im Fußbereich der Startseite.

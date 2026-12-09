@@ -65,6 +65,8 @@ create index if not exists posts_channel_idx on public.posts (channel_id, create
 -- Geteilte Zählung als Daten (03.12.2026, Lenny): Punkte, Labels, Wellengrößen, Prüfergebnis, Invalidierungslinien. Die App zeichnet sie live über das
 -- Bild (ohne Labels). Gesetzt nach dem Anlegen über post_count_set (so bleibt die Edge Function gast-schreiben unverändert).
 alter table public.posts add column if not exists count_data jsonb;
+-- Sprache des Textes (09.12.2026, Abschnitt „Übersetzen mit DeepL“ am Ende): de | en, gesetzt beim Absenden
+alter table public.posts add column if not exists lang text check (lang is null or lang in ('de','en'));
 
 create table if not exists public.comments (
   id           bigint generated always as identity primary key,
@@ -77,6 +79,7 @@ create table if not exists public.comments (
   created_at   timestamptz not null default now()
 );
 create index if not exists comments_post_idx on public.comments (post_id, created_at);
+alter table public.comments add column if not exists lang text check (lang is null or lang in ('de','en')); -- Sprache (09.12.2026)
 
 -- Chart-Galerie, Teilen und Gegenzählungen (04.12.2026, Lenny). Tabellen hier oben, weil post_get/_post_json sie lesen; Regeln und Funktionen im
 -- Abschnitt „Chart-Galerie“ weiter unten. Kerzen bzw. Verlauf der Bilderkennung (path_data) werden mitgeteilt, damit eine eigene Zählung auf demselben
@@ -312,7 +315,7 @@ create or replace function public._post_json(p public.posts, pr public.profiles)
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'id', p.id, 'channel', p.channel_id, 'kind', p.kind, 'title', p.title, 'body', p.body, 'image', p.image_path,
-    'check_state', p.check_state, 'check_text', p.check_text, 'count', p.count_data, 'hidden', p.hidden, 'created_at', p.created_at,
+    'check_state', p.check_state, 'check_text', p.check_text, 'count', p.count_data, 'hidden', p.hidden, 'created_at', p.created_at, 'lang', p.lang,
     'author_id', p.author_id, 'author', case when pr.is_anon then p.author_name else coalesce(pr.name, p.author_name) end,
     'author_anon', pr.is_anon, 'rank', public.eff_rank(pr), 'mine', coalesce(p.author_id = auth.uid(), false),
     'comments', (select count(*) from public.comments c where c.post_id = p.id
@@ -351,7 +354,7 @@ create or replace function public.post_get(p_id bigint) returns jsonb
 language sql stable security definer set search_path = public as $$
   select public._post_json(p, pr) || jsonb_build_object('list', coalesce((
       select jsonb_agg(jsonb_build_object(
-          'id', c.id, 'body', c.body, 'hidden', c.hidden, 'created_at', c.created_at, 'author_id', c.author_id,
+          'id', c.id, 'body', c.body, 'hidden', c.hidden, 'created_at', c.created_at, 'author_id', c.author_id, 'lang', c.lang,
           'author', case when cp.is_anon then c.author_name else coalesce(cp.name, c.author_name) end,
           'author_anon', cp.is_anon, 'rank', public.eff_rank(cp), 'mine', coalesce(c.author_id = auth.uid(), false))
         order by c.id)
@@ -638,7 +641,8 @@ begin
     union all
     -- Gegenzählungen (04.12.2026): Bild des Beitrags, Zählung zum Ansehen über „Ansehen“
     select jsonb_build_object('type', 'counter', 'id', k.id, 'post_id', k.post_id, 'channel', p.channel_id, 'title', p.title,
-        'body', 'Gegenzählung', 'image', p.image_path, 'hidden', k.hidden, 'created_at', k.created_at,
+        'body', null::text, -- Art „Gegenzählung“ zeigt die App selbst in der Sprache des Lesers (09.12.2026)
+        'image', p.image_path, 'hidden', k.hidden, 'created_at', k.created_at,
         'author', coalesce(kp.name, to_jsonb(kp)->>'handle', 'Mitglied'), 'user', public._user_json(k.author_id),
         'reasons', (select jsonb_object_agg(r.reason, r.n) from (select reason, count(*) n from public.reports
                      where target_type = 'counter' and target_id = k.id and not resolved group by reason) r),
@@ -827,6 +831,7 @@ create index if not exists dm_messages_sender_idx on public.dm_messages (sender_
 alter table public.dm_messages add column if not exists chart jsonb;
 -- Geteilte Prognose (05.12.2026 abends): Momentaufnahme wie _fc_json plus sent_at, sent_status
 alter table public.dm_messages add column if not exists fc jsonb;
+alter table public.dm_messages add column if not exists lang text check (lang is null or lang in ('de','en')); -- Sprache (09.12.2026)
 
 create table if not exists public.dm_reports (
   id          bigint generated always as identity primary key,
@@ -951,7 +956,7 @@ language sql stable as $$
     'file', case when m.file_type is null then null else jsonb_build_object('path', case when m.file_gone then null else m.file_path end,
       'name', m.file_name, 'type', m.file_type, 'size', m.file_size, 'gone', m.file_gone) end,
     'chart', case when m.chart is null then null when m.file_gone then jsonb_build_object('title', m.chart->>'title', 'gone', true) else m.chart end,
-    'fc', m.fc, 'at', m.created_at)
+    'fc', m.fc, 'at', m.created_at, 'lang', m.lang)
 $$;
 
 -- ---- @Name
@@ -1114,7 +1119,9 @@ begin
         select public._user_mini(case when c.a = me.id then c.b else c.a end) || jsonb_build_object('chat', c.id,
           'unread', (select count(*) from public.dm_messages m where m.chat_id = c.id and m.sender_id <> me.id
                        and m.id > case when c.a = me.id then c.a_read else c.b_read end),
-          'last', (select jsonb_build_object('body', m.body, 'type', case when m.chart is not null then 'chart' else m.file_type end, 'mine', m.sender_id = me.id, 'at', m.created_at)
+          'last', (select jsonb_build_object('body', m.body, 'type', case when m.chart is not null then 'chart' when m.fc is not null then 'fc' else m.file_type end,
+                     'mine', m.sender_id = me.id, 'at', m.created_at,
+                     'fc', case when m.fc is not null then jsonb_build_object('symbol', m.fc->>'symbol', 'dir', m.fc->>'dir') end) -- Prognose als Ereignis (09.12.2026)
                      from public.dm_messages m where m.chat_id = c.id order by m.id desc limit 1)) j,
           greatest(c.last_at, f.created_at) t
         from public.friendships f join public.dm_chats c on c.a = f.a and c.b = f.b
@@ -1591,6 +1598,8 @@ create trigger push_reply after insert on public.comments for each row execute f
 -- Holt alle Einträge ab, die mindestens 4 Sekunden alt sind (so werden schnelle Folgen zusammengefasst), und liefert je Empfänger und
 -- Chat bzw. Beitrag eine Mitteilung mit den Abos. Weggelassen wird: Einstellung aus, Nachricht schon gelesen bzw. Chat gerade offen,
 -- Blockierung, Anfrage schon erledigt, Kommentar gelöscht oder ausgeblendet. wait = Sekunden bis zum nächsten fälligen Eintrag.
+-- Seit 09.12.2026 mit lang (Sprache des Empfängers, _user_lang, Abschnitt „Lernfortschritt im Konto“) und ev (Ereignis einer Privatnachricht:
+-- geteilte Prognose bzw. Chart).
 create or replace function public.push_claim(p_key text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare items jsonb; w numeric;
@@ -1643,6 +1652,10 @@ begin
                  from (select (date_trunc('week', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin') a) w
                  left join public.learn_results l on l.user_id = x.user_id and l.at >= w.a - interval '7 days' and coalesce(l.data ->> 'm', '') <> 'own'
                  group by w.a) end,
+      'lang', public._user_lang(x.user_id), -- Sprache des Empfängers (09.12.2026)
+      'ev', case when x.kind = 'dm' then (select case when m.fc is not null then jsonb_build_object('typ', 'prognose', 'symbol', m.fc->>'symbol', 'dir', m.fc->>'dir')
+                                                      when m.chart is not null then jsonb_build_object('typ', 'chart') end
+                                          from public.dm_messages m where m.id = x.item) end, -- Ereignis statt fertigem Satz (09.12.2026)
       'ff', case when x.kind = 'ff' then (select jsonb_build_object('answer', left(r.answer, 120), 'pattern', r.pattern, 'rule', r.rule)
                                           from public.ff_reports r where r.id = x.ref) end, -- Wertungsmeldung (08.12.2026)
       'subs', (select jsonb_agg(jsonb_build_object('id', s.id, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth))
@@ -1736,6 +1749,16 @@ end $$;
 revoke all on function public._jmax(jsonb, jsonb) from public, anon, authenticated;
 revoke all on function public.progress_save(jsonb, text) from public, anon;
 grant execute on function public.progress_save(jsonb, text) to authenticated;
+
+-- Sprache eines Kontos (09.12.2026, Lenny): Sprachwahl aus dem Fortschritt (data.lang = {de, en: Zeitpunkt}, die jüngere gilt, wie sprWahl in
+-- js/sprache.js). Gäste, Konten ohne Wahl bzw. ohne Fortschritt: Deutsch. Genutzt für Push-Mitteilungen (push_claim) und als Rückfall der
+-- Textsprache beim Absenden (_text_lang, Abschnitt „Übersetzen“).
+create or replace function public._user_lang(p_user uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case when coalesce((d #>> '{lang,en}')::numeric, 0) > coalesce((d #>> '{lang,de}')::numeric, 0) then 'en' else 'de' end
+  from (select (select data from public.progress where user_id = p_user) d) x
+$$;
+revoke all on function public._user_lang(uuid) from public, anon, authenticated;
 
 -- =====================================================================================================================
 -- Chart-Galerie „Meine Charts“, Teilen und Gegenzählungen (04.12.2026, Lenny). Übersicht: docs/community.md, Abschnitt „Chart-Galerie“.
@@ -2316,7 +2339,7 @@ begin
   if not public._friends(me.id, other) then raise exception 'not_friends'; end if;
   if (select count(*) from public.dm_messages where sender_id = me.id and created_at > now() - interval '1 minute') >= 60 then raise exception 'limit_dm'; end if;
   insert into public.dm_messages (chat_id, sender_id, body, fc)
-  values (c.id, me.id, 'Prognose ' || f.symbol || case when f.dir = 'up' then ' ▲ steigt' else ' ▼ fällt' end,
+  values (c.id, me.id, '', -- seit 09.12.2026 kein fertiger Satz („Prognose BTC ▲ steigt“): die Karte fc ist das Ereignis, jeder liest sie in seiner Sprache
           public._fc_json(f) || jsonb_build_object('sent_at', now(), 'sent_status', f.status))
   returning * into m;
   update public.dm_chats set last_at = now(),
@@ -2324,6 +2347,9 @@ begin
   where id = c.id;
   return public._msg_json(m, me.id);
 end $$;
+-- Umwandlung bestehender Einträge (09.12.2026): alte Nachrichten mit Prognose-Karte trugen den Satz „Prognose BTC ▲ steigt“ als Text; jetzt
+-- nur noch das Ereignis (fc). Mehrfach ausführbar.
+update public.dm_messages set body = '' where fc is not null and body ~ '^Prognose \S+ [▲▼] (steigt|fällt)$';
 
 -- Schalter „Trefferquote inkl. privater Prognosen im Profil zeigen“: aus jederzeit, wieder an erst 30 Tage nach dem Ausschalten (fc_priv_wait)
 create or replace function public.fc_priv_set(p_on boolean) returns jsonb
@@ -2816,6 +2842,142 @@ revoke all on function public._rx_can(bigint, bigint, bigint), public._rx_json(t
 grant execute on function public._rx_can(bigint, bigint, bigint) to anon, authenticated; -- in der Lese-Regel benutzt
 grant execute on function public.react_list(text, bigint[]) to anon, authenticated;
 grant execute on function public.react_toggle(text, bigint, text) to authenticated;
+
+-- =====================================================================================================================
+-- Übersetzen mit DeepL (09.12.2026, Lenny). Beiträge, Kommentare und Privatnachrichten speichern beim Absenden ihre Sprache (Spalte lang, Trigger
+-- _lang_trg: einfache Erkennung über häufige Wörter, sonst die Sprache des Verfassers). Ist ein Text in einer anderen Sprache als der des Lesers,
+-- zeigt die App „Übersetzen“. Übersetzt wird nur auf Knopfdruck, nur für Konten, über die Edge Function uebersetzen (DeepL API Free, Secret
+-- DEEPL_KEY). Jede Übersetzung wird je Text und Sprache einmal gespeichert (translations) und gilt dann für alle Leser; neue Übersetzungen
+-- zählen je Nutzer, höchstens 50 am Tag (translate_log). Beide Tabellen ohne Lese-Regeln: nur über tr_source/tr_save (Service-Rolle).
+-- =====================================================================================================================
+-- Sprache eines Textes: Wörter, die es nur im Deutschen bzw. nur im Englischen häufig gibt (mehrdeutige wie „was“, „in“, „an“ fehlen bewusst).
+-- Ohne Treffer bzw. Gleichstand: Sprache des Verfassers (_user_lang), ohne Text null.
+create or replace function public._text_lang(p_text text, p_user uuid) returns text
+language plpgsql stable security definer set search_path = public as $$
+declare t text := ' ' || lower(regexp_replace(coalesce(p_text, ''), '[^[:alpha:]äöüßÄÖÜ'']+', ' ', 'g')) || ' '; de int := 0; en int := 0; w text;
+begin
+  if btrim(t) = '' then return null; end if;
+  if t ~ '[äöüß]' then de := de + 2; end if;
+  foreach w in array array['der','die','das','und','ist','nicht','ich','du','ein','eine','einen','mit','auf','für','von','zu','den','dem','wie','auch',
+    'sich','noch','welle','wellen','aber','oder','hier','wird','sind','bei','nach','schon','mal','kann','muss','dass','jetzt','meine','deine','hat',
+    'habe','gibt','sehe','siehst','zählung','kurs','danke','oben','unten','warum','weil','keine','kein','sehr','gut'] loop
+    if position(' ' || w || ' ' in t) > 0 then de := de + 1; end if;
+  end loop;
+  foreach w in array array['the','and','is','not','you','with','on','for','of','to','this','that','what','it','are','be','have','has','wave','waves',
+    'but','or','here','can','must','my','your','i','i''m','just','very','why','because','no','see','count','price','thanks','think','looks','would',
+    'should','there','they','we','good','up','down'] loop
+    if position(' ' || w || ' ' in t) > 0 then en := en + 1; end if;
+  end loop;
+  if de > en then return 'de'; elsif en > de then return 'en'; end if;
+  return public._user_lang(p_user);
+end $$;
+revoke all on function public._text_lang(text, uuid) from public, anon, authenticated;
+
+-- Spalten lang: bei den Tabellen posts, comments, dm_messages oben
+
+-- Beim Absenden setzen (alle Wege: Konten, Gäste über gast-schreiben, Prognosen); to_jsonb, weil die drei Tabellen verschiedene Spalten haben
+create or replace function public._lang_trg() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare j jsonb := to_jsonb(new);
+begin
+  if new.lang is null then
+    new.lang := public._text_lang(btrim(coalesce(j->>'title', '') || ' ' || coalesce(j->>'body', '')), coalesce(j->>'author_id', j->>'sender_id')::uuid);
+  end if;
+  return new;
+end $$;
+revoke all on function public._lang_trg() from public, anon, authenticated;
+drop trigger if exists posts_lang on public.posts;
+create trigger posts_lang before insert on public.posts for each row execute function public._lang_trg();
+drop trigger if exists comments_lang on public.comments;
+create trigger comments_lang before insert on public.comments for each row execute function public._lang_trg();
+drop trigger if exists dm_messages_lang on public.dm_messages;
+create trigger dm_messages_lang before insert on public.dm_messages for each row execute function public._lang_trg();
+-- Bestehende Einträge (einmalig, mehrfach ausführbar): Sprache nachtragen
+update public.posts set lang = public._text_lang(btrim(title || ' ' || body), author_id) where lang is null;
+update public.comments set lang = public._text_lang(body, author_id) where lang is null;
+update public.dm_messages set lang = public._text_lang(body, sender_id) where lang is null and body <> '';
+
+create table if not exists public.translations (
+  kind       text not null check (kind in ('post','comment','dm')),
+  item_id    bigint not null,
+  lang       text not null check (lang in ('de','en')),     -- Zielsprache
+  src_hash   text not null,                                 -- md5 des Originals (geänderter Text → neu übersetzen)
+  title      text,
+  body       text not null default '',
+  created_at timestamptz not null default now(),
+  primary key (kind, item_id, lang)
+);
+alter table public.translations enable row level security; -- keine Regeln: nur über tr_source/tr_save
+create table if not exists public.translate_log (
+  id      bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  kind    text not null, item_id bigint not null, chars int not null default 0,
+  at      timestamptz not null default now()
+);
+create index if not exists translate_log_user_idx on public.translate_log (user_id, at desc);
+alter table public.translate_log enable row level security;
+
+-- Gelöschter Text → seine Übersetzungen auch
+create or replace function public._tr_gone() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.translations where kind = case tg_table_name when 'posts' then 'post' when 'comments' then 'comment' else 'dm' end and item_id = old.id;
+  return old;
+end $$;
+revoke all on function public._tr_gone() from public, anon, authenticated;
+drop trigger if exists posts_tr_gone on public.posts;
+create trigger posts_tr_gone after delete on public.posts for each row execute function public._tr_gone();
+drop trigger if exists comments_tr_gone on public.comments;
+create trigger comments_tr_gone after delete on public.comments for each row execute function public._tr_gone();
+drop trigger if exists dm_messages_tr_gone on public.dm_messages;
+create trigger dm_messages_tr_gone after delete on public.dm_messages for each row execute function public._tr_gone();
+
+-- Text holen, den p_uid lesen darf: {cached, title, body, src}. Fehler: need_account, no_target, same_lang, limit_translate (50 neue am Tag, Berlin)
+create or replace function public.tr_source(p_uid uuid, p_kind text, p_id bigint, p_lang text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles; ti text; bo text; la text; h text; tr public.translations; c public.dm_chats;
+begin
+  select * into me from public.profiles where id = p_uid;
+  if not found or me.is_anon then raise exception 'need_account'; end if;
+  if p_lang not in ('de','en') then raise exception 'bad_request'; end if;
+  if p_kind = 'post' then
+    select p.title, p.body, p.lang into ti, bo, la from public.posts p where p.id = p_id and (not p.hidden or p.author_id = me.id or me.is_admin);
+  elsif p_kind = 'comment' then
+    select null, k.body, k.lang into ti, bo, la from public.comments k join public.posts p on p.id = k.post_id
+      where k.id = p_id and ((not k.hidden and not p.hidden) or k.author_id = me.id or me.is_admin);
+  elsif p_kind = 'dm' then
+    select null, m.body, m.lang into ti, bo, la from public.dm_messages m join public.dm_chats ch on ch.id = m.chat_id
+      where m.id = p_id and (ch.a = me.id or ch.b = me.id);
+  else raise exception 'bad_request';
+  end if;
+  if not found or coalesce(btrim(coalesce(ti, '') || bo), '') = '' then raise exception 'no_target'; end if;
+  if la = p_lang then raise exception 'same_lang'; end if;
+  h := md5(coalesce(ti, '') || chr(1) || bo);
+  select * into tr from public.translations where kind = p_kind and item_id = p_id and lang = p_lang and src_hash = h;
+  if found then return jsonb_build_object('cached', true, 'title', tr.title, 'body', tr.body); end if;
+  if (select count(*) from public.translate_log where user_id = me.id
+        and at >= (date_trunc('day', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin')) >= 50 then raise exception 'limit_translate'; end if;
+  return jsonb_build_object('cached', false, 'title', ti, 'body', bo, 'src', la);
+end $$;
+
+-- Übersetzung speichern (für alle Leser) und für den Nutzer zählen
+create or replace function public.tr_save(p_uid uuid, p_kind text, p_id bigint, p_lang text, p_title text, p_body text, p_chars int default 0) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare ti text; bo text;
+begin
+  if p_kind = 'post' then select title, body into ti, bo from public.posts where id = p_id;
+  elsif p_kind = 'comment' then select null, body into ti, bo from public.comments where id = p_id;
+  elsif p_kind = 'dm' then select null, body into ti, bo from public.dm_messages where id = p_id;
+  else raise exception 'bad_request'; end if;
+  if not found then raise exception 'no_target'; end if;
+  insert into public.translations (kind, item_id, lang, src_hash, title, body)
+  values (p_kind, p_id, p_lang, md5(coalesce(ti, '') || chr(1) || bo), left(p_title, 400), left(coalesce(p_body, ''), 12000))
+  on conflict (kind, item_id, lang) do update set src_hash = excluded.src_hash, title = excluded.title, body = excluded.body, created_at = now();
+  insert into public.translate_log (user_id, kind, item_id, chars) values (p_uid, p_kind, p_id, greatest(coalesce(p_chars, 0), 0));
+  return jsonb_build_object('title', left(p_title, 400), 'body', coalesce(p_body, ''));
+end $$;
+revoke all on function public.tr_source(uuid, text, bigint, text), public.tr_save(uuid, text, bigint, text, text, text, int) from public, anon, authenticated;
+grant execute on function public.tr_source(uuid, text, bigint, text), public.tr_save(uuid, text, bigint, text, text, text, int) to service_role;
 
 -- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).

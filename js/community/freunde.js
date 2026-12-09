@@ -97,16 +97,16 @@ async function dmFriends(tab){CMS.v='friends';CMS.frTab=tab||CMS.frTab||'chats';
  cmRender();window.scrollTo(0,0);if(dmAcct())dmOvLoad()}
 async function dmOvLoad(){try{const o=await cmRpc('friends_overview');CMS.fr=o;dmBadgeSet(o.badge)}catch(e){CMS.err=cmErrText(e,CMS.me)}
  if(CMS.v==='friends'){const q=$('#dmq'),f=q&&document.activeElement===q;cmRender();if(f){const n=$('#dmq');n.focus();n.setSelectionRange(n.value.length,n.value.length)}}}
-function dmFriendsHtml(){const m=CMS.me,O=CMS.fr,t=CMS.frTab||'chats';
+function dmFriendsHtml(){const m=CMS.me,O=CMS.fr,tab=CMS.frTab||'chats';
  let h='<div class="cmtop"><button class="pill bk" onclick="cmList()">← Community</button>'+(dmAcct()&&m.handle?'<span class="dmme">@'+esc(m.handle)+'</span>':'')+'</div>'+
   '<h1 class="cmh1">Freunde</h1>'+cmErrBox();
  if(!dmAcct())return h+'<div class="card dmguest"><p>Melde dich an, um Freunde hinzuzufügen.</p><p class="mut cmsmall">Mit Konto findest du andere über ihren @Namen, schickst Freundschaftsanfragen und schreibst private Nachrichten.</p><button class="p" onclick="cmSheet(\'acct\')">Anmelden</button></div>';
  const un=O?O.chats.reduce((a,c)=>a+(+c.unread||0),0):0,rq=O?O.req_in.length:0;
  h+='<div class="dmtabs" role="tablist" aria-label="Bereiche">'+[['chats','Chats'+(un?' ('+un+')':'')],['req','Anfragen'+(rq?' ('+rq+')':'')],['search','Suchen']].map(([k,l])=>
-  '<button role="tab" id="dmt-'+k+'" aria-selected="'+(t===k)+'" class="'+(t===k?'on':'')+'" onclick="dmTab(\''+k+'\')">'+l+'</button>').join('')+'</div><div class="dmpane" role="tabpanel" aria-labelledby="dmt-'+t+'">';
- if(t==='search')h+='<input id="dmq" class="dmq" type="search" placeholder="@Name suchen" aria-label="@Name suchen" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(CMS.frQ||'')+'"><div id="dmres">'+dmResHtml()+'</div>';
+  '<button role="tab" id="dmt-'+k+'" aria-selected="'+(tab===k)+'" class="'+(tab===k?'on':'')+'" onclick="dmTab(\''+k+'\')">'+l+'</button>').join('')+'</div><div class="dmpane" role="tabpanel" aria-labelledby="dmt-'+tab+'">';
+ if(tab==='search')h+='<input id="dmq" class="dmq" type="search" placeholder="@Name suchen" aria-label="@Name suchen" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(CMS.frQ||'')+'"><div id="dmres">'+dmResHtml()+'</div>';
  else if(!O)h+=CMS.err?'':cmLoading;
- else if(t==='chats')h+=O.chats.length?O.chats.map(c=>{const l=c.last,lt=!l?'Neuer Chat':(l.mine?'Du: ':'')+(l.type==='chart'?'Chart':l.type==='image'?'Bild':l.type==='pdf'?'PDF':esc(l.body));
+ else if(tab==='chats')h+=O.chats.length?O.chats.map(c=>{const l=c.last,lt=!l?'Neuer Chat':(l.mine?'Du: ':'')+(l.type==='chart'?'Chart':l.type==='image'?'Bild':l.type==='pdf'?'PDF':l.type==='fc'&&l.fc?esc(t(l.fc.dir==='up'?'Prognose {0} ▲ steigt':'Prognose {0} ▼ fällt',l.fc.symbol||'')):'<span class="dmt">'+esc(l.body)+'</span>'); // Prognose als Ereignis, Nutzertext nie übersetzen (09.12.2026)
    return '<button class="dmrow" data-chat="'+c.chat+'" onclick="dmChat('+c.chat+')">'+dmAv(c)+'<span class="dmrt"><span class="dmrn"><b>'+dmH(c)+'</b>'+dmRk(c.rank)+'</span><span class="dmrl">'+lt+'</span></span>'+
     (c.unread?'<span class="dmun" aria-label="'+c.unread+' ungelesen">'+(c.unread>99?'99+':c.unread)+'</span>':'')+'</button>'}).join(''):'<p class="mut cmempty dmempty">Noch keine Freunde. Such nach einem @Namen.</p>';
  else{h+=O.req_in.length?O.req_in.map(u=>'<div class="dmrow dmreq" data-req="'+u.id+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b>'+dmH(u)+'</b>'+dmRk(u.rank)+'</span><span class="dmrl">möchte mit dir befreundet sein</span></span>'+
@@ -169,7 +169,7 @@ function dmMsgHtml0(m){const f=m.file;let a='';
  if(f&&(f.gone||!f.path))a='<span class="dmgone">'+(f.type==='pdf'?'PDF':'Bild')+' gelöscht (90 Tage ohne Aktivität)</span>';
  else if(f&&f.type==='image')a='<img class="dmimg" src="'+esc(dmUrl(f.path))+'" alt="Bild von '+(m.mine?'dir':esc(CMS.dm&&CMS.dm.user?dmH(CMS.dm.user):''))+'" loading="lazy" tabindex="0" role="button" onclick="bvOpen(this)" onkeydown="bvKey(event,this)">'; // ganzes Bild, Antippen = Vollbild mit Zoom (bvOpen, 07.12.2026)
  else if(f)a='<a class="dmpdf" href="'+esc(dmUrl(f.path))+'" target="_blank" rel="noopener" download="'+esc(f.name||'Datei.pdf')+'">'+DMI.file+'<span>'+esc(f.name||'Datei.pdf')+' · '+dmSize(f.size||0)+'</span></a>';
- return '<div class="dmm '+(m.mine?'me':'you')+'" data-m="'+m.id+'"><div class="dmb'+(f&&f.type==='image'&&!f.gone&&f.path?' pic':'')+'">'+a+(m.body?'<span class="dmt">'+cmTxt(m.body)+'</span>':'')+
+ return '<div class="dmm '+(m.mine?'me':'you')+'" data-m="'+m.id+'"><div class="dmb'+(f&&f.type==='image'&&!f.gone&&f.path?' pic':'')+'">'+a+(m.body?trEl('span','dmt','dm',m.id,'body',m.body)+(m.mine?'':trBtn('dm',m.id,m.lang)):'')+ // Übersetzen (09.12.2026)
   '<span class="dmtm">'+dmTime(m.at)+'</span></div></div>'}
 // Geteilter Chart (04.12.2026, Lenny): Karte mit Vorschau (Labels live, zlSvg), Titel und Prüfstatus; Antippen = Vollbild mit Zoom/Wischen,
 // bei fremden Charts „Eigene Zählung erstellen“. Nach dem Löschjob (90 Tage) bleibt nur der Titel.

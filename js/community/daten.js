@@ -17,6 +17,18 @@ const CM_CFG={
 // Freigeschaltet am 30.11.2026 (Lenny), Schalter APP_CFG.community in js/konfig.js: Insel im Hauptmenü und Station am Handy-Pfad. false = wieder verstecken (Insel, Station, Teilen-Knopf,
 // Link „Community-Regeln“ im Fußbereich weg). ?community=1 öffnet die Community direkt (Ziel des Anmelde-Links aus der E-Mail).
 const CM_ON=APP_CFG.community,CM_DIRECT=/[?&]community=1(&|#|$)/.test(location.search);
+// Fehler aus dem Anmelde-Link (09.12.2026, Lenny): Supabase leitet bei abgelaufenem bzw. ungültigem Link mit #error=…&error_code=otp_expired&error_description=…
+// (bzw. ?error=… beim PKCE-Ablauf) zurück. Früher erschien dazu nichts bzw. der rohe englische Text. Jetzt: Code merken, Adresse säubern (bevor supabase-js
+// sie liest), Community mit dem Anmelde-Blatt und einer Meldung in der Sprache der App öffnen (community(), js/start.js).
+const CM_AUTHERR=(()=>{try{const h=new URLSearchParams(location.hash.replace(/^#/,'')),q=new URLSearchParams(location.search),g=k=>h.get(k)||q.get(k);
+ const e=g('error'),c=g('error_code');if(!e&&!c)return null;const d=g('error_description')||'';
+ const u=new URL(location.href);['error','error_code','error_description'].forEach(k=>u.searchParams.delete(k));u.hash='';history.replaceState(null,'',u.pathname+u.search);
+ return {code:String(c||e),desc:d}}catch(_){return null}})();
+function cmAuthErrText(x){const s=String(x&&(x.code+' '+x.desc)||'');
+ if(/otp_expired|expired/i.test(s))return 'Der Anmelde-Link ist abgelaufen oder wurde schon benutzt. Fordere hier einen neuen an.';
+ if(/bad_code_verifier|flow_state|code verifier|both auth code and code verifier/i.test(s))return 'Öffne den Anmelde-Link im selben Browser, in dem du ihn angefordert hast, oder fordere hier einen neuen an.';
+ if(/invalid|access_denied|otp/i.test(s))return 'Der Anmelde-Link ist ungültig. Fordere hier einen neuen an.';
+ return 'Die Anmeldung hat nicht geklappt. Fordere hier einen neuen Anmelde-Link an.'}
 const CM_LIM={guest:{post:5,comment:30},acct:{post:20,comment:100}}; // Tageslimits, gleich wie in schema.sql
 const CM_MAXIMG=200*1024; // Bilder werden vorher auf höchstens 200 KB verkleinert (Bucket erlaubt 256 KB)
 // Links (Gäste): dieselbe Regel wie has_link() in schema.sql
@@ -94,6 +106,14 @@ function cmErrText(e,me){const m=String(e&&(e.message||e.error_description||e)||
  if(/signups? not allowed|signup.*disabled/i.test(m))return 'Neue Konten sind gerade nicht möglich.';
  if(/rate limit|too many/i.test(m))return 'Zu viele Versuche in kurzer Zeit. Warte bitte etwas.';
  if(/maximum allowed size|payload too large|413/i.test(m))return 'Das Bild ist zu groß.';
+ // Weitere Meldungen von Supabase Auth und Storage (09.12.2026), damit nie der rohe englische Text erscheint
+ if(/otp_expired|token has expired|link.*expired|expired.*link/i.test(m))return cmAuthErrText({code:'otp_expired',desc:''});
+ if(/jwt expired|invalid jwt|session.*(missing|not found)|refresh token/i.test(m))return 'Deine Anmeldung ist abgelaufen. Lade die Seite neu und melde dich wieder an.';
+ if(/email not confirmed/i.test(m))return 'Deine E-Mail-Adresse ist noch nicht bestätigt. Tippe auf den Link in der E-Mail.';
+ if(/user.*(banned|not found)/i.test(m))return 'Dieses Konto gibt es nicht oder es ist gesperrt.';
+ if(/database error|unexpected_failure|internal server error/i.test(m))return 'Beim Server ist ein Fehler aufgetreten. Versuch es später noch einmal.';
+ if(/row-level security|violates|permission denied|42501/i.test(m))return 'Das darfst du nicht.';
+ if(/already exists|duplicate/i.test(m))return 'Das gibt es schon. Versuch es bitte noch einmal.';
  if(/network|failed to fetch|load failed|networkerror/i.test(m))return 'Keine Verbindung zur Community. Prüf dein Internet und versuch es noch einmal.';
  return 'Das hat nicht geklappt. Versuch es bitte noch einmal.'}
 
@@ -116,7 +136,8 @@ function cmCaptcha(){if(!CM_CFG.turnstile)return Promise.resolve(undefined);
   const tm=setTimeout(()=>end(rej,new Error('captcha')),120000);
   // Fehler (z. B. 600010, Prüfung fehlgeschlagen): bis zu zweimal neu versuchen, selbst gesteuert (retry: never), erst dann aufgeben.
   // Vorher (01.12.2026) gab die App beim ersten Fehler auf, und Turnstiles eigene Wiederholung fand das entfernte Feld nicht mehr.
-  try{id=window.turnstile.render(el,{sitekey:CM_CFG.turnstile,appearance:'interaction-only',language:'de',retry:'never',
+  try{id=window.turnstile.render(el,{sitekey:CM_CFG.turnstile,appearance:'interaction-only',language:LANG, // Sprache der App (09.12.2026)
+   retry:'never',
    callback:t=>end(res,t),
    'error-callback':c=>{if(++errs<=2)setTimeout(()=>{if(!done)try{window.turnstile.reset(id)}catch(_){end(rej,new Error('captcha'))}},1500);
     else end(rej,new Error('captcha '+c));return true},
@@ -141,7 +162,8 @@ async function cmWrite(what,args){const s=await cmAuth();
 
 // Anmelde-Link per E-Mail (ohne Passwort). Zurück kommt man auf ?community=1.
 async function cmMailLink(email){const sb=await cmSb(),tk=CM_CFG.authCaptcha?await cmCaptcha():undefined;
- const r=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname+'?community=1',shouldCreateUser:true,captchaToken:tk}});
+ const r=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname+'?community=1'+(LANG==='en'?'&lang=en':''), // Link öffnet in der Sprache, in der er angefordert wurde (09.12.2026)
+  shouldCreateUser:true,captchaToken:tk}});
  if(r.error)throw new Error(r.error.message)}
 
 // Bild verkleinern: lange Seite höchstens 1600 px, JPEG, Qualität bzw. Größe sinken, bis es unter 200 KB ist

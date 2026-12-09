@@ -195,7 +195,7 @@ kann auch für die App selbst dienen (Vercel → Domains).
 3. Supabase → Authentication → Emails → SMTP Settings → „Enable custom SMTP“: Host `smtp.resend.com`, Port `465`, Username `resend`,
    Password = der Resend-API-Key, Sender `community@mail.deinedomain.de`, Name „Wave Checker“ → Save.
 4. Supabase → Authentication → Rate Limits → „Rate limit for sending emails“ z. B. auf 30 pro Stunde erhöhen.
-5. Optional deutsche Vorlage: Authentication → Emails → Templates → Magic Link: Betreff „Dein Anmelde-Link für Wave Checker“, Text
+5. Vorlagen zweisprachig (seit 09.12.2026): [email-vorlagen.md](email-vorlagen.md). Frühere deutsche Vorlage: Betreff „Dein Anmelde-Link für Wave Checker“, Text
    „Hallo, tippe hier, um dich in der Wave-Checker-Community anzumelden: <a href="{{ .ConfirmationURL }}">Anmelden</a>. Hast du das nicht angefordert, ignoriere die Mail.“
 Ohne eigene Domain: Brevo (300 Mails am Tag kostenlos) erlaubt eine einzelne Absender-Adresse ohne Domain; Mails von einer Gmail-Adresse landen dann
 aber oft im Spam. Mit Domain ist Resend die bessere Wahl.
@@ -293,6 +293,26 @@ Vorlage: `project/Freunde.dc.html` auf dem Design-Canvas (https://claude.ai/arti
   Browser, dessen Nutzer sie laut RLS lesen darf): Gast-Hinweis, @Name live, Suche und Anfrage, Person+ am Beitrag, Zähler in Echtzeit, Annehmen, Chat in
   Echtzeit, Ungelesenes, Bild verkleinert, PDF, über 5 MB abgelehnt (App und Bucket), falsche PDF und andere Typen abgelehnt, Dritter liest nichts, Melden →
   Admin sieht nur gemeldete Nachrichten, Blockieren verhindert alles, Datenschutz-Absatz, Kontrast hell/dunkel.
+
+## Übersetzen (DeepL) (seit 09.12.2026, Lenny)
+**schema.sql muss dafür erneut im SQL Editor laufen** (Abschnitt „Übersetzen mit DeepL“: Spalten `lang` an posts/comments/dm_messages mit Trigger `_lang_trg`,
+`_text_lang`, Tabellen `translations` und `translate_log`, `tr_source`, `tr_save`), dazu die Edge Function `uebersetzen` (Verify JWT aus) und das Secret `DEEPL_KEY`.
+Ohne Function bzw. Secret meldet der Knopf „Übersetzen ist auf dem Server noch nicht eingerichtet“, sonst ändert sich nichts.
+- **Was:** Beiträge (Titel und Text), Kommentare und Privatnachrichten in einer anderen Sprache als der App bekommen den Knopf „Übersetzen“/„Translate“. Ein Tipp zeigt die
+  Übersetzung an Stelle des Originals, darunter „Übersetzt mit DeepL · Original anzeigen“. Nur auf Knopfdruck, nie automatisch. Nicht an eigenen Texten.
+- **Wer:** nur Konten. Gäste und ohne Anmeldung: „Zum Übersetzen anmelden“ (öffnet die Anmeldung). Privatnachrichten nur für Mitglieder des Chats; ausgeblendete
+  Beiträge nur für Verfasser und Admin.
+- **Grenzen:** höchstens 50 neue Übersetzungen je Nutzer und Tag (Mitternacht Europe/Berlin, `limit_translate`); Übersetzungen aus dem Zwischenspeicher zählen nicht.
+  Zwischenspeicher `translations` je Text und Sprache für alle Leser, mit Prüfsumme (geänderter Text wird neu übersetzt), gelöscht mit dem Text. DeepL API Free hat
+  500.000 Zeichen im Monat; danach meldet die App „Die Übersetzungen sind für diesen Monat aufgebraucht“ (`tr_quota`).
+- **Sicherheit:** Der DeepL-Schlüssel steht nur als Secret `DEEPL_KEY` in Supabase, nie im Browser und nie im Code. `tr_source`/`tr_save` darf nur die Service-Rolle
+  aufrufen, `translations`/`translate_log` haben RLS ohne Lese-Regel.
+- **Einrichtung:** 1. Konto bei DeepL anlegen: deepl.com → „API“ → „DeepL API Free“ (Kreditkarte zur Prüfung nötig, kostet nichts). 2. Im DeepL-Konto unter
+  „API Keys“ den Schlüssel kopieren (endet auf `:fx`). 3. Supabase → Edge Functions → Secrets → `DEEPL_KEY` = Schlüssel. 4. Function `uebersetzen` deployen
+  (`supabase functions deploy uebersetzen --no-verify-jwt` bzw. im Dashboard „Verify JWT“ aus). 5. schema.sql ausführen.
+- **Datenschutz:** Absatz „Übersetzen“ im Abschnitt Community (DeepL SE, Köln), `RECHT_STAND` 9. Dezember 2026.
+- **Tests:** `node tests/uebersetzen-db.js` (ohne Browser, rund 2 s) und `node tests/uebersetzen.js` (Playwright, Handy 390/PC, rund 20 s); Testhilfe mit
+  DeepL-Attrappe `tests/community/uebersetzen-fn.js`.
 
 ## Emoji-Reaktionen (seit 07.12.2026, Lenny)
 **schema.sql muss dafür erneut im SQL Editor laufen** (Abschnitt „Emoji-Reaktionen“ am Ende: Tabelle `reactions`, Lese-Regel, `_rx_can`, `_rx_json`, `react_list`,

@@ -10,7 +10,9 @@ const CM_RL='Es gelten die '+rechtA('community-regeln')+' und die '+rechtA('date
 let CM_DRAFT=null; // geteilte Zählung {blob, url (fertiges Bild, Rückfall), state, text, raw/rawUrl (Bild ohne Labels), data (Zählung, 03.12.2026)}
 const cmDraftDrop=()=>{if(!CM_DRAFT)return;URL.revokeObjectURL(CM_DRAFT.url);if(CM_DRAFT.rawUrl)URL.revokeObjectURL(CM_DRAFT.rawUrl);delete ZLD.draft;CM_DRAFT=null};
 
-function community(go){CMS.err='';pathMark('community');if(!CMS.listen){CMS.listen=true;cmSb().then(sb=>sb.auth.onAuthStateChange(ev=>{
+function community(go){CMS.err='';pathMark('community');
+ if(CM_AUTHERR&&!CMS.authErrShown){CMS.authErrShown=true;CMS.sheet={t:'acct',o:{},msg:cmAuthErrText(CM_AUTHERR)}} // Anmelde-Link abgelaufen bzw. ungültig (09.12.2026)
+if(!CMS.listen){CMS.listen=true;cmSb().then(sb=>sb.auth.onAuthStateChange(ev=>{
   // nach dem E-Mail-Link (bzw. Abmelden) Profil neu laden; nicht mitten im Absenden
   if((ev==='SIGNED_IN'||ev==='SIGNED_OUT')&&!CMS.busy&&$('#view .cmw'))cmLoadMe().then(()=>{if(CMS.me&&!CMS.me.anon&&CMS.me.handle===null&&!CMS.hdAsked&&CMS.v!=='handle'){CMS.hdAsked=true;CMS.sheet=null;return dmHandle('first')}if(CMS.me&&!CMS.me.anon&&!CMS.me.name)CMS.sheet={t:'acct'};cmRender()},()=>{})})).catch(()=>{})}
  // Antippen einer Push-Mitteilung (02.12.2026): genau den Chat, Beitrag bzw. die Anfragen öffnen (js/community/mitteilungen.js, pushGo/pushDeep)
@@ -59,6 +61,10 @@ const cmLock='<svg class="cmlock" role="img" aria-label="Nur lesen" viewBox="0 0
 function cmMeBtn(){return '<span class="cmtopr">'+dmBtn()+'</span>'}
 // Prüfergebnis unter dem Bild (03.12.2026, Lenny): Überschrift und je Zählung eine Zeile (rows aus den Zählungsdaten); alte Beiträge: ihr Text
 function cmCheckCard(st,rows,txt){if(!st)return '';
+ // Alte Beiträge ohne Zählungsdaten (09.12.2026): gespeicherter Satz „Welle 1: …; Welle 3: …“ wird beim Anzeigen wieder in Zeilen zerlegt,
+ // jede Zeile ist ein Schlüssel aus lang/en.json und erscheint so in der Sprache des Lesers
+ if(!(rows&&rows.length)&&txt){const r=String(txt).replace(/^(Deine Zählung ist regelkonform\.|Deine Zählung verstößt gegen das Regelwerk\.|Prüfe die Subwellen\.)\s*/,'').split('; ').map(x=>{const i=x.indexOf(': ');return i>0&&i<40?{n:x.slice(0,i),t:x.slice(i+2)}:null});
+  if(r.length&&r.every(Boolean))rows=r}
  const body=rows&&rows.length?'<ul class="cmrows">'+rows.map(r=>'<li class="c-'+esc(r.s||'')+'"><span class="cmrn">'+esc(r.n)+'</span><span class="cmrt">'+esc(r.t)+(r.r&&typeof whyLink==='function'?whyLink(r.r,{p:r.p,lv:r.s==='bad'?'r':'w',from:'post'}):'')+'</span></li>').join('')+'</ul>':
   txt?'<p>'+esc(String(txt).replace(/^(Deine Zählung ist regelkonform\.|Deine Zählung verstößt gegen das Regelwerk\.|Prüfe die Subwellen\.)\s*/,''))+'</p>':'';
  return '<div class="cmcheck c-'+st+'">'+cmChk(st)+body+'<p class="mut">Mit Wave Checker nach dem Regelwerk geprüft, keine Kursprognose oder Anlageempfehlung.</p></div>'}
@@ -66,11 +72,11 @@ function cmCheckCard(st,rows,txt){if(!st)return '';
 function cmZl(p){if(!p.count||!p.image)return null;ZLD[p.id]={D:p.count,url:cmImg(p.image),path:p.path, // Verlauf für „Original ausblenden“ (04.12.2026): in der Übersicht erst beim Bedarf
   pathLoad:p.path===undefined?()=>cmRpc('post_get',{p_id:p.id}).then(x=>x&&x.path):null};return p.id}
 // Beitragsansicht: Reiter und die gewählte Zählung (Original bzw. Gegenzählung) im großen Chart, im Vollbild der Knopf „Eigene Zählung erstellen“
-function cmPostZl(p){const K=cmCtab(p),m=CMS.me;ZLD[p.id]={D:K?K.count:p.count,url:cmImg(p.image),path:p.path||null,title:K?'Gegenzählung von '+cmKn(K):'Zählung von '+(p.handle?'@'+p.handle:p.author),
+function cmPostZl(p){const K=cmCtab(p),m=CMS.me;ZLD[p.id]={D:K?K.count:p.count,url:cmImg(p.image),path:p.path||null,title:K?t('Gegenzählung von {0}',cmKn(K)):t('Zählung von {0}',p.handle?'@'+p.handle:p.author), // t(): Titel steht in .zlvt (Nutzertext, nicht nachübersetzt)
   act:(K?K.mine:p.mine)?null:{t:'Eigene Zählung erstellen',k:'p'+p.id+'-'+(K?K.id:0)}};return cmTabs(p)}
 // Gegenzählungen (04.12.2026, Lenny): Reiter „Original · @Name …“ über dem Chart; CMS.ptab = 0 (Original), Id einer Gegenzählung oder 'me' (eigene, nach dem Posten)
 function cmCtab(p){const L=p.counter_list||[];if(CMS.ptab==='me'){const k=L.find(x=>x.mine);CMS.ptab=k?k.id:0}if(CMS.ptab&&!L.some(x=>x.id===CMS.ptab))CMS.ptab=0;return CMS.ptab?L.find(x=>x.id===CMS.ptab):null}
-const cmKn=k=>k.handle?'@'+k.handle:k.author||'Mitglied';
+const cmKn=k=>k.handle?'@'+k.handle:k.author&&k.author!=='Mitglied'?k.author:t('Mitglied');
 function cmTabs(p){const L=p.counter_list||[];if(!L.length)return '';
  return '<div class="dmtabs cmtabs" role="tablist" aria-label="Zählungen">'+[[0,'Original']].concat(L.map(k=>[k.id,cmKn(k)])).map(([id,l])=>
   '<button role="tab" data-ct="'+id+'" aria-selected="'+(CMS.ptab===id)+'" class="'+(CMS.ptab===id?'on':'')+'" onclick="cmTab('+id+')">'+esc(l)+'</button>').join('')+'</div>'}
@@ -132,16 +138,17 @@ function cmPostHtml(){const p=CMS.p,m=CMS.me,K=p?cmCtab(p):null;if(!p)return '<d
   (adm&&!mine?'<button class="cmtx dn" onclick="cmBan(\''+id+'\',true)">Sperren</button>':'');
  let h='<div class="cmtop"><button class="pill bk" onclick="cmFeed(\''+p.channel+'\')">← # '+esc(c.label||'Chat')+'</button>'+cmMeBtn()+'</div>'+cmErrBox()+
   '<article class="card cmart'+(p.hidden?'':' rxt')+'"><p class="cmby"><span>'+cmWho(p.author_id,p.author,p.author_anon)+' '+cmBadge(p.rank,p.author_anon)+dmPa(p.author_id,p.author_anon,p.mine)+' <span class="mut">· '+cmAgo(p.created_at)+'</span></span></p>'+
-  '<h1 class="cmh1 cmpt">'+esc(p.title)+'</h1>'+fcBox(p.forecast)+(p.hidden?'<p class="cmchk hid">Ausgeblendet, wird von der Moderation geprüft. Nur du'+(adm?' und die Moderation sehen':' siehst')+' ihn.</p>':'')+
+  trEl('h1','cmh1 cmpt','post',p.id,'title',p.title)+fcBox(p.forecast)+(p.hidden?'<p class="cmchk hid">Ausgeblendet, wird von der Moderation geprüft. Nur du'+(adm?' und die Moderation sehen':' siehst')+' ihn.</p>':'')+
   (cmZl(p)?cmPostZl(p)+'<div class="cmimgw"><span class="zl zlbig cmzl" data-zl="'+p.id+'" role="button" tabindex="0" aria-label="Zählung im Vollbild öffnen" onclick="zlOpen('+p.id+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();zlOpen('+p.id+')}"></span><span class="mut">Antippen: Vollbild mit Zoom, beim Hineinzoomen erscheinen die Subwellen</span></div>':
    p.image?'<div class="cmimgw"><img class="cmimg" src="'+esc(cmImg(p.image))+'" alt="Bild zum Beitrag" tabindex="0" role="button" onclick="bvOpen(this)" onkeydown="bvKey(event,this)"><span class="mut">Antippen zum Vergrößern</span></div>':'')+
-  (p.body?'<p class="cmbody">'+cmTxt(p.body)+'</p>':'')+
+  (p.body?trEl('p','cmbody','post',p.id,'body',p.body):'')+(p.mine?'':trBtn('post',p.id,p.lang))+ // Übersetzen (09.12.2026)
+  
   (K?cmCheckCard(K.check_state||'none',K.count&&K.count.res&&K.count.res.rows,'')+'<p class="cmby cmkby"><span>Gegenzählung von '+cmWho(K.author_id,cmKn(K),false)+' '+cmBadge(K.rank)+' <span class="mut">· '+cmAgo(K.created_at)+'</span></span></p>'+(K.hidden?'<p class="cmchk hid">Ausgeblendet, wird geprüft</p>':'')+'<div class="cmacts">'+act(K.author_id,false,K.rank,K.mine,'counter',K.id)+'</div>'
    :cmCheckCard(p.check_state,p.count&&p.count.res&&p.count.res.rows,p.check_text))+cmMineBtns(p,K)+(p.hidden?'':rxHtml('post',p.id))+ // Emoji-Reaktionen (07.12.2026)
   '<div class="cmacts">'+act(p.author_id,p.author_anon,p.rank,p.mine,'post',p.id)+'</div></article>'+
   '<h2 class="cmcmh">'+p.list.length+(p.list.length===1?' Kommentar':' Kommentare')+'</h2>';
  h+=p.list.map(k=>'<div class="cmcm'+(k.hidden?'':' rxt')+'" data-cm="'+k.id+'"><p class="cmby"><span>'+cmWho(k.author_id,k.author,k.author_anon)+' '+cmBadge(k.rank,k.author_anon)+dmPa(k.author_id,k.author_anon,k.mine)+' <span class="mut">· '+cmAgo(k.created_at)+'</span></span></p>'+
-  (k.hidden?'<p class="cmchk hid">Ausgeblendet, wird geprüft</p>':'')+'<p class="cmbody">'+cmTxt(k.body)+'</p>'+(k.hidden?'':rxHtml('comment',k.id))+'<div class="cmacts">'+act(k.author_id,k.author_anon,k.rank,k.mine,'comment',k.id)+'</div></div>').join('');
+  (k.hidden?'<p class="cmchk hid">Ausgeblendet, wird geprüft</p>':'')+trEl('p','cmbody','comment',k.id,'body',k.body)+(k.mine?'':trBtn('comment',k.id,k.lang))+(k.hidden?'':rxHtml('comment',k.id))+'<div class="cmacts">'+act(k.author_id,k.author_anon,k.rank,k.mine,'comment',k.id)+'</div></div>').join('');
  if(p.hidden&&!adm)return h;
  if(can&&!(m&&m.banned)){const guest=!m||m.anon;
   h+='<div class="card cmcomp"><label class="cmlab" for="cmcbody">Dein Kommentar</label><textarea id="cmcbody" rows="3" maxlength="1000" placeholder="Was meinst du zur Zählung?">'+esc(CMS.form.cbody||'')+'</textarea>'+
@@ -177,15 +184,15 @@ function cmCreateHtml(){const f=CMS.form,m=CMS.me,guest=!m||m.anon,A=CMS.chans||
   '<input type="file" id="cmfile" accept="image/png,image/jpeg,image/webp" hidden>'+
   '<div id="cmtsl" class="cmtsl"></div><p class="mut cmcrl">'+CM_RL+'</p></div></div>'}
 
-function cmAdminHtml(){const A=CMS.admin,t=CMS.admTab||'rep',B=CMS.banned;
+function cmAdminHtml(){const A=CMS.admin,tab=CMS.admTab||'rep',B=CMS.banned;
  let h='<div class="cmtop"><button class="pill bk" onclick="cmList()">← Chats</button>'+cmMeBtn()+'</div><h1 class="cmh1">Moderation</h1>'+
   // Reiter Meldungen · Gesperrt (02.12.2026, Lenny)
   '<div class="dmtabs cmatabs" role="tablist" aria-label="Moderation">'+[['rep','Meldungen'],['ff','Wertungen'+ffBadge(CMS.ffOpen)],['ban','Gesperrt'+(B&&B.length?' ('+B.length+')':'')]].map(([k,l])=> // Wertungen: „Wertung falsch?“ aus „Fehler finden“ (08.12.2026)
-   '<button role="tab" id="cmat-'+k+'" aria-selected="'+(t===k)+'" class="'+(t===k?'on':'')+'" onclick="cmAdmTab(\''+k+'\')">'+l+'</button>').join('')+'</div>'+
+   '<button role="tab" id="cmat-'+k+'" aria-selected="'+(tab===k)+'" class="'+(tab===k?'on':'')+'" onclick="cmAdmTab(\''+k+'\')">'+l+'</button>').join('')+'</div>'+
   '<button class="cmadm nsgo" onclick="statistik()">'+ICON.chart+'Statistik</button>'+ // Nutzungsstatistik (05.12.2026)
-  (t==='ban'?'<p class="mut cmsub">Gesperrte Konten und Geräte können nichts mehr posten, kommentieren, melden oder schreiben.</p>':t==='ff'?'<p class="mut cmsub">Gemeldete Wertungen aus „Fehler finden – Schwer“ („Wertung falsch?“). Neue kommen auch als Mitteilung.</p>':'<p class="mut cmsub">Gemeldete Inhalte. Ab 3 Meldungen sind sie ausgeblendet, bis du entscheidest.</p>')+cmErrBox();
- if(t==='ban')return h+cmBannedHtml();
- if(t==='ff')return h+ffAdmHtml();
+  (tab==='ban'?'<p class="mut cmsub">Gesperrte Konten und Geräte können nichts mehr posten, kommentieren, melden oder schreiben.</p>':tab==='ff'?'<p class="mut cmsub">Gemeldete Wertungen aus „Fehler finden – Schwer“ („Wertung falsch?“). Neue kommen auch als Mitteilung.</p>':'<p class="mut cmsub">Gemeldete Inhalte. Ab 3 Meldungen sind sie ausgeblendet, bis du entscheidest.</p>')+cmErrBox();
+ if(tab==='ban')return h+cmBannedHtml();
+ if(tab==='ff')return h+ffAdmHtml();
  if(!A)return h+(CMS.err?'':cmLoading);
  h+=dmAdmHtml(); // gemeldete Privatchats (01.12.2026)
  if(!A.length)return h+(CMS.admdm&&CMS.admdm.length?'':'<p class="mut cmempty">Nichts zu tun.</p>');
@@ -193,7 +200,7 @@ function cmAdminHtml(){const A=CMS.admin,t=CMS.admTab||'rep',B=CMS.banned;
  const RS=Object.fromEntries(CM_REASONS);
  return h+A.map(x=>{const u=x.user||{},why=Object.entries(x.reasons||{}).map(([k,n])=>'<span class="cmchip">'+esc(RS[k]||k)+' · '+n+'</span>').join('');
   return '<div class="card cmad" data-ad="'+x.type+'-'+x.id+'"><p class="cmby"><span><b>'+(x.type==='post'?'Beitrag':'Kommentar')+'</b> in # '+esc(cmChan(x.channel).label||x.channel)+(x.hidden?' · <span class="cmchk hid">ausgeblendet</span>':'')+'</span><span class="mut">'+cmAgo(x.created_at)+'</span></p>'+
-   '<p class="cmtitle">'+esc(x.type==='post'?x.title:'Zu: '+x.title)+'</p>'+(x.body?'<p class="cmbody">'+cmTxt(x.body)+'</p>':'')+(x.image?'<img class="cmthumb" src="'+esc(cmImg(x.image))+'" alt="">':'')+
+   '<p class="cmtitle">'+esc(x.type==='post'?x.title:t('Zu: {0}',x.title))+'</p>'+(x.type==='counter'?'<p class="mut">Gegenzählung</p>':x.body?'<p class="cmbody">'+cmTxt(x.body)+'</p>':'')+(x.image?'<img class="cmthumb" src="'+esc(cmImg(x.image))+'" alt="">':'')+
    '<p class="cmwhy">'+why+'</p>'+(x.notes&&x.notes.length?'<p class="mut">„'+x.notes.map(esc).join('“, „')+'“</p>':'')+
    '<p class="cmby"><span>Von '+cmWho(u.id,x.author)+' '+cmBadge(u.rank,u.anon)+(u.anon?' (Gerät)':' (Konto, Level '+u.level+')')+(u.banned?' · <b class="bad">gesperrt</b>':'')+(u.capped?' · Rang zurückgesetzt':'')+'</span></p>'+
    '<div class="cmacts"><button onclick="cmRel(\''+x.type+'\','+x.id+')">Freigeben</button><button class="cmdn" onclick="cmDel(\''+x.type+'\','+x.id+')">Löschen</button>'+

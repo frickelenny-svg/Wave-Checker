@@ -1038,3 +1038,9 @@ button.rxadd svg{width:18px;height:18px}button.rxadd:hover{color:var(--accent-te
 .sprsw button{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer}
 .sprsw button[aria-pressed="true"]{background:var(--accent);color:#fff}.sprsw button:disabled{cursor:default}
 .sprnote{margin:0 0 12px;padding:8px 12px;border-radius:12px;background:var(--accent-soft);color:var(--accent-text);font-size:13px;font-weight:600}
+/* Übersetzen (09.12.2026, js/community/uebersetzen.js, DESIGN.md „Übersetzen“): kleiner Textknopf unter Beitrag, Kommentar bzw. Sprechblase */
+.trw{margin:2px 0 0;font-size:13px;color:var(--muted);line-height:1.3}
+.trw .trn{color:var(--muted)}
+button.trb{display:inline-flex;align-items:center;min-height:32px;padding:0 2px;margin:0;border:0;background:none;box-shadow:none;color:var(--accent-text);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+button.trb:disabled{color:var(--muted);text-decoration:none;cursor:default}
+.dmm .dmb .trw{font-size:12px;margin:0}.dmm.me .dmb .trw,.dmm.me .dmb button.trb{color:#fff}

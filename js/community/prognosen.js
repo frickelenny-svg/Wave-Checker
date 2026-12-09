@@ -39,7 +39,7 @@ const fcShort=f=>f.market==='crypto'?f.symbol.replace(/USD$/,''):f.symbol;
 const fcCur=(symbol,market)=>market==='fx'&&/^[A-Z]{6}$/.test(symbol)?symbol.slice(3):'USD'; // wie currency() in der Edge Function
 const fcCurOf=F=>F.px&&F.sym&&F.px.sym===F.sym.symbol&&F.px.cur||(F.sym?fcCur(F.sym.symbol,F.sym.market):'USD');
 const fcP=F=>F.px&&F.sym&&F.px.sym===F.sym.symbol&&F.px.p>0?F.px.p:0;
-const fcTime=ts=>new Date(ts).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'})+' Uhr';
+const fcTime=ts=>new Date(ts).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'})+(LANG==='en'?'':' Uhr'); // Englisch ohne „Uhr“ (09.12.2026, Lenny)
 function fcPct(F,k){const p=fcP(F),v=fcNum(k==='tg'?F.target:F.inval);if(!(p>0)||!(v>0))return '';const x=(v/p-1)*100;
  return (x>0?'+':x<0?'−':'±')+Math.abs(x).toLocaleString(LOC,{minimumFractionDigits:1,maximumFractionDigits:1})+' % zum Kurs'}
 // Fehler je Feld: nur für Felder, die man schon verlassen hat (tch), bzw. alle nach „Posten“ (show)
@@ -155,19 +155,19 @@ function fcErr(e){const m=String(e&&e.message||''),F=fcS();
 
 // ---------------------------------------------------------------- Prognose-Kasten (Beitrag und Chat-Liste)
 function fcBox(fc,small){if(!fc)return '';const st=fc.status||'open',up=fc.dir==='up',c=' '+fcCur(fc.symbol,fc.market),v=x=>fcFmt(x)+c; // Werte immer mit Währung (05.12.2026)
- const badge='<span class="fcst s-'+st+'">'+FC_ST[st]+'</span>',when=st!=='open'&&fc.resolved_at?' am '+fcDate(fc.resolved_at):'';
+ const badge='<span class="fcst s-'+st+'">'+FC_ST[st]+'</span>',res=st==='open'?'':fc.resolved_at?t('{0} am {1}',tx(FC_ST[st]),fcDate(fc.resolved_at)):FC_ST[st]; // t()/tx(): Datum im Satz der Sprache (09.12.2026, Lenny)
  const hz=(FC_HZ.find(x=>x[0]===fc.horizon)||[0,''])[1];
  // nachträglich geteilt (05.12.2026 abends): wann privat erstellt, wann veröffentlicht, Status beim Veröffentlichen; zählt nicht für die öffentliche Quote
- const late=fc.private&&fc.shared_at,sent=fc.sent_at,pv=late?'Privat erstellt am '+fcDate(fc.created_at)+', veröffentlicht am '+fcDate(fc.shared_at)+' · Status beim Veröffentlichen: '+FC_ST[fc.shared_status||'open']:
-  sent?(fc.private?'Privat erstellt am ':'Erstellt am ')+fcDate(fc.created_at)+', geteilt am '+fcDate(sent)+' · Status beim Teilen: '+FC_ST[fc.sent_status||'open']:'';
+ const late=fc.private&&fc.shared_at,sent=fc.sent_at,pv=late?t('Privat erstellt am {0}, veröffentlicht am {1}',fcDate(fc.created_at),fcDate(fc.shared_at))+' · '+t('Status beim Veröffentlichen: {0}',tx(FC_ST[fc.shared_status||'open'])):
+  sent?t(fc.private?'Privat erstellt am {0}, geteilt am {1}':'Erstellt am {0}, geteilt am {1}',fcDate(fc.created_at),fcDate(sent))+' · '+t('Status beim Teilen: {0}',tx(FC_ST[fc.sent_status||'open'])):'';
  if(small)return '<span class="fcbox sm"><span class="fchd"><b>'+esc(fc.symbol)+'</b><span class="fcdir d-'+fc.dir+'">'+(up?'▲ steigt':'▼ fällt')+'</span>'+badge+'</span>'+
-  '<span class="fcsm mut">Ziel '+v(fc.target)+' · Invalidierung '+v(fc.inval)+' · bis '+fcDate(fc.until)+'</span>'+(late?'<span class="fcsm fclate">Privat erstellt am '+fcDate(fc.created_at)+', veröffentlicht am '+fcDate(fc.shared_at)+'</span>':'')+'</span>';
- return '<div class="fcbox" aria-label="Prognose"><div class="fchd"><span class="fckick">Prognose'+(late?' · nachträglich geteilt':'')+'</span><b>'+esc(fc.symbol)+'</b>'+(fc.name?'<span class="mut fcnm">'+esc(fc.name)+'</span>':'')+
+  '<span class="fcsm mut">'+t('Ziel {0} · Invalidierung {1} · bis {2}',v(fc.target),v(fc.inval),fcDate(fc.until))+'</span>'+(late?'<span class="fcsm fclate">'+t('Privat erstellt am {0}, veröffentlicht am {1}',fcDate(fc.created_at),fcDate(fc.shared_at))+'</span>':'')+'</span>';
+ return '<div class="fcbox" aria-label="Prognose"><div class="fchd"><span class="fckick">'+t('Prognose')+(late?' '+t('· nachträglich geteilt'):'')+'</span><b>'+esc(fc.symbol)+'</b>'+(fc.name?'<span class="mut fcnm">'+esc(fc.name)+'</span>':'')+
    '<span class="fcdir d-'+fc.dir+'">'+(up?'▲ steigt':'▼ fällt')+'</span>'+badge+'</div>'+
   '<dl class="fcdl"><div><dt>Startkurs</dt><dd>'+v(fc.start)+'</dd></div><div><dt>Ziel</dt><dd>'+v(fc.target)+'</dd></div><div><dt>Invalidierung</dt><dd>'+v(fc.inval)+'</dd></div>'+
-   '<div><dt>Frist</dt><dd>bis '+fcDate(fc.until)+' <span class="mut">('+hz+')</span></dd></div></dl>'+
-  (st!=='open'?'<p class="fcres">'+FC_ST[st]+when+(st==='unclear'?' (Ziel und Invalidierung am selben Tag)':'')+'</p>':'')+
-  (pv?'<p class="fcpriv">'+pv+(late?'. Zählt nicht für die öffentliche Trefferquote.':'')+'</p>':'')+
+   '<div><dt>Frist</dt><dd>'+t('bis {0}',fcDate(fc.until))+' <span class="mut">('+t(hz)+')</span></dd></div></dl>'+
+  (st!=='open'?'<p class="fcres">'+res+(st==='unclear'?' '+t('(Ziel und Invalidierung am selben Tag)'):'')+'</p>':'')+
+  (pv?'<p class="fcpriv">'+pv+(late?'. '+t('Zählt nicht für die öffentliche Trefferquote.'):'')+'</p>':'')+
   '<p class="fcfine mut">Meinung des Verfassers, keine Anlageberatung.</p></div>'}
 
 // ---------------------------------------------------------------- Profil mit Trefferquote (Blatt, für alle)

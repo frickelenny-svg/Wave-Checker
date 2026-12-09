@@ -136,6 +136,8 @@ Stand 08.12.2026. Fachbegriffe, wie sie in `lang/en.json` verwendet werden. Bitt
 | Deutsch | Englisch |
 |---|---|
 | Community · Chat · Beitrag | Community · chat · post |
+| Übersetzen · Original anzeigen · Übersetzt mit DeepL | Translate · Show original · Translated with DeepL |
+| Zum Übersetzen anmelden | Sign in to translate |
 | Freunde · Privatchat | Friends · private chat |
 | Konto · Gast | account · guest |
 | Moderation · Gesperrt | Moderation · Banned |

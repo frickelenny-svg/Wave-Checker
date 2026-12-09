@@ -4,6 +4,9 @@ const APP_CFG={
  // Feedback-Formular (Tally). Erst auf true setzen, wenn der Feedback-Knopf aktiv ist: Dann zeigt die Datenschutzerklärung
  // den Abschnitt „Feedback-Formular“ (js/ui/rechtliches.js), vorher fehlt er und die Abschnitte danach rücken auf.
  feedback:true, // seit 30.11.2026 aktiv (Knopf „Feedback“, js/ui/feedback.js)
+ // Englisches Tally-Formular (09.12.2026): ID aus der Adresse tally.so/r/<ID> eintragen, z. B. 'abc123'. Leer = auch auf Englisch das deutsche Formular
+ // 7XxG1A (mit Hidden field sprache = en). Das englische Formular braucht dieselben Hidden fields: modus, chart, geraet, version, sprache.
+ feedbackEn:'PR6eN5',
  // Community: Insel im Hauptmenü, Station am Handy-Pfad, Teilen-Knopf, Link „Community-Regeln“. Freigeschaltet am 30.11.2026 (Lenny); false = verstecken
  community:true,
  // Nutzungsstatistik (05.12.2026, Lenny): „aktiv“ einmal pro Tag und Gerät, Zähler ohne Personenbezug, „Gerade online“ (js/community/erfassung.js).
