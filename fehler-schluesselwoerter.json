@@ -69,7 +69,7 @@
     "IMP-3": {
       "thema": "Welle 4 überschneidet Welle 1",
       "einfach": "Welle 4 darf nicht in den Preisbereich von Welle 1 hineinlaufen. Schon eine Berührung zählt als Überlappung.",
-      "einfach_en": "Wave 4 must not move into the price range of wave 1. Even a touch counts as an overlap.",
+      "einfach_en": "Wave 4 is not allowed to move into the price range of wave 1. Even a touch counts as an overlap.",
       "richtung": "auf",
       "varianten": [
         {"pflicht": [["4"],["@UEBERLAPP"],["1"]], "sinn": {"gruppe": 2, "fehler": "bejaht", "gegenteil": ["@UEBERLAPP_NICHT"]}},
@@ -83,7 +83,7 @@
     "ZZ-2": {
       "thema": "Zigzag: Welle B überschreitet den Start von Welle A",
       "einfach": "Im Zigzag darf Welle B nicht über den Startpunkt von Welle A hinauslaufen.",
-      "einfach_en": "In a zigzag, wave B must not move beyond the start of wave A.",
+      "einfach_en": "In a zigzag, wave B is not allowed to move beyond the start of wave A.",
       "varianten": [
         {"pflicht": [["b"],["a", "@START"],["@JENSEITS_START"]], "sinn": {"gruppe": 3, "fehler": "bejaht", "gegenteil": ["@INNERHALB_START"]}},
         {"welle": ["B"], "pflicht": [["b * zu hoch", "b * too high", "b * zu tief", "b * too low", "b * too deep", "b * zu weit", "b * too far", "b * zu stark", "b * too strong", "b * too big", "b * zu lang", "b * too long", "b * mehr als 100", "b * more than 100", "b * beyond 100", "b * über 100", "b * over 100", "b * above 100", "b * exceeds 100", "b * komplett", "b * completely", "b * complete", "b * länger als * a", "b * longer than * a", "b * größer als * a", "b * bigger than * a", "b * larger than * a", "b * greater than * a"]], "sinn": {"gruppe": 1, "fehler": "bejaht"}},
@@ -229,7 +229,7 @@
     "DB-10": {
       "thema": "Beendende Diagonale: Welle 5 ist nicht kürzer als Welle 3",
       "einfach": "In der Beendenden Diagonale darf Welle 5 nicht länger als Welle 3 sein (höchstens 99,9 % von Welle 3).",
-      "einfach_en": "In the Ending Diagonal, wave 5 must not be longer than wave 3 (at most 99.9 % of wave 3).",
+      "einfach_en": "In the Ending Diagonal, wave 5 is not allowed to be longer than wave 3 (at most 99.9 % of wave 3).",
       "wie": "DL-8"
     },
 
@@ -274,7 +274,7 @@
     "WX-2": {
       "thema": "Welle X läuft 100 % oder mehr von Welle W zurück",
       "einfach": "Eine Welle X darf die Welle davor nicht zu 100 % oder mehr zurücklaufen.",
-      "einfach_en": "An X wave must not retrace 100 % or more of the wave before it.",
+      "einfach_en": "An X wave is not allowed to retrace 100 % or more of the wave before it.",
       "varianten": [
         {"pflicht": [["x"],["@MEHR_100", "@WENIGER_100"],["w"]], "sinn": {"gruppe": 2, "fehler": "bejaht", "gegenteil": ["@WENIGER_100"]}},
         {"welle": ["X", "X1"], "pflicht": [["x * zu lang", "x * too long", "x * zu weit", "x * too far", "x * zu tief", "x * too low", "x * too deep", "x * zu hoch", "x * too high", "x * zu stark", "x * too strong", "x * too big", "x * mehr als 100", "x * more than 100", "x * beyond 100", "x * über 100", "x * over 100", "x * above 100", "x * exceeds 100", "x * komplett", "x * completely", "x * complete", "x * vollständig", "x * fully", "x * entire", "x * länger als * w", "x * longer than * w", "x * größer als * w", "x * bigger than * w", "x * larger than * w", "x * greater than * w"]], "sinn": {"gruppe": 1, "fehler": "bejaht"}},
@@ -287,7 +287,7 @@
     "WX-2b": {
       "thema": "Die zweite Welle X läuft 100 % oder mehr von Welle Y zurück",
       "einfach": "Eine Welle X darf die Welle davor nicht zu 100 % oder mehr zurücklaufen.",
-      "einfach_en": "An X wave must not retrace 100 % or more of the wave before it.",
+      "einfach_en": "An X wave is not allowed to retrace 100 % or more of the wave before it.",
       "varianten": [
         {"pflicht": [["x"],["@MEHR_100", "@WENIGER_100"],["y"]], "sinn": {"gruppe": 2, "fehler": "bejaht", "gegenteil": ["@WENIGER_100"]}},
         {"welle": ["X2"], "pflicht": [["x * zu lang", "x * too long", "x * zu weit", "x * too far", "x * zu tief", "x * too low", "x * too deep", "x * zu hoch", "x * too high", "x * zu stark", "x * too strong", "x * too big", "x * mehr als 100", "x * more than 100", "x * beyond 100", "x * über 100", "x * over 100", "x * above 100", "x * exceeds 100", "x * komplett", "x * completely", "x * complete", "x * vollständig", "x * fully", "x * entire", "x * länger als * y", "x * longer than * y", "x * größer als * y", "x * bigger than * y", "x * larger than * y", "x * greater than * y"]], "sinn": {"gruppe": 1, "fehler": "bejaht"}},
@@ -337,7 +337,7 @@
     "s:IMP-3": {
       "thema": "Subwellen: Welle (iv) überschneidet Welle (i)",
       "einfach": "Auch in den Subwellen gilt: Welle (iv) darf nicht in den Preisbereich von Welle (i) hineinlaufen.",
-      "einfach_en": "The subwaves follow the same rule: wave (iv) must not move into the price range of wave (i).",
+      "einfach_en": "The subwaves follow the same rule: wave (iv) is not allowed to move into the price range of wave (i).",
       "wie": "IMP-3"
     },
 

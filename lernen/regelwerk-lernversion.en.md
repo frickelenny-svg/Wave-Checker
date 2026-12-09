@@ -75,9 +75,9 @@ The impulse is the basic move with the trend. Waves 1, 3 and 5 move in the direc
 
 **The rules of the impulse**
 
-1. **Wave 2 must not break below the start of wave 1** (in a downtrend: must not exceed it). The only exception: If wave 1 formed directly after an IPO (or ICO), wave 2 may make a new low.
+1. **Wave 2 is not allowed to break below the start of wave 1** (in a downtrend: it is not allowed to exceed it). The only exception: If wave 1 formed directly after an IPO (or ICO), wave 2 may make a new low.
 2. **Wave 3 is never the shortest** of the three impulse waves 1, 3 and 5.
-3. **Wave 4 must not move into the price territory of wave 1.** Exception: diagonals, where exactly this overlap is typical.
+3. **Wave 4 is not allowed to move into the price territory of wave 1.** Exception: diagonals, where exactly this overlap is typical.
 4. **Waves 1, 3 and 5 always move with the trend** and are impulsive, i.e. each consists of 1-2-3-4-5.
 5. **Waves 2 and 4 move against the trend.** Rule of thumb: They are usually three-part.
 
@@ -89,7 +89,7 @@ The impulse is the basic move with the trend. Waves 1, 3 and 5 move in the direc
 **Wave 2**
 
 - Rule: corrective. Possible are a zigzag, any flat, a double or triple zigzag. **Never a triangle.**
-- Rule: must not move below the start of wave 1 (see above, with the IPO/ICO exception).
+- Rule: it is not allowed to move below the start of wave 1 (see above, with the IPO/ICO exception).
 - Rule of thumb: Most often it retraces 50 %, 61.8 % or 78.6 % of wave 1 (retracement over the start and end of wave 1).
 
 **Wave 3**
@@ -102,7 +102,7 @@ The impulse is the basic move with the trend. Waves 1, 3 and 5 move in the direc
 **Wave 4**
 
 - Rule: corrective. Possible are a zigzag, any flat, a triangle, a double or triple zigzag.
-- Rule: must not overlap wave 1 (exception: diagonal).
+- Rule: it is not allowed to overlap wave 1 (exception: diagonal).
 - Rule, **alternation:** Wave 4 forms a different corrective pattern than wave 2 of the same degree.
 - Warning sign: If wave 2 and 4 are two different flat variants (for example a Regular and an Expanded Flat), this is allowed, but not entirely clean. The same flat variant in both waves violates the alternation.
 - Rule of thumb: Most often it retraces 38.2 % or 50 % of wave 3 (retracement over the start and end of wave 3).
@@ -130,7 +130,7 @@ The zigzag is the best-known corrective pattern. It runs in a zigzag shape in th
 **Wave B**
 
 - Rule: three-part, as a zigzag, flat, triangle or double zigzag.
-- Rule: must **not exceed the start of wave A**. So it retraces at most 99.9 % of wave A. 100 % would already be a rule violation.
+- Rule: it is **not allowed to exceed the start of wave A**. So it retraces at most 99.9 % of wave A. 100 % would already be a rule violation.
 
 **Wave C**
 
@@ -202,8 +202,8 @@ Diagonals are five-part moves with the trend, but built differently from the imp
 
 - If you connect the highs of 1, 3 and 5 and the lows of 2 and 4 with trendlines, you get the typical diagonal shape. Wave 5 can break through the upper trendline or not reach it at all.
 - The Fibonacci levels of diagonals differ from those of the impulse.
-- Rule: Wave 2 must **not break below the start of wave 1** (in a downtrend: must not exceed it), just like in the impulse.
-- Rule: The diagonal **makes progress**: Wave 3 ends above the end of wave 1, and wave 5 ends above the end of wave 3 (in a downtrend: below each).
+- Rule: Wave 2 is **not allowed to break below the start of wave 1** (in a downtrend: it is not allowed to exceed it), just like in the impulse.
+- Rule: Wave 3 ends above the end of wave 1, and wave 5 ends above the end of wave 3 (in a downtrend: below each).
 - In contracting diagonals (Leading and Ending) the waves get shorter and shorter: Wave 1 is longer than wave 3, wave 3 longer than wave 5. In the Ending Diagonal this is not quite as strict.
 
 **Leading Diagonal**
@@ -245,7 +245,7 @@ Complex corrections string several corrective patterns together, connected by X 
 - **Double Zigzag (W-X-Y):** W, X and Y are each a corrective pattern. Each of these waves can form a different pattern and does not have to be a zigzag, for example W as a zigzag, X as a triangle, Y as a Regular Flat. The same pattern may also occur more than once, for example W and Y both as a zigzag.
 - **Triple Three (W-X-Y-X-Z):** the extension of W-X-Y. A second X wave adds a third corrective pattern, the Z wave. Here too, patterns may occur more than once. W-X-Y-X-Z can occur in wave 2 and wave 4, also in wave B of flats and in wave 2 and 4 of diagonals.
 - Warning sign for the Triple Three: Y **should end below the end of W** and Z **below the end of Y** (with rising prices: above each). In rare cases Y and Z make no new low.
-- Rule for the Triple Three: Y and Z must **not both fail**. At least one of the two waves must make a new low (Y below the end of W or Z below the end of Y).
+- Rule for the Triple Three: Y and Z are **not allowed to both fail**. At least one of the two waves must make a new low (Y below the end of W or Z below the end of Y).
 - The rules for W, X, Y and Z are the same in both forms:
 
 **Wave W**

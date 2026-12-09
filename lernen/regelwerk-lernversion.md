@@ -203,7 +203,7 @@ Diagonalen sind fünfteilige Bewegungen mit dem Trend, aber anders gebaut als de
 - Verbindest du die Hochs von 1, 3 und 5 und die Tiefs von 2 und 4 mit Trendlinien, entsteht die typische Diagonalform. Welle 5 kann die obere Trendlinie durchbrechen oder sie gar nicht erreichen.
 - Die Fibonacci-Niveaus der Diagonalen unterscheiden sich von denen des Impulses.
 - Regel: Welle 2 darf den **Start von Welle 1 nicht unterschreiten** (im Abwärtstrend: nicht überschreiten), genau wie beim Impuls.
-- Regel: Die Diagonale **kommt voran**: Welle 3 endet über dem Ende von Welle 1, und Welle 5 endet über dem Ende von Welle 3 (im Abwärtstrend: jeweils darunter).
+- Regel: Welle 3 endet über dem Ende von Welle 1, und Welle 5 endet über dem Ende von Welle 3 (im Abwärtstrend: jeweils darunter).
 - Bei kontrahierenden Diagonalen (Leading und Beendende) werden die Wellen immer kürzer: Welle 1 ist länger als Welle 3, Welle 3 länger als Welle 5. Bei der Beendenden Diagonale ist das nicht ganz so streng.
 
 **Leading Diagonale**

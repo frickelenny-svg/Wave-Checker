@@ -25,7 +25,7 @@
     "DRE-7": { "kapitel": "Dreiecke (A-B-C-D-E)", "text": "Kontrahierendes Dreieck" },
     "DRE-8": { "kapitel": "Dreiecke (A-B-C-D-E)", "text": "Expandierendes Dreieck" },
     "DIAG-2": { "kapitel": "Diagonalen (1-2-3-4-5)", "text": "Welle 4 überlappt Welle 1", "welle": "4" },
-    "DIAG-5": { "kapitel": "Diagonalen (1-2-3-4-5)", "text": "Die Diagonale kommt voran" },
+    "DIAG-5": { "kapitel": "Diagonalen (1-2-3-4-5)", "text": "Welle 3 endet über dem Ende von Welle 1, und Welle 5" },
     "DL-4": { "kapitel": "Diagonalen (1-2-3-4-5)", "abschnitt": "Leading Diagonale", "text": "Welle 1 ist die längste der trendgebenden Wellen", "welle": "1" },
     "DL-6": { "kapitel": "Diagonalen (1-2-3-4-5)", "abschnitt": "Leading Diagonale", "text": "Welle 1 ist die längste der trendgebenden Wellen", "welle": "3" },
     "DL-8": { "kapitel": "Diagonalen (1-2-3-4-5)", "abschnitt": "Leading Diagonale", "text": "Welle 1 ist die längste der trendgebenden Wellen", "welle": "5" },

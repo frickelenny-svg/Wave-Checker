@@ -3,7 +3,7 @@
  "regeln": {
   "IMP-1": {
    "kapitel": "The Impulse (1-2-3-4-5)",
-   "text": "Wave 2 must not break below the start of wave 1",
+   "text": "Wave 2 is not allowed to break below the start of wave 1",
    "welle": "2",
    "je_muster": {
     "dl": {
@@ -27,7 +27,7 @@
   },
   "IMP-3": {
    "kapitel": "The Impulse (1-2-3-4-5)",
-   "text": "Wave 4 must not move into the price territory of wave 1",
+   "text": "Wave 4 is not allowed to move into the price territory of wave 1",
    "welle": "4"
   },
   "IMP-4": {
@@ -55,7 +55,7 @@
   "ZZ-2": {
    "kapitel": "The Zigzag (A-B-C)",
    "abschnitt": "Wave B",
-   "text": "must not exceed the start of wave A",
+   "text": "is not allowed to exceed the start of wave A",
    "welle": "B"
   },
   "ZZ-3": {
@@ -119,7 +119,7 @@
   },
   "DIAG-5": {
    "kapitel": "Diagonals (1-2-3-4-5)",
-   "text": "The diagonal makes progress"
+   "text": "Wave 3 ends above the end of wave 1, and wave 5"
   },
   "DL-4": {
    "kapitel": "Diagonals (1-2-3-4-5)",
@@ -212,7 +212,7 @@
   },
   "KOM-4": {
    "kapitel": "Complex corrections: W-X-Y and W-X-Y-X-Z",
-   "text": "Y and Z must not both fail"
+   "text": "Y and Z are not allowed to both fail"
   },
   "KOM-5": {
    "kapitel": "Complex corrections: W-X-Y and W-X-Y-X-Z",

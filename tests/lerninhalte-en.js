@@ -92,7 +92,7 @@ function files() {
       await seen('Why-Ziele');
       // echter Link aus einer Runde „Fehler finden“ und zurück zur Runde
       await p.evaluate(() => { LEARN = PEEK = null; findSub('imp', 'leicht', 'IMP-3'); }); await p.waitForSelector('#svg'); await A.tap('#dk'); await A.tap('#fb [data-why]');
-      await p.waitForSelector('.whyhl'); ok(await p.evaluate(() => /Wave 4 must not move into the price territory of wave 1/.test(document.querySelector('.whyhl').textContent)), name + ': Why aus „Fehler finden“ springt nicht zu IMP-3');
+      await p.waitForSelector('.whyhl'); ok(await p.evaluate(() => /Wave 4 is not allowed to move into the price territory of wave 1/.test(document.querySelector('.whyhl').textContent)), name + ': Why aus „Fehler finden“ springt nicht zu IMP-3');
       await A.tap('.learn > button'); ok(await p.evaluate(() => !!document.querySelector('#fb .ffkon') && /In the chart:/.test(document.querySelector('#fb').textContent)), name + ': zurück zur Runde ohne Auflösung');
       // Quiz: ganze Runde, erste Frage falsch, Rest richtig
       await p.evaluate(() => { LEARN = PEEK = null; quizStart(null, true); }); await p.waitForSelector('[data-a]');
