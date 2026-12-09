@@ -196,11 +196,10 @@ function fehlerTexte(){
 }
 addEventListener('hashchange',()=>{if(location.hash==='#fehlertexte')fehlerTexte()});
 document.addEventListener('keydown',e=>{if(e.code==='KeyF'&&e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();fehlerTexte()}});
-function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben“ im Lernstand, 05.12.2026), sonst zufällig
- const hard=(lvl||FLV())==='schwer';
- if(hard&&!FFJ){$('#view').innerHTML='<p class="kick">Fehler finden · Schwer</p><p class="mut">Lädt …</p>';
-  return ffLoad().then(ok=>ok?findSub(key,'schwer',want):($('#view').innerHTML='<div class="card"><p class="bad">Die Begriffsliste für „Schwer“ konnte nicht geladen werden.</p><p>Prüfe die Internetverbindung oder spiele „Leicht“.</p><p><button class="p" id="ffl">Leicht spielen</button><button onclick="home()">Zurück</button></p></div>',$('#ffl').onclick=()=>findSub(key,'leicht')))}
- fbRound(hard?'find-schwer':'find',want?{k:key,l:hard?'schwer':'leicht',w:want}:{k:key,l:hard?'schwer':'leicht'}); // Startwert der Runde (Feedback, 30.11.2026)
+// Runde von „Fehler finden“ erzeugen (09.12.2026, Lenny, aus findSub herausgelöst für den EW-Marathon: Browser und Edge Function erzeugen
+// dieselbe Runde mit derselben Funktion). Rückgabe: P, SR (alle möglichen Regeln), all (Regeln je Welle), o (gewollter Verstoß), R, id, wv, inv.
+let FFPRE=null; // vorgegebene Runde für den nächsten Aufruf von findSub (EW-Marathon, 09.12.2026)
+function ffGen(key,want){
  const P=PAT[key],IM=PAT.imp,sub5=['IMP-1','IMP-2','IMP-3'],imp=key==='imp';
  const SR={}; // alle möglichen Regeln: Hauptebene unter der Regel-ID, Teilstruktur mit Präfix „s:“
  P.viol.forEach(id=>SR[id]=P.rules[id]);
@@ -240,7 +239,20 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  let o,R,tries=0;const mainO=mainOpts.filter(x=>!x.partner),wantO=want?mainO.concat(opts).filter(x=>x.id===want):[];
  for(;tries<4000;tries++){if(tries%200===0)o=wantO.length?pickFrom(wantO):(!opts.length||Math.random()<.4)?pickFrom(mainO):pickFrom(opts);
   R=o.main?makeSubRound(P,{},o.id,true):makeSubRound(P,{[o.k]:o.plan},null,true);if(findOk(P,R,o))break}
- const id=o.id,m={w:null,r:null},wv=o.main?(R.vwave||o.wave):o.wave,inv=ffInv(P,R,o,wv); // inv: alle beteiligten Wellen, jede zählt als richtig
+ const id=o.id,wv=o.main?(R.vwave||o.wave):o.wave,inv=ffInv(P,R,o,wv);
+ return{P,SR,all,o,R,id,wv,inv,tries,key}}
+// Freitext in „Fehler finden“ Schwer prüfen, ohne Oberfläche (09.12.2026, Lenny; EW-Marathon: Browser und Server prüfen gleich).
+// G = Runde aus ffGen, w = gewählte Welle, txt = Antwort. wOk = beteiligte Welle, ok = Regel erkannt, recog = beides.
+// Richtung der Bezugswelle: Hauptebene = erste Welle des Musters, Subwellen = die Welle, in der sie liegen.
+function ffHardOk(G,w,txt){const {o,R,id,wv,inv}=G,k0=o.main?1:o.k,dir=R.pr[R.mp[k0]]>R.pr[R.mp[k0-1]]?'auf':'ab',wOk=inv.includes(w);
+ const ok=!!(FFJ&&typeof txt==='string'&&txt.trim()&&FFT.check(FFJ,id,txt.trim().slice(0,280),{welle:wv,partner:inv.slice(1),bezug:FFPS[id]||[],gewaehlt:w,dir}).ok);return{wOk,ok,recog:wOk&&ok}}
+function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben“ im Lernstand, 05.12.2026), sonst zufällig
+ const hard=(lvl||FLV())==='schwer';
+ if(hard&&!FFJ){$('#view').innerHTML='<p class="kick">Fehler finden · Schwer</p><p class="mut">Lädt …</p>';
+  return ffLoad().then(ok=>ok?findSub(key,'schwer',want):($('#view').innerHTML='<div class="card"><p class="bad">Die Begriffsliste für „Schwer“ konnte nicht geladen werden.</p><p>Prüfe die Internetverbindung oder spiele „Leicht“.</p><p><button class="p" id="ffl">Leicht spielen</button><button onclick="home()">Zurück</button></p></div>',$('#ffl').onclick=()=>findSub(key,'leicht')))}
+ fbRound(hard?'find-schwer':'find',want?{k:key,l:hard?'schwer':'leicht',w:want}:{k:key,l:hard?'schwer':'leicht'}); // Startwert der Runde (Feedback, 30.11.2026)
+ const G=FFPRE||ffGen(key,want);FFPRE=null;const {P,SR,all,o,R,tries}=G; // FFPRE: vorgegebene Runde (EW-Marathon)
+ const id=o.id,m={w:null,r:null},wv=G.wv,inv=G.inv; // inv: alle beteiligten Wellen, jede zählt als richtig
  // Lernstand (05.12.2026): gefunden = richtig, übersehen (falsch, „Ich weiß nicht“, „Lag daneben“) = falsch mit der gesuchten Regel; „Das meinte ich“ = mit Tipps
  const lsF=r=>lsRec({id:m.ls||(m.ls=lsId()),p:P.key,r,x:r==='e'?null:[id],n:PAT[key].rules[id]?null:{[id]:mt(SR[id].name)},w:r==='e'?null:wv,c:r==='e'?null:lsMini(R.pr,R.mp,P.labels),fin:r!=='?'});
  // Beschriftung: alle Hauptpunkte (weiter außen) und alle Subpunkte jeder Welle, einschließlich des letzten ((v) bzw. (c)); Subwellen in Größe 4 der Schreibweise (seit 27.11.2026)
@@ -285,8 +297,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  const hsol=()=>konH+'Gesucht war Welle '+wtxt()+'. <b>'+esc(einf())+'</b>'+tagIn({rules:SR},id,' <span class="mut">(',')</span>')+whyLink(id,{Q:P})+'';
  function goHard(){
   const txt=(m.txt||'').trim();if(!txt||!m.w)return;pathMark('find');if(document.activeElement)document.activeElement.blur();
-  const k0=o.main?1:o.k,dir=R.pr[R.mp[k0]]>R.pr[R.mp[k0-1]]?'auf':'ab',wOk=inv.includes(m.w);
-  const ok=FFT.check(FFJ,id,txt,{welle:wv,partner:inv.slice(1),bezug:FFPS[id]||[],gewaehlt:m.w,dir}).ok,you='<p class="mut">Deine Antwort: „'+esc(txt)+'“</p>',nx='<button class="p" id="nxt">Nächster Chart</button>';
+  const {wOk,ok}=ffHardOk(G,m.w,txt),you='<p class="mut">Deine Antwort: „'+esc(txt)+'“</p>',nx='<button class="p" id="nxt">Nächster Chart</button>';
   // vd = Wertung der App (für „Wertung falsch?“): ok, welle, meinte, daneben
   const done=(h,vd)=>{render(h+ffRepHtml());$('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl));ffRepBind({rule:id,wave:wv,chosen:m.w,verdict:vd,answer:txt,pattern:P.key})};
   if(!wOk){st.streak=0;stats();lsF('f');return done('<p class="bad">'+(ok?'Die Regel stimmt, die Welle nicht.':'Leider daneben.')+'</p>'+you+'<p>'+hsol()+'</p>'+nx,'welle')}

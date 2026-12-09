@@ -29,9 +29,7 @@ function progn(arg,lvl){
  const cuts=P.waves.length===5?[2,3,4]:[2],cut0=cuts[Math.floor(Math.random()*cuts.length)],c0=IMG?IMG.w-1:R.mp[cut0],N=R.N;
  // Zählung des sichtbaren Teils: lab = Beschriftung der Ebene 1, t/p = Hauptpunkte, vk = Unterteilung je Welle, wp[w] = Punkte der Welle w
  // (Start, Teilpunkte, Ende), sub = Beschriftung der Ebenen 2 und 3. Leicht: die erzeugte Zählung. Schwer: die des Spielers, nach dem Prüfen.
- const truthCount=()=>{const L1=R.mp.slice(0,cut0+1),wp={};for(let w=1;w<=cut0;w++)wp[w]=[R.pr[L1[w-1]]].concat(R.piv.filter(q=>q.lev===2&&q.w1===w).sort((a,b)=>a.t-b.t).map(q=>q.p));
-  return{lab:P.labels,key0:P.key,t:L1,p:L1.map(i=>R.pr[i]),vk:R.tree.kids?R.tree.kids.slice(0,cut0).map(x=>PGKOF[x.key]):[],cut:cut0,wp,
-   sub:R.piv.filter(q=>q.lev>1&&q.t<=c0).map(q=>({lev:q.lev,t:q.t,p:q.p,l:pgTxt(q.lev,q.l),g:q.g,t0:q.t0}))}};
+ const truthCount=()=>pgTruth(P,R,cut0); // seit 09.12.2026 in js/modi/prognose-pruefen.js
  let CNT=lvl==='leicht'?truthCount():null; // Schwer: keine Vorgabe, frei zählen (FR)
  // FR.pts: Punkte mit Zählung c; FR.ac = Zählung, die gerade fortgesetzt wird (null: das nächste Tippen beginnt eine neue), FR.cn = Zähler der Zählungen
  // FR.cm[c] = {lev, par, pk}: feste Wellengröße je Zählung (seit 12.11.2026), par/pk = gewählte übergeordnete Zählung und Welle (sonst aus der Lage)
@@ -40,8 +38,8 @@ function progn(arg,lvl){
  const FR=lvl==='schwer'?{pts:[],n:0,cn:0,ac:null,z:'N',i:0,sel:null,pw:null,cm:{},md:'draw',err:{},errs:[],tips:0,done:false}:null;
  const fseed=Math.random()*1e4,hrn=i=>{const x=Math.sin((i+fseed)*12.9898)*43758.5453;return 2*(x-Math.floor(x))-1}; // fester Zufall je Stunde (Prognose-Kerzen)
  const m={ch:{},pts:[],tips:0,failed:false,done:false,chErr:false,shown:false,lines:[],cz:null,cs:null,cw:[],cfail:0,cntShown:false};
- const fam=()=>Object.keys(PAT).filter(k=>PAT[k].labels.join()===CNT.lab.join()).map(k=>PAT[k]); // Muster mit derselben Beschriftung
- const waves=()=>{const o=[];for(let k=CNT.cut+1;k<CNT.lab.length;k++)o.push(k);return o}; // fehlende Hauptwellen (1 = erste Welle)
+ const fam=()=>pgFam(CNT); // Muster mit derselben Beschriftung (js/modi/prognose-pruefen.js)
+ const waves=()=>pgWaves(CNT); // fehlende Hauptwellen (1 = erste Welle)
  // Ansicht: W×H in Bildschirmpixeln, BW Pixel je Kerze, tf Stunden je Kerze, sc = wie weit der Chart nach links geschoben ist.
  // Die Zukunftszone endet bei Stunde ZE: Platz für gut das Anderthalbfache des echten Rests, mindestens die halbe Musterlänge.
  const mob=innerWidth<=600,TP=IMG?54:26,BP=IMG?26:30; /* Bild: unten ein Streifen zum Strecken/Stauchen (24.11.2026) */let BW=5,ZE=IMG?c0:c0+Math.round(Math.max(1.6*(N-c0),.5*(N-R.mp[0])));
@@ -128,9 +126,9 @@ function progn(arg,lvl){
   view:()=>({BW,sc,yr:yr.slice(),tf,W,H}),Tof:x=>Tof(x),Pof:y=>Pof(y),zoom:(f,px,py)=>{zoomAt(f,px,py);saveV();redraw($('#svg'),pic())},
   show:(t,p)=>{sc=clampSc((t+.5)*BW/tf-W/2);peek=p===undefined?null:p;fitY();redraw($('#svg'),pic())}}; // show: Stelle (und Preis) ins Bild holen
  if(!IMG)tutCtx(lvl==='schwer'?'progn-schwer':'progn',()=>progn(arg,lvl));
- const segs=()=>{let o=0;return waves().filter(k=>m.ch[k]).map(k=>{const kind=m.ch[k],n=PGK[kind].l.length,g={k,kind,n,pts:m.pts.slice(o,o+n)};o+=n;return g})};
+ const segs=()=>pgSegs(CNT,m.ch,m.pts); // geplante Wellen (js/modi/prognose-pruefen.js, 09.12.2026)
  const cur=()=>{for(const g of segs())if(g.pts.length<g.n)return{k:g.k,kind:g.kind,n:g.n,have:g.pts.length};const k=waves().find(k=>!m.ch[k]);return k?{k,needChar:true}:null};
- const mainP=()=>CNT.p.concat(segs().filter(g=>g.pts.length===g.n).map(g=>g.pts[g.n-1].p)); // Hauptpunkte: gezählt + fertig geplante Wellen
+ const mainP=()=>pgMainP(CNT,segs()); // Hauptpunkte: gezählt + fertig geplante Wellen (js/modi/prognose-pruefen.js)
  const room=()=>{if(!CNT||m.done)return[];const c=cur();if(!c)return[];const mp=mainP(),k=c.k,Lj=j=>Math.abs(mp[j]-mp[j-1]),d=-Math.sign(mp[k-1]-mp[k-2])||1,b=fam()[0].key;
   const f=/^(imp|dl|db|de)$/.test(b)?[0,0,Lj(1),3.5*Lj(1),Lj(3),2.618*Math.abs(mp[3]-mp[0])][k]:/^(zig|fr|fe|fru)$/.test(b)?[0,0,1.618*Lj(1),2.618*Lj(1)][k]:
    /^tr/.test(b)?1.618*Lj(k-1):[0,0,Lj(1),2.618*Lj(1),Lj(3),1.618*Lj(1)][k];
@@ -539,44 +537,7 @@ function progn(arg,lvl){
  const onRs=()=>{if(PGS.m!==m||!$('#svg.pgsvg'))return removeEventListener('resize',onRs);const w=W;size();if(W!==w&&!GEST)render(fbLast)};
  addEventListener('resize',onRs);
  const fail=()=>{m.failed=true;if(st.streak)st.streak=0,stats()};
- // Äußerster Punkt einer Welle in ihrer eigenen Richtung (Rohpreis). Gezählte Wellen: aus den Kerzen zwischen ihren Hauptpunkten.
- const extVis=w=>{const a=CNT.t[w-1],b=CNT.t[w],d=Math.sign(CNT.p[w]-CNT.p[w-1]);let e=CNT.p[w];for(let i=a;i<=b;i++)e=d>0?Math.max(e,R.h[i]):Math.min(e,R.l[i]);return e};
- // Wellengebiet prüfen (PGTER) mit Kerzen bzw. gezeichneten Punkten; gibt die verletzten Regeln zurück
- const terFails=(Q,v,mp,gs,upTo)=>{const s=Q.sign(mp);return(PGTER[Q.key]||[]).filter(([w,b,,must])=>{if(w>upTo)return false;
-   let raw;const g=gs&&gs.find(x=>x.k===w);
-   if(w<=CNT.cut)raw=extVis(w);else if(g){const ps=[mp[w-1]].concat(g.pts.map(q=>q.p)),d=Math.sign(mp[w]-mp[w-1]);raw=d>0?Math.max(...ps):Math.min(...ps)}else return false;
-   const d=Math.sign(v[w]-v[w-1]);return !pgTerOk(d,s*(raw-mp[0]),v[b],must)}).map(x=>x[2])};
- // Passt eine Variante V des Musters zur Unterteilung der gezählten Wellen? (dreiteilige Wellen können A-B-C oder W-X-Y sein)
- const fitsK=(V,vk)=>vk.every((kd,i)=>V[i]&&V[i].some(d=>PGKOF[d]===kd||(kd==='ABC'&&PGKOF[d]==='WXY')||(kd==='WXY'&&PGKOF[d]==='ABC')));
- // Teilmuster einer Welle: Punkte ps (Start bis Ende) gegen die erlaubten Muster der Zählweise kind. ok = harte Regeln erfüllt.
- const reads=(list,kind,ps)=>list.filter(d=>PGKOF[d]===kind).map(d=>{const D=PAT[d],u=norm(D,ps),s=!(D.struct&&!D.struct(u));return{D,s,f:s?hardFails(D,u):[],w:s?warns(D,u):[]}});
- const subFail=(V,k,kind,ps)=>{ // null = passt; sonst Befund
-  if(Math.sign(ps[1]-ps[0])!==Math.sign(ps[ps.length-1]-ps[0]))return{kind:'dir'}; // erste Subwelle läuft wie die Welle selbst
-  const res=reads(V[k-1],kind,ps);if(res.some(x=>x.s&&!x.f.length))return null;
-  const b=res.sort((a,c)=>(a.s?a.f.length:99)-(c.s?c.f.length:99))[0];return b?{kind:'sub',D:b.D,id:b.s?b.f[0]:null}:{kind:'unt'}};
- // Alternation (W4-3, nur Impuls): mögliche Muster von Welle 2 und Welle 4 nach den harten Regeln. Verstoß, wenn kein Paar verschieden ist.
- // Hinweis (Warnsignal), wenn ein verschiedenes Paar nur mit Warnsignal gelingt oder es zwei verschiedene Flat-Varianten sind.
- const altInfo=(Q,mp,gs)=>{if(Q.key!=='imp')return{};const g4=gs.find(x=>x.k===4);if(!g4||!CNT.wp[2])return{};
-  const r2=reads(PGSUB.imp[0][1],CNT.vk[1],CNT.wp[2]).filter(x=>x.s&&!x.f.length),r4=reads(PGSUB.imp[0][3],g4.kind,[mp[3]].concat(g4.pts.map(q=>q.p))).filter(x=>x.s&&!x.f.length);
-  if(!r2.length||!r4.length)return{};
-  const pairs=[];r2.forEach(a=>r4.forEach(b=>{if(a.D!==b.D)pairs.push([a,b])}));
-  if(!pairs.length)return{viol:true,t2:r2.map(x=>x.D.title).join(' oder ')};
-  const clean=pairs.filter(([a,b])=>!a.w.length&&!b.w.length);
-  if(!clean.length){const [a,b]=pairs[0];return{note:'Alternation: Welle 2 ist ein '+a.D.title+'. Deine Welle 4 ist nur als '+b.D.title+' ein anderes Muster, und das nur mit Warnsignal ('+mt((b.w.length?b:a).D.rules[(b.w.length?b:a).w[0]].name)+').'}}
-  if(clean.every(([a,b])=>isFl(a.D.key)&&isFl(b.D.key)))return{note:'Alternation: Welle 2 und Welle 4 sind zwei verschiedene Flat-Varianten ('+clean[0][0].D.title+', '+clean[0][1].D.title+'). Das ist erlaubt, aber nicht ganz sauber.'};
-  return{}};
- // Planung gegen ein Muster Q prüfen: null = regelkonform, sonst der Befund der Variante, die am weitesten kommt.
- // Reihenfolge: 1) Unterteilung je Welle erlaubt, 2) Richtung und harte Regeln der Hauptwellen inkl. Wellengebiet, 3) jede Unterteilung, 4) Alternation.
- const evalQ=(Q,gs,mp)=>{const v=norm(Q,mp);let best={st:0};
-  for(const V of PGSUB[Q.key]){if(!fitsK(V,CNT.vk))continue;let r=null;
-   const bad=gs.find(g=>!V[g.k-1].some(d=>PGKOF[d]===g.kind));
-   if(bad)r={st:1,kind:'unt',g:bad};
-   else if(Q.struct&&!Q.struct(v))r={st:2,kind:'struct'};
-   else{const f=[...new Set(hardFails(Q,v).concat(terFails(Q,v,mp,gs,99)))];if(f.length)r={st:3,kind:'main',id:f[0]};
-    else for(const g of gs){const x=subFail(V,g.k,g.kind,[mp[g.k-1]].concat(g.pts.map(q=>q.p)));if(x){r={st:4,...x,g};break}}}
-   if(!r&&altInfo(Q,mp,gs).viol)r={st:5,kind:'alt',g:gs.find(g=>g.k===4),t2:altInfo(Q,mp,gs).t2};
-   if(!r)return null;if(r.st>best.st)best=r}
-  return best};
+ const {extVis,terFails,fitsK,reads,subFail,altInfo,evalQ}=pgPruefer(()=>({CNT,R})); // seit 09.12.2026 in js/modi/prognose-pruefen.js (EW-Marathon)
  // ---- Schwer (Neubau 11.11.2026, Lenny): frei zählen und prognostizieren. Die App gibt nichts vor und schließt nichts selbst ab.
  // Seit dem zweiten Umbau am selben Tag wählt man keine Ebene mehr: Man wählt nur die Zählweise und setzt Punkte. Jede Folge von Punkten,
  // die man hintereinander setzt, ist eine Zählung (FR.pts[].c). Welche Zählung die größere Welle ist, bestimmt frSeries aus der Lage:

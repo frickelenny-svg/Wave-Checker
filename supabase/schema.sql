@@ -2980,6 +2980,169 @@ revoke all on function public.tr_source(uuid, text, bigint, text), public.tr_sav
 grant execute on function public.tr_source(uuid, text, bigint, text), public.tr_save(uuid, text, bigint, text, text, text, int) to service_role;
 
 -- =====================================================================================================================
+-- EW-Marathon (09.12.2026, Lenny): wöchentlicher Wettbewerb mit Rangliste. Details: docs/marathon.md.
+-- Läufe und Ergebnisse schreibt nur die Edge Function „marathon“ (Service-Rolle). Sie erzeugt die Runden aus dem Wochen-Seed und prüft die
+-- Antworten selbst (supabase/functions/marathon/logik.js = Code der App); der Browser schickt nur Antworten, nie Punkte.
+-- Lesen darf jeder: Rangliste (marathon_board), Archiv (marathon_weeks), Abzeichen (marathon_badges).
+-- Woche = ISO-Kalenderwoche nach deutscher Zeit ('2026-W50'), Wechsel Montag 0 Uhr. Zum Testen verschieben: select public.marathon_shift(7);
+-- (alle Zeiten 7 Tage später, also nächste Woche), zurück mit select public.marathon_shift(0);
+create table if not exists public.marathon_runs (
+  id          uuid primary key default gen_random_uuid(),
+  week        text not null check (week ~ '^\d{4}-W\d{2}$'),
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  guest       boolean not null default false,
+  state       text not null default 'run' check (state in ('run', 'done', 'quit')),
+  stage       int not null default 0,         -- Etappe, die läuft bzw. als nächste kommt (0–3; 4 = fertig)
+  ready       boolean not null default false, -- „Ich bin bereit“ für diese Etappe gedrückt
+  rounds      jsonb not null default '[]',    -- je Runde {o: geöffnet, d: fertig (ms), r: ok|half|f, p: Punkte, n: Fehlversuche, tp: Tipps, a: ask}
+  points      int not null default 0,
+  time_ms     bigint not null default 0,
+  claim       uuid not null default gen_random_uuid(), -- Gast: Schlüssel zum Eintragen nach der Anmeldung (nur der Gast kennt ihn)
+  claimed_by  uuid references auth.users(id) on delete set null,
+  created_at  timestamptz not null default now(),
+  finished_at timestamptz,
+  unique (week, user_id)
+);
+create table if not exists public.marathon_results (
+  week        text not null,
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  run_id      uuid references public.marathon_runs(id) on delete set null,
+  points      int not null,
+  time_ms     bigint not null,
+  finished_at timestamptz not null,
+  primary key (week, user_id)
+);
+create index if not exists marathon_results_rank on public.marathon_results (week, points desc, time_ms);
+create table if not exists public.marathon_cfg (
+  id int primary key default 1 check (id = 1),
+  shift_days int not null default 0 -- nur zum Testen: so viele Tage in die Zukunft (Wochenwechsel)
+);
+insert into public.marathon_cfg (id) values (1) on conflict do nothing;
+alter table public.marathon_runs enable row level security;
+alter table public.marathon_results enable row level security;
+alter table public.marathon_cfg enable row level security;
+drop policy if exists marathon_results_read on public.marathon_results;
+create policy marathon_results_read on public.marathon_results for select using (true);
+revoke all on public.marathon_runs, public.marathon_cfg from anon, authenticated;
+revoke insert, update, delete, truncate on public.marathon_results from anon, authenticated;
+grant select on public.marathon_results to anon, authenticated;
+
+-- aktuelle Woche nach deutscher Zeit (mit Test-Verschiebung)
+create or replace function public._mt_week() returns text
+language sql stable security definer set search_path = public as $$
+  select to_char((now() + make_interval(days => coalesce((select shift_days from public.marathon_cfg where id = 1), 0))) at time zone 'Europe/Berlin', 'IYYY"-W"IW')
+$$;
+-- Wochenwechsel zum Testen (nur im SQL Editor bzw. als Service-Rolle)
+create or replace function public.marathon_shift(p_days int) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.marathon_cfg set shift_days = coalesce(p_days, 0) where id = 1;
+  return public._mt_week();
+end $$;
+
+-- Name für die Rangliste: @Name, sonst Anzeigename
+create or replace function public._mt_name(p_user uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce('@' || (to_jsonb(p) ->> 'handle'), p.name, 'Mitglied') from public.profiles p where p.id = p_user
+$$;
+
+-- Rangliste einer Woche (Standard: aktuelle). Platz nach Punkten, bei Gleichstand kürzere Gesamtzeit. n = Teilnehmer,
+-- rows = die ersten p_limit, me = eigene Zeile (auch außerhalb der ersten), live = Woche läuft noch
+create or replace function public.marathon_board(p_week text default null, p_limit int default 100) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with w as (select coalesce(p_week, public._mt_week()) as week),
+  r as (select m.user_id, m.points, m.time_ms, rank() over (order by m.points desc, m.time_ms asc) as place
+        from public.marathon_results m, w where m.week = w.week)
+  select jsonb_build_object('week', (select week from w), 'live', (select week from w) = public._mt_week(), 'n', (select count(*) from r),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('place', x.place, 'user', x.user_id, 'name', public._mt_name(x.user_id), 'points', x.points, 'time', x.time_ms)
+                       order by x.place, x.time_ms) from (select * from r order by place, time_ms limit greatest(1, least(coalesce(p_limit, 100), 500))) x), '[]'::jsonb),
+    'me', (select jsonb_build_object('place', r.place, 'user', r.user_id, 'name', public._mt_name(r.user_id), 'points', r.points, 'time', r.time_ms)
+           from r where r.user_id = auth.uid()))
+$$;
+
+-- Archiv: vergangene Wochen mit Teilnehmerzahl und den ersten drei (neueste zuerst)
+create or replace function public.marathon_weeks(p_limit int default 20) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with r as (select m.week, m.user_id, m.points, m.time_ms, rank() over (partition by m.week order by m.points desc, m.time_ms asc) as place,
+                    count(*) over (partition by m.week) as n
+             from public.marathon_results m where m.week < public._mt_week())
+  select coalesce(jsonb_agg(jsonb_build_object('week', w.week, 'n', w.n, 'top', w.top) order by w.week desc), '[]'::jsonb)
+  from (select week, max(n) as n, jsonb_agg(jsonb_build_object('place', place, 'user', user_id, 'name', public._mt_name(user_id), 'points', points)
+               order by place, time_ms) filter (where place <= 3) as top
+        from r group by week order by week desc limit greatest(1, least(coalesce(p_limit, 20), 100))) w
+$$;
+
+-- Abzeichen eines Kontos: Platz 1–3 in abgeschlossenen Wochen (Gold, Silber, Bronze plus KW)
+create or replace function public.marathon_badges(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('week', x.week, 'place', x.place) order by x.week desc), '[]'::jsonb)
+  from (select m.week, m.user_id, rank() over (partition by m.week order by m.points desc, m.time_ms asc) as place
+        from public.marathon_results m where m.week < public._mt_week()) x
+  where x.user_id = p_user and x.place <= 3
+$$;
+
+-- ---- nur für die Edge Function (Service-Rolle)
+-- Stand: aktuelle Woche, Verschiebung, Lauf des Nutzers (oder null), eingetragenes Ergebnis des Nutzers (Konto, auch über einen Gast-Lauf)
+create or replace function public.mt_srv_get(p_uid uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('week', public._mt_week(), 'shift', (select shift_days from public.marathon_cfg where id = 1),
+    'run', (select to_jsonb(r) from public.marathon_runs r where r.user_id = p_uid and r.week = public._mt_week()),
+    'result', (select to_jsonb(m) from public.marathon_results m where m.user_id = p_uid and m.week = public._mt_week()))
+$$;
+-- Lauf anlegen: ein Versuch pro Woche (auch nicht, wenn das Konto schon über einen Gast-Lauf eingetragen ist)
+create or replace function public.mt_srv_start(p_uid uuid, p_week text, p_guest boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.marathon_runs;
+begin
+  if p_week is distinct from public._mt_week() then raise exception 'mt_week'; end if;
+  if exists (select 1 from public.marathon_runs where user_id = p_uid and week = p_week)
+     or exists (select 1 from public.marathon_results where user_id = p_uid and week = p_week) then raise exception 'mt_used'; end if;
+  insert into public.marathon_runs (week, user_id, guest) values (p_week, p_uid, coalesce(p_guest, false)) returning * into r;
+  return to_jsonb(r);
+end $$;
+-- Ergebnis eintragen: hat das Konto schon eins in dieser Woche, zählt das zuerst beendete
+create or replace function public._mt_result(p_week text, p_uid uuid, p_run uuid, p_points int, p_time bigint, p_at timestamptz) returns void
+language sql security definer set search_path = public as $$
+  insert into public.marathon_results (week, user_id, run_id, points, time_ms, finished_at) values (p_week, p_uid, p_run, p_points, p_time, p_at)
+  on conflict (week, user_id) do update set run_id = excluded.run_id, points = excluded.points, time_ms = excluded.time_ms, finished_at = excluded.finished_at
+  where excluded.finished_at < public.marathon_results.finished_at
+$$;
+-- Lauf speichern; am Ende (done/quit) bei Konten das Ergebnis eintragen
+create or replace function public.mt_srv_save(p_id uuid, p_stage int, p_ready boolean, p_rounds jsonb, p_state text, p_points int, p_time bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.marathon_runs;
+begin
+  update public.marathon_runs set stage = p_stage, ready = p_ready, rounds = p_rounds, state = p_state, points = p_points, time_ms = p_time,
+    finished_at = case when p_state <> 'run' and finished_at is null then now() else finished_at end
+  where id = p_id and state = 'run' returning * into r;
+  if not found then raise exception 'mt_closed'; end if;
+  if r.state <> 'run' and not r.guest and r.week = public._mt_week() then perform public._mt_result(r.week, r.user_id, r.id, r.points, r.time_ms, r.finished_at); end if;
+  return to_jsonb(r);
+end $$;
+-- Gast-Lauf nach der Anmeldung eintragen (nur in derselben Woche, nur beendete Läufe, nur einmal)
+create or replace function public.mt_srv_claim(p_uid uuid, p_claim uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.marathon_runs;
+begin
+  select * into r from public.marathon_runs where claim = p_claim and guest for update;
+  if not found then raise exception 'mt_claim'; end if;
+  if r.week <> public._mt_week() then raise exception 'mt_week'; end if;
+  if r.state = 'run' then raise exception 'mt_running'; end if;
+  if r.claimed_by is not null and r.claimed_by <> p_uid then raise exception 'mt_claim'; end if;
+  update public.marathon_runs set claimed_by = p_uid where id = r.id;
+  perform public._mt_result(r.week, p_uid, r.id, r.points, r.time_ms, r.finished_at);
+  return (select to_jsonb(m) from public.marathon_results m where m.week = r.week and m.user_id = p_uid);
+end $$;
+
+revoke all on function public._mt_week(), public.marathon_shift(int), public._mt_name(uuid), public.mt_srv_get(uuid), public.mt_srv_start(uuid, text, boolean),
+  public._mt_result(text, uuid, uuid, int, bigint, timestamptz), public.mt_srv_save(uuid, int, boolean, jsonb, text, int, bigint), public.mt_srv_claim(uuid, uuid)
+  from public, anon, authenticated;
+grant execute on function public._mt_week(), public._mt_name(uuid) to anon, authenticated; -- werden in den Lese-Funktionen (security definer) aufgerufen
+grant execute on function public.marathon_board(text, int), public.marathon_weeks(int), public.marathon_badges(uuid) to anon, authenticated;
+grant execute on function public.marathon_shift(int), public.mt_srv_get(uuid), public.mt_srv_start(uuid, text, boolean),
+  public.mt_srv_save(uuid, int, boolean, jsonb, text, int, bigint), public.mt_srv_claim(uuid, uuid) to service_role;
+
+-- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).
 -- Zeile ohne die zwei Striche am Anfang ausführen und deine E-Mail-Adresse einsetzen:
 -- update public.profiles set is_admin = true where id = (select id from auth.users where email = 'DEINE@EMAIL.DE');

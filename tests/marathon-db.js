@@ -1,0 +1,212 @@
+// Test „EW-Marathon“ ohne Browser (09.12.2026, Lenny): supabase/schema.sql in PGlite (wie tests/community-db.js) und die echte Edge Function
+// supabase/functions/marathon/index.ts (Node streicht die Typen) mit der gebündelten App-Logik (logik.js).
+// Prüft: logik.js aktuell, Woche/Seed (gleiche Runden für alle, neue Woche = neue Runden), Gast und Konto ganz durch, Punkte (Tipps, Fehlversuche,
+// „Das meinte ich“ + Auswahl richtig/falsch, Blitz), Reihenfolge (Etappe erst nach „bereit“, keine Runde überspringen), zweiter Versuch verhindert,
+// Neuladen mitten in Etappe 2 (angefangene Runde falsch, weiter an derselben Stelle), bewusst beenden, Gast trägt sich nach der Anmeldung ein
+// (erstes Ergebnis zählt), manipulierte Punkte und direkte Schreibzugriffe abgelehnt, Rangliste (Platz, Gleichstand nach Zeit, Teilnehmer),
+// Wochenwechsel (marathon_shift), Archiv, Abzeichen, keine Lösung in der Antwort vor dem Auflösen.
+// Aufruf: NODE_PATH=<Ordner mit node_modules> node tests/marathon-db.js   (npm i @electric-sql/pglite)
+const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
+const { makeDb } = require('./community/pg');
+const { plain } = { plain: v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' ? Number(x) : x)) };
+const ROOT = path.join(__dirname, '..');
+
+(async () => {
+  const t0 = Date.now(); let bad = 0, n = 0;
+  const ok = (c, m) => { n++; if (!c) { bad++; console.log('  FEHLER: ' + m); } };
+  const rej = async (p, code, m) => { try { await p; ok(false, m + ' (kein Fehler)'); } catch (e) { ok(!code || String(e.message).includes(code), m + ': ' + e.message); } };
+
+  // ---- 0) Bündel aktuell
+  const { bauen, OUT } = require('../tools/marathon-logik');
+  ok(fs.readFileSync(OUT, 'utf8') === bauen(), 'supabase/functions/marathon/logik.js ist nicht aktuell: node tools/marathon-logik.js');
+
+  const D = await makeDb(), q = async (s, a) => plain((await D.db.query(s, a || [])).rows);
+  const FN = await import(pathToFileURL(path.join(ROOT, 'supabase/functions/marathon/index.ts')).href);
+  const { SRC, FFJ } = await import(pathToFileURL(path.join(ROOT, 'supabase/functions/marathon/logik.js')).href);
+  const L = new Function('FFJ_DATA', SRC.replace('return{MT_CFG', 'return{PGKOF,MT_CFG'))(FFJ); // Testinstanz mit Zugriff auf PGKOF
+  const ENV = { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_test' };
+  const J = (s, b) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
+  let rpcLog = [];
+  const f = async (u, init = {}) => {
+    const url = new URL(u), h = init.headers || {};
+    if (url.pathname === '/auth/v1/user') { const id = String(h.Authorization || '').replace(/^Bearer tok\./, ''); const r = id && (await D.db.query('select id, is_anonymous from auth.users where id::text = $1', [id])).rows[0]; return r ? J(200, r) : J(401, {}); }
+    const m = url.pathname.match(/^\/rest\/v1\/rpc\/(\w+)$/); if (!m) return J(404, {});
+    if (h.apikey !== 'sb_secret_test') return J(401, { message: 'no key' });
+    rpcLog.push(m[1]);
+    try { return J(200, plain(await D.rpc('service', m[1], JSON.parse(init.body)))); } catch (e) { return J(400, { message: e.message }); }
+  };
+  let CLK = Date.now();
+  const call = async (uid, body) => { const r = await FN.handle(new Request('https://fn.test/marathon', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(uid ? { Authorization: 'Bearer tok.' + uid } : {}) }, body: JSON.stringify(body) }), k => ENV[k], f, { now: () => CLK });
+    return { status: r.status, body: await r.json() }; };
+  const acct = async (mail, handle) => { const id = await D.user(false, mail); await D.rpc(id, 'handle_set', { p_handle: handle }); return id; };
+
+  // Fälle mit sicher erkannten Antworten aus tests/fehler-text.js (Freitext „Fehler finden“)
+  const ftSrc = fs.readFileSync(path.join(__dirname, 'fehler-text.js'), 'utf8'), cs = ftSrc.indexOf('const C = [');
+  const C = new Function('return ' + ftSrc.slice(cs + 10, ftSrc.indexOf('\n];', cs) + 2))();
+  // richtige Antwort je Runde
+  const truth = (wk, i) => { const X = L.mtGen(wk, i);
+    if (X.m === 'recog') { for (let z = 0; z < 20; z++) if (L.mtJudge(X, { z, sel: X.R.piv }).ok) return { z, sel: X.R.piv }; return null; }
+    if (X.m === 'blitz') return { sel: X.key };
+    if (X.m === 'progn') { const ch = {}, pts = [];
+      for (let k = X.cut0 + 1; k < X.P.labels.length; k++) { ch[k] = L.PGKOF[X.R.tree.kids[k - 1].key]; X.R.piv.filter(q => q.lev === 2 && q.w1 === k).sort((a, b) => a.t - b.t).forEach(q => pts.push({ x: q.t, p: q.p })); }
+      return { ch, pts }; }
+    if (X.m === 'find') { for (const c of C.filter(c => c.id === X.G.id)) for (const t of c.ok) for (const w of X.G.inv) if (L.mtJudge(X, { w, txt: t }).ok) return { w, txt: t };
+      return null; } };
+  const WK = (await D.rpc('service', 'mt_srv_get', { p_uid: null })).week;
+  ok(WK === L.mtWeek(Date.now()).id, 'Woche in SQL und JS gleich: ' + WK + ' / ' + L.mtWeek(Date.now()).id);
+
+  // ---- 1) Woche und Seed
+  ok(JSON.stringify(L.mtGen(WK, 0).R.pr) === JSON.stringify(new Function('FFJ_DATA', SRC)(FFJ).mtGen(WK, 0).R.pr), 'gleiche Woche, gleiche Runde, gleicher Chart');
+  const nx = L.mtWeekAdd(L.mtWeek(Date.now()), 1).id;
+  ok(nx !== WK && JSON.stringify(L.mtGen(nx, 0).R.pr) !== JSON.stringify(L.mtGen(WK, 0).R.pr), 'neue Woche, neuer Chart');
+  ok(L.mtWeek(Date.UTC(2026, 11, 6, 22, 59)).id === '2026-W49' && L.mtWeek(Date.UTC(2026, 11, 6, 23, 0)).id === '2026-W50', 'Wechsel Montag 0 Uhr deutscher Zeit');
+  ok(L.mtWeek(Date.UTC(2026, 2, 29, 12)).end - L.mtWeek(Date.UTC(2026, 2, 29, 12)).start === 7 * 864e5 - 36e5, 'Zeitumstellung: Woche 1 h kürzer');
+  for (const s of [0, 1, 2, 3]) { const ks = L.MT_LIST.filter(x => x.s === s).map(x => L.mtGen(WK, x.i).key); ok(new Set(ks).size === ks.length, 'Etappe ' + (s + 1) + ': jedes Muster einmal ' + ks); }
+  const T = L.MT_LIST.map(x => truth(WK, x.i));
+  ok(T.every((a, i) => a || L.MT_LIST[i].m === 'find'), 'richtige Antworten gefunden');
+
+  // Lauf ganz durchspielen; plan[i] = 'ok' | 'tip1' | 'fail1' | 'f' (3× falsch) | 'meinte' | 'meinteF' | 'skip'
+  const play = async (uid, plan, opt = {}) => {
+    const out = { pts: [] };
+    for (const x of L.MT_LIST) {
+      if (opt.stopAt === x.i) return out;
+      if (x.j === 0) { const r = await call(uid, { action: 'ready', stage: x.s }); ok(r.status === 200 && r.body.run.ready, 'bereit ' + x.s + ': ' + JSON.stringify(r.body).slice(0, 200)); }
+      let r = await call(uid, { action: 'open', i: x.i }); ok(r.status === 200, 'Runde ' + x.i + ' öffnen: ' + r.status + ' ' + JSON.stringify(r.body.error));
+      CLK += 10000 + x.i * 1000 + (opt.slow || 0);
+      const p = plan[x.i] || 'ok', A = T[x.i], X = L.mtGen(WK, x.i);
+      const wrong = x.m === 'recog' ? { z: A.z, sel: A.sel.map((v, k) => k === 2 ? v + 9 : v) } : x.m === 'blitz' ? { sel: X.ans.find(k => k !== X.key && L.mtJudge(X, { sel: k }).ok === false) }
+        : x.m === 'progn' ? { ch: A.ch, pts: A.pts.slice().reverse() } : null;
+      if (x.m === 'find') {
+        if (p === 'skip') r = await call(uid, { action: 'try', i: x.i, a: { skip: true } });
+        else if (p === 'ok' && A) r = await call(uid, { action: 'try', i: x.i, a: A });
+        else { r = await call(uid, { action: 'try', i: x.i, a: { w: X.G.wv, txt: 'keine Ahnung was hier los ist' } });
+          ok(r.body.verdict && r.body.verdict.ask && r.body.verdict.opts.length === 3 && r.body.verdict.opts.includes(X.G.id) && !r.body.verdict.done, 'nicht erkannt: drei Regeln zur Auswahl');
+          const js = JSON.stringify(r.body); ok(!('id' in r.body.verdict) && !js.includes('"rule"') && !js.includes('Gesucht') && !js.includes('Im Chart'), 'keine Lösung vor der Auswahl: ' + js.slice(0, 300));
+          r = await call(uid, { action: 'try', i: x.i, a: { pick: p === 'meinteF' ? r.body.verdict.opts.find(o => o !== X.G.id) : X.G.id } }); }
+      } else {
+        if (p === 'tip1') r = await call(uid, { action: 'try', i: x.i, a: A, tips: 1 });
+        else if (p === 'fail1') { r = await call(uid, { action: 'try', i: x.i, a: wrong }); ok(r.body.verdict && !r.body.verdict.ok && !r.body.verdict.done, 'Fehlversuch zählt, Runde läuft weiter'); r = await call(uid, { action: 'try', i: x.i, a: A }); }
+        else if (p === 'f') { for (let k = 0; k < (x.m === 'blitz' ? 1 : 3); k++) r = await call(uid, { action: 'try', i: x.i, a: wrong }); }
+        else r = await call(uid, { action: 'try', i: x.i, a: A, points: 99999, p: 99999 }); // Punkte im Körper werden nicht beachtet
+      }
+      ok(r.status === 200 && r.body.verdict && r.body.verdict.done, 'Runde ' + x.i + ' (' + x.m + ', ' + p + ') fertig: ' + JSON.stringify(r.body).slice(0, 300));
+      out.pts.push(r.body.verdict ? r.body.verdict.p : null); out.last = r.body;
+    }
+    return out;
+  };
+  const exp = { ok: { recog: 100, find: 150, blitz: 200, progn: 80 } };
+  const FINDOK = L.MT_LIST.filter(x => x.m === 'find').map(x => !!T[x.i]);
+
+  // ---- 2) Gast ganz durch, alle richtig (Fehler finden: erkannt bzw. „Das meinte ich“ + richtig)
+  const gast = await D.user(true);
+  let r = await call(gast, { action: 'state', resume: true });
+  ok(r.status === 200 && r.body.week === WK && r.body.run === null && r.body.guest === true && r.body.end > Date.now(), 'Stand ohne Lauf: ' + JSON.stringify(r.body).slice(0, 200));
+  r = await call(null, { action: 'state' }); ok(r.status === 401, 'ohne Anmeldung abgelehnt');
+  r = await call(gast, { action: 'open', i: 0 }); ok(r.status === 409, 'ohne Start keine Runde');
+  r = await call(gast, { action: 'start' }); ok(r.status === 200 && r.body.run.state === 'run' && r.body.run.stage === 0 && !r.body.run.ready, 'Gast startet');
+  r = await call(gast, { action: 'open', i: 0 }); ok(r.status === 409 && r.body.error === 'mt_order', 'erst nach „bereit“');
+  r = await call(gast, { action: 'ready', stage: 1 }); ok(r.status === 409, 'falsche Etappe');
+  let g1 = await play(gast, {});
+  const sumG = g1.pts.reduce((a, b) => a + b, 0), expG = L.MT_LIST.reduce((a, x, k) => a + (x.m === 'find' && !FINDOK[x.j] ? 75 : exp.ok[x.m]), 0);
+  ok(sumG === expG && g1.last.run.points === expG && g1.last.run.state === 'done', 'Gast: Punkte ' + sumG + ' erwartet ' + expG);
+  ok(g1.last.run.claim && /^[0-9a-f-]{36}$/.test(g1.last.run.claim), 'Gast bekommt Schlüssel zum Eintragen');
+  ok(g1.last.run.time >= 12 * 10000, 'Zeit vom Server: ' + g1.last.run.time);
+  ok((await q('select count(*)::int n from marathon_results'))[0].n === 0, 'Gast nicht in der Rangliste');
+  r = await call(gast, { action: 'start' }); ok(r.status === 409 && r.body.error === 'mt_used', 'Gast: zweiter Versuch derselben Woche verhindert');
+  r = await call(gast, { action: 'try', i: 11, a: T[11] }); ok(r.status === 409, 'nach dem Ende keine Antworten mehr');
+
+  // ---- 3) Konto ganz durch mit Tipps, Fehlversuchen, falscher Auswahl, Blitz falsch
+  const anna = await acct('anna@x.de', 'Anna_W'), ben = await acct('ben@x.de', 'WaveHunter'), cara = await acct('cara@x.de', 'Cara'), dirk = await acct('dirk@x.de', 'Dirk');
+  r = await call(anna, { action: 'start' }); ok(r.status === 200 && r.body.run.guest === false, 'Konto startet');
+  const planA = { 0: 'tip1', 1: 'fail1', 2: 'f', 5: 'meinte', 6: 'meinteF', 7: 'skip', 8: 'f', 9: 'tip1', 10: 'fail1' };
+  const a1 = await play(anna, planA);
+  const expA = [70, 80, 0, 100, 100, 75, 0, 0, 0, 56, 64, 80];
+  ok(JSON.stringify(a1.pts) === JSON.stringify(expA), 'Konto: Punkte je Runde ' + a1.pts + ' erwartet ' + expA);
+  let B = await D.rpc(anna, 'marathon_board', {});
+  ok(B.n === 1 && B.rows[0].name === '@Anna_W' && B.rows[0].points === 625 && B.me && B.me.place === 1 && B.live === true, 'Rangliste mit @Name: ' + JSON.stringify(B));
+  r = await call(anna, { action: 'start' }); ok(r.status === 409, 'Konto: zweiter Versuch verhindert');
+
+  // ---- 4) zwei Konten, dieselben Charts: gleiche Antwort, gleiches Urteil; Gleichstand → kürzere Zeit vorne
+  await call(ben, { action: 'start' }); CLK = Date.now();
+  const b1 = await play(ben, planA, { slow: 700 });
+  ok(JSON.stringify(b1.pts) === JSON.stringify(expA), 'zweites Konto: dieselben Urteile');
+  B = await D.rpc(null, 'marathon_board', {});
+  const ta = B.rows.find(x => x.name === '@Anna_W').time, tb = B.rows.find(x => x.name === '@WaveHunter').time;
+  ok(B.n === 2 && B.rows[0].points === B.rows[1].points && B.rows[0].time <= B.rows[1].time && B.rows[0].place === 1 && B.rows[1].place === 2, 'Gleichstand: kürzere Zeit vorne ' + JSON.stringify(B.rows));
+  ok(ta !== tb, 'Zeiten verschieden (Testuhr)');
+
+  // ---- 5) Neuladen mitten in Etappe 2: angefangene Runde falsch, weiter an derselben Stelle
+  await call(cara, { action: 'start' });
+  await play(cara, {}, { stopAt: 6 }); // Etappe 1 fertig, Runde 5 (erste von Etappe 2) gespielt
+  r = await call(cara, { action: 'open', i: 6 }); ok(r.status === 200 && r.body.run.rounds[6].open, 'Runde 6 offen');
+  r = await call(cara, { action: 'state' }); ok(r.body.run.rounds[6].open, 'ohne resume bleibt die Runde offen');
+  r = await call(cara, { action: 'state', resume: true });
+  ok(r.body.run.rounds[6].r === 'f' && r.body.run.rounds[6].p === 0 && !r.body.run.rounds[6].open && r.body.run.state === 'run' && r.body.run.stage === 1, 'neu geladen: Runde 6 falsch, Etappe 2 läuft weiter');
+  r = await call(cara, { action: 'try', i: 6, a: T[6] || { w: 'x', txt: 'x' } }); ok(r.status === 409, 'Antwort auf die abgebrochene Runde abgelehnt');
+  r = await call(cara, { action: 'open', i: 8 }); ok(r.status === 409, 'Runde überspringen abgelehnt');
+  r = await call(cara, { action: 'open', i: 7 }); ok(r.status === 200, 'weiter mit Runde 7');
+  // ---- 6) bewusst beenden: offene Runde falsch, Punkte bis hierhin, Eintrag in die Rangliste
+  const before = r.body.run.points;
+  r = await call(cara, { action: 'quit' });
+  ok(r.status === 200 && r.body.run.state === 'quit' && r.body.run.points === before && r.body.run.rounds[7].r === 'f', 'beendet: ' + JSON.stringify(r.body.run).slice(0, 200));
+  B = await D.rpc(cara, 'marathon_board', {}); ok(B.me && B.me.points === before && B.n === 3, 'beendeter Lauf in der Rangliste mit ' + before);
+  r = await call(cara, { action: 'start' }); ok(r.status === 409, 'nach dem Beenden kein Wiedereinstieg');
+  r = await call(cara, { action: 'open', i: 8 }); ok(r.status === 409, 'nach dem Beenden keine Runde mehr');
+
+  // ---- 7) Manipulation
+  await call(dirk, { action: 'start' }); await call(dirk, { action: 'ready', stage: 0 }); await call(dirk, { action: 'open', i: 0 });
+  r = await call(dirk, { action: 'try', i: 0, a: { z: T[0].z, sel: T[0].sel.map(v => v + 30) }, points: 5000, verdict: { ok: true } });
+  ok(r.body.verdict && !r.body.verdict.ok && r.body.run.points === 0, 'falsche Antwort mit Punkten im Körper: 0 Punkte');
+  r = await call(dirk, { action: 'try', i: 0, a: T[0], tips: -5 }); ok(r.body.verdict.p === 80, 'negative Tipps zählen nicht (1 Fehlversuch: 80): ' + r.body.verdict.p);
+  r = await call(dirk, { action: 'try', i: 0, a: T[0] }); ok(r.status === 409, 'gelöste Runde nicht noch einmal');
+  await rej(D.rpc(dirk, 'mt_srv_save', { p_id: (await q('select id from marathon_runs where user_id = $1', [dirk]))[0].id, p_stage: 4, p_ready: false, p_rounds: '[]', p_state: 'done', p_points: 9999, p_time: 1 }), 'permission', 'Konto darf mt_srv_save nicht aufrufen');
+  await rej(D.as(dirk, tx => tx.query("insert into marathon_results (week, user_id, points, time_ms, finished_at) values ($1, $2, 9999, 1, now())", [WK, dirk])), '', 'direkt in die Rangliste schreiben abgelehnt');
+  await rej(D.as(dirk, tx => tx.query("update marathon_results set points = 9999")), '', 'Rangliste ändern abgelehnt');
+  await rej(D.as(dirk, tx => tx.query('select * from marathon_runs')), '', 'Läufe nicht lesbar (Schlüssel der Gäste)');
+  await rej(D.rpc(dirk, 'marathon_shift', { p_days: 7 }), 'permission', 'Wochenwechsel nur für die Service-Rolle');
+  ok((await D.rpc(null, 'marathon_board', {})).n === 3, 'Rangliste unverändert');
+
+  // ---- 8) Gast meldet sich an: Eintrag; Konto mit früherem Ergebnis behält das erste
+  const eva = await acct('eva@x.de', 'Eva');
+  r = await call(gast, { action: 'claim', claim: g1.last.run.claim }); ok(r.status === 403, 'Gast kann sich nicht selbst eintragen');
+  r = await call(eva, { action: 'claim', claim: '00000000-0000-0000-0000-000000000000' }); ok(r.status === 400, 'falscher Schlüssel');
+  r = await call(eva, { action: 'claim', claim: g1.last.run.claim });
+  ok(r.status === 200 && r.body.result.points === expG, 'Gast-Ergebnis eingetragen: ' + JSON.stringify(r.body));
+  B = await D.rpc(eva, 'marathon_board', {}); ok(B.me && B.me.points === expG && B.me.name === '@Eva' && B.n === 4, 'Eva in der Rangliste');
+  r = await call(eva, { action: 'start' }); ok(r.status === 409, 'nach dem Eintragen kein eigener Versuch');
+  r = await call(ben, { action: 'claim', claim: g1.last.run.claim }); ok(r.status === 400, 'Schlüssel nur einmal');
+  // zweiter Gast, später fertig: Konto Anna hat schon ein früheres Ergebnis → das erste zählt
+  const gast2 = await D.user(true); await call(gast2, { action: 'start' }); const g2 = await play(gast2, {});
+  r = await call(anna, { action: 'claim', claim: g2.last.run.claim });
+  ok(r.status === 200 && r.body.result.points === 625, 'Konto mit Ergebnis: das erste zählt (' + JSON.stringify(r.body.result) + ')');
+  // Gast läuft noch: nicht eintragbar
+  const gast3 = await D.user(true); await call(gast3, { action: 'start' });
+  const c3 = (await q('select claim from marathon_runs where user_id = $1', [gast3]))[0].claim;
+  r = await call(cara, { action: 'claim', claim: c3 }); ok(r.status === 400 && /mt_running/.test(r.body.error), 'laufender Gast-Lauf nicht eintragbar');
+
+  // ---- 9) Wochenwechsel: neue Woche, Archiv, Abzeichen; Eintragen aus der alten Woche nicht mehr möglich
+  const nw = await D.rpc('service', 'marathon_shift', { p_days: 7 });
+  ok(nw === nx, 'neue Woche nach marathon_shift(7): ' + nw + ' erwartet ' + nx);
+  r = await call(anna, { action: 'state', resume: true }); ok(r.body.week === nx && r.body.run === null && r.body.result === null, 'neue Woche: kein Lauf, neu startbar');
+  ok(r.body.start > Date.now() - 864e5 * 8 && r.body.end - r.body.start >= 7 * 864e5 - 36e5, 'Beginn/Ende in echter Zeit');
+  r = await call(anna, { action: 'start' }); ok(r.status === 200, 'neue Woche: Konto startet wieder');
+  const W = await D.rpc(null, 'marathon_weeks', {});
+  ok(W.length === 1 && W[0].week === WK && W[0].n === 4 && W[0].top.length === 3 && W[0].top[0].place === 1, 'Archiv: ' + JSON.stringify(W));
+  const top = W[0].top.map(x => x.user);
+  const bd = await D.rpc(null, 'marathon_badges', { p_user: top[0] });
+  ok(bd.length === 1 && bd[0].week === WK && bd[0].place === 1, 'Abzeichen Platz 1: ' + JSON.stringify(bd));
+  ok((await D.rpc(null, 'marathon_badges', { p_user: dirk })).length === 0, 'kein Abzeichen ohne Platz 1–3');
+  const old = await D.rpc(null, 'marathon_board', { p_week: WK }); ok(old.n === 4 && old.live === false, 'alte Rangliste lesbar');
+  r = await call(cara, { action: 'claim', claim: c3 }); ok(r.status === 400, 'alte Woche nicht mehr eintragbar');
+  ok((await D.rpc(null, 'marathon_board', {})).n === 0, 'neue Rangliste leer');
+  await D.rpc('service', 'marathon_shift', { p_days: 0 });
+  ok((await D.rpc(null, 'marathon_weeks', {})).length === 0 && (await D.rpc(null, 'marathon_badges', { p_user: top[0] })).length === 0, 'zurück: laufende Woche hat kein Archiv und keine Abzeichen');
+
+  // ---- 10) Konto löschen
+  await D.as(eva, tx => tx.query('select public.account_delete()')).catch(() => D.db.query('delete from auth.users where id = $1', [eva]));
+  ok((await q('select count(*)::int n from marathon_results where user_id = $1', [eva]))[0].n === 0, 'Konto gelöscht: Ergebnis weg');
+
+  console.log((bad ? bad + ' Fehler' : 'Alles in Ordnung') + ' (' + n + ' Prüfungen, ' + Math.round((Date.now() - t0) / 100) / 10 + ' s)');
+  process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

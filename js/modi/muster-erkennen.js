@@ -59,6 +59,15 @@ function fitPts(Q,R,idx){
  if(Q.struct&&!Q.struct(v))return{kind:'struct'};
  const f=hardFails(Q,v);return f.length?{kind:'rules',f}:null;
 }
+// Prüfung einer Zählung in „Muster erkennen – Schwer“ ohne Oberfläche (09.12.2026, Lenny; EW-Marathon: Browser und Server prüfen gleich).
+// zi = Index in ZW, sel = Kerzen-Indizes. k: null = regelkonform (okQ), 'n' = falsche Punktzahl, 'zw' = Zählweise passt nicht zum Chart,
+// 'pt' = Punkt bad nicht am Wendepunkt (Toleranz TOL), 'rules' = kein Muster der Zählweise regelkonform (res je Muster)
+function recogChk(P,R,zi,sel){const z=ZW[zi];if(!z||!Array.isArray(sel))return{k:'n'};const n=z.labels.length;
+ if(n!==R.piv.length||sel.length!==n||sel.some(i=>!Number.isInteger(i)||R.pr[i]==null))return{k:'n'};
+ if(!z.pats.some(k=>!fitPts(PAT[k],R,R.piv)))return{k:'zw'};
+ const bad=sel.findIndex((i,k)=>k>0&&Math.abs(i-R.piv[k])>TOL);if(bad>0)return{k:'pt',bad};
+ const res=z.pats.map(k=>({Q:PAT[k],r:fitPts(PAT[k],R,sel)})),okQ=res.filter(x=>!x.r).map(x=>x.Q);
+ return okQ.length?{k:null,okQ}:{k:'rules',res}}
 const fitWhy=(Q,r,P)=>r.kind==='subs'?'Die Teilwellen passen nicht: Hier sind sie '+fmtSub(P.subs[0])+' aufgebaut, beim Muster „'+Q.title+'“ '+Q.subs.map(fmtSub).join(' oder ')+'.':
  r.kind==='struct'?'Die Richtung der Wellen passt nicht zum Muster „'+Q.title+'“.':'Verletzte Regel beim Muster „'+Q.title+'“: '+r.f.map(id=>tx('„'+mt(Q.rules[id].name)+'“'+tagIn(Q,id,' (',')'))).join(', ') /* tx: Liste je Regel übersetzen (Englisch, 08.12.2026) */+'.';
 function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Versuche, siehe Abschnitt 6), sonst zufällig; k0: festes Muster (Tutorial)
@@ -84,15 +93,16 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
   $('#chk').onclick=()=>{verify();if(D&&D.tries>=3&&!m.done)D.finish({solved:false,tips:m.tips})}; // 3. Fehlversuch beendet die Tagesaufgabe
  };
  const verify=()=>{
-  const z=Z(),n=z.labels.length;
-  if(n!==R.piv.length)return render(fail('<p class="bad">Noch nicht ganz.</p><p>Die Zählweise '+z.name+' passt nicht zu diesem Chart. Zähle die großen Wendepunkte: Wie viele Wellen hat der Chart? Wähle dann eine andere Zählweise.</p>'));
+  const z=Z(),n=z.labels.length,c=recogChk(P,R,m.z,m.sel); // Prüfung ohne Oberfläche, auch für den EW-Marathon (09.12.2026)
+  if(D&&D.mt)D.mt.tryR({z:m.z,sel:m.sel.slice(),tips:m.tips},!c.k); // EW-Marathon: Antwort an den Server (wertet selbst)
+  if(c.k==='n')return render(fail('<p class="bad">Noch nicht ganz.</p><p>Die Zählweise '+z.name+' passt nicht zu diesem Chart. Zähle die großen Wendepunkte: Wie viele Wellen hat der Chart? Wähle dann eine andere Zählweise.</p>'));
   // Passt die Zählweise grundsätzlich? Geprüft an den echten Wendepunkten, bevor es um einzelne Punkte geht (Lenny, 26.10.2026)
-  if(!z.pats.some(k=>!fitPts(PAT[k],R,R.piv)))return render(fail('<p class="bad">Noch nicht ganz.</p><p>Die Zählweise '+z.name+' passt nicht zu diesem Chart. Achte auf den Aufbau der Wellen: Welche sind dreiteilig, welche fünfteilig? Wähle dann eine andere Zählweise.</p>'));
+  if(c.k==='zw')return render(fail('<p class="bad">Noch nicht ganz.</p><p>Die Zählweise '+z.name+' passt nicht zu diesem Chart. Achte auf den Aufbau der Wellen: Welche sind dreiteilig, welche fünfteilig? Wähle dann eine andere Zählweise.</p>'));
   // Platzierung wie in „Chart durchzählen“: jeder Punkt am echten Extrem (Toleranz TOL Kerzen)
-  const bad=m.sel.findIndex((i,k)=>k>0&&Math.abs(i-R.piv[k])>TOL);
+  const bad=c.k==='pt'?c.bad:-1;
   if(bad===n-1)return render(fail('<p class="bad">Noch nicht ganz.</p><p>Der Chart endet im Extrem der letzten Welle. Setze Punkt '+z.labels[n-1]+' an das letzte Hoch bzw. Tief des Charts.</p>',{w:P.labels[n-1]}));
   if(bad>0)return render(fail('<p class="bad">Noch nicht ganz.</p><p>Punkt '+z.labels[bad]+' sitzt nicht am relevanten Wendepunkt. Setze ihn an das Hoch bzw. Tief, wo die Bewegung wirklich dreht, nicht an eine kleinere Zwischenspitze.</p>',{w:P.labels[bad]}));
-  const res=z.pats.map(k=>({Q:PAT[k],r:fitPts(PAT[k],R,m.sel)})),okQ=res.filter(x=>!x.r).map(x=>x.Q);
+  const res=c.res||[],okQ=c.okQ||[];
   if(!okQ.length){ // Tipps zum Muster, das am nächsten dran ist (zuerst Teilstruktur, dann Richtung, dann wenigste Regelverstöße)
    const rank=x=>({subs:300,struct:200,rules:100})[x.r.kind]+(x.r.f?x.r.f.length:0)-(x.Q===P?.5:0),bst=res.sort((a,b)=>rank(a)-rank(b))[0];
    fail('',bst.r.f&&bst.Q===P?{x:bst.r.f,w:lsWave(bst.r.f[0],P.key)}:{}); // Lernstand: Regeln nur, wenn sie zum generierten Muster gehören
