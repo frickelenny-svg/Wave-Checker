@@ -231,6 +231,33 @@ const PV = [
   { id: 'W4-3', o: { welle: '4', gewaehlt: '4' }, ok: ['gleiches Muster wie Welle 2', 'es fehlt die Alternation', 'wie Welle 2 ein Zigzag'], no: ['anders als Welle 2'] }
 ];
 PV.forEach(c => { c.o = { partner: partOf(c.id, c.o.welle), bezug: BEZ[c.id] || PART[c.id] || [], ...c.o }; c.pv = true; }); C.push(...PV);
+// Seit 09.12.2026 (Lenny): gleichwertige Punktbeschreibungen. „mehr als 100 % von Welle X“ = „über den Start von Welle X“ = „über das Ende der Welle davor“,
+// „C ohne neues Tief“ = „C erreicht das Ende von A nicht“ = „no new low“; beide Richtungen (Hoch/Tief, über/unter), Deutsch und Englisch.
+const PK = [
+  { id: 'DE-9', o: { welle: '4', dir: 'ab', gewaehlt: '4' }, ok: ['überschreitet das Hoch der Welle 2', 'Welle 4 geht über das Ende von Welle 2', 'wave 4 goes beyond wave 2',
+      'unterschreitet das Tief der Welle 2', 'Welle 4 geht über den Start von Welle 3', 'wave 4 breaks above the end of wave 2', 'erreicht das Ende von Welle 2'],
+    no: ['überschreitet das Hoch der Welle 1', 'Welle 4 bleibt unter dem Hoch von Welle 2', 'Welle 4 überschreitet das Hoch von Welle 2 nicht', 'Welle 4 ist länger als Welle 2',
+      'Welle 2 geht über den Start von Welle 3', 'wave 4 stays short of the end of wave 2', 'Welle 4 überlappt Welle 1'] },
+  { id: 'DE-9', o: { welle: '4', dir: 'auf', gewaehlt: '3' }, ok: ['Welle 4 geht über den Start von Welle 3', 'ihr Start wird von Welle 4 überschritten', 'Welle 4 fällt unter das Ende von Welle 2'], no: ['ihr Start wird nicht überschritten'] },
+  { id: 'FR-3', o: { welle: 'C', dir: 'ab', gewaehlt: 'C' }, ok: ['no new low', 'C erreicht das Ende von A nicht', 'C makes no new low', 'ist kürzer als Welle B', 'Welle C retraced weniger als 100 % von Welle B',
+      'C geht nicht über den Start von B hinaus'], no: ['new low', 'C erreicht das Ende von A', 'C makes a new low below A', 'Welle B geht über den Start von A', 'Welle C ist länger als B'] },
+  { id: 'FR-3', o: { welle: 'C', dir: 'auf', gewaehlt: 'C' }, ok: ['no new low', 'no new high', 'C erreicht das Ende von A nicht', 'Welle C kommt nicht über das Hoch von A'], no: ['C makes a new high', 'Welle C steigt über das Hoch von A'] },
+  { id: 'FR-3', o: { welle: 'C', dir: 'ab', gewaehlt: 'A' }, ok: ['C erreicht das Ende von A nicht', 'ihr Hoch wird nicht übertroffen', 'Welle C erreicht ihr Ende nicht'], no: ['ihr Ende wird übertroffen'] },
+  { id: 'ZZ-3', o: { welle: 'C', dir: 'auf', gewaehlt: 'C' }, ok: ['no new high', 'makes no new low', 'C does not reach the end of A'], no: ['makes a new high', 'C reaches the end of A'] },
+  { id: 'FRU-3', o: { welle: 'C', dir: 'ab', gewaehlt: 'C' }, ok: ['C makes a new high', 'C makes a new low', 'C ist länger als B', 'Welle C geht über den Start von Welle B'], no: ['no new low', 'C bleibt vor dem Start von B', 'C ist kürzer als B'] },
+  { id: 'IMP-3', o: { welle: '4', dir: 'auf', gewaehlt: '4' }, ok: ['Welle 4 fällt unter den Anfang von Welle 2', 'wave 4 drops below the start of wave 2', 'Welle 4 erreicht den Start von Welle 2'], no: ['Welle 4 bleibt über dem Start von Welle 2', 'Welle 4 überlappt Welle 2'] },
+  { id: 'IMP-3', o: { welle: '4', dir: 'ab', gewaehlt: '4' }, ok: ['wave 4 rises above the start of wave 2', 'Welle 4 steigt über den Beginn von Welle 2', 'Welle 4 geht über den Anfang von Welle 2'], no: ['Welle 4 erreicht den Start von Welle 2 nicht'] },
+  { id: 'DIAG-2', o: { welle: '4', dir: 'auf', gewaehlt: '4' }, ok: ['Welle 4 erreicht den Start von Welle 2 nicht', 'wave 4 does not go below the start of wave 2', 'Welle 4 bleibt über dem Anfang von Welle 2'], no: ['Welle 4 fällt unter den Anfang von Welle 2'] },
+  { id: 'IMP-1', o: { welle: '2', dir: 'ab', gewaehlt: '2' }, ok: ['Welle 2 steigt über den Anfang von Welle 1', 'wave 2 goes beyond the start of wave 1', 'Welle 2 retraced mehr als 100 % von Welle 1'], no: ['Welle 2 bleibt unter dem Anfang von Welle 1'] },
+  { id: 'ZZ-2', o: { welle: 'B', dir: 'auf', gewaehlt: 'B' }, ok: ['wave B goes beyond the start of wave A', 'Welle B fällt unter das Tief von A', 'B retraces more than 100 % of A'], no: ['Welle B bleibt über dem Start von A'] },
+  { id: 'FE-2', o: { welle: 'B', dir: 'ab', gewaehlt: 'B' }, ok: ['B erreicht den Start von A nicht', 'no new high', 'B retraced weniger als 100 % von A', 'B makes no new low'], no: ['B geht über den Start von A hinaus'] },
+  { id: 'WX-2', o: { welle: 'X', gewaehlt: 'X' }, ok: ['Welle X geht über den Start von W', 'X goes beyond the start of the wave before', 'X erreicht den Anfang von W'], no: ['Welle X bleibt unter dem Start von W'] },
+  { id: 'WX-2b', o: { welle: 'X2', gewaehlt: 'X2' }, ok: ['Die zweite X geht über das Ende der ersten X', 'X geht über den Anfang von Y', 'the second X goes beyond the start of Y'], no: ['X bleibt unter dem Anfang von Y'] },
+  { id: 'DRE-7', o: { welle: 'D', gewaehlt: 'D' }, ok: ['Welle D geht über das Ende von Welle B', 'D läuft über den Start von C hinaus', 'wave D goes beyond the end of wave B'], no: ['Welle D bleibt vor dem Ende von Welle B', 'Welle B geht über das Ende von Welle A'] },
+  { id: 'DRE-7', o: { welle: 'D', gewaehlt: 'C' }, ok: ['Welle D überschreitet den Anfang von C', 'D erreicht den Start von C', 'Welle D geht über das Ende von B'], no: ['Welle D erreicht den Start von C nicht'] },
+  { id: 'DRE-8', o: { welle: 'C', gewaehlt: 'C' }, ok: ['C erreicht das Ende von A nicht', 'Welle C bleibt vor dem Start von B', 'wave C does not go beyond the end of wave A'], no: ['C geht über das Ende von A hinaus', 'C goes beyond the start of B'] }
+];
+PK.forEach(c => { c.o = { partner: partOf(c.id, c.o.welle), bezug: BEZ[c.id] || PART[c.id] || [], ...c.o }; c.pv = true; }); C.push(...PK);
 // je Regel mit mehreren Wellen und je Blickwinkel mindestens 3 richtige Formulierungen
 const PERS = {}; PV.forEach(c => { const k = c.id + ' ' + c.o.gewaehlt; PERS[k] = (PERS[k] || 0) + c.ok.length; });
 let bad = 0, n = 0; const ids = new Set();

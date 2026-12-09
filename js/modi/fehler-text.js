@@ -43,7 +43,7 @@ const FFT=(()=>{
  const WVW=/^(welle|wellen|wave|waves|subwelle|subwellen|subwave|subwaves|teilwelle|unterwelle)$/i,
   VB=/^(and|or|und|oder|bis|to|is|ist|has|hat|had|ends|endet|end|falls|rises|fall|rise|goes|retraces|runs|does|was|were|are|should|must|can|may|will|would|could|overlaps|not|nicht|than|als|unter|below|above|exceeds|breaks|makes|reaches|starts|stays|remains)$/i;
  const pre=t=>{t=String(t).replace(/n['’]t\b/gi,' not').replace(/\bcannot\b/gi,'can not');const w=t.split(/(\s+)/);
-  if(!/\b(the|is|are|wave|waves|than|not|does|of|it|its|below|above|think)\b/i.test(t))return t; // nur englische Antworten (deutsche bleiben wie bisher)
+  if(!/\b(the|is|are|wave|waves|than|not|does|of|it|its|below|above|think|new|makes|make|goes|beyond|reaches)\b/i.test(t))return t; // nur englische Antworten (deutsche bleiben wie bisher; new/makes … seit 09.12.2026 für „C makes a new high“)
   for(let i=0;i<w.length;i+=2){const core=w[i].replace(/[^A-Za-z0-9äöüÄÖÜß]/g,''),prev=(w[i-2]||'').replace(/[^A-Za-zäöüÄÖÜß]/g,''),next=(w[i+2]||'').replace(/[^A-Za-zäöüÄÖÜß]/g,'');
    if((core==='I'||core==='i')&&!/^\(/.test(w[i])&&!WVW.test(prev))w[i]=w[i].replace(/[Ii]/,'ich');
    else if(core==='a'&&!WVW.test(prev)&&next.length>=2&&!VB.test(next))w[i]=w[i].replace('a','ein')}
@@ -64,7 +64,12 @@ const FFT=(()=>{
   if(tw.length>=5&&tok.length>=tw.length-1)for(const L of [tw.length-1,tw.length,tw.length+1])if(osa(tw,tok.slice(0,L))<=1)return true;return false};
  // Begriff → Wortliste (wie die Antwort aufbereitet, * = bis zu 3 beliebige Wörter)
  // {welle} = Welle der Regel, {partner} = jede andere beteiligte Welle (der Begriff gilt dann je Partner einmal)
+ // Seit 09.12.2026 (Lenny): @LISTE auch mitten im Begriff („4 * @PUNKT_JENSEITS“ = je Eintrag der Liste ein Begriff),
+ // {vorher} = die Welle vor jeder Partnerwelle (Ende der Welle davor = Start der Partnerwelle, z. B. Ende von 2 = Start von 3)
+ const flat=(n,J)=>{const l=J.listen&&J.listen[n];if(!l){console.warn('Liste fehlt: @'+n);return[]}return l.flatMap(x=>x[0]==='@'?flat(x.slice(1),J):[x])};
  const terms=(list,J,O)=>{const out=[];(list||[]).forEach(t=>{if(t[0]==='@'){const l=J.listen&&J.listen[t.slice(1)];if(!l)console.warn('Liste fehlt: '+t);else out.push(...terms(l,J,O));return}
+  const ml=t.match(/@([A-Z0-9_]+)/);if(ml){out.push(...terms(flat(ml[1],J).map(x=>t.replace(ml[0],x)),J,O));return}
+  if(t.includes('{vorher}')){(O.vorher||[]).forEach(p=>out.push(...terms([t.split('{vorher}').join(p)],J,O)));return}
   if(t.includes('{partner}')){(O.partner||[]).forEach(p=>out.push(...terms([t.split('{partner}').join(p)],J,O)));return}
   if(t.includes('{welle}')){if(!O.welle)return;t=t.split('{welle}').join(O.welle)}
   const w=base(t).replace(/[^a-z0-9*]+/g,' ').trim().split(' ').filter(Boolean).map(x=>x==='*'?x:num(x));if(w.length)out.push(w)});return out};
@@ -98,12 +103,19 @@ const FFT=(()=>{
  // Nennt die Antwort die gewählte Welle nicht, ist sie der Satzgegenstand („nicht die längste“ bei Welle 1 = „Welle 1 nicht die längste“).
  // Varianten mit „welle“ gelten nur, wenn die gewählte Welle dazu passt (Blickwinkel).
  const lab=x=>base(x).replace(/[^a-z0-9]+/g,' ').trim();
+ const PREV={2:'1',3:'2',4:'3',5:'4',b:'a',c:'b',d:'c',e:'d',x:'w',y:'x',z:'y'};
+ // „bezug“ der Regel (auch über „wie“): Wellen, die eine gleichwertige Punktbeschreibung nennt (Welle 2 bei DE-9: „über das Ende von Welle 2“)
+ const bezR=(J,id,O,seen)=>{seen=seen||{};if(seen[id])return[];seen[id]=1;const r=J.regeln&&J.regeln[id];if(!r)return[];
+  return(r.bezug||[]).flatMap(b=>b==='{vorher}'?O.vorher:b==='{welle}'?[O.welle]:[lab(b)]).concat(r.wie?bezR(J,r.wie,O,seen):[])};
  function check(J,id,text,opts){opts=opts||{};const O={welle:opts.welle?lab(opts.welle):'',partner:(opts.partner||[]).map(lab)},vs=variants(J,id,opts.welle),g=opts.gewaehlt?lab(opts.gewaehlt):'';
+  O.vorher=O.partner.map(p=>PREV[p.split(' ')[0]]).filter(Boolean);
   if(!vs.length)return{ok:false,why:'Regel nicht in der Liste'};
     // Blickwinkel-Varianten nur für die passende gewählte Welle und nur, wenn die Antwort keine unbeteiligte Welle nennt.
   // Die gewählte Welle wird nur dann als Satzgegenstand ergänzt, wenn die Antwort sie nicht nennt und keine unbeteiligte Welle vorkommt.
-  const own=new Set([O.welle].concat(O.partner,g,(opts.bezug||[]).map(lab)).filter(Boolean).map(x=>x.split(' ')[0])),T0=prep(text,false).toks,fremd=T0.some(t=>LBL(t.w)&&!own.has(t.w));
-  if(g&&!fremd){const first=g.split(' ')[0];if(!T0.some(t=>t.w===first))text='Welle '+first+' '+text}
+  const f1=x=>x.split(' ')[0],own0=new Set([O.welle].concat(O.partner,g,(opts.bezug||[]).map(lab)).filter(Boolean).map(f1)),bz=bezR(J,id,O).filter(Boolean).map(f1),
+   own=new Set([...own0,...bz]),T0=prep(text,false).toks,fremd=T0.some(t=>LBL(t.w)&&!own.has(t.w)),
+   subj=(T0.find(t=>!/^(die|der|das|the|welle|wellen|wave|waves)$/.test(t.w))||{}).w; // steht eine Bezugswelle vorn, ist sie der Satzgegenstand (dann nichts ergänzen)
+  if(g&&!fremd&&!(bz.includes(subj)&&!own0.has(subj))){const first=g.split(' ')[0];if(!T0.some(t=>t.w===first))text='Welle '+first+' '+text}
   const P={},why=[];
   for(const v of vs){if(v.welle&&(!g||fremd||!v.welle.some(x=>x==='{welle}'?g===O.welle:x==='{partner}'?O.partner.includes(g):lab(x)===g)))continue;
    const sp=!!(v.richtung&&opts.dir&&v.richtung!==opts.dir);P[sp]=P[sp]||prep(text,sp);const r=tryVar(v,P[sp],J,O);if(r.ok)return r;why.push(r.why)}

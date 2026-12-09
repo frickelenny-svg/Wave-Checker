@@ -893,6 +893,10 @@ KOM-5 und andere Regeln, die der Generator nicht verletzt, kommen in „Fehler f
   als Platzhalter. Nennt die Antwort die gewählte Welle nicht (und keine unbeteiligte), setzt `FFT.check` sie als Satzgegenstand davor
   („nicht die längste“ bei Welle 1). `*` springt nie über eine Wellenbezeichnung. Umlaute: ä = ae = a (ebenso ö, ü).
 - Nach einer richtigen Antwort „Anders gesagt: …“ (Feld `anders` mit `haupt`/`partner`) aus dem Blickwinkel der anderen Welle.
+- Gleichwertige Punktbeschreibungen (seit 09.12.2026, Lenny): „mehr als 100 % von Welle X“ = „über den Start von X“ = „über das Ende der Welle davor“,
+  „C ohne neues Tief“ = „C erreicht das Ende von A nicht“ = „no new low“; über/unter und Hoch/Tief in beiden Richtungen. Listen `PUNKT_JENSEITS`/`PUNKT_DIESSEITS`,
+  `@LISTE` auch mitten im Begriff („4 * @PUNKT_JENSEITS“), Platzhalter `{vorher}` (Welle vor der Partnerwelle), Feld `bezug` je Regel (Wellen dieser
+  Beschreibungen, gelten nicht als unbeteiligt; steht so eine Welle vorn als Satzgegenstand, wird die gewählte Welle nicht ergänzt). Fälle in `tests/fehler-text.js` (`PK`).
 - `tests/fehler-text.js` prüft je Regel mit mehreren Wellen und je Blickwinkel mindestens 3 richtige Formulierungen;
   `tests/generator.js` prüft in Leicht, dass jede beteiligte Welle die Regel anbietet und als richtig zählt.
 
