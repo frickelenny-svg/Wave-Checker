@@ -17,10 +17,16 @@ const isPath=()=>innerWidth<700;let HOMEW=isPath();
 addEventListener('resize',()=>{const p=isPath();if(p!==HOMEW&&($('.home')||$('.hstart'))&&!G){HOMEW=p;home()}HOMEW=p;tabSync()});
 // Fußbereich der Startseite und des Spielmodi-Ordners
 const startFuss=()=>'<footer class="rfuss sfuss"><nav aria-label="Rechtliches und Feedback">'+rechtA('impressum')+rechtA('datenschutz','Datenschutz')+'<a href="#feedback" onclick="fbOpen();return false">Feedback</a></nav></footer>';
-// Tagesaufgabe kompakt (Handy)
-function dailyMini(){const today=berlinDate(),o=dLoad(),d=o.day&&o.day.date===today?o.day:null;
- return '<section class="daily dmini" data-g="daily"><span class="dmt"><span class="dk">Tagesaufgabe #'+dayNo(today)+'</span><b>'+(d&&d.done?(d.solved?'✓ Heute gelöst':'Heute nicht gelöst'):'Ein Chart. Drei Versuche.')+'</b>'+
-  (d&&!d.done&&d.tries?'<span class="dk2">'+d.tries+' von 3 Versuchen verbraucht</span>':'')+'</span><button onclick="daily()">'+(d&&d.done?'Ergebnis':'Lösen')+'</button></section>'}
+// Großer blauer Kasten oben (seit 09.12.2026 abends, Lenny): EW-Marathon als Hauptteil (links bzw. am Handy oben, ewmHeroHtml in
+// js/marathon/marathon.js), Tagesaufgabe kleiner daneben (rechts) bzw. am Handy als kompakte Zeile darunter. Ohne Community nur die Tagesaufgabe.
+// Ersetzt die frühere Karte dailyCard (PC), die Zeile dailyMini (Handy) und die eigene Marathon-Kachel.
+function heroHtml(phone){const today=berlinDate(),o=dLoad(),d=o.day&&o.day.date===today?o.day:null,s=dStreak(o,today);
+ const st=d&&d.done?(d.solved?'✓ Heute gelöst':'✗ Heute nicht gelöst'):'Heute noch offen',ser=s===1?t('Tages-Serie: {0} Tag',s):t('Tages-Serie: {0} Tage',s);
+ const cal='<button class="hdc" onclick="dailyCal()" aria-label="Kalender" title="Kalender">'+ico('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>')+(phone?'':'<span>Kalender</span>')+'</button>';
+ const dl='<div class="hdl" data-g="daily"><p class="hk">'+t('Tagesaufgabe #{0}',dayNo(today))+'</p><p class="hdh">'+st+'</p>'+
+  '<p class="hds">'+(d&&!d.done&&d.tries?t('{0} von 3 Versuchen verbraucht',d.tries)+' · ':'')+ser+'</p>'+
+  '<p class="hdb"><button class="p" id="hdgo" onclick="daily()">'+(d&&d.done?'Ergebnis ansehen':'Jetzt spielen')+'</button>'+cal+'</p></div>';
+ return '<section class="daily hero'+(CM_ON?'':' hsolo')+'">'+(CM_ON?ewmHeroHtml():'')+dl+'</section>'}
 const OWNPV='<span class="ownpv" aria-hidden="true"><svg viewBox="0 0 300 70" preserveAspectRatio="none"><polyline fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" points="0,65 40,40 60,52 110,18 130,32 170,24 210,46 250,12 300,4"/></svg><span class="ownok">✓ Regelkonform</span></span>';
 // Community-Vorschau: neuester Beitrag und „x neu“ seit dem letzten Besuch (cmTeaser in js/community/daten.js); nicht erreichbar → bleibt verborgen
 let CMNEU=0;
@@ -32,7 +38,7 @@ function cmTeaseFill(){if(!CM_ON)return;cmTeaser().then(r=>{CMNEU=cmUnSum(r.u);t
    i.setAttribute('aria-label','Community'+(CMNEU?', '+CMNEU+' neue Beiträge':'')+(r.post?'. Neuester Beitrag: '+r.post.title:''))}
  },()=>{})}
 function phoneStart(){
- $('#view').innerHTML='<section class="hstart"><h1>Hallo! Was steht heute an?</h1>'+dailyMini()+(CM_ON?ewmTileHtml():'')+ // EW-Marathon (09.12.2026)
+ $('#view').innerHTML='<section class="hstart"><h1>Hallo! Was steht heute an?</h1>'+heroHtml(true)+ // EW-Marathon und Tagesaufgabe in einem Kasten (09.12.2026 abends)
   lsDueHtml()+resumeCard()+ // „Heute fällig“ (Mein Lernstand, 05.12.2026): nur wenn etwas fällig ist
   '<button class="ownc" data-g="own" onclick="ownChart()"><span class="ownh"><span class="ownic">'+ICON.scan+'</span><b>'+(CM_ON?'Meine Charts &amp; Prognosen':'Eigenen Chart prüfen')+'</b></span>'+OWNPV+'<span class="mut">'+(CM_ON?'Chart prüfen, speichern, Prognosen verfolgen':'Lade einen Screenshot hoch und lass deine Zählung prüfen.')+'</span></button>'+
   '<div id="cmz" class="cmz" hidden></div>'+
@@ -40,7 +46,7 @@ function phoneStart(){
  cmTeaseFill();intro();}
 function deskStart(){
  $('#view').innerHTML='<section class="home hnew"><div class="hbg">'+bgChart()+'</div>'+
-  '<div class="hc"><p class="hkick">Elliott-Wellen</p><h1 class="lead">Lies den Markt wie ein Profi.</h1>'+dailyCard()+(CM_ON?ewmTileHtml():'')+resumeCard()+
+  '<div class="hc"><p class="hkick">Elliott-Wellen</p><h1 class="lead">Lies den Markt wie ein Profi.</h1>'+heroHtml(false)+resumeCard()+
    '<p class="hreset"><button class="lnk" onclick="guideStart()">Einführung erneut ansehen</button></p></div>'+
   '<div class="hl"><button class="isl" data-g="learn" onclick="learn()"><span class="ico">'+ICON.book+'</span><b>Elliott-Wellen lernen</b><span class="d">Regelwerk, Beispielcharts und Quiz</span></button></div>'+
   '<div class="hrr"><button class="isl ismo" data-g="modes" onclick="modes()"><span class="ismh"><span class="ico">'+ICON.pad+'</span><span><b>Spielmodi</b><span class="d">6 Modi zum Üben</span></span></span>'+

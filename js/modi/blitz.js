@@ -9,13 +9,21 @@ const bzPartners=k=>BZCONF.filter(p=>p.includes(k)).map(p=>p[0]===k?p[1]:p[0]);
 const BZKEY='waveChecker.blitz',BZN=20,BZPTS=5,BZFAST=3; // Speicher, Charts je Runde, Punkte je richtige, Extra unter 2 s
 const bzLoad=()=>{try{return JSON.parse(localStorage.getItem(BZKEY))||{}}catch(_){return{}}}; // {best:{Runden-Art:{pts,acc,minDur}}}
 const bzSave=o=>{try{localStorage.setItem(BZKEY,JSON.stringify(o))}catch(_){}};
+// Falsch erkanntes Muster key (Chart i) kommt 1–2 Mal wieder (gemischt, nie zweimal dasselbe Muster direkt hintereinander). rnd = Zufall:
+// im normalen Spiel Math.random, im EW-Marathon aus dem Wochen-Seed (der Server spielt den Durchgang damit nach, js/marathon/wertung.js mtBzPlay).
+function bzAgain(q,forced,i,key,rnd){const free=j=>j>i+1&&j<BZN&&!forced.has(j)&&q[j-1]!==key&&q[j+1]!==key,d=[2,3,4,5,6,7].map(x=>i+x);
+ for(let k=d.length-1;k>0;k--){const j=Math.floor(rnd()*(k+1));[d[k],d[j]]=[d[j],d[k]]}
+ for(let n=1+(rnd()<.5?1:0);n>0;n--){const s=d.find(free);if(s!==undefined){q[s]=key;forced.add(s)}}}
 let BZ=0; // Nummer der laufenden Runde: alte Zeitgeber erkennen daran, dass sie nicht mehr gelten
-// opt: {id: Art der Runde (Bestleistung), name, keys: Muster}
+// opt: {id: Art der Runde (Bestleistung), name, keys: Muster, mt: EW-Marathon}
+// EW-Marathon (seit 09.12.2026 abends, Lenny: „1 Runde“ = ein ganzer Durchgang wie im normalen Modus): opt.mt = {X (Runde aus mtGen), end(sels, html)}.
+// Gleicher Ablauf und gleiche Zeitregeln; Charts, Antworten und Wiederholungen kommen aus dem Wochen-Seed (mtBzQ, mtBzChart), keine Punkte, Serie,
+// Bestleistung oder Fortsetzen; am Ende schickt end die Antworten an den Server.
 // Schwierigkeit (Lenny, 26.10.2026): Anzeigedauer am Start, kürzeste und längste Dauer, Rückmeldung in Sekunden (0 = bleibt, bis man „Weiter“ tippt).
 const BZLV={leicht:{name:'Leicht',start:7,min:3,max:10,fb:0,txt:'Chart 7 Sekunden, die Lösung bleibt stehen, bis du weitertippst.'},
  mittel:{name:'Mittel',start:4,min:1.5,max:5,fb:1.2,txt:'Chart 4 Sekunden, wird schneller, wenn du gut bist.'},
  schwer:{name:'Schwer',start:2.5,min:1,max:3.5,fb:.8,txt:'Chart 2,5 Sekunden, bis hinunter zu 1 Sekunde.'}};
-function blitz(opt,lvl,saved){
+function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
  if(typeof opt==='string')opt=opt==='easy'?{id:'einsteiger',name:'Einsteiger',keys:['imp','zig','fr','fe','fru']}:{id:'alle',name:'Alle Muster',keys:Object.keys(PAT).filter(k=>!PAT[k].noRecog)};
  if(!BZLV[lvl]){ // zuerst die Schwierigkeit wählen
   $('#view').innerHTML='<div class="card tutpre"><p class="kick">Blitz-Erkennen · '+esc(opt.name)+'</p><h2>Wie schwer?</h2>'+
@@ -24,40 +32,39 @@ function blitz(opt,lvl,saved){
   tutPre('blitz',()=>blitz(opt));window.scrollTo(0,0);return} // „So geht's“ in der Vorstufe (05.12.2026, Lenny)
  const LV=BZLV[lvl],bid=opt.id+(lvl==='mittel'?'':'-'+lvl); // Bestleistung je Stufe („Mittel“ behält die bisherigen Werte)
  const run=++BZ,pool=opt.keys,pick=a=>a[Math.floor(Math.random()*a.length)],q=saved?saved.q:[];
- if(!saved)for(let i=0;i<BZN;i++){let k;do k=pick(pool);while(pool.length>1&&k===q[i-1]);q.push(k)} // nie zweimal dasselbe direkt hintereinander
- const m=saved?{...saved.m,forced:new Set(saved.m.forced)}:{i:0,dur:LV.start,row:0,ok:0,pts:0,times:[],minDur:LV.start,conf:{},forced:new Set()};
+ if(MT)q.push(...mtBzQ(MT.X));else if(!saved)for(let i=0;i<BZN;i++){let k;do k=pick(pool);while(pool.length>1&&k===q[i-1]);q.push(k)} // nie zweimal dasselbe direkt hintereinander
+ const m=saved?{...saved.m,forced:new Set(saved.m.forced)}:{i:0,dur:LV.start,row:0,ok:0,pts:0,times:[],minDur:LV.start,conf:{},forced:new Set(),sels:[]};
  const alive=()=>run===BZ&&$('#bz');
- const head=()=>'<div id="bz"><div class="bzhead"><span class="kick">'+esc(opt.name)+' · '+LV.name+' · Chart '+(m.i+1)+'/'+BZN+' · Anzeige '+String(m.dur).replace('.',',')+' s</span><button id="bzx">Abbrechen</button></div><div class="bar"><i style="width:'+(m.i/BZN*100)+'%"></i></div>';
- const show=()=>{resSave({t:'blitz',opt,lvl,q,m:{...m,forced:[...m.forced]}});fbRound('blitz',{k:q[m.i],lv:lvl});const P=PAT[q[m.i]],R=makeRound(P,null);fbReg({k:P.key});tutCtx('blitz',()=>{const o=resLoad();o&&o.t==='blitz'?resume():blitz(opt,lvl)},{P});
+ const head=()=>'<div id="bz"><div class="bzhead"><span class="kick">'+esc(opt.name)+' · '+LV.name+' · Chart '+(m.i+1)+'/'+BZN+' · Anzeige '+String(m.dur).replace('.',',')+' s</span>'+(MT?'':'<button id="bzx">Abbrechen</button>')+'</div><div class="bar"><i style="width:'+(m.i/BZN*100)+'%"></i></div>';
+ const show=()=>{if(!MT)resSave({t:'blitz',opt,lvl,q,m:{...m,forced:[...m.forced]}});fbRound('blitz',{k:q[m.i],lv:lvl});const C=MT?mtBzChart(MT.X,m.i,q[m.i]):null,P=PAT[q[m.i]],R=C?C.R:makeRound(P,null);fbReg({k:P.key});
+  if(!MT)tutCtx('blitz',()=>{const o=resLoad();o&&o.t==='blitz'?resume():blitz(opt,lvl)},{P});
   // Antworten: die richtige, mindestens ein Verwechslungspartner (falls es einen gibt), Rest aus der Runde, sonst aus allen Mustern
   const all=Object.keys(PAT).filter(k=>!PAT[k].noRecog),opts=[P.key],add=k=>{if(k&&!opts.includes(k))opts.push(k)};
   add(pick(bzPartners(P.key).length?bzPartners(P.key):[null]));
   shuffle(pool).forEach(k=>opts.length<4&&add(k));shuffle(all).forEach(k=>opts.length<4&&add(k));
-  const ans=shuffle(opts);
+  const ans=C?C.ans:shuffle(opts);
   $('#view').innerHTML=head()+'<div class="chart bzc">'+draw(R,[],false,null)+'</div><div class="bztime"><i style="transition:width '+m.dur+'s linear"></i></div></div>'+
    '<div class="bzans"><p class="mut">Schau genau hin …</p></div>';
-  $('#bzx').onclick=()=>{BZ++;resDrop();home()};
+  if(!MT)$('#bzx').onclick=()=>{BZ++;resDrop();home()};
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const t=$('.bztime i');if(t)t.style.width='0%'})); // Zeitbalken läuft ab
   setTimeout(()=>{if(!alive())return;
    $('.bzc').innerHTML='<div class="bzq">?</div>';$('.bztime').style.visibility='hidden';
-   $('.bzans').innerHTML=ans.map(k=>'<button class="p" data-bz="'+k+'">'+PAT[k].title+'</button>').join('');
+   $('.bzans').innerHTML=ans.map(k=>'<button class="p" data-bz="'+k+'">'+(MT?t(PAT[k].title):PAT[k].title)+'</button>').join('');
    const t0=performance.now();
    document.querySelectorAll('[data-bz]').forEach(b=>b.onclick=()=>answer(P,R,b.dataset.bz,(performance.now()-t0)/1000));},m.dur*1000);
  };
  const answer=(P,R,sel,t)=>{if(!alive())return;
-  const ok=sel===P.key||!misfit(PAT[sel],R),fast=ok&&t<2,gain=ok?BZPTS+(fast?BZFAST:0):0;m.times.push(t);
+  const ok=sel===P.key||!misfit(PAT[sel],R),fast=ok&&t<2,gain=ok&&!MT?BZPTS+(fast?BZFAST:0):0;m.times.push(t);if(MT)m.sels.push(sel);
   lsRec({p:P.key,r:ok?'e':'f',g:ok?null:sel,c:ok?null:lsMini(R.pr,R.piv,P.labels),fin:true}); // Lernstand (05.12.2026): gewählt vs. richtig
   document.querySelectorAll('[data-bz]').forEach(b=>{b.disabled=true;if(b.dataset.bz===sel)b.classList.add(ok?'qok':'qbad');if(b.dataset.bz===P.key)b.classList.add('qok')});
-  if(ok){m.ok++;m.pts+=gain;st.streak++;st.pts+=gain;stats();exSolved(P.key,0); // zählt für die Ränge
+  if(ok){m.ok++;m.pts+=gain;if(!MT){st.streak++;st.pts+=gain;stats();exSolved(P.key,0)} // zählt für die Ränge (nicht im EW-Marathon)
    if(++m.row>=3){m.row=0;m.dur=Math.max(LV.min,m.dur-.5)}
-   $('.bzc').innerHTML='<div class="bzq ok">✓ Richtig'+(sel!==P.key?'<br><small>Alternativ passt auch: '+P.title+'</small>':'')+'<br><small>+'+gain+(fast?' · schnell!':'')+'</small></div>';}
-  else{st.streak=0;stats();m.row=0;m.dur=Math.min(LV.max,m.dur+.5);const c=P.title+' → als '+PAT[sel].title+' erkannt';m.conf[c]=(m.conf[c]||{n:0,k:P.key});m.conf[c].n++;
-   // falsch erkanntes Muster kommt 1–2 Mal wieder (gemischt, nicht direkt danach)
-   const free=j=>j>m.i+1&&j<BZN&&!m.forced.has(j)&&q[j-1]!==P.key&&q[j+1]!==P.key; // nie zweimal dasselbe Muster direkt hintereinander
-   for(let n=1+(Math.random()<.5?1:0);n>0;n--){const s=shuffle([2,3,4,5,6,7].map(d=>m.i+d)).find(free);if(s!==undefined){q[s]=P.key;m.forced.add(s)}}
+   $('.bzc').innerHTML='<div class="bzq ok">✓ Richtig'+(sel!==P.key?'<br><small>Alternativ passt auch: '+P.title+'</small>':'')+(MT?'':'<br><small>+'+gain+(fast?' · schnell!':'')+'</small>')+'</div>';}
+  else{if(!MT){st.streak=0;stats()}m.row=0;m.dur=Math.min(LV.max,m.dur+.5);const c=P.title+' → als '+PAT[sel].title+' erkannt';m.conf[c]=(m.conf[c]||{n:0,k:P.key});m.conf[c].n++;
+   bzAgain(q,m.forced,m.i,P.key,MT?mtRng(MT.X.seed+' Wiederholung '+m.i):Math.random); // falsch erkanntes Muster kommt 1–2 Mal wieder
    $('.bzc').innerHTML=draw(R,[],true,P.tri?R.piv:null)+'<div class="bzq bad bzover">✗ Richtig wäre: '+P.title+'</div>';}
   m.minDur=Math.min(m.minDur,m.dur);
-  const next=()=>{if(!alive())return;if(++m.i<BZN)show();else end()};
+  const next=()=>{if(!alive())return;if(++m.i<BZN)show();else if(MT)mtEnd();else end()};
   if(LV.fb)setTimeout(next,LV.fb*1000); // Rückmeldung kurz stehen lassen
   else{$('.bzans').insertAdjacentHTML('beforeend','<button class="p" id="bzn">Weiter</button>');$('#bzn').onclick=next;lockTap($('#bzn'))} // Leicht: bleibt, bis man tippt
  };
@@ -75,8 +82,15 @@ function blitz(opt,lvl,saved){
    '<p><button class="p" id="bzagain">Neue Runde</button><button onclick="home()">Hauptmenü</button></p>';
   document.querySelectorAll('[data-kap]').forEach(a=>a.onclick=e=>{e.preventDefault();learn(a.dataset.kap)});
   $('#bzagain').onclick=()=>blitz(opt,lvl);window.scrollTo(0,0);};
+ // EW-Marathon: Zusammenfassung wie im normalen Modus (ohne Bestleistung und „Neue Runde“), dann schickt der Marathon die Antworten an den Server
+ const mtEnd=()=>{const avg=m.times.reduce((a,c)=>a+c,0)/m.times.length,list=Object.entries(m.conf).sort((a,c)=>c[1].n-a[1].n);
+  $('#view').innerHTML='<div id="bz"><div class="card"><h2>'+t('Blitz-Runde geschafft')+'</h2><p class="'+(m.ok/BZN>=.8?'ok':'')+'">'+t('{0} von {1} richtig ({2} %)',m.ok,BZN,Math.round(m.ok/BZN*100))+'</p>'+
+   '<p>'+t('Durchschnittliche Antwortzeit: {0} s · Kürzeste Anzeigedauer: {1} s',avg.toLocaleString(LOC,{maximumFractionDigits:1,minimumFractionDigits:1}),m.minDur.toLocaleString(LOC))+'</p></div>'+
+   (list.length?'<div class="card"><b>'+t('Verwechselt')+'</b>'+list.map(([c,v])=>'<p>'+esc(c)+': '+v.n+'×</p>').join('')+'</div>':'')+'</div>';
+  window.scrollTo(0,0);MT.end(m.sels.slice())};
  window.scrollTo(0,0);show();
 }
+
 // Karte im Hauptmenü mit den Bestleistungen
 function bzCard(){const b=bzLoad().best||{},t=k=>(b[k].ok!==undefined?b[k].ok:Math.round(b[k].acc*BZN))+'/'+BZN;
  return isl('bolt','Blitz-Erkennen','Muster in Sekunden erkennen.'+(b.einsteiger||b.alle?' Beste: '+[b.einsteiger?'Einsteiger '+t('einsteiger'):'',b.alle?'Alle '+t('alle'):''].filter(Boolean).join(', '):''),null,

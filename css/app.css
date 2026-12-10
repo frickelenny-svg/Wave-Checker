@@ -198,6 +198,31 @@ svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:n
 .lead{font-size:38px;font-weight:800;line-height:1.05;margin:6px 0 14px;letter-spacing:-.01em}.lead span{color:var(--accent-text)}
 .hc .daily{text-align:left;margin:0 auto 8px;max-width:520px;padding:14px 16px}.hc .daily h2{font-size:1.1rem}.hc .daily p{margin:4px 0}
 .rec{margin:8px auto;max-width:520px}
+/* Großer blauer Kasten oben (09.12.2026 abends, Lenny): EW-Marathon als Hauptteil, Tagesaufgabe kleiner daneben (PC/iPad rechts, Handy kompakte Zeile darunter) */
+.hero{--hbg:linear-gradient(135deg,#1E5EFF 0%,#1238C9 100%);background:var(--hbg);border:0;border-radius:22px;padding:0;overflow:hidden;text-align:left;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.hero.hsolo{grid-template-columns:1fr}
+.daily.hero p{margin:0}.hero .hk{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.92;margin:0 0 4px}
+.hmt{padding:20px 22px;display:flex;flex-direction:column;align-items:flex-start}
+.hmh{font:800 26px/1.1 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 6px!important}
+.hms{font-size:14px;line-height:1.35;margin:0 0 10px!important}
+.hmd{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:999px;background:rgba(255,255,255,.16);font-size:13px;font-weight:700;margin:0 0 14px!important}
+.hmd svg{width:16px;height:16px;stroke:#fff;flex:none}
+.hero button{margin:0;min-height:44px}.hmb{min-width:170px;font-size:1rem}
+.hdl{padding:20px 18px;background:rgba(255,255,255,.08);border-left:1px solid rgba(255,255,255,.28);display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.hero.hsolo .hdl{border-left:0;background:none}
+.hdh{font:700 17px/1.2 "Bricolage Grotesque",system-ui,sans-serif}.hds{font-size:13px;line-height:1.35}
+.hdb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px!important}
+.hdc{display:inline-flex;align-items:center;gap:6px}.hdc svg{width:18px;height:18px;stroke:currentColor;flex:none}
+.hc .daily.hero{max-width:760px;width:100%;padding:0;margin:0 auto 10px}
+.hc .daily.hero:hover{transform:none;background:var(--hbg)}
+@media(max-width:699px){
+ .hero{grid-template-columns:1fr;border-radius:20px}
+ .hmt{padding:16px 16px 14px}.hmh{font-size:22px}.hms{margin-bottom:8px!important}.hmd{margin-bottom:12px!important}.hmb{width:100%}
+ .hdl{border-left:0;border-top:1px solid rgba(255,255,255,.28);padding:10px 12px 10px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:1px;align-items:center}
+ .hdl>p{grid-column:1}.hdl .hdb{grid-column:2;grid-row:1/4;margin:0!important;flex-wrap:nowrap;gap:6px}
+ .hdh{font-size:15px}.hds{font-size:12px}.hdb button{padding:8px 12px}.hdc{width:44px;justify-content:center;padding:0!important}
+ .hero.hsolo .hdl{border-top:0}
+}
 .hl,.hrr{position:relative;z-index:1;display:flex;flex-direction:column;gap:12px}
 .hl{grid-area:l;align-items:flex-start}.hrr{grid-area:r;align-items:flex-end}
 .hb{grid-area:b;align-self:end;position:relative;z-index:1;display:flex;justify-content:center;align-items:flex-end;gap:16px;padding-top:18px}
@@ -262,7 +287,7 @@ body.tut-on{padding-bottom:100vh;padding-bottom:100lvh} /* Platz, damit Element 
 .hreset{grid-column:1/-1;text-align:center;margin:0;position:relative;z-index:1}
 @media(min-width:700px){.lead{font-size:48px}.isl b{font-size:17px}.isl .d{font-size:14px}.home{column-gap:24px}}
 @media(min-width:1000px){
- .home{grid-template-columns:minmax(240px,1fr) minmax(440px,600px) minmax(240px,1fr);grid-template-areas:"l c r" "b b b";grid-template-rows:1fr auto;column-gap:32px;min-height:calc(100vh - 90px);min-height:calc(100svh - 90px)}
+ .home{grid-template-columns:minmax(240px,1fr) minmax(440px,680px) minmax(240px,1fr);grid-template-areas:"l c r" "b b b";grid-template-rows:1fr auto;column-gap:32px;min-height:calc(100vh - 90px);min-height:calc(100svh - 90px)}
  .lead{font-size:64px}.hc{padding-top:20px}.hbg .wn{display:block}
  .isl{padding:16px 20px}.isl b{font-size:20px}.isl .d{font-size:14px}.isl .ico svg{width:28px;height:28px}
  .hl,.hrr{gap:18px;padding-top:24px}.mob{display:none!important}.desk{display:flex!important}
@@ -605,10 +630,8 @@ body.tabs-on main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}body.t
 .hstart{display:flex;flex-direction:column;gap:12px;padding-bottom:8px}
 .hstart h1{margin:4px 0 0;font-size:28px;line-height:1.08;font-weight:800}
 .hstart .rsm,.hstart .hreset{margin:0}
-.dmini{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:16px;background:var(--accent);color:#fff}
 .dmt{display:flex;flex-direction:column;gap:1px}.dk{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.dk2{font-size:12px}
 .dmt b{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:16px;font-weight:700}
-.dmini button{margin:0;min-height:44px;padding:8px 14px;border:0;border-radius:12px;background:#fff;color:#1E5EFF;font-weight:700;flex:none}
 .ownc{margin:0;padding:16px;border:2px solid var(--accent);border-radius:22px;background:var(--surface);color:var(--text);text-align:left;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow)}
 .ownh{display:flex;align-items:center;gap:10px}.ownh b{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:20px}
 .ownic{width:40px;height:40px;border-radius:12px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}.ownic svg{width:22px;height:22px;stroke:#fff}

@@ -71,11 +71,6 @@ function countdown(day){clearInterval(CD);
   const t=Object.fromEntries(f.formatToParts(new Date()).map(x=>[x.type,+x.value])),left=86400-(t.hour*3600+t.minute*60+t.second);
   el.textContent=p2(Math.floor(left/3600))+':'+p2(Math.floor(left%3600/60))+':'+p2(left%60);};
  tick();CD=setInterval(tick,1000);}
-// Karte ganz oben im Hauptmenü
-function dailyCard(){const today=berlinDate(),o=dLoad(),d=o.day&&o.day.date===today?o.day:null,s=dStreak(o,today);
- return '<div class="card daily"><h2>Tagesaufgabe #'+dLabel(today)+'</h2><p class="mut">Jeden Tag ein Chart, für alle gleich: Zählweise wählen, Punkte setzen, Muster bestimmen. 3 Versuche.</p><p>'+
-  (d&&d.done?(d.solved?'<b>✓ Heute gelöst</b>':'<b>✗ Heute nicht gelöst</b>'):'<b>Heute noch offen</b>'+(d&&d.tries?' · '+d.tries+' von 3 Versuchen verbraucht':''))+
-  ' · Tages-Serie: '+s+(s===1?' Tag':' Tage')+'</p><button class="p" onclick="daily()">'+(d&&d.done?'Ergebnis ansehen':'Jetzt spielen')+'</button><button onclick="dailyCal()">Kalender</button></div>'}
 // Kalender der Tagesaufgaben: ein Monat, Wochen von Montag bis Sonntag, je Tag gelöst / nicht gelöst / nicht gespielt.
 // Verlauf in o.hist {Datum: 's'|'f'}; der heutige Tag kommt auch aus o.day (für Ergebnisse von vor dem Kalender).
 const MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],WTAGE=['Mo','Di','Mi','Do','Fr','Sa','So'];

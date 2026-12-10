@@ -1,5 +1,5 @@
 /* js/generator/prognose-kurs.js – Kursdaten für „Wie geht es weiter?“: Zählweisen (PGK, PGKOF), erlaubte Unterteilungen je Welle (PGSUB, Regelwerk),
-   Zeiteinheiten (PGTF), verschachtelter Kursverlauf aus Stundenkerzen (pgData, pgNode, pgFr), Linien (PGLINE).
+   Zeiteinheiten (PGTF), verschachtelter Kursverlauf aus Stundenkerzen (pgData, pgNode, pgFr), Vorgeschichte gleicher Wellengröße (ctx, seit 09.12.2026), Linien (PGLINE).
    Aufgeteilt aus index.html am 26.11.2026 (Lenny). */
 // Modus 6: „Wie geht es weiter?“ (Prognose-Training). Umbau vom 10.11.2026 (Lenny), Grundlage: Regelwerk Version 15.
 // Zufälliges Muster, zufälliger Schnittpunkt, kein Mustername. Für jede fehlende Welle wählt man die Zählweise ihrer Unterteilung
@@ -49,12 +49,6 @@ const pgTerOk=(d,e,g,must)=>must?d*(e-g)>0:d*(e-g)<0;
 function pgWalk(a,b,n,S){const lo=Math.min(a,b),hi=Math.max(a,b),amp=(hi-lo)*.22,w=[0],sd=Math.sqrt(n)/7||1;
  for(let i=1;i<=n;i++)w.push(w[i-1]+Math.random()-.5);
  for(let i=0;i<n;i++){const s=i/n,x=a+(b-a)*s+(i?(w[i]-w[n]*s)/sd*amp:0);S.c.push(Math.min(hi,Math.max(lo,x)));S.lo.push(lo);S.hi.push(hi)}}
-// Unbeschriftete Strecke (Vorgeschichte) mit Teilung fr und bis zu lev Ebenen darunter
-function pgLeg(a,b,n,fr,lev,S){const k=fr.length-1,w=fr.slice(1).map((_,j)=>rnd(.8,1.3)*(j%2?.7:1)),tot=w.reduce((x,y)=>x+y),idx=[0];let t=0;
- w.forEach(x=>{t+=x;idx.push(Math.round(t/tot*n))});
- for(let j=1;j<=k;j++)if(idx[j]<=idx[j-1])idx[j]=idx[j-1]+1;
- for(let j=0;j<k;j++){const pa=a+(b-a)*fr[j],pb=a+(b-a)*fr[j+1],nj=idx[j+1]-idx[j];
-  if(lev>0&&nj>=24)pgLeg(pa,pb,nj,j%2?abcF():impF(),lev-1,S);else pgWalk(pa,pb,nj,S)}}
 // Ein Muster als Baum: fr = Hauptpunkte als Anteile (Start 0, Ende 1), kids = Teilmuster je Welle (Ebene 1 immer, Ebene 2 nur Impulse).
 // Ebene 3 nutzt nur einfache Muster. Alternation (W4-3) beim Impuls: Welle 4 ein anderes Muster als Welle 2, nie zwei Flats.
 function pgNode(key,lev){
@@ -77,12 +71,26 @@ function pgBuild(node,a,b,n,lev,w1,S,out){const gid=S.gid=(S.gid||0)+1,t0=S.c.le
   if(kid)pgBuild(kid,pa,pb,nj,lev+1,ww,S,out);else pgWalk(pa,pb,nj,S);
   out.push({lev,t:S.c.length,p:pb,l:pgLab(node.key,j+1),key:node.key,j:j+1,w1:ww,g:gid,t0})}} // g/t0: Zählung (Gruppe) und ihr Start
 // Daten einer Runde: o/h/l/c Stundenkerzen, mp = Kerzen der Hauptpunkte (Ebene 1), piv = alle Wendepunkte, tree = Musterbaum, T0 = erste Kerze (Montag 0 Uhr)
-function pgData(P){let tree=null;for(let n=0;n<20&&!tree;n++)tree=pgNode(P.key,1);
+// Vorgeschichte (seit 09.12.2026, Lenny): Statt unbeschrifteter Strecken läuft vor dem Muster ein regelkonformes Muster derselben Wellengröße (ctx),
+// damit Leicht den ganzen sichtbaren Verlauf auf einer Ebene zählen kann: vor einer Korrektur ein Impuls in Gegenrichtung (die Korrektur läuft
+// nicht über seinen Start hinaus, wie Welle 2 bzw. B), vor Impulsen und Diagonalen eine Korrektur A-B-C (Zigzag oder Flat) gegen Welle 1.
+// ctx = {key, mp (Kerzen der Hauptpunkte, Start bis Ende = Start des Musters), ok (harte Regeln erfüllt)}; seine Unterteilungen bleiben unbeschriftet.
+const PGMOT=['imp','dl','db','de'];
+const pgCtxKey=key=>PGMOT.includes(key)?pgPick(['zig','fr','fe']):'imp';
+function pgData(P){for(let n=0;n<40;n++){const R=pgData1(P);if(R.ctx.ok||n===39)return R}}
+function pgData1(P){let tree=null;for(let n=0;n<20&&!tree;n++)tree=pgNode(P.key,1);
  if(!tree)tree={key:P.key,fr:pgFr(P.key)||[0,1],kids:null};
  const dir=Math.random()<.5?1:-1,M=rnd(250,450),p0=1000,HT=Math.round(rnd(60,110)*24),S={c:[],lo:[],hi:[]},out=[];
- // Vorgeschichte aus vier Strecken, zusammen länger als das Muster; sie läuft gegen Welle 1 auf Punkt 0 zu
- const w1=p0+dir*M*tree.fr[1],d1=Math.sign(w1-p0)||1,A=Math.abs(w1-p0),a1=p0+d1*A*rnd(.9,1.5),a0=a1-d1*A*rnd(.4,.8),b1=a0+d1*A*rnd(.6,1.2),b0=b1-d1*A*rnd(.5,1);
- [[b0,b1,.3,impF],[b1,a0,.3,abcF],[a0,a1,.3,abcF],[a1,p0,.45,impF]].forEach(([a,b,f,F])=>pgLeg(a,b,Math.round(HT*f),F(),2,S));
+ // Ausdehnung des Musters (alle Teilpunkte) zu beiden Seiten von p0, in Vielfachen von M
+ const ext=(nd,a,b,o)=>{nd.fr.forEach(x=>o.push(a+(b-a)*x));if(nd.kids)nd.kids.forEach((k,j)=>ext(k,a+(b-a)*nd.fr[j],a+(b-a)*nd.fr[j+1],o));return o},xs=ext(tree,0,1,[]);
+ const fw=Math.max(...xs); // fw: so weit läuft das Muster in seine Richtung
+ const hk=pgCtxKey(P.key);let hn=null;for(let n=0;n<20&&!hn;n++)hn=pgNode(hk,1);if(!hn)hn={key:hk,fr:pgFr(hk)||[0,1],kids:null};
+ // Größe: Impuls deutlich größer als die Korrektur danach (Korrektur bleibt vor seinem Start); A-B-C etwas kleiner bis gleich groß wie das Muster
+ const MH=PGMOT.includes(P.key)?M*rnd(.55,.95):M*Math.max(fw,1)*rnd(1.25,1.7),h0=p0+dir*MH;
+ // kurzer Anlauf auf den Start der Vorgeschichte zu (das Hoch bzw. Tief, an dem sie beginnt), damit ihr Start ein echtes Extrem ist
+ pgWalk(h0-dir*MH*.25,h0,Math.round(HT*.04),S);
+ const ho=[],ht0=S.c.length;pgBuild(hn,h0,p0,Math.round(HT*rnd(.75,1)),1,0,S,ho);
+ const hmp=[ht0].concat(ho.filter(q=>q.lev===1).sort((a,b)=>a.t-b.t).map(q=>q.t));
  out.push({lev:1,t:S.c.length,p:p0,l:'0',key:P.key,j:0,w1:0});
  pgBuild(tree,p0,p0+dir*M,HT,1,0,S,out);
  const e=p0+dir*M;S.c.push(e);S.lo.push(e);S.hi.push(e);
@@ -92,7 +100,10 @@ function pgData(P){let tree=null;for(let n=0;n<20&&!tree;n++)tree=pgNode(P.key,1
  c.forEach((x,i)=>{const up=Math.max(o[i],x),dn=Math.min(o[i],x),wk=(up-dn)*.6+(S.hi[i]-S.lo[i])*.012;
   h.push(Math.max(up,Math.min(S.hi[i],up+Math.random()*wk)));l.push(Math.min(dn,Math.max(S.lo[i],dn-Math.random()*wk)))});
  const L1=out.filter(q=>q.lev===1).sort((a,b)=>a.t-b.t);
- return{o,h,l,c,pr:c,N:c.length-1,mp:L1.map(q=>q.t),piv:out,tree,T0:Date.UTC(2024,0,1)+Math.floor(rnd(0,130))*6048e5}}
+ // Prüfung der Vorgeschichte mit dem Regelcheck (hardFails); vor einer Korrektur zusätzlich: Muster bleibt vor dem Start des Impulses (IMP-1/ZZ-2/FR-2 der Ebene darüber)
+ const HP=PAT[hk],hv=hmp.map(i=>c[i]),hf=hardFails(HP,norm(HP,hv)),fit=PGMOT.includes(P.key)||fw*M<MH*.97;
+ const ctx={key:hk,mp:hmp,fails:hf,ok:!hf.length&&fit&&!(HP.struct&&!HP.struct(norm(HP,hv)))};
+ return{o,h,l,c,pr:c,N:c.length-1,mp:L1.map(q=>q.t),piv:out,tree,ctx,T0:Date.UTC(2024,0,1)+Math.floor(rnd(0,130))*6048e5}}
 // Invalidierungslinien (nur harte Regeln, Regelwerk Version 16): w = Welle, für die die Grenze gilt; j = Pivot, an dem die Linie beginnt
 // (sein Preis ist die Grenze), oder f(v) = Grenze im normierten Maß, dann beginnt die Linie am Start von Welle w.
 // Texte in der Grundrichtung (Impulse und Diagonalen aufwärts, Korrekturen abwärts); mt() spiegelt sie bei umgekehrtem Chart.

@@ -405,6 +405,16 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
 - „← Start“ (Pille), „Spielmodi“ (Bricolage 800, 26 px), „Übe die Regeln in kurzen Runden.“; Kacheln im Raster (Handy 2, ab 700 px 3 Spalten),
   weiß, Rand `--line-soft`, Ecken 20 px, mindestens 128 px hoch: oben Icon (24 px, `--accent-text`) und rechts der Rang des Modus (Medaille 14 px und
   Name 11 px in Rangfarbe, ohne Rang „ohne Rang“ in `--muted`), unten Titel (Bricolage 700, 15 px) und ein kurzer Satz (12 px `--muted`).
+- Großer blauer Kasten oben (seit 09.12.2026 abends, Lenny; `heroHtml` in `js/ui/startseite.js`, `ewmHeroHtml` in `js/marathon/marathon.js`): ersetzt die blaue
+  Zeile der Tagesaufgabe (Handy), die Karte der Tagesaufgabe (PC) und die Marathon-Kachel. Ecken 22 px (Handy 20 px), Verlauf `--hbg` #1E5EFF → #1238C9, weiße Schrift.
+  · Hauptteil EW-Marathon (`.hmt`, PC links, 1,6 Teile der Breite; Handy oben in voller Breite): Kicker „EW-MARATHON · KW 50“ (11 px Großbuchstaben, Deckkraft 92 %),
+    Status `.hmh` (Bricolage 800, 26 px, Handy 22 px; „12 Charts, eine Rangliste“ / „Dein Marathon läuft“ / „✓ Gespielt · 1.390 Punkte“), Unterzeile `.hms` („4 Etappen ·
+    bis zu 1.390 Punkte“ / „Platz 3 von 27“), Countdown `.hmd` als Pille (weiß 16 %, Uhr-Symbol, „endet in 4 Tagen“), weißer Knopf `.hmb` „Mitmachen“ /
+    „Weiterspielen“ / „Rangliste“ (Handy volle Breite). Jede Angabe eine eigene Zeile.
+  · Tagesaufgabe (`.hdl`, PC rechts auf weiß 8 % mit Trennlinie links weiß 28 %; Handy kompakte Zeile darunter mit Trennlinie oben, Text links, Knöpfe rechts): Kicker
+    „TAGESAUFGABE #49“, Status `.hdh` (Bricolage 700, 17 px), „Tages-Serie: 3 Tage“ `.hds`, weißer Knopf „Jetzt spielen“ und Knopf „Kalender“ (weiß 16 %,
+    am Handy nur Symbol, 44 × 44 px). Ohne Community (`CM_ON` aus) nur die Tagesaufgabe (`.hsolo`).
+  · PC: mittlere Spalte bis 680 px breit, Kasten höchstens 760 px.
 - Lernbereich: Reiter „Regelwerk · Quiz“ als Segment-Schalter (`.ltabs`, Pille `--chip`, aktiver Reiter weiß mit `--accent-text`).
 
 ## EW-Marathon (seit 09.12.2026, Lenny, Vorlage „EW-Marathon“)
@@ -416,7 +426,8 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
 - Ergebnis: große Zahl (Bricolage 800), „Punkte · Platz x von n“; Gast-Kasten gelb (`--mtgb` #FFF6DA, Schrift `--mtgt` #6B5200).
 - Rangliste: Zeilen mit Platz-Kreis (1 Gold `--r3`, 2 Silber `--r2`, 3 Bronze `--r1`, dunkle Ziffer), eigene Zeile `--accent-soft` mit Rand 1,5 px `--accent`,
   Gast gestrichelt „Du (Gast, nicht eingetragen)“. Teilnehmerzahl rechts oben.
-- Kachel auf der Startseite (`.ewmtile`): blauer Verlauf #1E5EFF → #1238C9, weiße Schrift, weiße Pille „Mitmachen“; Countdown „endet in X Tagen“.
+- Startseite (seit 09.12.2026 abends, Lenny): Marathon und Tagesaufgabe in einem großen blauen Kasten `.daily.hero` (Verlauf `--hbg` #1E5EFF → #1238C9,
+  weiße Schrift), siehe „Startseite“. Die eigene Kachel `.ewmtile` (ohne CSS, Zeilen klebten aneinander: „1.390 Punkteendet in 4 Tagen“) entfällt.
 - Dialog beim Verlassen (`.ewmdlg`): Karte mittig, „Weiterspielen“ (primär, Fokus) und „Beenden“.
 - Während einer Runde ist „So geht's“ ausgeblendet, nach dem Rundenende Chart und Leiste gesperrt (`.ewmlock`), Ergebnis-Karte mit „Weiter“.
 

@@ -35,13 +35,13 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Prüffunktionen `check`, `hardFails`, `warns`, `norm`, `tag` | `js/regeln/pruefen.js` |
 | Chart-Generator (`genImp` … `genCx`, `makeRound`, `partF`, `PAT.*.recog/subs/ctx`) | `js/generator/muster.js` |
 | Runden mit Subwellen (`makeSubRound`, `pickAlt`) | `js/generator/subwellen.js` |
-| Kursdaten „Wie geht es weiter?“ (`PGK`, `PGSUB`, `PGTF`, `pgData`, `pgFr`, `PGLINE`) | `js/generator/prognose-kurs.js` |
+| Kursdaten „Wie geht es weiter?“ (`PGK`, `PGSUB`, `PGTF`, `pgData` mit Vorgeschichte `R.ctx`, `pgFr`, `PGLINE`) | `js/generator/prognose-kurs.js` |
 | Kleiner Chart der Übungsmodi (`draw`, `chartSize`, `startDrag`, `ordHint`, `labX`), Label-Stapel an gemeinsamen Pivots (`labStack`, `labFit` = Stapel ganz im Bild), Streifen „↔ Zeitachse ziehen“ (`axStrip`, `axF`, `axDrag`; genutzt von `progn` und `zlOpen`) | `js/chart/zeichnen.js` |
 | Geteilte Zählung live zeichnen: Feed, Beitrag, Chat-Karte, Vollbild mit Steuerung wie „Eigenen Chart prüfen“, „Original ausblenden“, drei Größen ohne Zoom (`zlSvg`, `zlFill`, `zlOpen`, `zlClose`, `zlCandles`, `zlPath`, `ZLD`, Testzugriff `ZLS`) | `js/chart/zaehlung.js` |
 | Punkte setzen/ziehen im kleinen Chart (`bindPoints`) | `js/chart/punkte.js` |
 | Spielstand, localStorage: Punkte/Serie, Fortsetzen, Pfad, Tagesaufgabe-Speicher, Ränge je Kapitel und je Modus (`exSolved`, `rankCheck`, `rnPush`, `MONAME`, `moRank`), Level-Rang (`lvNow`, `lvRank`, `LVR`) | `js/speicher.js` |
 | Bausteine: `$`, `keepView`/`taskMin` (Seite bleibt stehen), Icons (`ico`, `ICON`), `stufe`, `lvlNote`, `stats`, `isl`, `toast`, Weiter-Knopf in die Leiste | `js/ui/bausteine.js` |
-| Startseite Handy/PC, Tab-Leiste, Community-Vorschau, Fußbereich, Fortsetzen-Karte (`home`, `phoneStart`, `deskStart`, `NAVTAB`, `tabSync`, `startFuss`, `resume`) | `js/ui/startseite.js` |
+| Startseite Handy/PC, blauer Kasten Marathon + Tagesaufgabe (`heroHtml`), Tab-Leiste, Community-Vorschau, Fußbereich, Fortsetzen-Karte (`home`, `phoneStart`, `deskStart`, `NAVTAB`, `tabSync`, `startFuss`, `resume`) | `js/ui/startseite.js` |
 | Spielmodi-Ordner (`modes`, `MODI`, `moGo`) | `js/ui/spielmodi.js` |
 | Wegführer, Intro, Hintergrund-Chart, Fortschritt zurücksetzen (`resetDo`, `RSKEYS`; Knopf im Rang-Blatt `rkResetHtml`) | `js/ui/wegfuehrer.js` |
 | Musterwahl nach Stufen (`pick`, `go`, `STUFEN`) | `js/ui/menue.js` |
@@ -82,7 +82,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Community: Edge Function Push-Mitteilungen (Web Push, VAPID) | `supabase/functions/push-senden/index.ts` |
 | Community: Edge Function Prognosen (Kursquellen Binance/Twelve Data, Anlegen, tägliche Auswertung) | `supabase/functions/prognosen/index.ts` |
 | EW-Marathon: Punkte und Ablauf (`MT_CFG`, einzige Stelle), Woche (`mtWeek`), Runden aus dem Wochen-Seed (`mtGen`), Prüfung (`mtJudge`, `mtPts`); auch auf dem Server | `js/marathon/wertung.js` |
-| EW-Marathon: Oberfläche (`marathon`, `ewmStart`, `ewmReady`, `ewmPlay`, `ewmEnd`, `ewmArchive`), Dialog beim Verlassen (`ewmAsk`), Fortsetzen (`ewmBoot`), Gast eintragen (`ewmClaimSoon`), Kachel (`ewmTileHtml`), Abzeichen, Teilen | `js/marathon/marathon.js` |
+| EW-Marathon: Oberfläche (`marathon`, `ewmStart`, `ewmReady`, `ewmPlay`, `ewmEnd`, `ewmArchive`), Dialog beim Verlassen (`ewmAsk`), Fortsetzen (`ewmBoot`), Gast eintragen (`ewmClaimSoon`), Hauptteil des Startseiten-Kastens (`ewmHeroHtml`), Abzeichen, Teilen | `js/marathon/marathon.js` |
 | „Wie geht es weiter?“ Leicht prüfen ohne Oberfläche (`pgLeichtOk`, `pgPruefer`), auch auf dem Server | `js/modi/prognose-pruefen.js` |
 | EW-Marathon: Edge Function (Wertung), App-Code unten in `index.ts` gebündelt (`node tools/marathon-logik.js`, eine Datei fürs Dashboard) | `supabase/functions/marathon/`, `tools/marathon-logik.js` |
 | Start der App, Menü-Knopf um die Modus-Funktionen, `TUTS` | `js/start.js` |
@@ -107,15 +107,20 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 **Details: [docs/marathon.md](docs/marathon.md). Dafür muss Lenny schema.sql erneut ausführen (Abschnitt „EW-Marathon“) und die Function `marathon` deployen
 (Verify JWT aus).** Ohne das: Kachel da, der Marathon meldet „auf dem Server noch nicht eingerichtet“.
 - Wöchentlich, 12 Charts in 4 Etappen aus dem Wochen-Seed, ein Versuch, Wertung nur auf dem Server (Browser schickt Antworten, nie Punkte). Punkte nur in `MT_CFG`.
-- Modi mit Haken: `recogHard` mit `D.mt`, `findSub` mit `FFPRE`/`FFMT` (nicht erkannt: keine Lösung, erst „Das meinte ich“ und drei Regeln), `progn({mt})`,
-  Blitz als eigene kleine Runde (`ewmBlitz`). Außerhalb des Marathons unverändert. Kein Tutorial, kein „← Zurück“ (`backTarget`), Verlassen nur über den Dialog.
+- Etappen = normale Modus-Abläufe mit Marathon-Einstellung (seit 09.12.2026 abends, keine Nachbauten): `recogHard` mit `D.mt` (auch „Welches Muster genau?“),
+  `findSub` mit `FFPRE`/`FFMT` (nicht erkannt: keine Lösung, „Das meinte ich“ → drei Regeln, „Lag daneben“ → 0), `blitz(opt, 'mittel')` mit `opt.mt` (ganzer
+  Durchgang, 20 Charts; `mtBzQ`/`mtBzChart`/`mtBzPlay`, Wiederholungen `bzAgain`), `progn({mt})`. Außerhalb des Marathons unverändert. Kein Tutorial, kein
+  „Abbrechen“, kein „← Zurück“ (`backTarget`), Verlassen nur über den Dialog. **Neuer Schritt in einem dieser Modi gilt automatisch auch im Marathon;
+  prüft der Schritt etwas, muss die Function `marathon` ihn kennen** (Prüfung in `mtJudge`, Punkte in `mtPts`).
+- Startseite: Marathon und Tagesaufgabe in einem blauen Kasten (`heroHtml`, `ewmHeroHtml`; DESIGN.md „Startseite“).
 - **Nach Änderungen an Regeln, Generatoren, `recogChk`, `ffGen`/`ffHardOk`, `pgLeichtOk` oder `fehler-schluesselwoerter.json`: `node tools/marathon-logik.js`
   und die Function `marathon` neu deployen** (sonst wertet der Server mit dem alten Stand; `tests/marathon-db.js` meldet das).
 - Wochenwechsel testen: `select public.marathon_shift(7);`, zurück `select public.marathon_shift(0);`.
 - Mitteilung „Neuer EW-Marathon ist live“ montags 8 Uhr (Art `mt`, Schalter `push_prefs.mt` anfangs an, `marathon_week_kick`, pg_cron `marathon-montag`).
   **Dafür muss Lenny zusätzlich `push-senden` neu deployen.** `push_prefs_set` hat seitdem sechs Parameter (`p_mt`).
 - Datenschutzerklärung: Absatz „EW-Marathon“ im Abschnitt Community (von Claude geschrieben, 09.12.2026).
-- Tests: `node tests/marathon-db.js` (ohne Browser, rund 3 s) und `node tests/marathon.js` (Playwright, Handy 390/PC, Deutsch/Englisch, rund 40 s).
+- Tests: `node tests/marathon-db.js` (ohne Browser, rund 5 s), `node tests/marathon.js` (Playwright, Handy 390/PC, Deutsch/Englisch, mit Vergleich jeder Etappe
+  gegen den normalen Modus, rund 135 s) und `node tests/startseite-marathon.js` (Startseiten-Kasten, PC/Handy × Deutsch/Englisch × offen/gespielt, rund 14 s).
   Nach Änderungen an „Muster erkennen – Schwer“, „Fehler finden“ Schwer, „Wie geht es weiter?“ Leicht oder Blitz zusätzlich laufen lassen.
 
 ## Englische Version (seit 08.12.2026, Lenny; Etappe 1: Grundgerüst und Oberfläche, Etappe 2: Lerninhalte, Etappe 3: Server, Teilen, Formate, DeepL)
@@ -373,12 +378,12 @@ laufen** (`posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `pr
 - Bereiche: Start, Lernen (Regelwerk und Quiz als Reiter `lernTabs`, das Quiz hat keine eigene Insel mehr), Spielmodi (Ordner `modes()`: Chart durchzählen,
   Fehler finden, Muster erkennen, Subwellen zählen, Wie geht es weiter?, Blitz-Erkennen), dazu als Aushängeschilder „Eigenen Chart prüfen“ und Community.
   Die Auswahlseiten der Modi (`pick`, `recognize`, `pathBlitz`) führen mit „← Spielmodi“ zurück. „Meine Ränge“ nur noch über das Rang-Blatt.
-- Handy (unter 700 px, `isPath`): `phoneStart` (Begrüßung, Tagesaufgabe kompakt `dailyMini`, Karte „Eigenen Chart prüfen“, „Neu in der Community“,
+- Handy (unter 700 px, `isPath`): `phoneStart` (Begrüßung, blauer Kasten Marathon + Tagesaufgabe `heroHtml`, seit 09.12.2026 statt `dailyMini`, Karte „Eigenen Chart prüfen“, „Neu in der Community“,
   Fußbereich) und die Tab-Leiste `#tabs` (Start · Lernen · Spielmodi · Community). Sichtbar nur auf Übersichtsseiten: `NAVTAB` setzt `js/start.js`
   beim Aufruf der Bereichs-Funktionen, `tabSync` (MutationObserver auf `#view`) blendet sie in Spielrunden aus (`.tutbtn`, `#pgc`, `.dock`, `#bz`,
   `.rku`). Neuer Bereich: Eintrag in der Liste in `js/start.js`. Kopfzeile hat feste Höhe (das Rang-Symbol springt nicht).
 - PC/iPad: `deskStart` mit Inseln Lernen (links), Spielmodi mit sechs Etiketten (rechts), „Eigenen Chart prüfen“ (unten links, dunkel), Community
-  (unten rechts, „x neu“, neuester Beitrag), Mitte Leitsatz „Lies den Markt wie ein Profi.“ und Tagesaufgabe, Hintergrund-Chart.
+  (unten rechts, „x neu“, neuester Beitrag), Mitte Leitsatz „Lies den Markt wie ein Profi.“ und der blaue Kasten (`heroHtml`: Marathon links, Tagesaufgabe rechts), Hintergrund-Chart.
 - Community-Vorschau (`cmTeaser`, `js/community/daten.js`): zwei kleine REST-Abfragen an Supabase (`channel_list`, `post_list` mit 1 Beitrag), ohne
   supabase-js, höchstens einmal pro Minute; nicht erreichbar → Abschnitt bleibt verborgen. „Neu“ = Beiträge je Kanal seit dem letzten Öffnen der
   Chat-Liste (`waveChecker.commSeen`, erster Start zählt nichts als neu); roter Punkt am Reiter, „x neu“ an der Insel. **Damit kontaktiert die Startseite
@@ -979,8 +984,19 @@ nach einem Fehler einmal ohne `p_dev`), der Reiter meldet „noch nicht eingeric
   Mit 250 rund 30.000 geprüfte Charts und Teile. Nach Änderungen an Generatoren laufen lassen.
 
 ## „Wie geht es weiter?“ (Funktion `progn`)
-Großer, verschiebbarer und zoombarer Kerzenchart in vier Zeiteinheiten (W, D, 4h, 1h). Leicht zeigt die erzeugten Ebenen 1–3 als Größe 1–3
-(①, (1)/(A), 1/A), Schwer und „Eigenen Chart prüfen“ kennen sechs Wellengrößen (siehe unten).
+Großer, verschiebbarer und zoombarer Kerzenchart in vier Zeiteinheiten (W, D, 4h, 1h). Schwer und „Eigenen Chart prüfen“ kennen sechs Wellengrößen (siehe unten).
+
+### Leicht: vorgegebene Zählung über den ganzen Verlauf (seit 09.12.2026, Lenny; gilt auch im EW-Marathon)
+- Vorher waren nur die Wellen direkt vor der Prognose-Zone gezählt, mit Labels mehrerer Größen ((A)(B)(C), (W)(X)(Y), A, B), der Verlauf davor nicht.
+- `pgData` erzeugt vor dem Muster eine regelkonforme Vorgeschichte derselben Wellengröße (`R.ctx` = {key, mp, ok}): vor einer Korrektur ein Impuls in
+  Gegenrichtung (die Korrektur bleibt vor seinem Start, Größe 1,25–1,7 × Ausdehnung des Musters), vor Impulsen und Diagonalen ein Zigzag bzw. Flat gegen
+  Welle 1. Geprüft mit `hardFails` (sonst neu erzeugen); ihre Unterteilungen bleiben unbeschriftet und liegen nicht in `R.piv` (Prüfung und Marathon unverändert).
+- Leicht beschriftet nur die Primärebene in einer Größe (①…⑤, Ⓐ…): Vorgeschichte und Muster bis zum Schnitt, keine Subwellen-Labels; Start-Ansicht ab dem
+  Start der Vorgeschichte (`s0`, `tA`). Schwer unverändert (Ansicht ab dem Muster, frei zählen).
+- Wendepunkte am Wellenende müssen kein Extrem der ganzen Welle sein (Running Flat, Dreieck enden regelkonform innerhalb ihrer Welle).
+- Test: `node tests/prognose-zaehlung.js [Charts]` (Playwright, Handy/iPad/PC je 10 Charts in wechselnden Mustern und Richtungen, rund 5 s): Regelcheck von
+  Vorgeschichte und Muster, genau die Hauptpunkte beschriftet, eine Größe, auf den Wendepunkten, Stapelregel, alles im Bild, keine Überlappung, Schrift ≥ 11 px.
+  `tests/wellengroessen.js` (Punkt 8) prüft, dass Leicht auch hineingezoomt keine Subwellen-Labels zeigt.
 
 ### Zoom und Zeitachse (Stand 13.11.2026)
 - Mausrad ohne Taste: nur die Zeitachse (`zoomX`), nach oben strecken, nach unten stauchen, um die Mausposition.

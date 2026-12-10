@@ -40,7 +40,7 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
     // 1) Startseite
     if (phone) {
       ok(await page.locator('.hstart h1').textContent() === 'Hallo! Was steht heute an?', 'Begrüßung fehlt');
-      ok(await page.locator('.hstart .dmini').isVisible() && await page.locator('.hstart .ownc').isVisible(), 'Tagesaufgabe oder „Eigenen Chart prüfen“ fehlt');
+      ok(await page.locator('.hstart .hero').isVisible() && await page.locator('.hstart .ownc').isVisible(), 'Tagesaufgabe oder „Eigenen Chart prüfen“ fehlt');
       ok(await page.locator('#cmz').isVisible() && /Welle 4 schon fertig\?/.test(await page.locator('#cmz').textContent()), 'Neu in der Community fehlt');
       ok(await tabsOn(), 'Tab-Leiste fehlt'); ok(await active() === 'start', 'Reiter Start nicht aktiv');
       const tb = await page.evaluate(() => [...document.querySelectorAll('#tabs button')].map(b => [b.textContent, b.getBoundingClientRect().height, b.getBoundingClientRect().width]));
@@ -105,8 +105,8 @@ const ok = (c, m) => { checks++; if (!c) { bad++; console.log('  FEHLER: ' + m);
       ok(await page.locator('#tabs .tdot').isVisible(), 'roter Punkt verschwindet schon beim Öffnen der Chat-Liste');
       // kein Layout-Springen: Inhalt über der Vorschau bleibt stehen, wenn sie nachlädt; Kopfzeile/Tab-Leiste gleich in allen Reitern
       nPosts = 3; await page.evaluate(() => { CMTZ = null; }); await page.evaluate(() => home());
-      const a = await page.evaluate(() => [...document.querySelectorAll('.hstart h1,.hstart .dmini,.hstart .ownc')].map(e => Math.round(e.getBoundingClientRect().top)));
-      await page.waitForTimeout(500); const b = await page.evaluate(() => [...document.querySelectorAll('.hstart h1,.hstart .dmini,.hstart .ownc')].map(e => Math.round(e.getBoundingClientRect().top)));
+      const a = await page.evaluate(() => [...document.querySelectorAll('.hstart h1,.hstart .hero,.hstart .ownc')].map(e => Math.round(e.getBoundingClientRect().top)));
+      await page.waitForTimeout(500); const b = await page.evaluate(() => [...document.querySelectorAll('.hstart h1,.hstart .hero,.hstart .ownc')].map(e => Math.round(e.getBoundingClientRect().top)));
       ok(a.join() === b.join(), 'Start springt beim Nachladen ' + a + ' / ' + b);
       const pos = []; for (const t of ['start', 'learn', 'modes', 'community', 'start']) { await tap('#tabs [data-tab="' + t + '"]'); await page.waitForTimeout(300);
         pos.push(await page.evaluate(() => [Math.round(document.querySelector('header').getBoundingClientRect().top), Math.round(document.querySelector('#tabs').getBoundingClientRect().top), Math.round(document.querySelector('#rkb').getBoundingClientRect().top)].join('/'))); }

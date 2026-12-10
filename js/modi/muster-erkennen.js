@@ -94,7 +94,7 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
  };
  const verify=()=>{
   const z=Z(),n=z.labels.length,c=recogChk(P,R,m.z,m.sel); // Prüfung ohne Oberfläche, auch für den EW-Marathon (09.12.2026)
-  if(D&&D.mt)D.mt.tryR({z:m.z,sel:m.sel.slice()},m.tips,!c.k); // EW-Marathon: Antwort an den Server (wertet selbst)
+  if(D&&D.mt)D.mt.tryR({z:m.z,sel:m.sel.slice()},m.tips,!c.k,!c.k&&z.pats.length>1); // EW-Marathon: Antwort an den Server (wertet selbst); danach ggf. noch die Musterfrage
   if(c.k==='n')return render(fail('<p class="bad">Noch nicht ganz.</p><p>Die Zählweise '+z.name+' passt nicht zu diesem Chart. Zähle die großen Wendepunkte: Wie viele Wellen hat der Chart? Wähle dann eine andere Zählweise.</p>'));
   // Passt die Zählweise grundsätzlich? Geprüft an den echten Wendepunkten, bevor es um einzelne Punkte geht (Lenny, 26.10.2026)
   if(c.k==='zw')return render(fail('<p class="bad">Noch nicht ganz.</p><p>Die Zählweise '+z.name+' passt nicht zu diesem Chart. Achte auf den Aufbau der Wellen: Welche sind dreiteilig, welche fünfteilig? Wähle dann eine andere Zählweise.</p>'));
@@ -107,7 +107,7 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
    const rank=x=>({subs:300,struct:200,rules:100})[x.r.kind]+(x.r.f?x.r.f.length:0)-(x.Q===P?.5:0),bst=res.sort((a,b)=>rank(a)-rank(b))[0];
    fail('',bst.r.f&&bst.Q===P?{x:bst.r.f,w:lsWave(bst.r.f[0],P.key)}:{}); // Lernstand: Regeln nur, wenn sie zum generierten Muster gehören
    return tipUI(bst);}
-  m.done=true;m.ok=okQ;if(D&&D.mt){lsOk(m,{p:P.key});return render('<p class="ok">'+t('Regelkonform!')+'</p>')} // EW-Marathon: Punkte vom Server, keine Bonusfrage
+  m.done=true;m.ok=okQ;if(D&&D.mt){lsOk(m,{p:P.key});return bonus('<p class="ok">'+t('Regelkonform!')+'</p>')} // EW-Marathon: Punkte vom Server; Musterfrage wie im normalen Modus (seit 09.12.2026 abends)
   if(D)D.solvedNow(m.tips);const gain=Math.max(8,20-6*m.tips)-(m.failed?4:0);
   if(!m.failed)st.streak++;st.pts+=gain;stats();exSolved(P.key,m.tips,true);lsOk(m,{p:P.key});if(!D)pathMark('recog'); // Rang: Schwer bzw. Tagesaufgabe; Lernstand
   bonus('<p class="ok">Regelkonform! +'+gain+' Punkte</p>');
@@ -129,15 +129,20 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
  };
  // Bonusfrage: Welches Muster genau? Gibt es in der Zählweise nur ein Muster, ist es eindeutig: Bonus ohne Frage.
  // Ein falscher Bonus kostet keine Serie, die Zählung selbst war ja richtig.
- const bonus=head=>{const z=Z();
-  if(z.pats.length===1){st.pts+=10;stats();return end(head+'<p class="ok">Bonus +10: Die Zählweise '+z.name+' gehört nur zum Muster „'+PAT[z.pats[0]].title+'“.</p>',true)}
-  render(head+'<p><b>Bonusfrage (+10): Welches Muster genau?</b></p>'+z.pats.map(k=>'<button data-b="'+k+'">'+PAT[k].title+'</button>').join(''));
+ // EW-Marathon (MT): dieselbe Frage ohne Punkte im Text, die Antwort geht an den Server (a.b) und beendet die Runde; er rechnet sie in die Punkte ein.
+ const bonus=head=>{const z=Z(),MT=D&&D.mt;
+  if(z.pats.length===1){if(!MT){st.pts+=10;stats()}return end(head+'<p class="ok">'+(MT?t('Die Zählweise {0} gehört nur zum Muster „{1}“.',z.name,t(PAT[z.pats[0]].title)):'Bonus +10: Die Zählweise '+z.name+' gehört nur zum Muster „'+PAT[z.pats[0]].title+'“.')+'</p>',true)}
+  render(head+'<p><b>'+(MT?t('Welches Muster genau?'):'Bonusfrage (+10): Welches Muster genau?')+'</b></p>'+z.pats.map(k=>'<button data-b="'+k+'">'+PAT[k].title+'</button>').join(''));
   document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const Q=PAT[b.dataset.b],ok=m.ok.includes(Q);
-   if(ok){st.pts+=10;stats()}else lsRec({id:m.ls,p:P.key,g:Q.key}); // Lernstand: falsche Bonus-Antwort ist eine Verwechslung
-   end(head+(Q===P?'<p class="ok">Bonus richtig! +10 Punkte</p>':ok?'<p class="ok">Bonus richtig! +10 Punkte. Alternativ passt auch: '+P.title+'.</p><p>'+diffMsg(P,Q)+'</p>':'<p class="bad">Bonus leider falsch.</p><p>'+fitWhy(Q,fitPts(Q,R,m.sel),P)+'</p>'),ok);});
+   if(MT){document.querySelectorAll('[data-b]').forEach(x=>x.disabled=true);MT.tryR({z:m.z,sel:m.sel.slice(),b:Q.key},m.tips,true)}
+   else if(ok){st.pts+=10;stats()}
+   if(!ok)lsRec({id:m.ls,p:P.key,g:Q.key}); // Lernstand: falsche Bonus-Antwort ist eine Verwechslung
+   end(head+(MT?(ok?'<p class="ok">'+t('Muster richtig bestimmt.')+'</p>'+(Q===P?'':'<p>'+diffMsg(P,Q)+'</p>'):'<p class="bad">'+t('Muster leider falsch.')+'</p><p>'+fitWhy(Q,fitPts(Q,R,m.sel),P)+'</p>'):
+    Q===P?'<p class="ok">Bonus richtig! +10 Punkte</p>':ok?'<p class="ok">Bonus richtig! +10 Punkte. Alternativ passt auch: '+P.title+'.</p><p>'+diffMsg(P,Q)+'</p>':'<p class="bad">Bonus leider falsch.</p><p>'+fitWhy(Q,fitPts(Q,R,m.sel),P)+'</p>'),ok);});
  };
  // Erst am Ende verraten, welches Muster generiert wurde (sonst wäre die Bonusfrage vorweggenommen)
- const end=(html,bonusOk)=>{if(D)return D.finish({solved:true,bonus:bonusOk,tips:m.tips});
+ const end=(html,bonusOk)=>{if(D&&D.mt)return render(html); // EW-Marathon: „Generiert wurde“ und „Weiter“ zeigt der Marathon
+  if(D)return D.finish({solved:true,bonus:bonusOk,tips:m.tips});
   render(html+'<p>Generiert wurde: <b>'+P.title+'</b>. '+P.recog+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>recogHard())};
  fbReg({k:P.key,get:()=>({z:m.z,sel:m.sel.slice()}),set:a=>{m.z=a.z;m.sel=a.sel.slice();render()}, // Feedback (30.11.2026)
   txt:()=>m.z==null?'':ZW[m.z].name+': '+m.sel.map((i,k)=>L0(ZW[m.z].labels[k])+' Kerze '+i).join(', ')});

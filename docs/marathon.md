@@ -4,7 +4,11 @@ Wöchentlicher Wettbewerb mit Rangliste. Vorlage: Artboard „EW-Marathon“ auf
 
 ## Ablauf
 - Woche = ISO-Kalenderwoche nach deutscher Zeit (`2026-W50`), Wechsel Montag 0 Uhr (auch bei Zeitumstellung).
-- 4 Etappen, 12 Charts (`MT_CFG.etappen`): Muster erkennen Schwer (5), Fehler finden Schwer (3), Blitz-Erkennen Mittel (1), Wie geht es weiter? Leicht (3).
+- 4 Etappen, 12 Charts (`MT_CFG.etappen`): Muster erkennen Schwer (5), Fehler finden Schwer (3), Blitz-Erkennen Mittel (1 Runde = ein ganzer Durchgang mit 20 Charts), Wie geht es weiter? Leicht (3).
+- Seit 09.12.2026 abends (Lenny: „Die Etappen müssen genau wie die normalen Modi laufen“) nutzt jede Etappe den Ablauf des normalen Modus mit
+  Marathon-Einstellungen, keinen Nachbau: `recogHard` mit `D.mt` (samt „Welches Muster genau?“), `findSub` mit `FFPRE`/`FFMT` (samt „Das meinte ich“ und
+  „Lag daneben“), `blitz(opt, 'mittel')` mit `opt.mt` (20 Charts, Anzeigedauer wie Mittel, Wiederholungen nach Fehlern, Zusammenfassung; `ewmBlitz` entfällt),
+  `progn({mt})`. Ohne Marathon-Einstellung laufen die Modi unverändert. Weggelassen werden nur: Tutorial, „Abbrechen“, Punkte/Serie/Ränge des normalen Modus.
 - Alle Runden kommen aus dem Wochen-Seed: `mtGen(woche, i)` (Seed `EW-Marathon <Woche> #<i>`), im Browser und auf dem Server derselbe Code. Muster je Etappe verschieden.
 - Ein Versuch pro Woche (Konto bzw. Gast-Kennung). Vor jeder Etappe die Bereit-Seite (Pause beliebig lang, die Zeit zählt nur in den Runden).
 - Verlassen (Hauptmenü, „← Zurück“, Logo, Tab-Leiste, Rang-Symbol) während eines laufenden Marathons: Dialog „Marathon wirklich beenden? Ein Wiederbeitritt ist nicht
@@ -13,10 +17,12 @@ Wöchentlicher Wettbewerb mit Rangliste. Vorlage: Artboard „EW-Marathon“ auf
 
 ## Punkte (nur in `MT_CFG`, `js/marathon/wertung.js`)
 Muster erkennen 100, Fehler finden 150, Blitz 200, Wie geht es weiter? 80, höchstens 1390. Abzüge wie gewohnt (`mtPts`): Muster erkennen
-`100 × (max(8, 20 − 6 × Tipps) − 4 bei Fehlversuch) / 20`, Wie geht es weiter? `80 × (max(4, 10 − 3 × Tipps) − 2 bei Fehlversuch) / 10`, je bis zu 3 Versuche.
-Fehler finden Schwer: erkannt 150; nicht erkannt → nur „Nicht erkannt“ und „Das meinte ich“ (keine Lösung, kein „Gesucht war“, kein „Im Chart“, keine Musternamen
-an den Wellen), dann drei Regeln (richtige + zwei plausible falsche, zufällige Reihenfolge aus dem Seed): richtig 75, falsch 0, danach die Lösung. „Ich weiß nicht“ 0.
-Blitz: ein Versuch. Gesamt = Summe; Gleichstand → kürzere Gesamtzeit (Summe der Rundenzeiten, je höchstens 15 min).
+`100 × (max(8, 20 − 6 × Tipps) − 4 bei Fehlversuch + 10 bei richtig bestimmtem Muster) / 30` (Zählweise mit nur einem Muster: die 10 sind sicher;
+auf dem Server zweistufig: richtige Zählung → Runde `a = 'bonus'`, dann Antwort `b` = Muster), Wie geht es weiter? `80 × (max(4, 10 − 3 × Tipps) − 2 bei Fehlversuch) / 10`, je bis zu 3 Versuche.
+Fehler finden Schwer: erkannt 150; nicht erkannt → nur „Nicht erkannt“, „Das meinte ich“ und „Lag daneben“ (keine Lösung, kein „Gesucht war“, kein „Im Chart“, keine Musternamen
+an den Wellen), dann drei Regeln (richtige + zwei plausible falsche, zufällige Reihenfolge aus dem Seed): richtig 75, falsch 0, danach die Lösung. „Lag daneben“ 0 (wie im normalen Modus, danach die Lösung). „Ich weiß nicht“ 0.
+Blitz: ein Versuch, `200 × richtig beantwortete der 20 Charts / 20`; der Server spielt den Durchgang aus Seed und Antworten nach (`mtBzPlay`,
+Wiederholungen über `bzAgain` mit Zufall aus dem Seed), der Tempo-Bonus des normalen Modus entfällt (Zeiten im Browser sind nicht prüfbar). Gesamt = Summe; Gleichstand → kürzere Gesamtzeit (Summe der Rundenzeiten, je höchstens 15 min).
 
 ## Wertung auf dem Server
 - Edge Function `supabase/functions/marathon/index.ts` (Verify JWT aus). Aktionen `state`, `start`, `ready`, `open`, `try`, `quit`, `claim`. Der Browser schickt nur
@@ -44,7 +50,9 @@ Woche trägt `ewmClaimSoon` (aus `cmMeSave`) das Ergebnis ein. Hat das Konto die
   `mt_at` = einmal je Woche) → `push_queue` Art `mt` → `push-senden` (Text Deutsch/Englisch mit KW, Ziel `/?marathon=1`).
 
 ## Einstieg
-Hervorgehobene Kachel auf der Startseite (Handy unter der Tagesaufgabe, PC in der Mitte) mit „endet in X Tagen“ (`ewmTileHtml`), nur mit `CM_ON`.
+Seit 09.12.2026 abends Hauptteil des großen blauen Kastens oben auf der Startseite, zusammen mit der Tagesaufgabe (`ewmHeroHtml`, `heroHtml`, nur mit `CM_ON`):
+KW, Status (offen / läuft / gespielt mit Punkten und Platz), Countdown, Knopf „Mitmachen“ / „Weiterspielen“ / „Rangliste“. Platz und Teilnehmerzahl
+merkt sich der Browser nach dem Ergebnis (`waveChecker.marathon`, Felder `place`, `n`). Gestaltung: DESIGN.md, „Startseite“.
 Direkt: `?marathon=1`.
 
 ## Wochenwechsel zum Testen
@@ -52,9 +60,12 @@ Im SQL Editor von Supabase: `select public.marathon_shift(7);` (die Datenbank tu
 Abzeichen erscheinen). Zurück: `select public.marathon_shift(0);`. Die Function nimmt die Woche immer aus der Datenbank.
 
 ## Tests
-- `node tests/marathon-db.js` (ohne Browser, rund 3 s, 207 Prüfungen): Bündel aktuell, Woche, Seeds, Runden, Gast und Konto ganz durch, Punkte, Rangliste,
+- `node tests/marathon-db.js` (ohne Browser, rund 3–5 s, 247 Prüfungen; auch Musterfrage, ganzer Blitz-Durchgang): Bündel aktuell, Woche, Seeds, Runden, Gast und Konto ganz durch, Punkte, Rangliste,
   zweiter Versuch, zwei Konten gleiche Charts und Urteile, Gleichstand, Neuladen in Etappe 2, Beenden, manipulierte Punkte und RLS, Eintragen nach Anmeldung,
   Wochenwechsel mit Archiv und Abzeichen, Konto löschen.
-- `node tests/marathon.js` (Playwright, Handy 390 und PC, Deutsch und Englisch, rund 40 s, 92 Prüfungen): Kachel, Start, Bereit-Seiten, alle 12 Runden mit
+- `node tests/marathon.js` (Playwright, Handy 390 und PC, Deutsch und Englisch, rund 135 s, 160 Prüfungen): Vergleich jeder Etappe mit dem normalen Modus
+  (gleiche Schritte: Zählweisen, Prüfen, Musterfrage; Welle, Freitext, „Das meinte ich“/„Lag daneben“; Blitz-Kopf mit Stufe, 20 Charts, Anzeigedauer,
+  vier Antworten; Zählweisen, Prüfen, vorgegebene Zählung über den ganzen Verlauf in einer Größe), Kasten auf der Startseite, Start, Bereit-Seiten, alle 12 Runden mit
   echten Tipps, Fehler finden (erkannt, nicht erkannt + richtige bzw. falsche Auswahl, vorher keine Lösung), Neuladen in Etappe 2, Dialog, zweiter Versuch,
   Gast mit gestrichelter Zeile und Eintrag nach der Anmeldung, Beenden, Teilen, Wochenwechsel mit Archiv und Abzeichen.
+- `node tests/startseite-marathon.js` (Playwright, PC/Handy × Deutsch/Englisch × offen/gespielt, rund 14 s): ein Kasten, Lage, getrennte Zeilen, Texte.

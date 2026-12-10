@@ -8,7 +8,7 @@ const MT_CFG={
  pkt:{recog:100,find:150,blitz:200,progn:80},                              // Punkte je richtiger Runde
  etappen:[{m:'recog',n:5},{m:'find',n:3},{m:'blitz',n:1},{m:'progn',n:3}], // Reihenfolge der Etappen, Runden je Etappe
  versuche:3,          // Muster erkennen und Wie geht es weiter?: höchstens 3 Prüfungen je Runde, die dritte falsche beendet die Runde
- blitzS:4,            // Blitz: Anzeige des Charts in Sekunden (wie Blitz-Erkennen Mittel)
+ blitzLv:'mittel',    // Blitz: ein ganzer Durchgang (BZN Charts) mit den Zeitregeln dieser Stufe (BZLV), seit 09.12.2026 abends; vorher 1 Chart, 4 s
  rundeMaxMs:15*60000, // Zeit je Runde höchstens (Neuladen mitten in der Runde, Pause im offenen Fenster)
  zone:'Europe/Berlin' // Woche = Montag 0 Uhr bis Montag 0 Uhr deutscher Zeit
 };
@@ -40,12 +40,21 @@ function mtKeys(wk,s){return mtShuf(Object.keys(PAT).filter(k=>!PAT[k].noRecog),
 function mtGen(wk,i){const x=MT_LIST[i];if(!x)return null;const ks=mtKeys(wk,x.s),key=ks[x.j%ks.length],P=PAT[key],seed='EW-Marathon '+wk+' #'+i;
  return mtWith(seed,()=>{
   if(x.m==='recog')return{...x,wk,key,P,R:makeRound(P,null)};
-  if(x.m==='blitz'){const R=makeRound(P,null),r=mtRng(seed+' Antworten'),all=Object.keys(PAT).filter(k=>!PAT[k].noRecog),o=[key],pa=bzPartners(key);
-   if(pa.length)o.push(pa[Math.floor(r()*pa.length)]);mtShuf(all,r).forEach(k=>o.length<4&&!o.includes(k)&&o.push(k)); // richtig, ein Verwechslungspartner, Rest zufällig
-   return{...x,wk,key,P,R,ans:mtShuf(o,r)}}
+  if(x.m==='blitz'){const X={...x,wk,key:null,P:null,seed,pool:Object.keys(PAT).filter(k=>!PAT[k].noRecog)};X.q0=mtBzQ(X);return X}
   if(x.m==='find'){const G=ffGen(key,null);return{...x,wk,key,P:G.P,R:G.R,G,opts:mtFindOpts(G,mtRng(seed+' Auswahl'))}}
   if(x.m==='progn'){const R=pgData(P),cuts=P.waves.length===5?[2,3,4]:[2],cut0=cuts[Math.floor(Math.random()*cuts.length)];return{...x,wk,key,P,R,cut0}}
  })}
+// Blitz im Marathon = ein ganzer Durchgang wie Blitz-Erkennen (BZN Charts, alle Muster). Folge, Charts, Antworten und Wiederholungen hängen nur am
+// Wochen-Seed und an den Antworten: der Server spielt den Durchgang mit mtBzPlay genau so nach, wie ihn der Browser (blitz mit opt.mt) gezeigt hat.
+function mtBzQ(X){const r=mtRng(X.seed+' Folge'),q=[],pool=X.pool;for(let j=0;j<BZN;j++){let k;do k=pool[Math.floor(r()*pool.length)];while(pool.length>1&&k===q[j-1]);q.push(k)}return q}
+// Chart j mit Muster key: richtig, ein Verwechslungspartner (falls es einen gibt), Rest zufällig (wie im normalen Modus)
+function mtBzChart(X,j,key){const s=X.seed+' Chart '+j+' '+key,R=mtWith(s,()=>makeRound(PAT[key],null)),r=mtRng(s+' Antworten'),o=[key],pa=bzPartners(key);
+ if(pa.length)o.push(pa[Math.floor(r()*pa.length)]);mtShuf(X.pool,r).forEach(k=>o.length<4&&!o.includes(k)&&o.push(k));return{key,P:PAT[key],R,ans:mtShuf(o,r)}}
+// Durchgang nachspielen: sels = gewählte Muster der Reihe nach. n = richtige Antworten
+function mtBzPlay(X,sels){const q=mtBzQ(X),forced=new Set();let n=0;sels=Array.isArray(sels)?sels.slice(0,BZN):[];
+ for(let j=0;j<BZN;j++){const C=mtBzChart(X,j,q[j]),sel=String(sels[j]||''),ok=C.ans.includes(sel)&&(sel===C.key||!misfit(PAT[sel],C.R));
+  if(ok)n++;else bzAgain(q,forced,j,C.key,mtRng(X.seed+' Wiederholung '+j))}
+ return{n,all:sels.length===BZN}}
 // „Fehler finden“ nach „Das meinte ich“: 3 Regeln zur Auswahl, die gesuchte und 2 plausible falsche (zuerst Regeln derselben Welle, dann
 // andere des Musters samt Subwellen-Regeln aus SR, falls das Muster wenige hat), zufällige Reihenfolge
 function mtFindOpts(G,r){const id=G.id,near=[...new Set(G.all.filter(x=>x.id!==id&&(G.inv.includes(x.wave)||x.wave==='*')).map(x=>x.id))],
@@ -53,17 +62,21 @@ function mtFindOpts(G,r){const id=G.id,near=[...new Set(G.all.filter(x=>x.id!==i
  return mtShuf([id].concat(w),r)}
 
 // Antwort a zur Runde X prüfen (X aus mtGen). Rückgabe {ok}; bei „Fehler finden“ außerdem w (Welle stimmt)
-// recog: a = {z, sel}; blitz: a = {sel}; progn: a = {ch, pts}; find: a = {w, txt} bzw. nach „Das meinte ich“ a = {pick}
+// recog: a = {z, sel} bzw. mit Musterfrage a = {z, sel, b}; blitz: a = {sels}; progn: a = {ch, pts}; find: a = {w, txt} bzw. nach „Das meinte ich“ a = {pick}
+// recog (seit 09.12.2026 abends wie im normalen Schwer-Modus): nach der regelkonformen Zählung „Welches Muster genau?“; single = die Zählweise hat nur
+// ein Muster (dann ist die Frage beantwortet). Mit b: ok = Zählung regelkonform und b eines der Muster, zu denen sie passt.
 function mtJudge(X,a){a=a||{};
- if(X.m==='recog')return{ok:!recogChk(X.P,X.R,a.z,a.sel).k};
- if(X.m==='blitz')return{ok:X.ans.includes(a.sel)&&(a.sel===X.key||!misfit(PAT[a.sel],X.R))};
+ if(X.m==='recog'){const c=recogChk(X.P,X.R,a.z,a.sel);if(c.k)return{ok:false};if('b' in a)return{ok:c.okQ.some(Q=>Q.key===a.b)};return{ok:true,single:ZW[a.z].pats.length===1}}
+ if(X.m==='blitz'){const r=mtBzPlay(X,a.sels);return{ok:r.all&&r.n>0,n:r.all?r.n:0}}
  if(X.m==='progn')return{ok:!!(a.ch&&typeof a.ch==='object'&&Array.isArray(a.pts)&&pgLeichtOk(X.P,X.R,X.cut0,a.ch,a.pts).ok)};
  if(X.m==='find'){if('pick' in a)return{ok:X.opts.includes(a.pick)&&a.pick===X.G.id};const r=ffHardOk(X.G,a.w,a.txt);return{ok:r.recog,w:r.wOk}}
  return{ok:false}}
-// Punkte einer Runde: r = {ok, tips, fails (Fehlversuche davor), half („Fehler finden“ nach „Das meinte ich“)}.
-// Tipps und Fehlversuche ziehen ab wie im normalen Spiel (Muster erkennen 20 → 100, Wie geht es weiter? 10 → 80), Bonusfragen gibt es nicht.
+// Punkte einer Runde: r = {ok, tips, fails (Fehlversuche davor), half („Fehler finden“ nach „Das meinte ich“), bonus (Muster erkennen: Muster richtig
+// bestimmt), n (Blitz: richtige von BZN)}. Wie im normalen Spiel, umgerechnet: Muster erkennen 20 − 6 je Tipp − 4 nach Fehlversuch + 10 Musterfrage = 30 → 100,
+// Wie geht es weiter? 10 → 80, Blitz 200 × Anteil richtiger Antworten.
 function mtPts(m,r){if(!r||!r.ok)return 0;const B=MT_CFG.pkt[m],t=Math.max(0,Math.min(3,r.tips|0));
- if(m==='recog')return Math.round(B*(Math.max(8,20-6*t)-(r.fails?4:0))/20);
+ if(m==='recog')return Math.round(B*(Math.max(8,20-6*t)-(r.fails?4:0)+(r.bonus?10:0))/30);
+ if(m==='blitz')return Math.round(B*Math.max(0,Math.min(BZN,r.n|0))/BZN);
  if(m==='progn')return Math.round(B*(Math.max(4,10-3*t)-(r.fails?2:0))/10);
  if(m==='find')return r.half?Math.round(B/2):B;
  return B}

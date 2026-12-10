@@ -22,7 +22,7 @@ function bauen() {
     'const window={},document={addEventListener(){},querySelector(){return null},querySelectorAll(){return[]}},addEventListener=()=>{},navigator={},localStorage={getItem(){return null},setItem(){}};\n' +
     'const LANG="de",t=(s,...a)=>String(s).replace(/\\{(\\d+)\\}/g,(m,i)=>a[i]),tx=s=>s,esc=s=>String(s);\n';
   const body = pre + lines.join('\n') + '\n' + FILES.map(f => '// ---- ' + f + '\n' + rd(f)).join('\n;\n') +
-    '\n;FFJ=FFJ_DATA;\nreturn{MT_CFG,MT_LIST,MT_N,MT_MAX,mtWeek,mtWeekAdd,mtGen,mtJudge,mtPts,PAT};\n';
+    '\n;FFJ=FFJ_DATA;\nreturn{MT_CFG,MT_LIST,MT_N,MT_MAX,mtWeek,mtWeekAdd,mtGen,mtJudge,mtPts,PAT,BZN,mtBzQ,mtBzChart,mtBzPlay,bzAgain,mtRng,misfit};\n';
   const ffj = JSON.parse(rd('fehler-schluesselwoerter.json'));
   return A + ' (automatisch erzeugt von tools/marathon-logik.js, nicht von Hand ändern)\n' +
     '// SRC = Code der App (Regeln, Generator, Prüfungen), FFJ = fehler-schluesselwoerter.json. Neue Instanz: new Function("FFJ_DATA", SRC)(FFJ)\n' +

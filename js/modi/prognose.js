@@ -45,7 +45,8 @@ function progn(arg,lvl){
  // Ansicht: W×H in Bildschirmpixeln, BW Pixel je Kerze, tf Stunden je Kerze, sc = wie weit der Chart nach links geschoben ist.
  // Die Zukunftszone endet bei Stunde ZE: Platz für gut das Anderthalbfache des echten Rests, mindestens die halbe Musterlänge.
  const mob=innerWidth<=600,TP=IMG?54:26,BP=IMG?26:30; /* Bild: unten ein Streifen zum Strecken/Stauchen (24.11.2026) */let BW=5,ZE=IMG?c0:c0+Math.round(Math.max(1.6*(N-c0),.5*(N-R.mp[0])));
- const pat=R.pr.slice(R.mp[0],c0+1),patLo=Math.min(...pat),patHi=Math.max(...pat),patRg=patHi-patLo; // sichtbarer Teil des Musters
+ const s0=CNT&&R.ctx?R.ctx.mp[0]:R.mp[0]; // Leicht: ab dem Start der Vorgeschichte (seit 09.12.2026 ganz gezählt)
+ const pat=R.pr.slice(s0,c0+1),patLo=Math.min(...pat),patHi=Math.max(...pat),patRg=patHi-patLo; // sichtbarer Teil des Musters
  let W=0,H=0,sc=null,tf=24,yr=[0,1],fbLast,peek=null,FRVIS={}; // FRVIS: Sichtbarkeit je Zählung beim letzten Zeichnen (Test)
  const size=()=>{W=Math.max(280,$('#pgc').clientWidth);if(!H&&IMG){const ph=W*IMG.h/IMG.w; /* Bild füllt die Fläche (25.11.2026) */H=TP+BP+Math.round(Math.max(220,Math.min(ph,mob?innerHeight*.6:Math.min(700,innerHeight*.68))))} // Bild: Höhe nach Seitenverhältnis
   if(!H)H=mob?Math.max(340,Math.round(innerHeight*.52)):Math.max(380,Math.min(620,Math.round(innerHeight*.58)))};
@@ -53,7 +54,7 @@ function progn(arg,lvl){
  const half=()=>(mob?.5:.45)*W,clampSc=x=>IMG?Math.max(0,Math.min(IMG.w*BW-W,x)) /* Bild: Kanten nie in der Fläche */:Math.max(-Math.max(EP,W/2-BW/2),Math.min(Math.max(0,(ZE+.5)*BW/tf-W/2),x)) /* seit 13.11.2026: jede Kerze lässt sich bis in die Mitte wischen */,homeSc=()=>clampSc((c0+.5)*BW/tf-half()); // Grundstellung: Ende des Verlaufs etwa in der Mitte
  // Ansicht je Zeiteinheit (seit 12.11.2026, Lenny): VW[tf] = {BW, sc, yr}. Die Preisachse ist fest (ganzes Muster + Luft für die Prognose)
  // und ändert sich nur durch Zoom oder wenn ein Punkt an den Rand gesetzt bzw. gezogen wird (grow). Wischen ändert den Maßstab nie.
- const VW={},tA=Math.max(0,R.mp[0]-Math.round(.04*(c0-R.mp[0]))); // tA: linker Rand der Start-Ansicht, kurz vor dem Muster
+ const VW={},tA=Math.max(0,s0-Math.round(.04*(c0-s0))); // tA: linker Rand der Start-Ansicht, kurz vor dem Muster (Leicht: vor der Vorgeschichte)
  // Bild (25.11.2026, Lenny): Die Startansicht füllt die Chartfläche ganz aus (Breite W, Höhe von TP bis H-BP; nur bei sehr hohen bzw. flachen Bildern
  // leicht gestreckt). Kleiner geht es nicht, verschieben nur, wo durch Zoom bzw. Strecken mehr Bild da ist; die Bildkanten rutschen nie in die Fläche.
  const imFit=()=>W/IMG.w; // Bildschirmpixel je Bildspalte in der Startansicht
@@ -331,16 +332,11 @@ function progn(arg,lvl){
   const upAt=(i,list)=>{const p=list[i].p,a=list[i-1],b=list[i+1];return a?p>=a.p:(b?p>b.p:true)};
   const dot=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="2.5" fill="var(--mut)"/>'; // Start einer Zählung bzw. zu schmale Welle: nur ein kleiner Marker
   if(m.shown)for(let k=cut0+1;k<R.mp.length;k++){const i=R.mp[k],up=R.pr[i]>=R.pr[R.mp[k-1]];lab(X(i),Y(R.pr[i]),up,pgLab(P.key,k),'fill:var(--mut)',1)}
-  if(CNT){ // gezählter sichtbarer Teil: Ebene 1 im Kreis, darunter Ebenen 2 und 3 je nach Zeiteinheit. Start (0) nur als Marker.
-   const L=CNT.t.map((t,k)=>({t,p:CNT.p[k]}));L.forEach((q,k)=>{const up=upAt(k,L);if(!k){s+=dot(X(q.t),Y(q.p));return}lab(X(q.t),Y(q.p),up,pgLab(CNT.key0,k),'',1,'t'+q.t,9,undefined,undefined,1)});
-   // Sichtbarkeit je Zählung (Gruppe g), nicht je Label: alle Labels einer Unterteilung erscheinen gemeinsam, sobald ihre Wellen im
-   // Schnitt breit genug sind. So folgt z. B. die (5) auf demselben Pivot wie ① derselben Regel wie (1) bis (4).
-   const G={};CNT.sub.forEach(q=>{const o=G[q.g]=G[q.g]||{n:0,t0:q.t0,t1:q.t0,ps:[]};o.n++;o.t1=Math.max(o.t1,q.t);o.ps.push(q)});
-   Object.values(G).forEach(o=>o.ps.sort((a,b)=>a.t-b.t));
-   const upMain={};L.forEach((q,k)=>upMain[q.t]=upAt(k,L));
-   CNT.sub.forEach(q=>{const o=G[q.g],big=(o.t1-o.t0)/o.n*BW/tf>=(q.lev===2?20:16);
-    if(!big){s+=dot(X(q.t),Y(q.p));return}const j=o.ps.indexOf(q),nb=o.ps[j-1]||o.ps[j+1],up=upMain[q.t]!==undefined?upMain[q.t]:(!nb||(o.ps[j-1]?q.p>=nb.p:q.p>nb.p));
-    lab(X(q.t),Y(q.p),up,q.l,LFZ(q.lev),0,'t'+q.t,6-q.lev,[8,16],undefined,q.lev)})}
+  if(CNT){ // gezählter sichtbarer Teil (seit 09.12.2026, Lenny): nur die Primärebene, eine Wellengröße (im Kreis), über den ganzen Verlauf:
+   // erst die Vorgeschichte (R.ctx, z. B. ①–⑤ vor einer Korrektur), dann das Muster bis zum Schnitt. Keine Labels der Subwellen. Start nur als Marker.
+   const H=R.ctx?R.ctx.mp.map((t,k)=>({t,p:R.pr[t],l:k?pgLab(R.ctx.key,k):null})):[{t:CNT.t[0],p:CNT.p[0],l:null}];
+   const L=H.concat(CNT.t.slice(1).map((t,k)=>({t,p:CNT.p[k+1],l:pgLab(CNT.key0,k+1)})));
+   L.forEach((q,k)=>{if(!q.l){s+=dot(X(q.t),Y(q.p));return}lab(X(q.t),Y(q.p),upAt(k,L),q.l,'',1,'t'+q.t,9,undefined,undefined,1)})}
    else if(FR){ // Schwer: frei gesetzte Punkte; Fehler rot, ausgewählter Punkt mit Ring.
     // Wellengröße (lev) je Zählung steht fest (FR.cm). Sichtbarkeit je Zählung: alle Labels einer Zählung oder keins (laufende und
     // ausgewählte Zählung immer). Gemeinsame Pivots: größte Welle außen.
@@ -993,7 +989,7 @@ function progn(arg,lvl){
   // angenommen: das Muster, zu dem die Planung passt (das generierte, wenn es passt). Die Grenzlinien gehören zu diesem Muster.
   const Q=(ok.find(x=>x.Q===P)||ok[0]).Q,v=norm(Q,mp);m.lines=lines(Q,mp,gs);
   const h=hints(Q,v,gs),gain=Math.max(4,10-3*m.tips)-(m.failed?2:0),bF=h.inR?5:0,bC=m.chErr?0:5;
-  if(MT){m.done=true;lsOk(m,{p:P.key});return render('<p class="ok">'+t('Regelkonform!')+'</p><p>Deine Fortsetzung passt zum Muster <b>'+Q.title+'</b>. Generiert wurde übrigens: '+P.title+'.</p>'+h.html+plan(Q,v))} // EW-Marathon: Punkte vom Server
+  if(MT){m.done=true;lsOk(m,{p:P.key});return render('<p class="ok">'+t('Regelkonform!')+'</p><p>Deine Fortsetzung passt zum Muster <b>'+Q.title+'</b>. Generiert wurde übrigens: '+P.title+'.</p>'+h.html+plan(Q,v)+(m.lines.length?'<p class="mut">Gestrichelte Linien: Grenzen aus den harten Regeln des Musters „'+Q.title+'“.</p>':''))} // EW-Marathon: Punkte vom Server; sonst wie im normalen Modus
   m.done=true;if(!m.failed)st.streak++;st.pts+=gain+bF+bC;stats();exSolved(key,m.tips);lsOk(m,{p:P.key});pathMark('progn'); // zählt für die Ränge und den Lernstand
   render('<p class="ok">Regelkonform! +'+gain+' Punkte</p><p>Deine Fortsetzung passt zum Muster <b>'+Q.title+'</b>. Generiert wurde übrigens: '+P.title+'.</p>'+
    (bF?'<p class="ok">Bonus +5: Keine Warnsignale, alle gezeichneten Wellen liegen in den Faustregel-Bereichen.</p>':'')+(bC?'<p class="ok">Bonus +5: Zählweise aller Wellen beim ersten Versuch passend.</p>':'')+

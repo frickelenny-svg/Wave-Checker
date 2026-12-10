@@ -47,7 +47,7 @@ const ROOT = path.join(__dirname, '..');
   // richtige Antwort je Runde
   const truth = (wk, i) => { const X = L.mtGen(wk, i);
     if (X.m === 'recog') { for (let z = 0; z < 20; z++) if (L.mtJudge(X, { z, sel: X.R.piv }).ok) return { z, sel: X.R.piv }; return null; }
-    if (X.m === 'blitz') return { sel: X.key };
+    if (X.m === 'blitz') return { sels: X.q0.slice() }; // ganzer Durchgang, alle richtig (ohne Fehler keine Wiederholungen)
     if (X.m === 'progn') { const ch = {}, pts = [];
       for (let k = X.cut0 + 1; k < X.P.labels.length; k++) { ch[k] = L.PGKOF[X.R.tree.kids[k - 1].key]; X.R.piv.filter(q => q.lev === 2 && q.w1 === k).sort((a, b) => a.t - b.t).forEach(q => pts.push({ x: q.t, p: q.p })); }
       return { ch, pts }; }
@@ -66,7 +66,13 @@ const ROOT = path.join(__dirname, '..');
   const T = L.MT_LIST.map(x => truth(WK, x.i));
   ok(T.every((a, i) => a || L.MT_LIST[i].m === 'find'), 'richtige Antworten gefunden');
 
-  // Lauf ganz durchspielen; plan[i] = 'ok' | 'tip1' | 'fail1' | 'f' (3× falsch) | 'meinte' | 'meinteF' | 'skip'
+  // Blitz-Durchgang mit Fehlern: jede vierte Antwort falsch (ein angebotenes Muster, das nicht passt); Folge mit Wiederholungen wie im Browser nachspielen
+  const bzMixed = X => { const q = L.mtBzQ(X), forced = new Set(), sels = []; let n = 0;
+    for (let j = 0; j < L.BZN; j++) { const Ch = L.mtBzChart(X, j, q[j]), bad = j % 4 === 0 && Ch.ans.find(k => k !== Ch.key && L.misfit(L.PAT[k], Ch.R));
+      if (bad) { sels.push(bad); L.bzAgain(q, forced, j, Ch.key, L.mtRng(X.seed + ' Wiederholung ' + j)); } else { sels.push(Ch.key); n++; } }
+    return { sels, n }; };
+  // Lauf ganz durchspielen; plan[i] = 'ok' | 'tip1' | 'fail1' | 'f' (3× falsch) | 'meinte' | 'meinteF' | 'skip' | 'bonusF' (Muster erkennen: Musterfrage falsch)
+  // | 'mix' (Blitz: jede vierte Antwort falsch). Muster erkennen: nach der Zählung „Welches Muster genau?“ (a.b), richtig = generiertes Muster
   const play = async (uid, plan, opt = {}) => {
     const out = { pts: [] };
     for (const x of L.MT_LIST) {
@@ -75,7 +81,7 @@ const ROOT = path.join(__dirname, '..');
       let r = await call(uid, { action: 'open', i: x.i }); ok(r.status === 200, 'Runde ' + x.i + ' öffnen: ' + r.status + ' ' + JSON.stringify(r.body.error));
       CLK += 10000 + x.i * 1000 + (opt.slow || 0);
       const p = plan[x.i] || 'ok', A = T[x.i], X = L.mtGen(WK, x.i);
-      const wrong = x.m === 'recog' ? { z: A.z, sel: A.sel.map((v, k) => k === 2 ? v + 9 : v) } : x.m === 'blitz' ? { sel: X.ans.find(k => k !== X.key && L.mtJudge(X, { sel: k }).ok === false) }
+      const wrong = x.m === 'recog' ? { z: A.z, sel: A.sel.map((v, k) => k === 2 ? v + 9 : v) } : x.m === 'blitz' ? { sels: [] }
         : x.m === 'progn' ? { ch: A.ch, pts: A.pts.slice().reverse() } : null;
       if (x.m === 'find') {
         if (p === 'skip') r = await call(uid, { action: 'try', i: x.i, a: { skip: true } });
@@ -88,7 +94,11 @@ const ROOT = path.join(__dirname, '..');
         if (p === 'tip1') r = await call(uid, { action: 'try', i: x.i, a: A, tips: 1 });
         else if (p === 'fail1') { r = await call(uid, { action: 'try', i: x.i, a: wrong }); ok(r.body.verdict && !r.body.verdict.ok && !r.body.verdict.done, 'Fehlversuch zählt, Runde läuft weiter'); r = await call(uid, { action: 'try', i: x.i, a: A }); }
         else if (p === 'f') { for (let k = 0; k < (x.m === 'blitz' ? 1 : 3); k++) r = await call(uid, { action: 'try', i: x.i, a: wrong }); }
+        else if (p === 'mix') { const M = bzMixed(X); out.bzn = M.n; r = await call(uid, { action: 'try', i: x.i, a: { sels: M.sels } }); ok(r.body.verdict && r.body.verdict.n === M.n, 'Blitz mit Fehlern: ' + M.n + ' richtig, Server ' + (r.body.verdict && r.body.verdict.n)); }
         else r = await call(uid, { action: 'try', i: x.i, a: A, points: 99999, p: 99999 }); // Punkte im Körper werden nicht beachtet
+        if (x.m === 'recog' && r.body.verdict && r.body.verdict.ok && !r.body.verdict.done) { // Musterfrage
+          ok(r.body.verdict.bonus === true && !JSON.stringify(r.body).includes(X.P.key + '"'), 'Musterfrage offen, ohne Lösung');
+          r = await call(uid, { action: 'try', i: x.i, a: { b: p === 'bonusF' ? ['imp', 'zig', 'fr', 'fe', 'fru', 'dl', 'db', 'de', 'trk', 'tre'].find(k => !L.mtJudge(X, { ...A, b: k }).ok && L.PAT[k].labels.length === X.P.labels.length) : X.P.key } }); }
       }
       ok(r.status === 200 && r.body.verdict && r.body.verdict.done, 'Runde ' + x.i + ' (' + x.m + ', ' + p + ') fertig: ' + JSON.stringify(r.body).slice(0, 300));
       out.pts.push(r.body.verdict ? r.body.verdict.p : null); out.last = r.body;
@@ -119,12 +129,15 @@ const ROOT = path.join(__dirname, '..');
   // ---- 3) Konto ganz durch mit Tipps, Fehlversuchen, falscher Auswahl, Blitz falsch
   const anna = await acct('anna@x.de', 'Anna_W'), ben = await acct('ben@x.de', 'WaveHunter'), cara = await acct('cara@x.de', 'Cara'), dirk = await acct('dirk@x.de', 'Dirk');
   r = await call(anna, { action: 'start' }); ok(r.status === 200 && r.body.run.guest === false, 'Konto startet');
-  const planA = { 0: 'tip1', 1: 'fail1', 2: 'f', 5: 'meinte', 6: 'meinteF', 7: 'skip', 8: 'f', 9: 'tip1', 10: 'fail1' };
+  const planA = { 0: 'tip1', 1: 'fail1', 2: 'f', 3: 'bonusF', 5: 'meinte', 6: 'meinteF', 7: 'skip', 8: 'mix', 9: 'tip1', 10: 'fail1' };
   const a1 = await play(anna, planA);
-  const expA = [70, 80, 0, 100, 100, 75, 0, 0, 0, 56, 64, 80];
+  // Muster erkennen (20 − 6 je Tipp − 4 nach Fehlversuch + 10 Musterfrage) / 30 × 100; Blitz 200 × richtige / 20
+  const expA = [80, 87, 0, 67, 100, 75, 0, 0, Math.round(200 * a1.bzn / 20), 56, 64, 80], sumA = expA.reduce((a, b) => a + b, 0);
+  ok(a1.bzn > 10 && a1.bzn < 20, 'Blitz mit Fehlern: ' + a1.bzn + ' von 20');
+  { const X8 = L.mtGen(WK, 8); ok(!L.mtJudge(X8, { sels: X8.q0.slice(0, 19) }).ok && L.mtJudge(X8, { sels: X8.q0 }).n === 20, 'Blitz: unvollständiger Durchgang zählt nicht, vollständig 20 von 20'); }
   ok(JSON.stringify(a1.pts) === JSON.stringify(expA), 'Konto: Punkte je Runde ' + a1.pts + ' erwartet ' + expA);
   let B = await D.rpc(anna, 'marathon_board', {});
-  ok(B.n === 1 && B.rows[0].name === '@Anna_W' && B.rows[0].points === 625 && B.me && B.me.place === 1 && B.live === true, 'Rangliste mit @Name: ' + JSON.stringify(B));
+  ok(B.n === 1 && B.rows[0].name === '@Anna_W' && B.rows[0].points === sumA && B.me && B.me.place === 1 && B.live === true, 'Rangliste mit @Name: ' + JSON.stringify(B));
   r = await call(anna, { action: 'start' }); ok(r.status === 409, 'Konto: zweiter Versuch verhindert');
 
   // ---- 4) zwei Konten, dieselben Charts: gleiche Antwort, gleiches Urteil; Gleichstand → kürzere Zeit vorne
@@ -156,9 +169,11 @@ const ROOT = path.join(__dirname, '..');
 
   // ---- 7) Manipulation
   await call(dirk, { action: 'start' }); await call(dirk, { action: 'ready', stage: 0 }); await call(dirk, { action: 'open', i: 0 });
+  r = await call(dirk, { action: 'try', i: 0, a: { b: L.mtGen(WK, 0).P.key } }); ok(r.status === 409, 'Musterfrage vor der regelkonformen Zählung abgelehnt');
   r = await call(dirk, { action: 'try', i: 0, a: { z: T[0].z, sel: T[0].sel.map(v => v + 30) }, points: 5000, verdict: { ok: true } });
   ok(r.body.verdict && !r.body.verdict.ok && r.body.run.points === 0, 'falsche Antwort mit Punkten im Körper: 0 Punkte');
-  r = await call(dirk, { action: 'try', i: 0, a: T[0], tips: -5 }); ok(r.body.verdict.p === 80, 'negative Tipps zählen nicht (1 Fehlversuch: 80): ' + r.body.verdict.p);
+  r = await call(dirk, { action: 'try', i: 0, a: T[0], tips: -5 }); if (!r.body.verdict.done) r = await call(dirk, { action: 'try', i: 0, a: { b: L.mtGen(WK, 0).P.key } });
+  ok(r.body.verdict.p === 87, 'negative Tipps zählen nicht (1 Fehlversuch, Musterfrage richtig: 87): ' + r.body.verdict.p);
   r = await call(dirk, { action: 'try', i: 0, a: T[0] }); ok(r.status === 409, 'gelöste Runde nicht noch einmal');
   await rej(D.rpc(dirk, 'mt_srv_save', { p_id: (await q('select id from marathon_runs where user_id = $1', [dirk]))[0].id, p_stage: 4, p_ready: false, p_rounds: '[]', p_state: 'done', p_points: 9999, p_time: 1 }), 'permission', 'Konto darf mt_srv_save nicht aufrufen');
   await rej(D.as(dirk, tx => tx.query("insert into marathon_results (week, user_id, points, time_ms, finished_at) values ($1, $2, 9999, 1, now())", [WK, dirk])), '', 'direkt in die Rangliste schreiben abgelehnt');
@@ -179,7 +194,7 @@ const ROOT = path.join(__dirname, '..');
   // zweiter Gast, später fertig: Konto Anna hat schon ein früheres Ergebnis → das erste zählt
   const gast2 = await D.user(true); await call(gast2, { action: 'start' }); const g2 = await play(gast2, {});
   r = await call(anna, { action: 'claim', claim: g2.last.run.claim });
-  ok(r.status === 200 && r.body.result.points === 625, 'Konto mit Ergebnis: das erste zählt (' + JSON.stringify(r.body.result) + ')');
+  ok(r.status === 200 && r.body.result.points === sumA, 'Konto mit Ergebnis: das erste zählt (' + JSON.stringify(r.body.result) + ')');
   // Gast läuft noch: nicht eintragbar
   const gast3 = await D.user(true); await call(gast3, { action: 'start' });
   const c3 = (await q('select claim from marathon_runs where user_id = $1', [gast3]))[0].claim;

@@ -13,7 +13,7 @@
 //     Hineinzoomen eine; ganz hineingezoomt an der feinsten Zählung sind alle Größen zu sehen.
 //  6) Kontrast Schrift/Füllung ≥ 4,5:1 für alle Größen (Chart und Legende), Füllfarben laut DESIGN.md.
 //  7) Legende: sechs Einträge „① sehr groß · (1) groß · 1 mittel · ⓘ klein · (i) sehr klein · i kleinste“; Handy eingeklappt, Tipp klappt auf; iPad/PC offen.
-//  8) Leicht: Labels der Größe 2 und 3 großgeschrieben, Prognose-Punkte (A)/(B)/(C).
+//  8) Leicht: nur die Primärebene (seit 09.12.2026 keine Labels der Größe 2 und 3), Prognose-Punkte (A)/(B)/(C).
 //  Keine Fehler in der Konsole.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -211,8 +211,8 @@ async function szenarien(page, name, ok) {
     // 8) Leicht: Großschreibung
     const lt = await page.evaluate(() => { progn('zig', 'leicht'); PGS.setTf(1); const o = { 2: [], 3: [] }; for (let k = 0; k < 6; k++) { PGS.zoom(1.5, 200, 200); PGS.show(PGS.R.mp[1]); document.querySelectorAll('#svg text.lab').forEach(e => { const m = e.getAttribute('class').match(/wt([23])/); if (m) o[m[1]].push(e.textContent); }); }
       return { o, pk: PGK.ABC.l.join(' ') }; });
-    ok(lt.o[2].length && lt.o[2].every(t => /^\([0-9A-Z]\)$/.test(t)), name + ' Leicht: Größe 2 ' + [...new Set(lt.o[2])].join(' '));
-    ok(lt.o[3].every(t => /^[0-9A-Z]$/.test(t)), name + ' Leicht: Größe 3 ' + [...new Set(lt.o[3])].join(' '));
+    // seit 09.12.2026 (Lenny): Leicht zählt nur die Primärebene (eine Wellengröße), auch hineingezoomt keine Labels der Größen 2 und 3
+    ok(!lt.o[2].length && !lt.o[3].length, name + ' Leicht: nur die Primärebene, keine Subwellen-Labels ' + [...new Set(lt.o[2].concat(lt.o[3]))].join(' '));
     ok(lt.pk === '(A) (B) (C)', name + ' Leicht: Prognose-Punkte ' + lt.pk);
     ok(!errs.length, name + ': Konsole: ' + [...new Set(errs)].slice(0, 3).join(' | '));
     await ctx.close();

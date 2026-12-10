@@ -2255,5 +2255,18 @@
  "Richtig mit Hilfe: halbe Punktzahl": "Richtig mit Hilfe: halbe Punktzahl",
  "Versuch {0} von {1}": "Versuch {0} von {1}",
  "Regelkonform!": "Regelkonform!",
- "Neuer EW-Marathon am Montag": "Neuer EW-Marathon am Montag"
+ "Neuer EW-Marathon am Montag": "Neuer EW-Marathon am Montag",
+ "Tages-Serie: {0} Tag": "Tages-Serie: {0} Tag",
+ "Tages-Serie: {0} Tage": "Tages-Serie: {0} Tage",
+ "Ergebnis in der Rangliste": "Ergebnis in der Rangliste",
+ "Mach dort weiter, wo du aufgehört hast.": "Mach dort weiter, wo du aufgehört hast.",
+ "4 Etappen · bis zu {0} Punkte": "4 Etappen · bis zu {0} Punkte",
+ "1 Runde mit {0} Charts": "1 Runde mit {0} Charts",
+ "bis zu {0} Punkte": "bis zu {0} Punkte",
+ "{0} von {1} richtig ({2} %)": "{0} von {1} richtig ({2} %)",
+ "Die Zählweise {0} gehört nur zum Muster „{1}“.": "Die Zählweise {0} gehört nur zum Muster „{1}“.",
+ "Welches Muster genau?": "Welches Muster genau?",
+ "Muster richtig bestimmt.": "Muster richtig bestimmt.",
+ "Muster leider falsch.": "Muster leider falsch.",
+ "Keine Punkte. Schau dir die Regel noch einmal an.": "Keine Punkte. Schau dir die Regel noch einmal an."
 }

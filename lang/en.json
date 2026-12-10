@@ -2255,5 +2255,18 @@
  "Richtig mit Hilfe: halbe Punktzahl": "Correct with help: half points",
  "Versuch {0} von {1}": "Attempt {0} of {1}",
  "Regelkonform!": "Follows the rules!",
- "Neuer EW-Marathon am Montag": "New EW Marathon on Monday"
+ "Neuer EW-Marathon am Montag": "New EW Marathon on Monday",
+ "Tages-Serie: {0} Tag": "Daily streak: {0} day",
+ "Tages-Serie: {0} Tage": "Daily streak: {0} days",
+ "Ergebnis in der Rangliste": "Result on the leaderboard",
+ "Mach dort weiter, wo du aufgehört hast.": "Pick up where you left off.",
+ "4 Etappen · bis zu {0} Punkte": "4 stages · up to {0} points",
+ "1 Runde mit {0} Charts": "1 round with {0} charts",
+ "bis zu {0} Punkte": "up to {0} points",
+ "{0} von {1} richtig ({2} %)": "{0} of {1} correct ({2} %)",
+ "Die Zählweise {0} gehört nur zum Muster „{1}“.": "The count type {0} only belongs to the pattern “{1}”.",
+ "Welches Muster genau?": "Which pattern exactly?",
+ "Muster richtig bestimmt.": "Pattern identified correctly.",
+ "Muster leider falsch.": "Pattern unfortunately wrong.",
+ "Keine Punkte. Schau dir die Regel noch einmal an.": "No points. Take another look at the rule."
 }
