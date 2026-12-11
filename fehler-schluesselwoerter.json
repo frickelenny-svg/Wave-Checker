@@ -21,6 +21,7 @@
     "Eine Variante mit „welle“ gilt nur, wenn der Spieler eine dieser Wellen gewählt hat (Blickwinkel), z. B. \"welle\": [\"1\"] oder [\"{partner}\"]. Ohne „welle“ gilt sie immer.",
     "„anders“: Satz nach einer richtigen Antwort („Anders gesagt: …“). „haupt“ erscheint, wenn die Welle der Regel gewählt wurde, „partner“ bei der anderen Welle.",
     "„einfach“ ist der Satz, den der Spieler nach dem Auswerten sieht; „einfach_en“ bzw. „anders_en“ dasselbe auf Englisch (seit 08.12.2026, sonst gilt der deutsche Satz). Die Regel-Kürzel (IMP-1 …) erscheinen nie in der App.",
+    "punkt (seit 11.12.2026, Lenny): {\"nach\": Welle, an deren Ende der überschrittene Wendepunkt liegt (\"0\" = Start des Musters), \"fehler\": bejaht/verneint}. Daraus erzeugt die App für jedes Muster selbst: „N über/unter das Ende (Endpunkt, Hoch, Tief) von <Welle nach>“, „N über/unter den Start von <nächste Welle>“ und „N mehr als 100 % von <nächste Welle>“, wenn diese direkt vor N liegt; N = Welle der Regel, Namen aus dem Muster (X1/X2 auch als X 1, erste X, first X). Gilt auch über „wie“, nie für Subwellen-Regeln (s:…).",
     "Gleichwertige Punktbeschreibungen (seit 09.12.2026, Lenny): Ein Rücklauf über 100 % von Welle X ist dasselbe wie „über den Start von Welle X“ und „über das Ende der Welle davor“ (Welle 3 beginnt am Ende von Welle 2). @LISTE darf dafür auch mitten im Begriff stehen („4 * @PUNKT_JENSEITS“ = 4 * unter, 4 * über, 4 * beyond …). {vorher} = die Welle vor der Partnerwelle (bei DRE-7 mit Welle D und Partner C: B). „bezug“ an einer Regel = Wellen, die so eine Beschreibung nennt; sie gelten nicht als unbeteiligt.",
     "Punktbeschreibungen nehmen beide Richtungen an (über/unter, Hoch/Tief, beyond/below/above): gemeint ist „läuft über den Punkt hinaus“, die Welle entscheidet. Bei „neues Tief“ zählt „neues Hoch“ ebenso.",
     "Nicht erkannte Antworten: in der App die Adresse mit #fehlertexte öffnen (oder Umschalt+Alt+F)."
@@ -40,12 +41,13 @@
     "WENIGER_100": ["weniger als", "less than", "fewer than", "unter 100", "under 100", "below 100", "unter 99", "under 99", "below 99", "kürzer als", "shorter than", "kleiner als", "smaller than", "bleibt", "stays", "remains"],
     "DREITEILIG": ["zu wenig", "too few", "not enough", "a bis c", "a to c", "a through c", "aus 3", "of 3", "into 3", "hat 3", "has 3", "have 3", "hat nur 3", "has only 3", "only has 3", "nur 3", "only 3", "3 subwell", "3 subwave", "3 sub wave", "3 sub-wave", "3 unterwell", "3 wave", "3 teil", "3 part", "3 parts", "3 legs", "3 leg", "3 er", "3 bewegung", "3 move", "3 swing", "3 abschnitt", "3 segment", "3 section", "3 wellig", "3 waves", "a b c", "abc", "korrektiv", "corrective", "korrektur", "correction", "zigzag", "zickzack", "zig zag", "flat"],
     "FUENFTEILIG": ["zu viel", "too many", "too much", "1 bis 5", "1 to 5", "1 through 5", "fehlen 2", "2 missing", "2 * missing", "2 * are missing", "missing 2", "fehlt 2", "lacks 2", "aus 5", "of 5", "into 5", "hat 5", "has 5", "have 5", "5 subwell", "5 subwave", "5 sub wave", "5 sub-wave", "5 unterwell", "5 wave", "5 teil", "5 part", "5 parts", "5 legs", "5 leg", "5 er", "5 wellen", "5 waves", "5 bewegung", "5 move", "5 swing", "5 abschnitt", "5 segment", "5 section", "5 wellig", "1 2 3 4 5", "impuls", "impulse", "impulsive", "motiv", "motive"],
-    "PUNKT_JENSEITS": ["unter", "below", "beneath", "under", "über", "above", "unterhalb", "oberhalb", "darunter", "darüber", "drunter", "drüber", "tiefer", "höher", "lower", "higher", "deeper", "unterschreit", "undercut", "drops below", "falls below", "überschreit", "exceed", "übersteig", "surpass", "übertrifft", "übertroffen", "outdo", "überbiet", "unterbiet", "undershoot", "topped", "tops", "durchbr", "break", "broke", "broken", "bricht", "durchstoß", "pierce", "penetrat", "jenseits", "beyond", "hinaus", "goes past", "go past", "went past", "moves past", "runs past", "überschieß", "overshoot", "überschoss", "overshot", "überragt", "erreich", "reach", "berühr", "touch", "überschritten", "unterschritten", "gebrochen", "violat", "verletzt", "breach", "goes over", "went over", "rises over", "geht über", "geht unter"],
+    "PUNKT_JENSEITS": ["unter", "below", "beneath", "under", "über", "above", "unterhalb", "oberhalb", "darunter", "darüber", "drunter", "drüber", "tiefer", "höher", "lower", "higher", "deeper", "unterschreit", "undercut", "drops below", "falls below", "überschreit", "exceed", "übersteig", "surpass", "übertrifft", "übertroffen", "outdo", "überbiet", "unterbiet", "undershoot", "topped", "tops", "durchbr", "break", "broke", "broken", "bricht", "durchstoß", "pierce", "penetrat", "jenseits", "beyond", "hinaus", "goes past", "go past", "went past", "moves past", "runs past", "run past", "ran past", "run beyond", "runs beyond", "überschieß", "overshoot", "überschoss", "overshot", "überragt", "erreich", "reach", "berühr", "touch", "überschritten", "unterschritten", "gebrochen", "violat", "verletzt", "breach", "goes over", "went over", "rises over", "geht über", "geht unter"],
     "PUNKT_DIESSEITS": ["@INNERHALB_START", "kurz vor", "just short of", "short of", "vor dem", "vor der", "vor das", "before the", "bleibt innerhalb", "stays within", "innerhalb", "within", "inside", "zu kurz", "too short"]
   },
 
   "regeln": {
     "IMP-1": {
+      "punkt": {"nach": "0", "fehler": "bejaht"},
       "thema": "Welle 2 unter dem Start von Welle 1",
       "einfach": "Welle 2 darf nie unter den Startpunkt von Welle 1 fallen (im Abwärtstrend: nie darüber steigen).",
       "einfach_en": "Wave 2 may never fall below the start of wave 1 (in a downtrend: never rise above it).",
@@ -71,6 +73,7 @@
     },
 
     "IMP-3": {
+      "punkt": {"nach": "1", "fehler": "bejaht"},
       "thema": "Welle 4 überschneidet Welle 1",
       "einfach": "Welle 4 darf nicht in den Preisbereich von Welle 1 hineinlaufen. Schon eine Berührung zählt als Überlappung.",
       "einfach_en": "Wave 4 is not allowed to move into the price range of wave 1. Even a touch counts as an overlap.",
@@ -86,6 +89,7 @@
     },
 
     "ZZ-2": {
+      "punkt": {"nach": "0", "fehler": "bejaht"},
       "thema": "Zigzag: Welle B überschreitet den Start von Welle A",
       "einfach": "Im Zigzag darf Welle B nicht über den Startpunkt von Welle A hinauslaufen.",
       "einfach_en": "In a zigzag, wave B is not allowed to move beyond the start of wave A.",
@@ -99,6 +103,7 @@
     },
 
     "ZZ-3": {
+      "punkt": {"nach": "A", "fehler": "verneint"},
       "thema": "Zigzag: Welle C endet nicht jenseits vom Ende der Welle A",
       "einfach": "Im Zigzag muss Welle C über das Ende von Welle A hinauslaufen.",
       "einfach_en": "In a zigzag, wave C must move beyond the end of wave A.",
@@ -130,6 +135,7 @@
     },
 
     "FE-2": {
+      "punkt": {"nach": "0", "fehler": "verneint"},
       "thema": "Expanded Flat: Welle B überschreitet den Start von Welle A nicht",
       "einfach": "Im Expanded Flat läuft Welle B über den Startpunkt von Welle A hinaus.",
       "einfach_en": "In an Expanded Flat, wave B moves beyond the start of wave A.",
@@ -157,6 +163,7 @@
     },
 
     "FRU-3": {
+      "punkt": {"nach": "A", "fehler": "bejaht"},
       "thema": "Running Flat: Welle C bildet ein neues Extrem jenseits von Welle A",
       "einfach": "Im Running Flat schafft Welle C kein neues Extrem jenseits von Welle A (im Abwärtstrend kein neues Tief).",
       "einfach_en": "In a Running Flat, wave C makes no new extreme beyond wave A (in a downtrend no new low).",
@@ -206,6 +213,7 @@
     },
 
     "DIAG-2": {
+      "punkt": {"nach": "1", "fehler": "verneint"},
       "thema": "Diagonale: Welle 4 überlappt Welle 1 nicht",
       "einfach": "In einer Diagonale überlappen sich Welle 1 und Welle 4: Welle 4 läuft in den Preisbereich von Welle 1 hinein.",
       "einfach_en": "In a diagonal, wave 1 and wave 4 overlap: wave 4 moves into the price range of wave 1.",
@@ -277,6 +285,7 @@
     },
 
     "DE-9": {
+      "punkt": {"nach": "2", "fehler": "bejaht"},
       "thema": "Expandierende Diagonale: Welle 4 läuft mehr als 99,9 % von Welle 3 zurück",
       "einfach": "In der Expandierenden Diagonale darf Welle 4 höchstens 99,9 % von Welle 3 zurücklaufen.",
       "einfach_en": "In the Expanding Diagonal, wave 4 may retrace at most 99.9 % of wave 3.",
@@ -294,6 +303,7 @@
     },
 
     "WX-2": {
+      "punkt": {"nach": "0", "fehler": "bejaht"},
       "thema": "Welle X läuft 100 % oder mehr von Welle W zurück",
       "einfach": "Eine Welle X darf die Welle davor nicht zu 100 % oder mehr zurücklaufen.",
       "einfach_en": "An X wave is not allowed to retrace 100 % or more of the wave before it.",
@@ -310,6 +320,7 @@
     },
 
     "WX-2b": {
+      "punkt": {"nach": "X1", "fehler": "bejaht"},
       "thema": "Die zweite Welle X läuft 100 % oder mehr von Welle Y zurück",
       "einfach": "Eine Welle X darf die Welle davor nicht zu 100 % oder mehr zurücklaufen.",
       "einfach_en": "An X wave is not allowed to retrace 100 % or more of the wave before it.",

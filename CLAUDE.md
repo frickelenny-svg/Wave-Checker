@@ -932,6 +932,14 @@ KOM-5 und andere Regeln, die der Generator nicht verletzt, kommen in „Fehler f
   Beschreibungen, gelten nicht als unbeteiligt; steht so eine Welle vorn als Satzgegenstand, wird die gewählte Welle nicht ergänzt). Fälle in `tests/fehler-text.js` (`PK`).
 - X-Welle gegen W bzw. Y (seit 11.12.2026, Lenny: „unter welle w“ im Double Zigzag wurde nicht erkannt): Varianten von WX-2/WX-2b mit „unter/über Welle W“,
   „X unter den Start von W“, „X läuft über W hinaus“, „runs past W“ (nur für die Wellen X/X1/W bzw. X2/Y). `@LISTE` geht jetzt auch am Anfang eines Begriffs.
+- Punkt-Formulierungen aus der Struktur (seit 11.12.2026, Lenny: „überschreitet den Endpunkt der X1“ bei X2 wurde nicht erkannt): Feld `punkt` = {nach, fehler}
+  an IMP-1, IMP-3, DIAG-2, ZZ-2, FE-2, ZZ-3, FRU-3, DE-9, WX-2, WX-2b (über `wie` auch FR-2/FR-3/FE-3/FRU-2, nie für `s:…`). `FFT.check` mit `opts.waves`
+  (= `P.waves`, aus `ffHardOk`) erzeugt daraus „N über/unter das Ende (Endpunkt, Hoch, Tief) von <Welle nach>“, „N über/unter den Start von <nächste Welle>“ und,
+  wenn diese direkt vor N liegt, „N korrigiert sie mehr als 100 %“ (`abl`), mit den echten Namen (X1 auch „X 1“, „erste X“, „first X“). „Über dem Tief“/„unter
+  dem Hoch“ zählt je nach Laufrichtung von N gegenüber der Welle am Punkt als diesseits. Mehrteilige Namen („x 1“) zählen mit allen Wörtern als beteiligt
+  (vorher galt die „1“ als fremde Welle), die gewählte Welle gilt nur als genannt, wenn sie ganz vorkommt (`hasW`). Ohne `waves` (alte Aufrufe) wie bisher.
+  Test: `tests/fehler-text.js` Abschnitt „Punkt-Formulierungen“ (alle bisherigen Fälle auch mit Wellen, die beiden Meldungen, ein Beispiel je Muster,
+  Gegenbeispiele; `NEU=1` listet, was nur mit der Ableitung erkannt wird).
 - `tests/fehler-text.js` prüft je Regel mit mehreren Wellen und je Blickwinkel mindestens 3 richtige Formulierungen;
   `tests/generator.js` prüft in Leicht, dass jede beteiligte Welle die Regel anbietet und als richtig zählt.
 

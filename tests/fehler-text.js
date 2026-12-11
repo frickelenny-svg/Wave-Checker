@@ -281,6 +281,35 @@ for (const c of C) {
   for (const t of c.ok) { n++; const r = FFT.check(J, c.id, t, c.o); if (!r.ok) { bad++; console.log('NICHT ERKANNT  ' + c.id + ' ' + JSON.stringify(c.o) + ': „' + t + '“ (' + r.why + ')'); } }
   for (const t of c.no) { n++; const r = FFT.check(J, c.id, t, c.o); if (r.ok) { bad++; console.log('FÄLSCHLICH OK  ' + c.id + ' ' + JSON.stringify(c.o) + ': „' + t + '“'); } }
 }
+// ---- Punkt-Formulierungen aus der Struktur (seit 11.12.2026, Lenny): mit den Wellen des Musters (opts.waves, wie in der App)
+const WV = { imp: ['1', '2', '3', '4', '5'], abc: ['A', 'B', 'C'], tri: ['A', 'B', 'C', 'D', 'E'], dz: ['W', 'X', 'Y'], tz: ['W', 'X1', 'Y', 'X2', 'Z'] };
+const wavesOf = c => /^s:/.test(c.id) ? null : /^(IMP|W4|DIAG|DL|DB|DE)/.test(c.id) || (c.id === 'DRE-1' && c.o.welle === '2') ? WV.imp : /^(ZZ|FR|FE|FRU)/.test(c.id) ? WV.abc
+  : /^DRE-[78]/.test(c.id) ? WV.tri : c.id === 'WX-2b' || c.o.welle === 'X1' ? WV.tz : WV.dz;
+// 1) alle bisherigen Fälle auch mit den Wellen des Musters: nichts Richtiges geht verloren, nichts Falsches kommt dazu
+for (const c of C) { const w = wavesOf(c); if (!w) continue; const o = { ...c.o, waves: w };
+  for (const t of c.ok) { n++; if (!FFT.check(J, c.id, t, o).ok) { bad++; console.log('MIT WELLEN NICHT ERKANNT  ' + c.id + ': „' + t + '“'); } }
+  for (const t of c.no) { n++; if (FFT.check(J, c.id, t, o).ok) { bad++; console.log('MIT WELLEN FÄLSCHLICH OK  ' + c.id + ': „' + t + '“'); } } }
+// 2) die beiden Meldungen, je ein Beispiel pro Muster und Gegenbeispiele; „neu“ = ohne Ableitung nicht erkannt (Liste für Lenny)
+const AB = [
+  ['WX-2b', 'tz', { welle: 'X2', partner: ['Y'], gewaehlt: 'X2' }, ['überschreitet den Endpunkt der X1', 'überschreitet hoch der welle x1', 'Die zweite X übersteigt das Hoch der ersten X', 'X2 fällt unter das Tief von X 1', 'The second X runs past the end of the first X', 'X2 exceeds the high of X1'],
+    ['X2 unter W', 'X2 bleibt unter dem Ende von X1', 'X2 überschreitet das Ende von W', 'X1 überschreitet den Endpunkt von W']],
+  ['WX-2', 'tz', { welle: 'X1', partner: ['W'], gewaehlt: 'X1' }, ['X1 geht über den Anfang von W'], ['X1 bleibt unter dem Start von W']],
+  ['WX-2', 'dz', { welle: 'X', partner: ['W'], gewaehlt: 'X' }, ['X korrigiert W vollständig', 'X übersteigt den Beginn von W'], ['X korrigiert W nicht ganz']],
+  ['IMP-1', 'imp', { welle: '2', partner: ['1'], gewaehlt: '2' }, ['Welle 2 unterbietet den Beginn von Welle 1'], ['Welle 2 bleibt über dem Start von Welle 1']],
+  ['IMP-3', 'imp', { welle: '4', partner: ['1'], gewaehlt: '4', dir: 'auf' }, ['Welle 4 fällt unter den Start von Welle 2', 'Welle 4 unterschreitet den Beginn der zweiten Welle'], ['Welle 4 bleibt über dem Start von Welle 2', 'Welle 4 überschreitet das Ende von Welle 3']],
+  ['ZZ-2', 'abc', { welle: 'B', partner: ['A'], gewaehlt: 'B' }, ['B übersteigt den Anfang von A'], ['B bleibt unter dem Anfang von A']],
+  ['ZZ-3', 'abc', { welle: 'C', partner: ['A'], gewaehlt: 'C', dir: 'ab' }, ['C fällt nicht unter den Start von B', 'C korrigiert B nicht komplett'], ['C fällt unter den Start von B']],
+  ['FR-3', 'abc', { welle: 'C', partner: ['A'], gewaehlt: 'C', dir: 'ab' }, ['Welle C unterschreitet den Beginn von Welle B nicht'], ['Welle C unterschreitet den Beginn von Welle B']],
+  ['FE-2', 'abc', { welle: 'B', partner: ['A'], gewaehlt: 'B' }, ['B geht nicht über den Start von A'], ['B geht über den Start von A']],
+  ['FRU-3', 'abc', { welle: 'C', partner: ['A'], gewaehlt: 'C', dir: 'ab' }, ['C fällt unter den Start von B', 'C retraced more than 100 % of B'], ['C fällt nicht unter den Start von B']],
+  ['DIAG-2', 'imp', { welle: '4', partner: ['1'], gewaehlt: '4', dir: 'auf' }, ['Welle 4 erreicht den Start von Welle 2 nicht'], ['Welle 4 fällt unter den Start von Welle 2']],
+  ['DE-9', 'imp', { welle: '4', partner: ['3'], gewaehlt: '4' }, ['Welle 4 fällt unter das Ende von Welle 2', 'Welle 4 korrigiert Welle 3 komplett'], ['Welle 4 bleibt über dem Ende von Welle 2']]];
+const NEU = [];
+for (const [id, pw, o0, ok, no] of AB) { ids.add(id); const o = { ...o0, partner: o0.partner, bezug: BEZ[id] || PART[id] || [], waves: WV[pw] };
+  for (const t of ok) { n++; const r = FFT.check(J, id, t, o); if (!r.ok) { bad++; console.log('ABLEITUNG NICHT ERKANNT  ' + id + ' (' + pw + '): „' + t + '“ (' + r.why + ')'); }
+    else if (!FFT.check(J, id, t, { ...o, waves: undefined }).ok) NEU.push(id + ' (' + pw + ', Welle ' + o.gewaehlt + '): „' + t + '“'); }
+  for (const t of no) { n++; if (FFT.check(J, id, t, o).ok) { bad++; console.log('ABLEITUNG FÄLSCHLICH OK  ' + id + ' (' + pw + '): „' + t + '“'); } } }
+if (process.env.NEU) console.log('Neu abgedeckt (' + NEU.length + '):\n  ' + NEU.join('\n  '));
 // Allgemeine Antworten ohne Inhalt dürfen bei keiner Regel durchgehen
 const VAGE = ['falsch', 'keine Ahnung', 'Die Zählung stimmt nicht', 'Welle 3 ist falsch', 'Hier ist ein Fehler in der Welle', 'asdf', 'Die Welle passt nicht', 'Das ist regelwidrig'];
 for (const c of C) for (const t of VAGE) { n++; if (FFT.check(J, c.id, t, c.o).ok) { bad++; console.log('VAGE ANTWORT OK  ' + c.id + ': „' + t + '“'); } }

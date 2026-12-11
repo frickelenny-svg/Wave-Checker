@@ -107,15 +107,43 @@ const FFT=(()=>{
  // „bezug“ der Regel (auch über „wie“): Wellen, die eine gleichwertige Punktbeschreibung nennt (Welle 2 bei DE-9: „über das Ende von Welle 2“)
  const bezR=(J,id,O,seen)=>{seen=seen||{};if(seen[id])return[];seen[id]=1;const r=J.regeln&&J.regeln[id];if(!r)return[];
   return(r.bezug||[]).flatMap(b=>b==='{vorher}'?O.vorher:b==='{welle}'?[O.welle]:[lab(b)]).concat(r.wie?bezR(J,r.wie,O,seen):[])};
+ // ---- Punkt-Formulierungen aus der Struktur ableiten (11.12.2026, Lenny: „überschreitet den Endpunkt der X1“ bei Welle X2 wurde nicht erkannt).
+ // Regel mit „punkt“ = {nach, fehler}: Welle N (= Welle der Regel) läuft über den Wendepunkt am Ende der Welle „nach“ („0“ = Start des Musters).
+ // Gleichwertig sind dann: „N über/unter das Ende (Endpunkt, Hoch, Tief …) von <Welle, die dort endet>“, „N über/unter den Start von <Welle, die
+ // dort beginnt>“ und, wenn diese Welle direkt vor N liegt, „N läuft mehr als 100 % von ihr zurück“. Namen aus dem Muster (opts.waves: 1–5, A–E,
+ // W/X/Y/Z, X1/X2 auch als „X 1“, „erste X“, „first X“), Hoch und Tief in beiden Richtungen. „punkt“ gilt auch über „wie“, nie für Subwellen (s:…).
+ const ENDW=['ende','endpunkt','end','endpoint','end point','hoch','high','tief','low','top','bottom','extrem','extreme','spitze','peak','gipfel','boden','hochpunkt','tiefpunkt'],
+  PCT=['mehr als 100','über 100','100 prozent','more than 100','over 100','beyond 100','komplett','vollständig','completely','fully','ganz zurück','all the way back'],
+  LESS=['weniger als','less than','unter 100','under 100','below 100'];
+ const punktOf=(J,id,seen)=>{seen=seen||{};if(/^s:/.test(id)||seen[id])return null;seen[id]=1;const r=J.regeln&&J.regeln[id];return r?(r.punkt||(r.wie?punktOf(J,r.wie,seen):null)):null};
+ const nm=l=>{const m=l.match(/^([a-z]) (\d)$/);return m?[l,m[2]+' '+m[1]]:[l]}; // „x 1“ auch „1 x“ (= „erste X“, „first X“ über num)
+ function abl(J,id,O,waves){const pk=punktOf(J,id),W=(waves||[]).map(lab);if(!pk||!W.length||!O.welle)return{vs:[],names:[]};
+  const N=O.welle,iN=W.indexOf(N),ip=pk.nach==='0'?0:W.indexOf(lab(pk.nach))+1;if(iN<0||ip<0||ip>=iN+1)return{vs:[],names:[]};
+  const nf=nm(N).concat(N.includes(' ')?[N.split(' ')[0]]:[]),end=ip>0?W[ip-1]:null,sw=W[ip],pw=iN===ip+1?sw:null,vs=[],
+   sinn={gruppe:1,fehler:pk.fehler,gegenteil:nf.map(n=>n+' * @PUNKT_DIESSEITS')},
+   // Diesseits am Ende einer Welle: Läuft N in dieselbe Richtung wie die Welle, die dort endet (C nach A, X2 nach X1), heißt „über dem Tief“ bzw.
+   // „unter dem Hoch“ diesseits; läuft N dagegen (4 gegen 1), ist es umgekehrt. Sonst gelten Hoch und Tief in beiden Richtungen.
+   same=(iN-(ip-1))%2===0,DS=same?['über * tief','oberhalb * tief','above * low','above * bottom','unter * hoch','unterhalb * hoch','below * high','below * top','below * peak']
+    :['über * hoch','oberhalb * hoch','above * high','above * top','above * peak','unter * tief','unterhalb * tief','below * low','below * bottom'];
+  if(end)vs.push({pflicht:[nf.map(n=>n+' * @PUNKT_JENSEITS'),ENDW,nm(end)],sinn:{...sinn,gegenteil:sinn.gegenteil.concat(nf.flatMap(n=>DS.map(x=>n+' * '+x)))}});
+  if(sw&&sw!==N)vs.push({pflicht:[nf.map(n=>n+' * @PUNKT_JENSEITS'),['@START'],nm(sw)],sinn});
+  // „N korrigiert M komplett“ bzw. „N retraced more than 100 % of M“ (M steht im Begriff, weil * nie über eine Wellenbezeichnung springt)
+  const pm=L=>nf.flatMap(n=>nm(pw).flatMap(m=>L.flatMap(p=>[n+' * '+m+' * '+p,n+' * '+p+' * '+m])));
+  if(pw)vs.push({pflicht:[pm(PCT)],sinn:{gruppe:1,fehler:pk.fehler,gegenteil:pm(LESS)}});
+  return{vs,names:[end,sw].filter(Boolean)}}
+ // kommt die Welle l (z. B. „x 2“) in der Antwort vor? (alle Wörter nacheinander, auch umgekehrt „2 x“)
+ const hasW=(T,l)=>nm(l).some(f=>{const w=f.split(' ');return T.some((t,i)=>w.every((x,k)=>T[i+k]&&T[i+k].w===x))});
  function check(J,id,text,opts){opts=opts||{};const O={welle:opts.welle?lab(opts.welle):'',partner:(opts.partner||[]).map(lab)},vs=variants(J,id,opts.welle),g=opts.gewaehlt?lab(opts.gewaehlt):'';
   O.vorher=O.partner.map(p=>PREV[p.split(' ')[0]]).filter(Boolean);
+  const A=abl(J,id,O,opts.waves);vs.push(...A.vs);
   if(!vs.length)return{ok:false,why:'Regel nicht in der Liste'};
     // Blickwinkel-Varianten nur für die passende gewählte Welle und nur, wenn die Antwort keine unbeteiligte Welle nennt.
   // Die gewählte Welle wird nur dann als Satzgegenstand ergänzt, wenn die Antwort sie nicht nennt und keine unbeteiligte Welle vorkommt.
-  const f1=x=>x.split(' ')[0],own0=new Set([O.welle].concat(O.partner,g,(opts.bezug||[]).map(lab)).filter(Boolean).map(f1)),bz=bezR(J,id,O).filter(Boolean).map(f1),
-   own=new Set([...own0,...bz]),T0=prep(text,false).toks,fremd=T0.some(t=>LBL(t.w)&&!own.has(t.w)),
+  // Seit 11.12.2026: Wellen aus mehreren Wörtern („x 1“) zählen mit allen Wörtern als beteiligt, die abgeleiteten Punkt-Wellen ebenso.
+  const f1=x=>x.split(' ')[0],all=x=>x.split(' '),own0=new Set([O.welle].concat(O.partner,g,(opts.bezug||[]).map(lab)).filter(Boolean).flatMap(all)),bz=bezR(J,id,O).filter(Boolean).map(f1),
+   own=new Set([...own0,...bz,...bezR(J,id,O).concat(A.names).filter(x=>x&&x.includes(' ')).flatMap(all)]),/* einwortige Punkt-Wellen („2“) zählen nicht als beteiligt */T0=prep(text,false).toks,fremd=T0.some(t=>LBL(t.w)&&!own.has(t.w)),
    subj=(T0.find(t=>!/^(die|der|das|the|welle|wellen|wave|waves)$/.test(t.w))||{}).w; // steht eine Bezugswelle vorn, ist sie der Satzgegenstand (dann nichts ergänzen)
-  if(g&&!fremd&&!(bz.includes(subj)&&!own0.has(subj))){const first=g.split(' ')[0];if(!T0.some(t=>t.w===first))text='Welle '+first+' '+text}
+  if(g&&!fremd&&!(bz.includes(subj)&&!own0.has(subj))){if(!hasW(T0,g))text='Welle '+f1(g)+' '+text}
   const P={},why=[];
   for(const v of vs){if(v.welle&&(!g||fremd||!v.welle.some(x=>x==='{welle}'?g===O.welle:x==='{partner}'?O.partner.includes(g):lab(x)===g)))continue;
    const sp=!!(v.richtung&&opts.dir&&v.richtung!==opts.dir);P[sp]=P[sp]||prep(text,sp);const r=tryVar(v,P[sp],J,O);if(r.ok)return r;why.push(r.why)}

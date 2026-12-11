@@ -248,7 +248,7 @@ function ffGen(key,want){
 // G = Runde aus ffGen, w = gewählte Welle, txt = Antwort. wOk = beteiligte Welle, ok = Regel erkannt, recog = beides.
 // Richtung der Bezugswelle: Hauptebene = erste Welle des Musters, Subwellen = die Welle, in der sie liegen.
 function ffHardOk(G,w,txt){const {o,R,id,wv,inv}=G,k0=o.main?1:o.k,dir=R.pr[R.mp[k0]]>R.pr[R.mp[k0-1]]?'auf':'ab',wOk=inv.includes(w);
- const ok=!!(FFJ&&typeof txt==='string'&&txt.trim()&&FFT.check(FFJ,id,txt.trim().slice(0,280),{welle:wv,partner:inv.slice(1),bezug:FFPS[id]||[],gewaehlt:w,dir}).ok);return{wOk,ok,recog:wOk&&ok}}
+ const ok=!!(FFJ&&typeof txt==='string'&&txt.trim()&&FFT.check(FFJ,id,txt.trim().slice(0,280),{welle:wv,partner:inv.slice(1),bezug:FFPS[id]||[],gewaehlt:w,dir,waves:G.P.waves}).ok);return{wOk,ok,recog:wOk&&ok}}
 function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben“ im Lernstand, 05.12.2026), sonst zufällig
  const hard=(lvl||FLV())==='schwer';
  if(hard&&!FFJ){$('#view').innerHTML='<p class="kick">Fehler finden · Schwer</p><p class="mut">Lädt …</p>';
