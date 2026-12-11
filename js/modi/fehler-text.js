@@ -67,7 +67,7 @@ const FFT=(()=>{
  // Seit 09.12.2026 (Lenny): @LISTE auch mitten im Begriff („4 * @PUNKT_JENSEITS“ = je Eintrag der Liste ein Begriff),
  // {vorher} = die Welle vor jeder Partnerwelle (Ende der Welle davor = Start der Partnerwelle, z. B. Ende von 2 = Start von 3)
  const flat=(n,J)=>{const l=J.listen&&J.listen[n];if(!l){console.warn('Liste fehlt: @'+n);return[]}return l.flatMap(x=>x[0]==='@'?flat(x.slice(1),J):[x])};
- const terms=(list,J,O)=>{const out=[];(list||[]).forEach(t=>{if(t[0]==='@'){const l=J.listen&&J.listen[t.slice(1)];if(!l)console.warn('Liste fehlt: '+t);else out.push(...terms(l,J,O));return}
+ const terms=(list,J,O)=>{const out=[];(list||[]).forEach(t=>{if(t[0]==='@'&&!/\s/.test(t)){/* ganze Liste; „@LISTE * w“ (Liste am Anfang, seit 11.12.2026) wie mitten im Begriff */const l=J.listen&&J.listen[t.slice(1)];if(!l)console.warn('Liste fehlt: '+t);else out.push(...terms(l,J,O));return}
   const ml=t.match(/@([A-Z0-9_]+)/);if(ml){out.push(...terms(flat(ml[1],J).map(x=>t.replace(ml[0],x)),J,O));return}
   if(t.includes('{vorher}')){(O.vorher||[]).forEach(p=>out.push(...terms([t.split('{vorher}').join(p)],J,O)));return}
   if(t.includes('{partner}')){(O.partner||[]).forEach(p=>out.push(...terms([t.split('{partner}').join(p)],J,O)));return}

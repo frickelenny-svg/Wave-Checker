@@ -97,7 +97,7 @@
    "titel": "What comes next?",
    "schritte": [
     {"id": "aufgabe", "text": "The chart breaks off. You plan the missing waves in the grey zone to the right of the dashed line."},
-    {"id": "zaehlweise", "text": "Choose how the next wave in the circle subdivides."},
+    {"id": "zaehlweise", "text": "Choose how the next wave in brackets subdivides."},
     {"id": "punkt", "text": "Tap in the grey zone where the first subwave should end. Swiping moves the chart without setting a point."},
     {"id": "zeit", "text": "With W, D, 4h and 1h you switch the timeframe, with + and − you zoom."},
     {"id": "pruefen", "text": "Once all waves are in place, tap “Check”. The “Undo” arrow in the toolbar takes back the last step."}

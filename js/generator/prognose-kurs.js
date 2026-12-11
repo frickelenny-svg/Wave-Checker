@@ -25,6 +25,8 @@ const PGTF=[['W',168],['D',24],['4h',4],['1h',1]]; // Zeiteinheiten: Name und St
 const PGLEN={imp:[20,10,28,12,30],zig:[28,16,32],fr:[22,22,34],fe:[22,22,34],fru:[22,22,34],trk:[16,16,16,16,16],tre:[16,16,16,16,16],
  dl:[22,12,22,12,24],db:[16,16,16,16,16],de:[16,16,16,16,16],dz:[30,26,30],tz:[18,16,18,16,18]}; // Dauer der Wellen im Verhältnis zueinander
 const PGZL={N:'imp',ABC:'zig',TRI:'trk',WXY:'dz',TZ:'tz'}; // Zählweise → Muster mit dieser Beschriftung
+// Label der Teilwelle t einer geplanten Welle in Leicht (seit 11.12.2026 Größe 3: 1, A statt (1), (A); das Muster selbst hat Größe 2)
+const pgSubL=(kind,t)=>PGK[kind].l[t].replace(/[()]/g,'');
 const pgLab=(key,j)=>{const l=PAT[key].labels[j];return /^X\d$/.test(l)?'X':l}; // X1/X2 heißen im Chart beide X
 // Sechs Wellengrößen (seit 26.11.2026 abends, Lenny; vollständige Elliott-Schreibweise, vorher fünf): 1 sehr groß ① Ⓐ Ⓦ (im Kreis),
 // 2 groß (1) (A) (W), 3 mittel 1 A W, 4 klein ⓘ ⓐ ⓦ (im Kreis, neu), 5 sehr klein (i) (a) (w), 6 kleinste i a w.
@@ -74,8 +76,16 @@ function pgBuild(node,a,b,n,lev,w1,S,out){const gid=S.gid=(S.gid||0)+1,t0=S.c.le
 // Vorgeschichte (seit 09.12.2026, Lenny): Statt unbeschrifteter Strecken läuft vor dem Muster ein regelkonformes Muster derselben Wellengröße (ctx),
 // damit Leicht den ganzen sichtbaren Verlauf auf einer Ebene zählen kann: vor einer Korrektur ein Impuls in Gegenrichtung (die Korrektur läuft
 // nicht über seinen Start hinaus, wie Welle 2 bzw. B), vor Impulsen und Diagonalen eine Korrektur A-B-C (Zigzag oder Flat) gegen Welle 1.
-// ctx = {key, mp (Kerzen der Hauptpunkte, Start bis Ende = Start des Musters), ok (harte Regeln erfüllt)}; seine Unterteilungen bleiben unbeschriftet.
-const PGMOT=['imp','dl','db','de'];
+// ctx = {key, mp (Kerzen der Hauptpunkte, Start bis Ende = Start des Musters), ok (harte Regeln erfüllt), par (PGPAR)}; seine Unterteilungen bleiben unbeschriftet.
+// Übergeordnete Ebene (seit 11.12.2026, Lenny: „1-2-3-4-5, danach A-B-C in derselben Größe passt nicht zusammen, A steht dort, wo B sein müsste“):
+// Vorgeschichte und Muster sind zwei aufeinanderfolgende Wellen einer größeren Zählung. Ihre Teilwellen tragen Größe 2 ((1)…(5), (A)…(C)), das Ende
+// der Vorgeschichte zusätzlich das Label der übergeordneten Welle (Größe 1, im Kreis): z. B. 1-2-3-4-5 abwärts = Ⓐ, das Muster danach = Ⓑ.
+// PGPAR[Muster] = [Label am Ende der Vorgeschichte, Label des Musters], erlaubt nach PGSUB: Korrekturen = Welle B eines Zigzags (A = Impuls),
+// W-X-Y-X-Z = Welle 2 eines Impulses (in Welle B nicht erlaubt), Impuls = Welle 3 nach Welle 2, Ending Diagonale = Welle C nach Welle B,
+// Leading Diagonale = Welle 1 eines neuen Trends nach einem Impuls, der Welle C der Korrektur davor abschließt (Leading Diagonalen nur in Welle 1).
+const PGPAR={zig:['A','B'],fr:['A','B'],fe:['A','B'],fru:['A','B'],trk:['A','B'],tre:['A','B'],dz:['A','B'],tz:['1','2'],
+ imp:['2','3'],db:['B','C'],de:['B','C'],dl:['C','1']};
+const PGMOT=['imp','db','de']; // Muster mit einer Korrektur als Vorgeschichte (seit 11.12.2026 ohne dl: davor ein Impuls, siehe PGPAR)
 const pgCtxKey=key=>PGMOT.includes(key)?pgPick(['zig','fr','fe']):'imp';
 function pgData(P){for(let n=0;n<40;n++){const R=pgData1(P);if(R.ctx.ok||n===39)return R}}
 function pgData1(P){let tree=null;for(let n=0;n<20&&!tree;n++)tree=pgNode(P.key,1);
@@ -102,7 +112,7 @@ function pgData1(P){let tree=null;for(let n=0;n<20&&!tree;n++)tree=pgNode(P.key,
  const L1=out.filter(q=>q.lev===1).sort((a,b)=>a.t-b.t);
  // Prüfung der Vorgeschichte mit dem Regelcheck (hardFails); vor einer Korrektur zusätzlich: Muster bleibt vor dem Start des Impulses (IMP-1/ZZ-2/FR-2 der Ebene darüber)
  const HP=PAT[hk],hv=hmp.map(i=>c[i]),hf=hardFails(HP,norm(HP,hv)),fit=PGMOT.includes(P.key)||fw*M<MH*.97;
- const ctx={key:hk,mp:hmp,fails:hf,ok:!hf.length&&fit&&!(HP.struct&&!HP.struct(norm(HP,hv)))};
+ const ctx={key:hk,mp:hmp,fails:hf,par:PGPAR[P.key],ok:!hf.length&&fit&&!(HP.struct&&!HP.struct(norm(HP,hv)))};
  return{o,h,l,c,pr:c,N:c.length-1,mp:L1.map(q=>q.t),piv:out,tree,ctx,T0:Date.UTC(2024,0,1)+Math.floor(rnd(0,130))*6048e5}}
 // Invalidierungslinien (nur harte Regeln, Regelwerk Version 16): w = Welle, für die die Grenze gilt; j = Pivot, an dem die Linie beginnt
 // (sein Preis ist die Grenze), oder f(v) = Grenze im normierten Maß, dann beginnt die Linie am Start von Welle w.

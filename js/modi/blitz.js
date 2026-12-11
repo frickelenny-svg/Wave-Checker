@@ -11,7 +11,7 @@ const bzLoad=()=>{try{return JSON.parse(localStorage.getItem(BZKEY))||{}}catch(_
 const bzSave=o=>{try{localStorage.setItem(BZKEY,JSON.stringify(o))}catch(_){}};
 // Falsch erkanntes Muster key (Chart i) kommt 1–2 Mal wieder (gemischt, nie zweimal dasselbe Muster direkt hintereinander). rnd = Zufall:
 // im normalen Spiel Math.random, im EW-Marathon aus dem Wochen-Seed (der Server spielt den Durchgang damit nach, js/marathon/wertung.js mtBzPlay).
-function bzAgain(q,forced,i,key,rnd){const free=j=>j>i+1&&j<BZN&&!forced.has(j)&&q[j-1]!==key&&q[j+1]!==key,d=[2,3,4,5,6,7].map(x=>i+x);
+function bzAgain(q,forced,i,key,rnd,n){n=n||BZN;const free=j=>j>i+1&&j<n&&!forced.has(j)&&q[j-1]!==key&&q[j+1]!==key,d=[2,3,4,5,6,7].map(x=>i+x);
  for(let k=d.length-1;k>0;k--){const j=Math.floor(rnd()*(k+1));[d[k],d[j]]=[d[j],d[k]]}
  for(let n=1+(rnd()<.5?1:0);n>0;n--){const s=d.find(free);if(s!==undefined){q[s]=key;forced.add(s)}}}
 let BZ=0; // Nummer der laufenden Runde: alte Zeitgeber erkennen daran, dass sie nicht mehr gelten
@@ -24,6 +24,7 @@ const BZLV={leicht:{name:'Leicht',start:7,min:3,max:10,fb:0,txt:'Chart 7 Sekunde
  mittel:{name:'Mittel',start:4,min:1.5,max:5,fb:1.2,txt:'Chart 4 Sekunden, wird schneller, wenn du gut bist.'},
  schwer:{name:'Schwer',start:2.5,min:1,max:3.5,fb:.8,txt:'Chart 2,5 Sekunden, bis hinunter zu 1 Sekunde.'}};
 function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
+ const NB=MT?MT_CFG.blitzN:BZN; // Charts je Durchgang: im EW-Marathon MT_CFG.blitzN (seit 11.12.2026 10, Lenny), sonst BZN = 20
  if(typeof opt==='string')opt=opt==='easy'?{id:'einsteiger',name:'Einsteiger',keys:['imp','zig','fr','fe','fru']}:{id:'alle',name:'Alle Muster',keys:Object.keys(PAT).filter(k=>!PAT[k].noRecog)};
  if(!BZLV[lvl]){ // zuerst die Schwierigkeit wählen
   $('#view').innerHTML='<div class="card tutpre"><p class="kick">Blitz-Erkennen · '+esc(opt.name)+'</p><h2>Wie schwer?</h2>'+
@@ -35,7 +36,7 @@ function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
  if(MT)q.push(...mtBzQ(MT.X));else if(!saved)for(let i=0;i<BZN;i++){let k;do k=pick(pool);while(pool.length>1&&k===q[i-1]);q.push(k)} // nie zweimal dasselbe direkt hintereinander
  const m=saved?{...saved.m,forced:new Set(saved.m.forced)}:{i:0,dur:LV.start,row:0,ok:0,pts:0,times:[],minDur:LV.start,conf:{},forced:new Set(),sels:[]};
  const alive=()=>run===BZ&&$('#bz');
- const head=()=>'<div id="bz"><div class="bzhead"><span class="kick">'+esc(opt.name)+' · '+LV.name+' · Chart '+(m.i+1)+'/'+BZN+' · Anzeige '+String(m.dur).replace('.',',')+' s</span>'+(MT?'':'<button id="bzx">Abbrechen</button>')+'</div><div class="bar"><i style="width:'+(m.i/BZN*100)+'%"></i></div>';
+ const head=()=>'<div id="bz"><div class="bzhead"><span class="kick">'+esc(opt.name)+' · '+LV.name+' · Chart '+(m.i+1)+'/'+NB+' · Anzeige '+String(m.dur).replace('.',',')+' s</span>'+(MT?'':'<button id="bzx">Abbrechen</button>')+'</div><div class="bar"><i style="width:'+(m.i/NB*100)+'%"></i></div>';
  const show=()=>{if(!MT)resSave({t:'blitz',opt,lvl,q,m:{...m,forced:[...m.forced]}});fbRound('blitz',{k:q[m.i],lv:lvl});const C=MT?mtBzChart(MT.X,m.i,q[m.i]):null,P=PAT[q[m.i]],R=C?C.R:makeRound(P,null);fbReg({k:P.key});
   if(!MT)tutCtx('blitz',()=>{const o=resLoad();o&&o.t==='blitz'?resume():blitz(opt,lvl)},{P});
   // Antworten: die richtige, mindestens ein Verwechslungspartner (falls es einen gibt), Rest aus der Runde, sonst aus allen Mustern
@@ -61,10 +62,10 @@ function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
    if(++m.row>=3){m.row=0;m.dur=Math.max(LV.min,m.dur-.5)}
    $('.bzc').innerHTML='<div class="bzq ok">✓ Richtig'+(sel!==P.key?'<br><small>Alternativ passt auch: '+P.title+'</small>':'')+(MT?'':'<br><small>+'+gain+(fast?' · schnell!':'')+'</small>')+'</div>';}
   else{if(!MT){st.streak=0;stats()}m.row=0;m.dur=Math.min(LV.max,m.dur+.5);const c=P.title+' → als '+PAT[sel].title+' erkannt';m.conf[c]=(m.conf[c]||{n:0,k:P.key});m.conf[c].n++;
-   bzAgain(q,m.forced,m.i,P.key,MT?mtRng(MT.X.seed+' Wiederholung '+m.i):Math.random); // falsch erkanntes Muster kommt 1–2 Mal wieder
+   bzAgain(q,m.forced,m.i,P.key,MT?mtRng(MT.X.seed+' Wiederholung '+m.i):Math.random,NB); // falsch erkanntes Muster kommt 1–2 Mal wieder
    $('.bzc').innerHTML=draw(R,[],true,P.tri?R.piv:null)+'<div class="bzq bad bzover">✗ Richtig wäre: '+P.title+'</div>';}
   m.minDur=Math.min(m.minDur,m.dur);
-  const next=()=>{if(!alive())return;if(++m.i<BZN)show();else if(MT)mtEnd();else end()};
+  const next=()=>{if(!alive())return;if(++m.i<NB)show();else if(MT)mtEnd();else end()};
   if(LV.fb)setTimeout(next,LV.fb*1000); // Rückmeldung kurz stehen lassen
   else{$('.bzans').insertAdjacentHTML('beforeend','<button class="p" id="bzn">Weiter</button>');$('#bzn').onclick=next;lockTap($('#bzn'))} // Leicht: bleibt, bis man tippt
  };
@@ -84,7 +85,7 @@ function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
   $('#bzagain').onclick=()=>blitz(opt,lvl);window.scrollTo(0,0);};
  // EW-Marathon: Zusammenfassung wie im normalen Modus (ohne Bestleistung und „Neue Runde“), dann schickt der Marathon die Antworten an den Server
  const mtEnd=()=>{const avg=m.times.reduce((a,c)=>a+c,0)/m.times.length,list=Object.entries(m.conf).sort((a,c)=>c[1].n-a[1].n);
-  $('#view').innerHTML='<div id="bz"><div class="card"><h2>'+t('Blitz-Runde geschafft')+'</h2><p class="'+(m.ok/BZN>=.8?'ok':'')+'">'+t('{0} von {1} richtig ({2} %)',m.ok,BZN,Math.round(m.ok/BZN*100))+'</p>'+
+  $('#view').innerHTML='<div id="bz"><div class="card"><h2>'+t('Blitz-Runde geschafft')+'</h2><p class="'+(m.ok/NB>=.8?'ok':'')+'">'+t('{0} von {1} richtig ({2} %)',m.ok,NB,Math.round(m.ok/NB*100))+'</p>'+
    '<p>'+t('Durchschnittliche Antwortzeit: {0} s · Kürzeste Anzeigedauer: {1} s',avg.toLocaleString(LOC,{maximumFractionDigits:1,minimumFractionDigits:1}),m.minDur.toLocaleString(LOC))+'</p></div>'+
    (list.length?'<div class="card"><b>'+t('Verwechselt')+'</b>'+list.map(([c,v])=>'<p>'+esc(c)+': '+v.n+'×</p>').join('')+'</div>':'')+'</div>';
   window.scrollTo(0,0);MT.end(m.sels.slice())};

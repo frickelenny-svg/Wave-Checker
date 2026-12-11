@@ -321,13 +321,14 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  }
  // EW-Marathon: der Server entscheidet (gleiche Prüfung ffHardOk). Erkannt: Punkte und Lösung. Nicht erkannt: keine Lösung, kein „Im Chart“, kein
  // „Gesucht war“, nur „Nicht erkannt“ und „Das meinte ich“; danach drei Regeln (richtige + zwei falsche); erst nach der Auswahl die Lösung.
+ // Seit 11.12.2026 (Lenny) heißt der Knopf im Marathon „Falsch erkannt“ (ohne gezeigte Lösung ergibt „Das meinte ich“ keinen Sinn); außerhalb bleibt „Das meinte ich“.
  function ffMarathon(txt){const you='<p class="mut">'+t('Deine Antwort: „{0}“',esc(txt))+'</p>',sol=()=>'<p>'+hsol()+'</p>';
   const busy=b=>{document.querySelectorAll('#go,#fftgo,#dk,#ffy,#ffn,[data-pk]').forEach(x=>x.disabled=b)};busy(true);
   const net=()=>{busy(false);toast(esc(t('Keine Verbindung. Prüfe dein Internet und versuche es erneut.')))};
   MT.send({w:m.w,txt}).then(v=>{
    if(v.ok){lsF('e');render('<p class="ok">'+t('Richtig erkannt!')+'</p>'+you+konH+'<p>'+t('Die Regel in einfachen Worten:')+' <b>'+esc(einf())+'</b>'+tagIn({rules:SR},id,' <span class="mut">(',')</span>')+whyLink(id,{Q:P})+'</p>'+anders());return ewmFindEnd('')} // wie im normalen Modus, mit „Anders gesagt“ (09.12.2026 abends)
    m.mtHide=true; // Musternamen an den Wellen erst nach der Auswahl (sie verraten sonst die Lösung)
-   render('<p class="bad">'+t('Nicht erkannt')+'</p>'+you+'<p class="ffb"><button class="p" id="ffy">'+t('Das meinte ich')+'</button><button id="ffn">'+t('Lag daneben')+'</button></p>');
+   render('<p class="bad">'+t('Nicht erkannt')+'</p>'+you+'<p class="ffb"><button class="p" id="ffy">'+t('Falsch erkannt')+'</button><button id="ffn">'+t('Lag daneben')+'</button></p>');
    // „Lag daneben“ wie im normalen Modus (seit 09.12.2026 abends): 0 Punkte, gleich die Lösung
    $('#ffn').onclick=()=>{busy(true);$('#ffn').disabled=true;MT.send({skip:true}).then(()=>{lsF('f');m.mtHide=false;render('<p class="bad">'+t('Nicht erkannt')+'</p>'+you+'<p class="mut">'+t('Keine Punkte. Schau dir die Regel noch einmal an.')+'</p>'+sol());ewmFindEnd('')},()=>{$('#ffn').disabled=false;net()})};
    $('#ffy').onclick=()=>{const opts=(v.opts||[]).filter(x=>SR[x]);

@@ -14,8 +14,8 @@ const ewmFmt=n=>Number(n||0).toLocaleString(LOC);
 // „endet in 4 Tagen“ (Startseite und Start)
 function ewmEnds(end){const d=end-Date.now(),day=Math.floor(d/864e5);if(d<=0)return t('beendet');
  return day>=2?t('endet in {0} Tagen',day):day===1?t('endet morgen'):t('endet heute')}
-// „5 Charts · 100 Punkte je Chart“ bzw. Blitz „1 Runde mit 20 Charts · bis zu 200 Punkte“ (seit 09.12.2026 abends ein ganzer Durchgang)
-const ewmSize=e=>e.m==='blitz'?t('1 Runde mit {0} Charts',BZN):e.n===1?t('1 Chart'):t('{0} Charts',e.n);
+// „5 Charts · 100 Punkte je Chart“ bzw. Blitz „1 Runde mit 10 Charts · bis zu 200 Punkte“ (seit 09.12.2026 abends ein ganzer Durchgang, seit 11.12.2026 10 statt 20 Charts, MT_CFG.blitzN)
+const ewmSize=e=>e.m==='blitz'?t('1 Runde mit {0} Charts',MT_CFG.blitzN):e.n===1?t('1 Chart'):t('{0} Charts',e.n);
 const ewmPer=e=>e.m==='blitz'?t('bis zu {0} Punkte',MT_CFG.pkt[e.m]):t('{0} Punkte je Chart',MT_CFG.pkt[e.m]);
 const ewmDur=ms=>{const s=Math.round((ms||0)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
@@ -90,20 +90,22 @@ function ewmAfter(i){EWM.on=true;document.body.classList.add('ewm-on');ewmHeadPl
 // Antwort an den Server (Muster erkennen, Wie geht es weiter?, Blitz). Die Anzeige im Modus prüft lokal mit derselben Logik; Punkte kommen vom Server.
 // Richtig oder dritter Fehlversuch (Blitz: ganzer Durchgang in einer Antwort) beendet die Runde. more = richtig, aber es folgt noch ein Schritt
 // (Muster erkennen: „Welches Muster genau?“, die Antwort darauf kommt mit a.b und beendet die Runde).
-function ewmTry(a,tips,okLocal,more){const i=EWM.i,body={i,a,tips:tips|0};EWM.lastTry=body;
+// end = Runde sofort beenden („Ich weiß nicht“ in Wie geht es weiter?, seit 11.12.2026): falsch, danach geht es nach EWMAUTO ms von selbst weiter
+function ewmTry(a,tips,okLocal,more,end){const i=EWM.i,body={i,a,tips:tips|0};EWM.lastTry=body;
  EWM.q=EWM.q.then(()=>ewmApi('try',body)).then(d=>{EWM.last=d.verdict;ewmPts()},e=>{EWM.err=e});
- const fin=okLocal?!more:MT_LIST[i].m==='blitz'||++EWM.fails>=MT_CFG.versuche;if(fin)setTimeout(()=>ewmRoundEnd(i,okLocal),0)}
+ const fin=end||(okLocal?!more:MT_LIST[i].m==='blitz'||++EWM.fails>=MT_CFG.versuche);if(fin)setTimeout(()=>ewmRoundEnd(i,okLocal,'',end?EWMAUTO:0),0)}
+const EWMAUTO=5000;
 const ewmPts=()=>{const b=$('#ewmpts');if(b&&EWM.s.run)b.textContent=ewmFmt(EWM.s.run.points)};
 // Rundenende: auf den Server warten, Ergebnis unter den Chart, Bedienung sperren, „Weiter“
-async function ewmRoundEnd(i,okLocal,html){await EWM.q;if(EWM.i!==i)return;
+async function ewmRoundEnd(i,okLocal,html,auto){await EWM.q;if(EWM.i!==i)return;
  const v=EWM.s.run&&EWM.s.run.rounds[i];
  if(EWM.err||!v||v.open){ // Verbindung weg: Stand holen, Antwort ggf. noch einmal schicken
   const box=ewmResBox();box.innerHTML='<p class="bad">'+esc(ewmErr(EWM.err||'network'))+'</p><button class="p" id="ewmrt">'+t('Erneut versuchen')+'</button>';
-  $('#ewmrt').onclick=()=>{EWM.err=null;EWM.q=ewmApi('state').then(d=>{const r=d.run&&d.run.rounds[i];if(r&&r.open&&EWM.lastTry)return ewmApi('try',EWM.lastTry).then(x=>{EWM.last=x.verdict})}).then(ewmPts,e=>{EWM.err=e});ewmRoundEnd(i,okLocal,html)};return}
+  $('#ewmrt').onclick=()=>{EWM.err=null;EWM.q=ewmApi('state').then(d=>{const r=d.run&&d.run.rounds[i];if(r&&r.open&&EWM.lastTry)return ewmApi('try',EWM.lastTry).then(x=>{EWM.last=x.verdict})}).then(ewmPts,e=>{EWM.err=e});ewmRoundEnd(i,okLocal,html,auto)};return}
  const X=EWM.X,ok=v.r==='ok'||v.r==='half';
  const box=ewmResBox();box.innerHTML=(html||'')+(ok?'<p class="ok ewmp">'+t('+{0} Punkte',ewmFmt(v.p))+'</p>':'<p class="bad ewmp">'+t('Nicht gelöst · 0 Punkte')+'</p>')+
   (X.m==='recog'?'<p class="mut">'+t('Generiert wurde: {0}',esc(t(X.P.title)))+'</p>':'')+ewmNextBtn();
- ewmLock();ewmPts();$('#ewmnx').onclick=ewmNext;setTimeout(()=>box.scrollIntoView({block:'nearest',behavior:'smooth'}),60)}
+ ewmLock();ewmPts();$('#ewmnx').onclick=ewmNext;if(auto){const nb=$('#ewmnx');setTimeout(()=>{if(nb.isConnected&&!nb.disabled)nb.click()},auto)}setTimeout(()=>box.scrollIntoView({block:'nearest',behavior:'smooth'}),60)}
 function ewmResBox(){let b=$('#ewmres');if(!b){$('#view').insertAdjacentHTML('beforeend','<div class="card ewmres" id="ewmres" role="status"></div>');b=$('#ewmres')}return b}
 // „Weiter“: nächste Runde, nächste Etappe (Bereit-Seite) oder Ergebnis
 function ewmNextBtn(){const run=EWM.s.run;return '<p><button class="p ewmgo" id="ewmnx">'+(run.state!=='run'?t('Zum Ergebnis'):!run.ready?t('Weiter zur nächsten Etappe'):t('Weiter'))+'</button></p>'}

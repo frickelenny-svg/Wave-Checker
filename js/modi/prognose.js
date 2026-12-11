@@ -99,6 +99,8 @@ function progn(arg,lvl){
  const zoomedY=()=>yr[1]-yr[0]<.97*(yBase()[1]-yBase()[0]); // hineingezoomt: dann darf man auch senkrecht verschieben
  const panY=dy=>{const d=dy*(yr[1]-yr[0])/(H-TP-BP);yr=[yr[0]+d,yr[1]+d]};
  const X=t=>(t+.5)*BW/tf-sc,Tof=x=>(x+sc)*tf/BW-.5,Y=p=>TP+(yr[1]-p)/(yr[1]-yr[0])*(H-TP-BP),Pof=y=>yr[1]-(y-TP)/(H-TP-BP)*(yr[1]-yr[0]);
+ // Rechtes Ende der Zukunftszone (seit 11.12.2026, Lenny): die graue Zone reicht immer bis an den rechten Rand des Charts, also mindestens bis ZE und so weit, wie man sieht
+ const ZR=()=>IMG?c0:Math.max(ZE,Tof(W));
  // Kerzen der Zeiteinheit: aus den Stundenkerzen zusammengefasst (all = mit dem wahren Rest, sonst nur bis zum Abbruch)
  const AG={},agg=all=>{const id=tf+(all?'a':'v');if(AG[id])return AG[id];const n=all?N:c0,o=[],h=[],l=[],c=[];
   for(let i=0;i<=n;i++){const g=Math.floor(i/tf);if(o[g]===undefined){o[g]=R.o[i];h[g]=R.h[i];l[g]=R.l[i]}else{if(R.h[i]>h[g])h[g]=R.h[i];if(R.l[i]<l[g])l[g]=R.l[i]}c[g]=R.c[i]}
@@ -251,12 +253,12 @@ function progn(arg,lvl){
     tried,txt:'In Welle '+wk+' finde ich '+(five?'keine regelkonforme Fünfer-Unterteilung':three?'keine regelkonforme dreiteilige Unterteilung':'keine regelkonforme Unterteilung')+txt2+(tried.length>1||kind!=='regel'?'. Geprüft: '+tried.map(x=>'als '+x.t+' nicht ('+x.why+')').join('; '):'')+'. Prüf das mal genauer.'})}
   return out};
  const snapPt=(px,py,o)=>{o=o||{};const rad=o.touch?40:15,t=Tof(px),yc=Math.max(6,Math.min(H-BP-2,py));
-  if(o.alt)return{t:Math.max(0,Math.min(ZE,t)),p:Pof(yc),kind:'free'};
+  if(o.alt)return{t:Math.max(0,Math.min(ZR(),t)),p:Pof(yc),kind:'free'};
   let best=null;const take=(tt,p,kind,x,hl,bon)=>{const d=Math.hypot(x-px,Y(p)-py),s=d-(bon||0);if(d<=rad&&(!best||s<best.s))best={t:tt,p,kind,d,s,hl}}; // hl: Hoch ('h') oder Tief ('l')
   if(FR)FR.pts.forEach(q=>{if(o.self?(q===o.self||q.c===o.self.c):(FR.ac!==null&&q.c===FR.ac))return;if(o.tmin!==undefined&&!(q.t>o.tmin+1e-6))return;if(o.tmax!==undefined&&!(q.t<o.tmax-1e-6))return;take(q.t,q.p,'pt',X(q.t),q.hl)});
   if(best)return best;
   if(IMG)return imgSnap(px,py,o);
-  if(t>ZE)return null;const fut=t>c0+.5,free={t,p:Pof(yc),kind:'free'}; // Zukunftszone: frei; nur direkt an der Grenze rastet noch das letzte Pivot ein
+  if(t>ZR())return null;const fut=t>c0+.5,free={t,p:Pof(yc),kind:'free'}; // Zukunftszone: frei; nur direkt an der Grenze rastet noch das letzte Pivot ein
   const a=agg(false),gm=Math.floor(c0/tf),K=Math.max(1,Math.ceil((o.touch?18:8)/BW)),g0=Math.max(0,Math.floor(Tof(px-rad)/tf)),g1=Math.min(gm,Math.floor(Tof(px+rad)/tf));
   for(let g=g0;g<=g1;g++)for(const hi of[true,false]){if((o.want==='h'||o.want==='l')&&(o.want==='h')!==hi)continue;const v=hi?a.h[g]:-a.l[g];let ok=true;
     for(let j=Math.max(0,g-K);j<=Math.min(gm,g+K)&&ok;j++){if(j===g)continue;const w=hi?a.h[j]:-a.l[j];if(w>v)ok=false}
@@ -293,7 +295,7 @@ function progn(arg,lvl){
   if(IMG&&!EXP){const x0=X(-.5),y0=Y(IMG.h),iw=IMG.w*BW,ih=Y(0)-y0;s+='<g clip-path="url(#pgclip)"><image href="'+IMG.url+'" x="'+x0.toFixed(2)+'" y="'+y0.toFixed(2)+'" width="'+iw.toFixed(2)+'" height="'+ih.toFixed(2)+'" preserveAspectRatio="none" style="image-rendering:'+(BW>2.5?'pixelated':'auto')+'"/><rect id="ocfade" x="'+x0.toFixed(2)+'" y="'+y0.toFixed(2)+'" width="'+iw.toFixed(2)+'" height="'+ih.toFixed(2)+'" fill="#FFFFFF" opacity="'+IMG.fade+'"/></g>'}
   if(IMG&&FR&&FR.done&&m.ew)m.ew.forEach(w=>{const a=X(w.t0),b=X(w.t1);s+='<rect class="pgeb" x="'+Math.min(a,b).toFixed(1)+'" y="0" width="'+Math.abs(b-a).toFixed(1)+'" height="'+(H-BP)+'"/>'}); // Welle mit Regelverstoß in ihrer Unterteilung (26.11.2026)
   if(IMG&&FR&&FR.done&&m.zzw)m.zzw.forEach((w,i)=>{const a=X(w.t0),b=X(w.t1);s+='<rect class="pgwb" data-i="'+i+'" x="'+Math.min(a,b).toFixed(1)+'" y="0" width="'+Math.abs(b-a).toFixed(1)+'" height="'+(H-BP)+'"/>'}); // Welle mit Warnsignal zur Unterteilung
-  const zx=Math.max(0,X(c0+.5)),zw=Math.min(W,X(ZE+.5))-zx;if(zw>0)s+='<rect x="'+zx+'" y="0" width="'+zw+'" height="'+(H-BP)+'" fill="var(--line)" opacity=".35"/>';
+  const zx=Math.max(0,X(c0+.5)),zw=(IMG?Math.min(W,X(ZE+.5)):W)-zx;if(zw>0)s+='<rect x="'+zx+'" y="0" width="'+zw+'" height="'+(H-BP)+'" fill="var(--line)" opacity=".35"/>';
   const hl=EXP?null:focus();if(hl){const a=Math.max(0,X(hl[0])),b=Math.min(W,X(hl[1]));if(b>a)s+='<rect class="pgfoc" x="'+a+'" y="0" width="'+(b-a)+'" height="'+(H-BP)+'"/>'} // Welle, die gerade dran ist
   const cx=IMG?-1e9:X(c0+.5);if(cx>-2&&cx<W+2)s+='<line class="pgcut" x1="'+cx+'" x2="'+cx+'" y1="0" y2="'+(H-BP)+'"/>';
   if(!IMG)for(let y=20;y<H-BP;y+=50)s+='<line x1="0" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)" stroke-width=".6"/>';
@@ -307,7 +309,7 @@ function progn(arg,lvl){
   s+=candles(fcAgg(fcNodes()),Math.max(gc+1,Math.floor(t0/tf)),Math.floor(t1/tf),'pgfc'); // Prognose: gestrichelte Kerzen
   if(m.shown)s+=candles(agg(true),gc+1,Math.floor(t1/tf),'pgcd fut'); // echter Verlauf darüber
   // Invalidierungslinien: gestrichelt ab dem Pivot nach rechts, kurzes Etikett an der Linie
-  m.lines.forEach(z=>{const x1=X(z.t),y=Y(z.p),x2=Math.max(x1+40,X(ZE+.5));
+  m.lines.forEach(z=>{const x1=X(z.t),y=Y(z.p),x2=Math.max(x1+40,W);
    s+='<line class="pgil" x1="'+x1+'" x2="'+x2+'" y1="'+y+'" y2="'+y+'"/><circle cx="'+x1+'" cy="'+y+'" r="3.5" fill="var(--dn)"/>'+
     '<text class="lab pgilt" x="'+(x1+7)+'" y="'+(y+(z.below?14:-6))+'">'+esc(z.txt)+'</text>'});
   // Beschriftungen sammeln und so verschieben, dass sie sich nicht überlappen (nach außen, weg vom Punkt). c: Ebene 1 im Kreis.
@@ -331,12 +333,18 @@ function progn(arg,lvl){
       if(a.c)s+='<circle class="pgc1'+(a.lv?' wlv'+a.lv:'')+(hs?' pgls':'')+'" cx="'+a.x+'" cy="'+(a.y-4)+'" r="10"/>';else{if(a.lv)s+='<rect class="wlv'+a.lv+'" x="'+(a.x-a.w/2-4)+'" y="'+(a.y-15)+'" width="'+(a.w+8)+'" height="20" rx="6"/>';else if(IMG)s+='<rect class="pglbg" x="'+(a.x-a.w/2-4)+'" y="'+(a.y-15)+'" width="'+(a.w+8)+'" height="20" rx="6"/>';if(hs)s+='<rect class="pglsr" x="'+(a.x-a.w/2-4)+'" y="'+(a.y-15)+'" width="'+(a.w+8)+'" height="20" rx="6"/>'}s+='<text class="lab'+(a.c?' l1':'')+(a.lv?' wt'+a.lv:'')+'"'+(a.st?' style="'+a.st+'"':'')+' x="'+a.x+'" y="'+a.y+'">'+a.t+'</text>'});break}})};
   const upAt=(i,list)=>{const p=list[i].p,a=list[i-1],b=list[i+1];return a?p>=a.p:(b?p>b.p:true)};
   const dot=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="2.5" fill="var(--mut)"/>'; // Start einer Zählung bzw. zu schmale Welle: nur ein kleiner Marker
-  if(m.shown)for(let k=cut0+1;k<R.mp.length;k++){const i=R.mp[k],up=R.pr[i]>=R.pr[R.mp[k-1]];lab(X(i),Y(R.pr[i]),up,pgLab(P.key,k),'fill:var(--mut)',1)}
-  if(CNT){ // gezählter sichtbarer Teil (seit 09.12.2026, Lenny): nur die Primärebene, eine Wellengröße (im Kreis), über den ganzen Verlauf:
-   // erst die Vorgeschichte (R.ctx, z. B. ①–⑤ vor einer Korrektur), dann das Muster bis zum Schnitt. Keine Labels der Subwellen. Start nur als Marker.
+  const PL=CNT&&R.ctx&&R.ctx.par; // Leicht: Labels der übergeordneten Welle (PGPAR, seit 11.12.2026)
+  if(m.shown)for(let k=cut0+1;k<R.mp.length;k++){const i=R.mp[k],up=R.pr[i]>=R.pr[R.mp[k-1]];
+   if(PL){lab(X(i),Y(R.pr[i]),up,pgTxt(2,pgLab(P.key,k)),'',0,'t'+i,0,undefined,undefined,2); // Musterlösung in Leicht: Größe 2 wie die Zählung, am Ende die übergeordnete Welle
+    if(k===R.mp.length-1)lab(X(i),Y(R.pr[i]),up,PL[1],'',1,'t'+i,9,undefined,undefined,1)}
+   else lab(X(i),Y(R.pr[i]),up,pgLab(P.key,k),'fill:var(--mut)',1)}
+  if(CNT){ // gezählter sichtbarer Teil (seit 09.12.2026, Lenny) über den ganzen Verlauf: erst die Vorgeschichte (R.ctx), dann das Muster bis zum Schnitt.
+   // Seit 11.12.2026 (Lenny) in zwei Größen: Vorgeschichte und Muster sind Teilwellen (Größe 2: (1)…(5), (A)…(C)) zweier Wellen einer übergeordneten
+   // Zählung; am Ende der Vorgeschichte steht zusätzlich deren Label (Größe 1 im Kreis, z. B. Ⓐ), außen im Stapel. Keine kleineren Labels. Start nur als Marker.
    const H=R.ctx?R.ctx.mp.map((t,k)=>({t,p:R.pr[t],l:k?pgLab(R.ctx.key,k):null})):[{t:CNT.t[0],p:CNT.p[0],l:null}];
    const L=H.concat(CNT.t.slice(1).map((t,k)=>({t,p:CNT.p[k+1],l:pgLab(CNT.key0,k+1)})));
-   L.forEach((q,k)=>{if(!q.l){s+=dot(X(q.t),Y(q.p));return}lab(X(q.t),Y(q.p),upAt(k,L),q.l,'',1,'t'+q.t,9,undefined,undefined,1)})}
+   L.forEach((q,k)=>{if(!q.l){s+=dot(X(q.t),Y(q.p));return}lab(X(q.t),Y(q.p),upAt(k,L),pgTxt(2,q.l),'',0,'t'+q.t,0,undefined,undefined,2)});
+   if(PL){const k=H.length-1,q=L[k];lab(X(q.t),Y(q.p),upAt(k,L),PL[0],'',1,'t'+q.t,9,undefined,undefined,1)}}
    else if(FR){ // Schwer: frei gesetzte Punkte; Fehler rot, ausgewählter Punkt mit Ring.
     // Wellengröße (lev) je Zählung steht fest (FR.cm). Sichtbarkeit je Zählung: alle Labels einer Zählung oder keins (laufende und
     // ausgewählte Zählung immer). Gemeinsame Pivots: größte Welle außen.
@@ -361,8 +369,9 @@ function progn(arg,lvl){
   if(CNT){const all=[{x:CNT.t[CNT.cut],p:CNT.p[CNT.cut]}].concat(m.pts);
    if(m.pts.length)s+='<polyline fill="none" stroke="var(--up)" stroke-width="2" stroke-dasharray="6 4" points="'+all.map(q=>X(q.x)+','+Y(q.p)).join(' ')+'"/>';
    let j=0;segs().forEach(g=>g.pts.forEach((q,t)=>{j++;const prv=all[j-1],nx=all[j+1],up=q.p>=prv.p&&(!nx||q.p>=nx.p)||(!nx&&q.p>=prv.p);
-    s+='<circle cx="'+X(q.x)+'" cy="'+Y(q.p)+'" r="5" fill="var(--up)" stroke="var(--surface)" stroke-width="1.5"/>';lab(X(q.x),Y(q.p),up,PGK[g.kind].l[t],'',0,'m'+j,0,[10,20]);
-    if(t===g.n-1)lab(X(q.x),Y(q.p),up,pgLab(fam()[0].key,g.k),'',1,'m'+j,1);}))}
+    // seit 11.12.2026 eine Größe kleiner als das Muster (das Muster ist Größe 2, siehe oben): Teilwellen Größe 3 (1, A), Ende der Welle Größe 2 ((C)) außen
+    s+='<circle cx="'+X(q.x)+'" cy="'+Y(q.p)+'" r="5" fill="var(--up)" stroke="var(--surface)" stroke-width="1.5"/>';lab(X(q.x),Y(q.p),up,pgSubL(g.kind,t),LFZ(3),0,'m'+j,0,[10,20],undefined,3);
+    if(t===g.n-1)lab(X(q.x),Y(q.p),up,pgTxt(2,wn(g.k)),'',0,'m'+j,1,undefined,undefined,2);}))}
   // erkannter bzw. nachgezeichneter Kursverlauf als Kerzen (24.11.2026, Lenny; vorher Zickzack aus Hoch und Tief, wirkte wie eine Doppelspur):
   // G Bildspalten je Kerze, so dass die Kerzen bei der Start-Ansicht etwa so breit sind wie im Original (IMG.cw, mindestens 2 Bildschirmpixel);
   // beim Hineinzoomen feiner, beim Herauszoomen gröber. Hoch/Tief = exaktes Extrem der Gruppe, Schluss = Mitte der letzten Spalte, Eröffnung =
@@ -384,9 +393,10 @@ function progn(arg,lvl){
  // Zeitbereich der Welle, die gerade dran ist (leicht hinterlegt): beim Zählen ab ihrem Startpunkt bis zum Ende des sichtbaren Teils,
  // beim Planen ab ihrem Start bis zum Ende der Zukunftszone
  const focus=()=>{if(FR)return frBand();if(!CNT)return null;
-  if(m.done)return null;const c=cur();if(!c)return null;const g=segs().filter(x=>x.k<c.k).pop();return[g?g.pts.slice(-1)[0].x:CNT.t[CNT.cut],ZE]};
+  if(m.done)return null;const c=cur();if(!c)return null;const g=segs().filter(x=>x.k<c.k).pop();return[g?g.pts.slice(-1)[0].x:CNT.t[CNT.cut],ZR()]};
  const C1=l=>'<span class="c1">'+l+'</span>'; // Beschriftung der Ebene 1 im Kreis (wie im Chart)
- const SUBS='Teilwellen: (1)–(5), (A)–(C), (A)–(E), (W)–(Y) oder (W)–(Z)';
+ const SUBS='Teilwellen: 1–5, A–C, A–E, W–Y oder W–Z'; // seit 11.12.2026 Größe 3 (eine Größe kleiner als das Muster, das Größe 2 hat)
+ const W2=k=>'<b>'+pgTxt(2,wn(k))+'</b>'; // Welle des Musters im Text in Größe 2, z. B. (B) (seit 11.12.2026; vorher im Kreis)
  const tfBar=()=>(IMG?'':'<div class="pgtf" role="group" aria-label="Zeiteinheit">'+PGTF.map(([n,h])=>'<button data-tf="'+h+'" class="'+(h===tf?'on':'')+'" aria-pressed="'+(h===tf)+'">'+n+'</button>').join('')+'</div>')+
   '<div class="pgzm" role="group" aria-label="Zoom">'+(IMG?'<button data-zr aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen">'+ICON.reset+'</button>':'')+'<button data-zm="-" aria-label="Herauszoomen">−</button><button data-zm="+" aria-label="Hineinzoomen">+</button></div>';
  // Legende der Wellengrößen (seit 27.11.2026, Lenny; sechs seit 26.11.2026 abends): kompakt, auf dem Handy eingeklappt (Tipp auf „Wellengrößen“ klappt auf)
@@ -401,13 +411,13 @@ function progn(arg,lvl){
  // keepView: kein Verrutschen beim Punktsetzen, der Chart rückt innerhalb einer Runde nie nach oben (26.11.2026, Lenny)
  const render=fb=>FR?frRender(fb):keepView(m,()=>render0(fb)),render0=fb=>{fbLast=fb;
   {const cu=cur(),ws=waves();
-   const ltask=cu=>'Der Chart bricht nach Welle '+wn(CNT.cut)+' ab. Plane '+(ws.length>1?'die fehlenden Wellen '+ws.map(wn).join(', '):'die fehlende Welle '+wn(ws[0]))+' in der grauen Zone. '+
-    (m.done?'':cu?(cu.needChar?'<b>Jetzt die Welle '+C1(wn(cu.k))+'.</b> Wie unterteilt sie sich ('+SUBS+')?':'Welle '+C1(wn(cu.k))+' als '+PGK[cu.kind].t+': Setze ihre Teilwellen rechts der Grenze. Nächster Punkt <span class="nextpt">'+PGK[cu.kind].l[cu.have]+'</span>'+(cu.have===cu.n-1?', er ist zugleich das Ende von Welle '+C1(wn(cu.k))+'.':'.')+' Tippen setzt den Punkt, Wischen verschiebt den Chart.'):'Alle Wellen gesetzt. Prüfe deine Planung.');
+   const ltask=cu=>'Der Chart bricht nach Welle '+W2(CNT.cut)+' ab. Plane '+(ws.length>1?'die fehlenden Wellen '+ws.map(W2).join(', '):'die fehlende Welle '+W2(ws[0]))+' in der grauen Zone. '+
+    (m.done?'':cu?(cu.needChar?'<b>Jetzt die Welle '+W2(cu.k)+'.</b> Wie unterteilt sie sich ('+SUBS+')?':'Welle '+W2(cu.k)+' als '+PGK[cu.kind].t+': Setze ihre Teilwellen rechts der Grenze. Nächster Punkt <span class="nextpt">'+pgSubL(cu.kind,cu.have)+'</span>'+(cu.have===cu.n-1?', er ist zugleich das Ende von Welle '+W2(cu.k)+'.':'.')+' Tippen setzt den Punkt, Wischen verschiebt den Chart.'):'Alle Wellen gesetzt. Prüfe deine Planung.');
    $('#view').innerHTML='<p class="kick">Wie geht es weiter?'+(lvl==='schwer'?' · Schwer':'')+'</p><p class="task">'+ltask(cu)+'</p>'+
     '<div class="pgk" role="group" aria-label="Zählweise der Welle">'+Object.keys(PGK).map(k=>{const on=cu&&!cu.needChar&&cu.kind===k,ok=cu&&cu.needChar&&!m.done;return'<button data-ch="'+k+'"'+(on?' class="on" aria-pressed="true"':'')+(ok?'':' disabled')+'>'+PGK[k].t+'</button>'}).join('')+'</div>'+ // immer da, sonst ändert sich die Höhe über dem Chart (26.11.2026)
     '<div class="chart pgc" id="pgc"></div>'+legend+
     '<div class="dock">'+(m.done?'<button class="p" id="real" '+(m.shown?'disabled':'')+'>Tatsächlichen Verlauf zeigen</button><button class="p" id="nxt">Nächster Chart</button>':
-     '<button class="p" id="chk" '+(cu?'disabled':'')+'>Prüfen</button><button id="und">Rückgängig</button><button id="rst">Neu setzen</button>')+'</div>'+
+     '<button class="p" id="chk" '+(cu?'disabled':'')+'>Prüfen</button><button id="idk">Ich weiß nicht</button><button id="und">Rückgängig</button><button id="rst">Neu setzen</button>')+'</div>'+
     '<div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
    // Höhe des längsten Aufgabentexts dieser Runde reservieren: je fehlende Welle die Frage nach der Zählweise und der Text beim letzten Punkt (26.11.2026)
    if(!m.done)taskMin(ws.flatMap(k=>[ltask({k,needChar:true})].concat(Object.keys(PGK).map(kind=>ltask({k,kind,n:PGK[kind].l.length,have:PGK[kind].l.length-1})))))}
@@ -420,6 +430,7 @@ function progn(arg,lvl){
   $('#und').onclick=()=>{const g=segs().pop();if(!g)return;if(g.pts.length)m.pts.pop();else delete m.ch[g.k];m.lines=[];render()};
   $('#rst').onclick=()=>{m.ch={};m.pts=[];m.lines=[];render()};
   $('#chk').onclick=verify;
+  $('#idk').onclick=idk;
  };
  // Tippen: beim Zählen rastet der Punkt am Chart ein; beim Planen setzt er den nächsten Punkt in der Zukunftszone
  const tap=(px,py,touch,alt)=>{
@@ -427,7 +438,7 @@ function progn(arg,lvl){
   const c=cur(),t=Tof(px),last=m.pts.length?m.pts[m.pts.length-1].x:CNT.t[CNT.cut];
   if(!c)return;
   if(c.needChar)return toast('Wähle zuerst die Zählweise von Welle '+wn(c.k)+'.');
-  if(t<=last+.3||t>ZE)return toast(zoneMsg);
+  if(t<=last+.3||t>ZR())return toast(zoneMsg);
   m.pts.push({x:t,p:Pof(Math.max(6,Math.min(H-BP-2,py)))});if(py<TP+24||py>H-BP-24)grow(m.pts[m.pts.length-1].p);m.lines=[];render()}; // am Rand: Achse erweitern
  // Gesten trennen: auf einem Punkt ansetzen und ziehen = Punkt verschieben; auf freier Fläche bewegen = Chart verschieben; kurz tippen = Punkt setzen.
  const bindChart=()=>{const svg=$('#svg'),eb=$('#pgend');
@@ -493,10 +504,10 @@ function progn(arg,lvl){
     // Seit 18.11.2026 (Lenny): Der Punkt bleibt zwischen Vorgänger und Nachfolger seiner Zählung (gleiches Label, nie umsortiert).
     // Darüber hinaus stoppt er an der Grenze; eingerastet wird nur innerhalb (tmin/tmax), sonst bleibt das letzte gültige Ziel.
     if(mode==='p'&&FR){const [x,yf]=loc(ev),y=yf-(touch?34:0),nb=FR.pts.filter(q=>q.c===mq.c&&q!==mq),pv=nb.filter(q=>q.i<mq.i).sort((a,b)=>b.i-a.i)[0],nx=nb.filter(q=>q.i>mq.i).sort((a,b)=>a.i-b.i)[0];
-     const t0=Tof(x),lo3=pv?pv.t+.02:0,hi3=nx?nx.t-.02:ZE,t=Math.max(lo3,Math.min(hi3,t0)),p=Pof(Math.max(6,Math.min(H-BP-2,y)));if(t0<lo3||t0>hi3)ordHint();mq.t=t;mq.p=p;
+     const t0=Tof(x),lo3=pv?pv.t+.02:0,hi3=nx?nx.t-.02:ZR(),t=Math.max(lo3,Math.min(hi3,t0)),p=Pof(Math.max(6,Math.min(H-BP-2,y)));if(t0<lo3||t0>hi3)ordHint();mq.t=t;mq.p=p;
      let sn=snapPt(X(t),y,{touch,want:dw,alt:ev.altKey,self:mq,tmin:pv?pv.t:undefined,tmax:nx?nx.t:undefined});if(sn&&((pv&&!(sn.t>pv.t))||(nx&&!(sn.t<nx.t))))sn=null;if(!sn)sn=lsn||{t:t00,p:p00,hl:mq.hl,kind:'pt'};const key=sn&&sn.kind!=='free'?sn.t+','+sn.p:'';if(key&&key!==lkey&&touch)buzz();lkey=key;lsn=sn;SNAPR=key?sn:null;
      if(y<TP+24||y>H-BP-24)grow(p);redraw(svg,pic())}
-    else if(mode==='p'){const [x,y]=loc(ev),lo2=(k?m.pts[k-1].x:CNT.t[CNT.cut])+.3,hi2=k<m.pts.length-1?m.pts[k+1].x-.3:ZE; // nur dieser Punkt bewegt sich; Punkte bleiben zeitlich in Reihenfolge
+    else if(mode==='p'){const [x,y]=loc(ev),lo2=(k?m.pts[k-1].x:CNT.t[CNT.cut])+.3,hi2=k<m.pts.length-1?m.pts[k+1].x-.3:ZR(); // nur dieser Punkt bewegt sich; Punkte bleiben zeitlich in Reihenfolge
      if(Tof(x)<lo2||Tof(x)>hi2)ordHint();
      m.pts[k]={x:Math.max(lo2,Math.min(hi2,Tof(x))),p:Pof(Math.max(6,Math.min(H-BP-2,y)))};if(y<TP+24||y>H-BP-24)grow(m.pts[k].p);redraw(svg,pic())} // am Rand: Achse erweitern
     else if(mode==='h'){sc=clampSc(s0-dx);if(zy||IMG)panY(ev.clientY-ly);upd()}
@@ -804,7 +815,7 @@ function progn(arg,lvl){
   const lst=frLast();if(lst&&t<=lst.t)return toast('Punkte bitte von links nach rechts setzen.');
   // Einrasten (snapPt): bestehender Punkt, sonst Wendehoch/-tief in der erwarteten Richtung, sonst die Kerze unter dem Finger; Zukunftszone frei
   if(IMG&&(px<X(-.5)-(touch?40:15)||px>X(c0+.5)+(touch?40:15)))return toast('Setze den Punkt auf das Bild.'); // knapp neben dem Bildrand rastet er noch am Rand ein
-  if(!IMG&&t>ZE)return toast('Setze den Punkt in den Chart oder in die graue Zone.');
+  if(!IMG&&t>ZR())return toast('Setze den Punkt in den Chart oder in die graue Zone.');
   q=snapPt(px,py,{touch,alt,tmin:lst?lst.t:undefined,want:FR.ac!==null?wantOf(FR.ac):null});if(!q||(lst&&q.t<=lst.t))return toast('Punkte bitte von links nach rechts setzen.');
   if(touch&&q.kind!=='free')buzz();
   if(py<TP+24||py>H-BP-24)grow(q.p);frAdd(FR.z,FR.i,q.t,q.p,undefined,q.hl);frRender()};
@@ -843,7 +854,7 @@ function progn(arg,lvl){
  // Ausgewählte Welle (oder die Welle über der laufenden Unterteilung): Zeitbereich für die Hervorhebung im Chart
  const frBand=()=>{if(!FR||FR.done)return null;const all=frSeries();let S,k;
   if(FR.pw){S=all.find(x=>x.c===FR.pw.c);k=FR.pw.k}else if(FR.ac!==null){const C=all.find(x=>x.c===FR.ac),cm=FR.cm[FR.ac];if(C&&C.par){S=C.par;k=C.pk}else if(cm&&cm.par!=null){S=all.find(x=>x.c===cm.par);k=cm.pk}}
-  if(!S)return null;const P=all.P_(S),j=k-all.i0(S),a=P[j-1];if(!a)return null;return[a.t,P[j]?P[j].t:ZE]};
+  if(!S)return null;const P=all.P_(S),j=k-all.i0(S),a=P[j-1];if(!a)return null;return[a.t,P[j]?P[j].t:ZR()]};
  // Größe von Hand (seit 27.11.2026): Größer/Kleiner verschiebt die Zählung samt Unterteilungen um eine Stufe, nur innerhalb 1–6.
  // Seit 26.11.2026 abends (Lenny): als kleine schwebende Leiste direkt am gewählten Label im Chart (frSelBar), mit Löschen; nicht mehr in der Karte.
  // Kleiner geht nicht, wenn sie die einzige größte Zählung ist (die größte ist immer Größe 1).
@@ -897,7 +908,7 @@ function progn(arg,lvl){
   $('#view').innerHTML='<p class="kick">'+(IMG?'Eigenen Chart prüfen':'Wie geht es weiter? · Schwer')+'</p><p class="task">'+(FR.done?(IMG?'Geprüft. Du kannst die Zählung weiter ändern oder das Ergebnis als Bild speichern.':'Geprüft.'):IMG&&IMG.trace?'<b>Verlauf nachzeichnen.</b> Fahre mit dem Finger oder der Maus den Kursverlauf entlang: Was du zeichnest, ersetzt dort den erkannten Verlauf, zum Nachbessern fährst du einfach noch einmal über die Stelle. Verschieben: Leertaste oder rechte Maustaste halten und ziehen, am Handy zwei Finger; der Streifen unten streckt und staucht. Verzeichnet? „Rückgängig“ oben am Chart.':IMG&&!FR.pts.length?'<b>Zähle deinen Chart.</b> Die blaue Linie zeigt den erkannten Kursverlauf, darauf rasten die Punkte ein. Passt sie nicht, zeichne den Verlauf nach. Wähle eine Zählweise und tippe auf den Chart: Das markierte Label wird gesetzt, der Punkt rastet am Docht-Hoch bzw. -Tief in der Nähe ein'+(mob?'':' (mit gedrückter Alt-Taste frei)')+'. Die Wellengröße ergibt sich aus der Verschachtelung, in beliebiger Reihenfolge: Liegt eine Zählung in einer Welle einer anderen, ist sie eine Größe kleiner. Du kannst also auch erst die Teilwellen und dann die Welle darüber zählen.':FR.md==='sel'?'<b>Auswählen.</b> Tippe einen Punkt an: Seine Zählung wird hervorgehoben, du kannst ihn verschieben, umbenennen oder die Zählung löschen. Für eine Unterteilung wähle die übergeordnete Welle (ihren Endpunkt) und dann die Zählweise.':FR.ac!==null?'<b>Zeichnen, Zählung läuft.</b> Jeder Tipp setzt das nächste Label (im sichtbaren Teil am nächsten Hoch oder Tief), ein Tipp auf einen bestehenden Punkt setzt es genau auf diesen Pivot.':FR.pts.length?'<b>Zeichnen.</b> Der nächste Tipp beginnt eine neue Zählung, auch genau auf einem bestehenden Pivot. Sie ist so groß wie die Zählung, an die sie anschließt, und wird größer, sobald eine bestehende Zählung ganz in einer ihrer Wellen liegt. Für eine Unterteilung wechsle zu Auswählen, tippe die übergeordnete Welle an und dann die Zählweise.':'<b>Zähle frei und plane die Fortsetzung.</b> Wähle eine Zählweise und tippe auf den Chart: Das markierte Label wird gesetzt, danach springt die Leiste weiter. Im sichtbaren Teil rastet der Punkt am nächsten Hoch oder Tief ein, in der grauen Zone setzt du frei. Die Wellengröße ergibt sich aus der Verschachtelung, in beliebiger Reihenfolge: Liegt eine Zählung in einer Welle einer anderen, ist sie eine Größe kleiner. Du kannst also auch erst die Teilwellen und dann die Welle darüber zählen.')+'</p>'+
    (FR.done?'':frBar())+(FR.done||mhSeen()?'':'<p class="pgmh card"><span>Zwei Werkzeuge links am Chart: <b>Zeichnen</b> (Fadenkreuz) setzt mit jedem Tipp einen Punkt, <b>Auswählen</b> (Pfeil) wählt Punkte zum Verschieben, Umbenennen und Löschen.</span><button id="pgmhok">OK</button></p>')+'<div class="chart pgc'+(IMG?' ocimg'+(IMG.fade>=1?' ocw':''):'')+'" id="pgc"></div>'+frConfNote()+(IMG&&(IMG.tmpl||IMG.gal&&IMG.gal.counter)?'<p class="ocfd gltb">'+(IMG.gal&&IMG.gal.counter?'<span class="mut">Gegenzählung zu „'+esc(IMG.gal.origin||'Beitrag')+'“: Nach dem Prüfen hängt „Gegenzählung posten“ sie an den Beitrag.</span>':'')+(IMG.tmpl?'<button id="chtpl" class="pssw glsw" role="switch" aria-checked="'+!!IMG.tmpl.on+'"><span>'+(IMG.tmpl.by?'Zählung von @'+esc(IMG.tmpl.by):'Zählung des Originals')+' als Vorlage einblenden</span><i aria-hidden="true"></i></button>':'')+'</p>':'')+(IMG?'<p class="ocfd"><label for="ocfr">Bild blasser</label><input type="range" id="ocfr" min="0" max="100" step="5" value="'+Math.round(IMG.fade*100)+'" aria-valuetext="'+Math.round(IMG.fade*100)+' %"><output id="ocfv" for="ocfr">'+Math.round(IMG.fade*100)+' %</output></p>'+(FR.done?'':'<p class="ocfd ocpt"><label><input type="checkbox" id="ocsh"'+(IMG.show!==false||IMG.trace||IMG.fade>=1?' checked':'')+(IMG.trace?' disabled':'')+'> Erkannten Verlauf zeigen</label><button id="octr" class="'+(IMG.trace?'on':'')+'" aria-pressed="'+!!IMG.trace+'">'+(IMG.trace?'Nachzeichnen beenden':'Verlauf nachzeichnen')+'</button>'+(IMG.path.man.some(v=>v)?'<button id="ocrs">Erkannten Verlauf wiederherstellen</button>':'')+'</p>'+ocQS(IMG)):'')+legend+(IMG&&!FR.done&&IMG.q&&IMG.q.low?'<p class="ocq" role="note">'+ICON.warn+'<span>Viele Zeichnungen im Bild, die Erkennung ist unsicher. Tipp: In TradingView vorher alle Zeichnungen ausblenden (Augen-Symbol links) und nur den Chart abfotografieren. Passt der erkannte Verlauf an einer Stelle nicht, zeichne ihn dort nach.</span></p>':'')+(IMG&&!FR.done?OCNOTE:'')+(FR.sel&&!FR.done?frSelUI():'')+
    '<div class="dock">'+(FR.done&&IMG?'<button class="p" id="ocsave">Als Bild speichern</button>'+(CM_ON?'<button id="ocgal" aria-label="'+(IMG.gal&&IMG.gal.counter?'Gegenzählung posten':'In „Meine Charts“ speichern')+'">'+(IMG.gal&&IMG.gal.counter?'Gegenzählung posten':'Speichern')+'</button>':'')+(ocCanShare()?'<button id="ocshare">Teilen</button>':'')+(CM_ON?'<button id="ocfc">Als Prognose speichern</button><button id="occm">In Community teilen</button>':'')+'<button id="ocedit">Zählung ändern</button><button id="ocnew">Neues Bild</button>':FR.done?'<button class="p" id="real" '+(m.shown?'disabled':'')+'>Tatsächlichen Verlauf zeigen</button><button class="p" id="nxt">Nächster Chart</button>':
-    '<button class="p" id="fchk" '+(ready?'':'disabled')+'>Prüfen</button>'+(IMG&&CM_ON?'<button id="ocgal" aria-label="In „Meine Charts“ speichern">Speichern</button>':'')+'<button id="ftrash" class="pgtrash" '+(FR.sel&&FR.md==='sel'?'':'disabled')+' aria-label="Ausgewählte Zählung löschen" title="Ausgewählte Zählung löschen (Entf)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+(IMG?'':urBtns())+'<button id="frst">Neu setzen</button>'+(ready?'':'<p class="mut pghint" id="pgwhy">'+(IMG?ocWhy():'Prüfen geht, sobald mindestens die nächste Welle deiner größten Zählung in der grauen Zone steht.')+'</p>'))+'</div>'+
+    '<button class="p" id="fchk" '+(ready?'':'disabled')+'>Prüfen</button>'+(IMG?'':'<button id="idk">Ich weiß nicht</button>')+(IMG&&CM_ON?'<button id="ocgal" aria-label="In „Meine Charts“ speichern">Speichern</button>':'')+'<button id="ftrash" class="pgtrash" '+(FR.sel&&FR.md==='sel'?'':'disabled')+' aria-label="Ausgewählte Zählung löschen" title="Ausgewählte Zählung löschen (Entf)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+(IMG?'':urBtns())+'<button id="frst">Neu setzen</button>'+(ready?'':'<p class="mut pghint" id="pgwhy">'+(IMG?ocWhy():'Prüfen geht, sobald mindestens die nächste Welle deiner größten Zählung in der grauen Zone steht.')+'</p>'))+'</div>'+
    '<div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
   initView();$('#pgc').innerHTML=pic()+tfBar()+toolBar()+'<button id="pgend" class="pgend" hidden>Zum Ende springen</button>';bindChart();
   // Seit 14.11.2026: Ändert sich die Höhe von Text oder Leiste, bleibt der Chart an seiner Stelle im Bild; seit 26.11.2026 über keepView/topFix
@@ -935,6 +946,7 @@ function progn(arg,lvl){
   $('#ftrash').onclick=frDel;
   // „Zurück“ (letzten Punkt entfernen) entfällt seit 27.11.2026: Rückgängig in der Werkzeugleiste macht dasselbe und mehr
   $('#frst').onclick=()=>{frDo(()=>{FR.pts=[];FR.cm={};FR.ac=null;FR.i=0});FR.sel=null;FR.pw=null;FR.err={};m.lines=[];frRender()};
+  const ik=$('#idk');if(ik)ik.onclick=idk;
   $('#fchk').onclick=frVerify};
  // Faustregeln und Warnsignale für die gezeichneten Wellen (nur Hinweise, kein Fehler)
  const hints=(Q,v,gs)=>{const out=[];let inR=true,pc=x=>pct(x);const key=Q.key;
@@ -976,6 +988,15 @@ function progn(arg,lvl){
   const t=$('#tip');if(t)t.onclick=()=>{m.tips++;tipUI(x)};bindRedo()};
  const bindRedo=()=>{const rd=$('#redo');if(rd)rd.onclick=()=>{const gs=segs(),i=gs.findIndex(g=>g.k===+rd.dataset.k),keep=gs.slice(0,i).reduce((a,g)=>a+g.n,0); // diese und alle späteren Wellen neu
    gs.slice(i).forEach(g=>delete m.ch[g.k]);m.pts=m.pts.slice(0,keep);m.lines=[];render()}};
+ // „Ich weiß nicht“ (seit 11.12.2026, Lenny; Leicht, Schwer und EW-Marathon): kurz die Musterlösung (tatsächlicher Verlauf mit der erzeugten Zählung),
+ // dann von selbst der nächste Chart. 0 Punkte; im normalen Modus ist die Serie weg, im Marathon zählt die Runde als falsch (Antwort {skip}).
+ const IDKMS=5000;
+ const idk=()=>{if(m.done)return;fail();m.idk=true;m.done=true;m.shown=true;m.lines=[];if(FR){FR.done=true;FR.err={};FR.sel=null}
+  lsFail(m,{p:P.key,x:null,w:null,c:lsMini(R.c.slice(0,c0+1),R.mp.slice(0,cut0+1),P.labels)});
+  if(MT)MT.tryR({skip:true},m.tips,false,false,true); // EW-Marathon: Runde beenden, der Marathon zeigt danach „Weiter“ und geht von selbst weiter
+  const fb='<p class="bad">'+t('Musterlösung · 0 Punkte')+'</p><p>'+(MT?t('So geht es weiter: {0}. Die Runde zählt als falsch.',t(P.title)):t('So geht es weiter: {0}. Deine Serie ist unterbrochen.',t(P.title)))+'</p><p class="mut">'+t('Gleich kommt der nächste Chart.')+'</p>';
+  if(FR)frRender(fb);else render(fb);
+  if(!MT)setTimeout(()=>{const b=$('#nxt');if(PGS&&PGS.m===m&&b)b.click()},IDKMS)};
  const verify=()=>{const gs=segs(),mp=mainP(),res=fam().map(Q=>({Q,r:evalQ(Q,gs,mp)})),ok=res.filter(x=>!x.r);m.lines=[];
   if(MT)MT.tryR({ch:{...m.ch},pts:m.pts.map(q=>({x:q.x,p:q.p}))},m.tips,ok.length>0); // EW-Marathon: der Server prüft dieselbe Planung (pgLeichtOk)
   if(!ok.length){ // Befund des Musters, das am weitesten kommt (bei Gleichstand das generierte)

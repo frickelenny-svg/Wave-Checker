@@ -67,10 +67,13 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
   const look = d => d.page.evaluate(() => { const a = s => [...document.querySelectorAll(s)], h = document.querySelector('.bzhead');
     return { z: a('[data-z]').map(e => e.dataset.z).join(), b: a('[data-b]').map(e => e.dataset.b).sort().join() || '-', w: a('.ffw [data-w]').length, fft: !!document.querySelector('#fft'),
       ffy: !!document.querySelector('#ffy'), ffn: !!document.querySelector('#ffn'), fz: a('[data-fz]').map(e => e.dataset.fz).join(), chk: !!document.querySelector('#chk'),
-      lab: a('#svg text.lab:not(.ax):not(.pgcutt)').length, l1: a('#svg text.lab.l1:not(.ax):not(.pgcutt)').length, bz: a('[data-bz]').length,
-      head: h ? h.innerText.split('\n')[0].toLowerCase().replace(/^.*?·\s*/, '').replace(/chart \d+\/(\d+)/, 'chart n/$1') : '' }; });
+      lab: a('#svg text.lab:not(.ax):not(.pgcutt)').length, l1: a('#svg text.lab.l1:not(.ax):not(.pgcutt)').length, wt2: a('#svg text.lab.wt2').length, idk: !!document.querySelector('#idk'), bz: a('[data-bz]').length,
+      head: h ? h.innerText.split('\n')[0].toLowerCase().replace(/^.*?·\s*/, '').replace(/chart \d+\/\d+/, 'chart n/N') /* Anzahl: Marathon 10, normal 20 (seit 11.12.2026) */ : '' }; });
   const rec = (who, m, k, v) => { const o = STEPS[who][m] = STEPS[who][m] || {}; if (!(k in o)) o[k] = v; };
-  // eine Runde spielen. how: ok | tip | fail1 | bonusF (Muster erkennen: Musterfrage falsch) | meinte | meinteF | skip
+  // eine Runde spielen. how: ok | tip | fail1 | bonusF (Muster erkennen: Musterfrage falsch) | meinte | meinteF | skip | idk („Ich weiß nicht“ in Wie geht es weiter?, seit 11.12.2026)
+  // Zählung in Leicht seit 11.12.2026 in zwei Größen: Teilwellen Größe 2 (wt2), am Ende der Vorgeschichte die übergeordnete Welle im Kreis (l1, genau eins)
+  const zwei = (v, n) => v.l1 === 1 && v.wt2 === v.lab - 1 && v.lab === n + 1;
+  const NB = L.MT_CFG.blitzN; // Blitz im Marathon: 10 Charts (seit 11.12.2026), normaler Modus 20
   const round = async (d, i, how, lang) => { const x = L.MT_LIST[i], A = truth(WK, i), X = L.mtGen(WK, i), R1 = d.who === 'Gast PC';
     if (x.m === 'recog') { await d.page.waitForSelector('[data-z]', { timeout: 10000 });
       ok(/Runde|Round/.test(await d.page.locator('#ewmh').innerText()) && (await d.page.locator('#ewmh').innerText()).includes((x.j + 1) + ' / 5'), d.who + ': Kopf mit Runde ' + (x.j + 1) + ' / 5');
@@ -93,23 +96,26 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
       const want = Math.round(100 * (20 - (how === 'fail1' ? 4 : 0) - (how === 'tip' ? 6 : 0) + (wrongB ? 0 : 10)) / 30);
       ok(v.p === want, d.who + ': Muster erkennen ' + how + (nb ? ' mit Musterfrage' : ' (ein Muster)') + ': ' + v.p + ' erwartet ' + want); }
     else if (x.m === 'progn') { await d.page.waitForSelector('#chk', { timeout: 10000 }); await d.page.waitForTimeout(300);
-      if (R1) { const v = await look(d); rec('mt', 'progn', 'fz', v.fz); rec('mt', 'progn', 'chk', v.chk); rec('mt', 'progn', 'eineGroesse', v.lab > 0 && v.lab === v.l1);
-        rec('mt', 'progn', 'ganzGezaehlt', X.R.ctx.mp.length - 1 + X.cut0 === v.lab); }
-      await d.page.evaluate(a => FBREG.set(a), A); await tap(d, '#chk'); }
-    else if (x.m === 'blitz') { // ganzer Durchgang wie Blitz-Erkennen Mittel (20 Charts, Anzeige ab 4 s, schneller nach 3 richtigen)
+      if (R1) { const v = await look(d); rec('mt', 'progn', 'fz', v.fz); rec('mt', 'progn', 'chk', v.chk); rec('mt', 'progn', 'idk', v.idk);
+        rec('mt', 'progn', 'zweiGroessen', zwei(v, X.R.ctx.mp.length - 1 + X.cut0)); }
+      if (how === 'idk') { await tap(d, '#idk'); await d.page.waitForSelector('#ewmnx', { timeout: 10000 }); const T = await txt(d);
+        ok(/Musterlösung · 0 Punkte|Model solution · 0 points/.test(T) && /Runde zählt als falsch|round counts as wrong/.test(T) && await d.page.evaluate(() => PGS.m.shown), d.who + ': „Ich weiß nicht“ zeigt die Musterlösung, Runde falsch'); }
+      else { await d.page.evaluate(a => FBREG.set(a), A); await tap(d, '#chk'); } }
+    else if (x.m === 'blitz') { // ganzer Durchgang wie Blitz-Erkennen Mittel (seit 11.12.2026 MT_CFG.blitzN = 10 Charts, Anzeige ab 4 s, schneller nach 3 richtigen)
       const durs = [];
       for (let j = 0; j < A.sels.length; j++) { await d.page.waitForSelector('.bzc .bzhead, .bzhead', { timeout: 10000 });
         const head = (await d.page.locator('.bzhead').innerText()).toLowerCase(); /* Kopf in Großbuchstaben (CSS) */ durs.push(+(head.match(/(\d+(?:[.,]\d)?) s/) || [0, 0])[1].replace(',', '.'));
-        if (j === 0) { ok(await d.page.locator('[data-bz]').count() === 0, d.who + ': Blitz: erst der Chart'); ok(/chart 1\/20/.test(head) && /mittel|medium/.test(head) && !(await d.page.locator('#bzx').count()), d.who + ': Blitz: Kopf wie im normalen Modus, ohne „Abbrechen“: ' + head); }
-        ok(head.includes('chart ' + (j + 1) + '/20'), d.who + ': Blitz Chart ' + (j + 1) + '/20');
+        if (j === 0) { ok(await d.page.locator('[data-bz]').count() === 0, d.who + ': Blitz: erst der Chart'); ok(head.includes('chart 1/' + NB) && /mittel|medium/.test(head) && !(await d.page.locator('#bzx').count()), d.who + ': Blitz: Kopf wie im normalen Modus, ohne „Abbrechen“: ' + head); }
+        ok(head.includes('chart ' + (j + 1) + '/' + NB), d.who + ': Blitz Chart ' + (j + 1) + '/' + NB);
         if (R1 && j === 0) rec('mt', 'blitz', 'kopf', (await look(d)).head);
         await d.page.waitForSelector('[data-bz]:not([disabled])', { timeout: 9000 }); if (j === 0) ok(await d.page.locator('[data-bz]').count() === 4, d.who + ': Blitz: vier Antworten');
         if (R1 && j === 0) rec('mt', 'blitz', 'antworten', (await look(d)).bz);
         await tap(d, '[data-bz="' + A.sels[j] + '"]');
-        if (j < A.sels.length - 1) await d.page.waitForFunction(j => !document.querySelector('.bzhead') || !document.querySelector('.bzhead').innerText.toLowerCase().includes('chart ' + (j + 1) + '/20'), j, { timeout: 8000 }); }
-      ok(durs[0] === 4 && durs[19] < 4 && durs[19] >= 1.5, d.who + ': Blitz: Anzeigedauer wie Mittel (4 s, dann kürzer): ' + durs.join(' '));
+        if (j < A.sels.length - 1) await d.page.waitForFunction(([j, NB]) => !document.querySelector('.bzhead') || !document.querySelector('.bzhead').innerText.toLowerCase().includes('chart ' + (j + 1) + '/' + NB), [j, NB], { timeout: 8000 }); }
+      ok(A.sels.length === NB, d.who + ': Blitz im Marathon mit ' + A.sels.length + ' Charts');
+      ok(durs[0] === 4 && durs[NB - 1] < 4 && durs[NB - 1] >= 1.5, d.who + ': Blitz: Anzeigedauer wie Mittel (4 s, dann kürzer): ' + durs.join(' '));
       await d.page.waitForSelector('#ewmnx', { timeout: 10000 }); const T = await txt(d);
-      ok(/Blitz-Runde geschafft|Blitz round complete/.test(T) && /20 von 20 richtig|20 of 20 correct/.test(T), d.who + ': Blitz: Zusammenfassung wie im normalen Modus'); }
+      ok(/Blitz-Runde geschafft|Blitz round complete/.test(T) && new RegExp(NB + ' von ' + NB + ' richtig|' + NB + ' of ' + NB + ' correct').test(T), d.who + ': Blitz: Zusammenfassung wie im normalen Modus'); }
     else { await d.page.waitForSelector('.ffw [data-w]', { timeout: 10000 });
       if (R1 && how !== 'skip') rec('mt', 'find', 'wellen', (await look(d)).w > 0);
       if (how === 'skip') { await tap(d, '#dk'); }
@@ -121,7 +127,8 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
           const T = await txt(d), sol = X.G.SR[X.G.id].name;
           ok(/Nicht erkannt|Not recognized/.test(T), d.who + ': „Nicht erkannt“');
           ok(!/Gesucht war|Im Chart|Was wanted|In the chart|Looked for/i.test(T) && !(await d.page.locator('.ffkon').count()), d.who + ': keine Lösung vor der Auswahl');
-          ok(await d.page.locator('#ffy').count() === 1 && await d.page.locator('#ffn').count() === 1 && await d.page.locator('[data-pk]').count() === 0, d.who + ': „Das meinte ich“ und „Lag daneben“ wie im normalen Modus, noch keine Regeln');
+          ok(await d.page.locator('#ffy').count() === 1 && await d.page.locator('#ffn').count() === 1 && await d.page.locator('[data-pk]').count() === 0, d.who + ': „Falsch erkannt“ und „Lag daneben“, noch keine Regeln');
+          ok(/^(Falsch erkannt|Misrecognized)$/.test((await d.page.locator('#ffy').innerText()).trim()), d.who + ': Knopf heißt im Marathon „Falsch erkannt“: ' + (await d.page.locator('#ffy').innerText()));
           ok(await d.page.locator('#ewmres').count() === 0, d.who + ': Runde noch nicht fertig');
           await tap(d, '#ffy'); await d.page.waitForSelector('[data-pk]');
           const opts = await d.page.$$eval('[data-pk]', L => L.map(b => b.dataset.pk));
@@ -172,8 +179,10 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
     pts.push(0); pts.push((await round(G, 7, 'meinteF')).p); ok(pts[7] === 0, '„Das meinte ich“ + falsche Regel: 0');
     await next(G); await ready(G, 2);
     pts.push((await round(G, 8, 'ok')).p); ok(pts[8] === 200, 'Blitz richtig: 200'); await next(G); await ready(G, 3);
-    for (let i = 9; i < 12; i++) { pts.push((await round(G, i, 'ok')).p); await next(G); }
-    ok(pts.slice(9).join() === '80,80,80', 'Wie geht es weiter? je 80: ' + pts.slice(9));
+    for (let i = 9; i < 11; i++) { pts.push((await round(G, i, 'ok')).p); await next(G); }
+    pts.push((await round(G, 11, 'idk')).p); // „Ich weiß nicht“: 0 Punkte, nach rund 5 s von selbst weiter (hier zum Ergebnis)
+    ok(pts.slice(9).join() === '80,80,0', 'Wie geht es weiter? 80, 80 und „Ich weiß nicht“ 0: ' + pts.slice(9));
+    await G.page.waitForSelector('.ewmfin', { timeout: 9000 }).then(() => ok(true, '„Ich weiß nicht“: von selbst weiter'), () => ok(false, '„Ich weiß nicht“: nicht von selbst weiter'));
     await G.page.waitForSelector('.ewmfin', { timeout: 8000 }); T = await txt(G);
     const sumG = pts.reduce((a, b) => a + b, 0);
     ok(/MARATHON GESCHAFFT/.test(T) && T.includes(String(sumG)), 'Ergebnis ' + sumG + ' angezeigt');
@@ -221,12 +230,12 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
     // Wie geht es weiter? · Leicht: Zählweisen, Prüfen, vorgegebene Zählung über den ganzen Verlauf in einer Größe
     await N.page.evaluate(k => progn(k, 'leicht'), K(9)); await N.page.waitForSelector('#chk'); await N.page.waitForTimeout(300);
     { const v = await look(N), e = await N.page.evaluate(() => PGS.R.ctx.mp.length - 1 + PGS.cut);
-      rec('norm', 'progn', 'fz', v.fz); rec('norm', 'progn', 'chk', v.chk); rec('norm', 'progn', 'eineGroesse', v.lab > 0 && v.lab === v.l1); rec('norm', 'progn', 'ganzGezaehlt', e === v.lab); }
+      rec('norm', 'progn', 'fz', v.fz); rec('norm', 'progn', 'chk', v.chk); rec('norm', 'progn', 'idk', v.idk); rec('norm', 'progn', 'zweiGroessen', zwei(v, e)); }
     for (const m of ['recog', 'find', 'blitz', 'progn']) { const a = STEPS.mt[m] || {}, b = STEPS.norm[m] || {};
       ok(Object.keys(a).length >= 2, 'Marathon-Schritte für ' + m + ' aufgezeichnet: ' + JSON.stringify(a));
       for (const k of Object.keys(b)) ok(JSON.stringify(a[k]) === JSON.stringify(b[k]), m + ': Schritt „' + k + '“ im Marathon ' + JSON.stringify(a[k]) + ', normal ' + JSON.stringify(b[k]));
       if (DBG) console.log('    ' + m + ' ' + JSON.stringify(b)); }
-    ok(STEPS.norm.progn.eineGroesse === true && STEPS.norm.progn.ganzGezaehlt === true, 'Wie geht es weiter?: ganzer Verlauf in einer Größe gezählt');
+    ok(STEPS.norm.progn.zweiGroessen === true && STEPS.norm.progn.idk === true, 'Wie geht es weiter?: ganzer Verlauf gezählt, Teilwellen Größe 2 mit übergeordneter Welle, Knopf „Ich weiß nicht“');
     await N.ctx.close();
 
     // ======== 2) Konto am Handy (Englisch): gleiche Charts, Tipp, Fehler finden erkannt, Beenden über den Dialog

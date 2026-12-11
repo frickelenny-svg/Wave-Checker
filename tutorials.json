@@ -102,7 +102,7 @@
    "titel": "Wie geht es weiter?",
    "schritte": [
     {"id": "aufgabe", "text": "Der Chart bricht ab. Du planst die fehlenden Wellen in der grauen Zone rechts der gestrichelten Linie."},
-    {"id": "zaehlweise", "text": "Wähle, wie sich die nächste Welle im Kreis unterteilt."},
+    {"id": "zaehlweise", "text": "Wähle, wie sich die nächste Welle in Klammern unterteilt."},
     {"id": "punkt", "text": "Tippe in die graue Zone, wo die erste Teilwelle enden soll. Wischen verschiebt den Chart, ohne einen Punkt zu setzen."},
     {"id": "zeit", "text": "Mit W, D, 4h und 1h wechselst du die Zeiteinheit, mit + und − zoomst du."},
     {"id": "pruefen", "text": "Stehen alle Wellen, tippe auf „Prüfen“. Der Pfeil „Rückgängig“ in der Werkzeugleiste nimmt den letzten Schritt zurück."}

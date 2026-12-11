@@ -108,8 +108,9 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 (Verify JWT aus).** Ohne das: Kachel da, der Marathon meldet „auf dem Server noch nicht eingerichtet“.
 - Wöchentlich, 12 Charts in 4 Etappen aus dem Wochen-Seed, ein Versuch, Wertung nur auf dem Server (Browser schickt Antworten, nie Punkte). Punkte nur in `MT_CFG`.
 - Etappen = normale Modus-Abläufe mit Marathon-Einstellung (seit 09.12.2026 abends, keine Nachbauten): `recogHard` mit `D.mt` (auch „Welches Muster genau?“),
-  `findSub` mit `FFPRE`/`FFMT` (nicht erkannt: keine Lösung, „Das meinte ich“ → drei Regeln, „Lag daneben“ → 0), `blitz(opt, 'mittel')` mit `opt.mt` (ganzer
-  Durchgang, 20 Charts; `mtBzQ`/`mtBzChart`/`mtBzPlay`, Wiederholungen `bzAgain`), `progn({mt})`. Außerhalb des Marathons unverändert. Kein Tutorial, kein
+  `findSub` mit `FFPRE`/`FFMT` (nicht erkannt: keine Lösung, „Falsch erkannt“ (seit 11.12.2026, sonst „Das meinte ich“) → drei Regeln, „Lag daneben“ → 0),
+  `blitz(opt, 'mittel')` mit `opt.mt` (ganzer Durchgang, seit 11.12.2026 10 Charts = `MT_CFG.blitzN` zu je 20 Punkten, normal weiter 20; `mtBzQ`/`mtBzChart`/
+  `mtBzPlay`, Wiederholungen `bzAgain`), `progn({mt})` (seit 11.12.2026 mit „Ich weiß nicht“ = `try {skip:true}`, Runde falsch, Lösung 5 s, `EWMAUTO`). Außerhalb des Marathons unverändert. Kein Tutorial, kein
   „Abbrechen“, kein „← Zurück“ (`backTarget`), Verlassen nur über den Dialog. **Neuer Schritt in einem dieser Modi gilt automatisch auch im Marathon;
   prüft der Schritt etwas, muss die Function `marathon` ihn kennen** (Prüfung in `mtJudge`, Punkte in `mtPts`).
 - Startseite: Marathon und Tagesaufgabe in einem blauen Kasten (`heroHtml`, `ewmHeroHtml`; DESIGN.md „Startseite“).
@@ -926,6 +927,8 @@ KOM-5 und andere Regeln, die der Generator nicht verletzt, kommen in „Fehler f
   „C ohne neues Tief“ = „C erreicht das Ende von A nicht“ = „no new low“; über/unter und Hoch/Tief in beiden Richtungen. Listen `PUNKT_JENSEITS`/`PUNKT_DIESSEITS`,
   `@LISTE` auch mitten im Begriff („4 * @PUNKT_JENSEITS“), Platzhalter `{vorher}` (Welle vor der Partnerwelle), Feld `bezug` je Regel (Wellen dieser
   Beschreibungen, gelten nicht als unbeteiligt; steht so eine Welle vorn als Satzgegenstand, wird die gewählte Welle nicht ergänzt). Fälle in `tests/fehler-text.js` (`PK`).
+- X-Welle gegen W bzw. Y (seit 11.12.2026, Lenny: „unter welle w“ im Double Zigzag wurde nicht erkannt): Varianten von WX-2/WX-2b mit „unter/über Welle W“,
+  „X unter den Start von W“, „X läuft über W hinaus“, „runs past W“ (nur für die Wellen X/X1/W bzw. X2/Y). `@LISTE` geht jetzt auch am Anfang eines Begriffs.
 - `tests/fehler-text.js` prüft je Regel mit mehreren Wellen und je Blickwinkel mindestens 3 richtige Formulierungen;
   `tests/generator.js` prüft in Leicht, dass jede beteiligte Welle die Regel anbietet und als richtig zählt.
 
@@ -991,11 +994,21 @@ Großer, verschiebbarer und zoombarer Kerzenchart in vier Zeiteinheiten (W, D, 4
 - `pgData` erzeugt vor dem Muster eine regelkonforme Vorgeschichte derselben Wellengröße (`R.ctx` = {key, mp, ok}): vor einer Korrektur ein Impuls in
   Gegenrichtung (die Korrektur bleibt vor seinem Start, Größe 1,25–1,7 × Ausdehnung des Musters), vor Impulsen und Diagonalen ein Zigzag bzw. Flat gegen
   Welle 1. Geprüft mit `hardFails` (sonst neu erzeugen); ihre Unterteilungen bleiben unbeschriftet und liegen nicht in `R.piv` (Prüfung und Marathon unverändert).
-- Leicht beschriftet nur die Primärebene in einer Größe (①…⑤, Ⓐ…): Vorgeschichte und Muster bis zum Schnitt, keine Subwellen-Labels; Start-Ansicht ab dem
+- Leicht beschriftet Vorgeschichte und Muster in einer Größe (seit 11.12.2026 Größe 2: (1)…(5), (A)…), keine Subwellen-Labels; Start-Ansicht ab dem
   Start der Vorgeschichte (`s0`, `tA`). Schwer unverändert (Ansicht ab dem Muster, frei zählen).
+- Stimmige Zählung (seit 11.12.2026, Lenny: „1-2-3-4-5 gefolgt von A-B-C in derselben Größe ist falsch“): Vorgeschichte und Muster sind zusammen die
+  Teilwellen einer übergeordneten Welle (`PGPAR[key]` = [Label am Ende der Vorgeschichte, Label am Ende des Musters], `R.ctx.par`; z. B. Impuls + Zigzag =
+  Welle Ⓐ und Ⓑ). Am Ende der Vorgeschichte steht zusätzlich das Label der übergeordneten Welle in Größe 1 (außen im Stapel), nach der Lösung auch am
+  Ende des Musters. Eigene Prognose-Punkte = Teilwellen eine Größe kleiner (Größe 3, `pgSubL`), Ende der Welle in Größe 2. `PGMOT` = imp, db, de
+  (die Leading Diagonale bekommt als Welle C bzw. 1 einen Impuls als Vorgeschichte).
+- Prognose-Zone reicht bis zum rechten Chartrand (seit 11.12.2026, `ZR()` statt `ZE` beim Tippen, Einrasten und Ziehen).
+- „Ich weiß nicht“ neben „Prüfen“ (seit 11.12.2026, `idk`, Leicht und Schwer, nicht in „Eigenen Chart prüfen“): Musterlösung, 0 Punkte, Serie weg
+  (`fail`, `lsFail`), nach 5 s (`IDKMS`) der nächste Chart; im Marathon Runde falsch.
 - Wendepunkte am Wellenende müssen kein Extrem der ganzen Welle sein (Running Flat, Dreieck enden regelkonform innerhalb ihrer Welle).
-- Test: `node tests/prognose-zaehlung.js [Charts]` (Playwright, Handy/iPad/PC je 10 Charts in wechselnden Mustern und Richtungen, rund 5 s): Regelcheck von
-  Vorgeschichte und Muster, genau die Hauptpunkte beschriftet, eine Größe, auf den Wendepunkten, Stapelregel, alles im Bild, keine Überlappung, Schrift ≥ 11 px.
+- Test: `node tests/prognose-zaehlung.js [Charts]` (Playwright, Handy/iPad/PC je 15 Charts in wechselnden Mustern und Richtungen, rund 40 s): Regelcheck von
+  Vorgeschichte und Muster, übergeordnete Welle (`PGPAR`/`PGSUB`), genau die Hauptpunkte beschriftet, Größe 2 plus ein Label der Größe 1 außen, Teilwellen
+  der Aufgabe in Größe 3, auf den Wendepunkten, Stapelregel, alles im Bild, keine Überlappung, Schrift ≥ 11 px, Zone bis zum rechten Rand (auch Tipp dort),
+  „Ich weiß nicht“ mit echten Tipps (Lösung, Serie 0, Punkte gleich, neuer Chart).
   `tests/wellengroessen.js` (Punkt 8) prüft, dass Leicht auch hineingezoomt keine Subwellen-Labels zeigt.
 
 ### Zoom und Zeitachse (Stand 13.11.2026)
