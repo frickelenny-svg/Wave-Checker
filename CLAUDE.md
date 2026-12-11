@@ -73,7 +73,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Bereich „Meine Charts & Prognosen“: Reiter (`mcTabs`), private Prognosen (`prognosen`, `fpNew`, `fpShare`, `fpDel`, `mcFcFromCheck`), Karte im Privatchat (`dmFcHtml`), Konto-Schalter (`mcPrivFill`) | `js/community/meine.js` |
 | Prognosen: Schalter und Felder in „Neuer Beitrag“ (`fcFormHtml`, `fcBind`, `fcCheck`, `fcCreate`, `fcErr`), Kasten (`fcBox`), Profil mit Trefferquote (`fcProfile`, `fcStatsHtml`) | `js/community/prognosen.js` |
 | Nutzungsstatistik, Erfassung: „aktiv“ einmal pro Tag und Gerät, Zähler ohne Personenbezug, „Gerade online“ per Presence (`NS_ON`, `nsHit`, `nsSend`, `nsPing`, `nsOnline`, `nsStart`, `NS`) | `js/community/erfassung.js` |
-| Admin-Seite „Statistik“ (`statistik`, `nsHtml`, `nsLine`, `nsBars`, `NSS`) | `js/community/statistik.js` |
+| Admin-Seite „Statistik“ (`statistik`, `nsHtml`, `nsLine`, `nsBars`, `NSS`), Bereich „Marathon diese Woche“ mit Vorwochen (`nsMtHtml`, `NSMT`) | `js/community/statistik.js` |
 | Push-Mitteilungen und Web-App: Hinweis, Ein-/Ausschalten, Konto-Schalter, Anleitung „Als App installieren“, Öffnen beim Antippen (`PUSH_KEY`, `pushAskShow`, `pushOn`, `pushOff`, `pushPanelFill`, `pushHowTo`, `pushGo`, `pushDeep`, `pushHere`) | `js/community/mitteilungen.js` |
 | Service Worker (nur Push und Antippen, kein Zwischenspeicher), Manifest, App-Symbole | `sw.js`, `manifest.webmanifest`, `icons/` |
 | Community: Datenbank, Regeln (RLS), Funktionen, Storage | `supabase/schema.sql` |
@@ -119,7 +119,10 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 - Wochenwechsel testen: `select public.marathon_shift(7);`, zurück `select public.marathon_shift(0);`.
 - Mitteilung „Neuer EW-Marathon ist live“ montags 8 Uhr (Art `mt`, Schalter `push_prefs.mt` anfangs an, `marathon_week_kick`, pg_cron `marathon-montag`).
   **Dafür muss Lenny zusätzlich `push-senden` neu deployen.** `push_prefs_set` hat seitdem sechs Parameter (`p_mt`).
-- Datenschutzerklärung: Absatz „EW-Marathon“ im Abschnitt Community (von Claude geschrieben, 09.12.2026).
+- Datenschutzerklärung: Absatz „EW-Marathon“ im Abschnitt Community (von Claude geschrieben, 09.12.2026; Zähler-Satz 11.12.2026, `RECHT_STAND` 11. Dezember 2026).
+- Admin-Zahlen (seit 11.12.2026, Lenny): anonyme Zähler `marathon_stats` (Woche, Gast ja/nein, Art, Anzahl, Punktsumme; keine Kennung) aus `mt_srv_start`/`mt_srv_save`/
+  `mt_srv_claim` (`_mt_stat`, Admin-Konten zählen nicht: `_mt_adm`), gelesen über `admin_marathon_stats`, Bereich „Marathon diese Woche“ auf der Seite „Statistik“.
+  **Dafür muss Lenny schema.sql erneut ausführen** (die Function bleibt unverändert). Tests: `tests/marathon-db.js` (8b), `tests/statistik.js`.
 - Tests: `node tests/marathon-db.js` (ohne Browser, rund 5 s), `node tests/marathon.js` (Playwright, Handy 390/PC, Deutsch/Englisch, mit Vergleich jeder Etappe
   gegen den normalen Modus, rund 135 s) und `node tests/startseite-marathon.js` (Startseiten-Kasten, PC/Handy × Deutsch/Englisch × offen/gespielt, rund 14 s).
   Nach Änderungen an „Muster erkennen – Schwer“, „Fehler finden“ Schwer, „Wie geht es weiter?“ Leicht oder Blitz zusätzlich laufen lassen.

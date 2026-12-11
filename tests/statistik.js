@@ -130,6 +130,14 @@ const PC = { viewport: { width: 1366, height: 800 } }, HANDY = { viewport: { wid
     // Lenny (Admin, PC): Moderation → Statistik mit echten Tipps
     const L = await mk(PC, 'Lenny'); const len = await L.page.evaluate(() => CM_FAKE_SB.__login('lenny@x.de')); await D.rpc(len, 'handle_set', { p_handle: 'Lenny_EW' });
     await q1('update public.profiles set is_admin = true where id = $1', [len]);
+    // Marathon-Zähler (11.12.2026): Gast komplett (900 Punkte), Anna nach Etappe 2 vorzeitig (300), Lenny als Admin komplett (zählt nicht), dazu eine Vorwoche
+    const MW = (await D.rpc('service', 'mt_srv_get', { p_uid: null })).week, mg = await D.user(true);
+    const mrun = async (uid, guest, steps) => { const r = plain(await D.rpc('service', 'mt_srv_start', { p_uid: uid, p_week: MW, p_guest: guest }));
+      for (const [st, state, pts] of steps) await D.rpc('service', 'mt_srv_save', { p_id: r.id, p_stage: st, p_ready: false, p_rounds: [], p_state: state, p_points: pts, p_time: 1000 }); };
+    await mrun(mg, true, [[1, 'run', 400], [2, 'run', 600], [3, 'run', 700], [4, 'done', 900]]);
+    await mrun(anna, false, [[1, 'run', 200], [2, 'run', 300], [2, 'quit', 300]]);
+    await mrun(len, false, [[4, 'done', 1300]]);
+    await q1("insert into public.marathon_stats (week, guest, k, n, pts) values ('2026-W01', true, 'start', 5, 0), ('2026-W01', true, 'done', 2, 1000), ('2026-W01', false, 'start', 3, 0), ('2026-W01', false, 'quit', 1, 50)");
     await L.page.evaluate(() => community()); await L.page.waitForSelector('.cmadm', { timeout: 8000 }); await tap(L, 'button.cmadm');
     await L.page.waitForSelector('button.nsgo', { timeout: 8000 }); await tap(L, 'button.nsgo');
     await L.page.waitForSelector('.nstiles', { timeout: 8000 });
@@ -137,6 +145,13 @@ const PC = { viewport: { width: 1366, height: 800 } }, HANDY = { viewport: { wid
     const tiles = await L.page.evaluate(() => [...document.querySelectorAll('.nstile')].map(t => [t.querySelector('.nstl').textContent, t.querySelector('.nstn').textContent, t.querySelector('.nsts').textContent]));
     const T = Object.fromEntries(tiles.map(t => [t[0], t[1] + ' | ' + t[2]]));
     ok(T['Aktiv heute'] === '4 | 3 angemeldet · 1 Gast' && T['Aktiv 7 Tage'] === '4 | 3 angemeldet · 1 Gast' && T['Aktiv 30 Tage'] === '4 | 3 angemeldet · 1 Gast', 'Kacheln ' + JSON.stringify(T));
+    // Bereich „Marathon diese Woche“: Gast und Anna richtig, Lennys Admin-Lauf nicht
+    await L.page.waitForSelector('#nsmt table', { timeout: 8000 });
+    const MT = await L.page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#nsmt tr[data-mt]')].map(r => [r.dataset.mt, r.querySelector('[data-g]').textContent + '/' + r.querySelector('[data-a]').textContent])));
+    ok(JSON.stringify(MT) === JSON.stringify({ start: '1/1', e1: '1/1', e2: '1/1', e3: '1/0', e4: '1/0', done: '1/0', quit: '0/1', claim: '0/–', avg: '900/300' }), 'Marathon diese Woche ' + JSON.stringify(MT));
+    const MV = await L.page.evaluate(() => [...document.querySelectorAll('#nsmt .nsmtw tbody tr')].map(r => r.dataset.w + ':' + r.dataset.s + ':' + [...r.querySelectorAll('td[data-k]')].map(x => x.textContent).join(',')));
+    ok(JSON.stringify(MV) === JSON.stringify(['2026-W01:g:5,0,0,0,0,2,0,0,500', '2026-W01:a:3,0,0,0,0,0,1,–,50']), 'Marathon Vorwochen ' + JSON.stringify(MV));
+    ok(await L.page.evaluate(() => /KW 1/.test(document.querySelector('#nsmt .nsmtw').innerText) && /Marathon diese Woche/.test(document.querySelector('#nsmt').innerText)), 'Marathon: Überschrift/KW');
     const bars = await L.page.evaluate(() => [...document.querySelectorAll('.nsbar')].map(b => [b.querySelector('.nsbl').textContent, b.querySelector('.nsbv').textContent]));
     const BR = Object.fromEntries(bars.slice(0, 8)), DV = Object.fromEntries(bars.slice(8));
     ok(BR['Chart durchzählen'] === '2' && BR['Subwellen zählen'] === '1' && BR['Muster erkennen'] === '1' && BR['Fehler finden'] === '0' && BR['Tagesaufgabe'] === '1', 'Runden je Modus ' + JSON.stringify(BR));
@@ -177,9 +192,11 @@ const PC = { viewport: { width: 1366, height: 800 } }, HANDY = { viewport: { wid
     await B.page.evaluate(() => rkClose()); await B.page.evaluate(() => statistik()); await B.page.waitForTimeout(600);
     ok(await B.page.evaluate(() => !document.querySelector('.nstiles') && /nur für den Admin/.test(document.querySelector('.cmerr') ? document.querySelector('.cmerr').textContent : '')), 'Ben: Statistik-Seite zeigt Daten');
     ok(!log.some(x => x.n === 'admin_stats' && x.uid === ben), 'Ben ruft admin_stats auf');
+    ok((await err(() => D.rpc(ben, 'admin_marathon_stats', {}))).includes('not_admin'), 'Ben liest die Marathon-Zähler');
     // Datenschutzerklärung Abschnitt 4
     await G.page.evaluate(() => recht('datenschutz'));
     const ds = await G.page.evaluate(() => document.querySelector('#view').innerText);
+    ok(/EW-Marathon[\s\S]*zähle ich ohne Personenbezug je Kalenderwoche[\s\S]*getrennt nach Gast und Konto[\s\S]*keine IP-Adresse/.test(ds), 'Datenschutz: Absatz zu den Marathon-Zählern fehlt');
     ok(/4\.?\s*Speicherung auf deinem Gerät[\s\S]*anonyme Nutzungsstatistik[\s\S]*Art\. 6 Abs\. 1 lit\. f DSGVO \(Verbesserung der App\)[\s\S]*5\.?\s*„Eigenen Chart prüfen“/.test(ds), 'Datenschutz-Absatz nicht in Abschnitt 4');
     // Hook in „Eigenen Chart prüfen“: Prüfen zählt (Quelltext)
     ok(/frVerify=\(\)=>\{if\(IMG\)\{nsHit\('chart'\)/.test(fs.readFileSync(path.join(ROOT, 'js/modi/prognose.js'), 'utf8')), 'Zähler beim Prüfen eigener Charts fehlt');

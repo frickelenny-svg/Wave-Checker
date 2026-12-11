@@ -2,19 +2,25 @@
    Ansicht der Community (CMS.v = 'stats'): Kacheln (Gerade online · Aktiv heute · 7 Tage · 30 Tage, je gesamt und davon angemeldet/Gäste),
    Linie täglich aktive Nutzer (30/90 Tage, Fadenkreuz mit Wert), Balken Runden je Modus und Geräte (7/30 Tage), Tabelle je Woche.
    Daten: admin_stats (supabase/schema.sql, prüft is_admin), „Gerade online“ aus dem Presence-Kanal (NS, js/community/erfassung.js).
-   Gestaltung: DESIGN.md, Abschnitt „Statistik“. */
+   Gestaltung: DESIGN.md, Abschnitt „Statistik“.
+   Bereich „Marathon“ (11.12.2026, Lenny): anonyme Zähler je Woche aus admin_marathon_stats (gestartet, Etappe 1–4 abgeschlossen, beendet komplett/vorzeitig,
+   Gäste danach eingetragen, Ø Punkte der beendeten Läufe), je Gast und angemeldet; diese Woche als Tabelle, darunter die Vorwochen (nsMtHtml). */
 ICON.chart=ico('<path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 5-6"/>'); // Strich-Icon Linie (Knopf „Statistik“)
-const NSS={d:null,span:30,per:'d7',busy:false};
+const NSS={d:null,span:30,per:'d7',busy:false,mt:null,mtErr:''};
+// Marathon-Zähler: Schlüssel aus marathon_stats (supabase/schema.sql) und Zeilenname
+const NSMT=[['start','Gestartet'],['e1','Etappe 1 abgeschlossen'],['e2','Etappe 2 abgeschlossen'],['e3','Etappe 3 abgeschlossen'],['e4','Etappe 4 abgeschlossen'],
+ ['done','Beendet: komplett'],['quit','Beendet: vorzeitig'],['claim','Danach angemeldet und eingetragen'],['avg','Ø Punkte (beendete Läufe)']];
 const NSMODE={count:'Chart durchzählen',find:'Fehler finden',recog:'Muster erkennen',daily:'Tagesaufgabe',sub:'Subwellen zählen',blitz:'Blitz-Erkennen',
  progn:'Wie geht es weiter?',quiz:'Quiz'};
 const NSTYP=[['h','Handy'],['t','Tablet'],['p','PC']];
 const nsNum=n=>(+n||0).toLocaleString(LOC),nsGast=n=>nsNum(n)+((+n||0)===1?' Gast':' Gäste');
 const nsDate=(s,o)=>new Date(s+'T12:00:00').toLocaleDateString(LOC,o||{day:'numeric',month:'short'});
 
-async function statistik(){CMS.v='stats';CMS.err='';CMS.sheet=null;NSS.d=null;cmRender();window.scrollTo(0,0);
+async function statistik(){CMS.v='stats';CMS.err='';CMS.sheet=null;NSS.d=null;NSS.mt=null;NSS.mtErr='';cmRender();window.scrollTo(0,0);
  NS.sync=()=>{const e=$('#nson');if(e)e.textContent=NS.online==null?'–':nsNum(NS.online)};
  cmSb().then(nsOnline).catch(()=>{});
- try{if(!CMS.me)await cmLoadMe();if(!(CMS.me&&CMS.me.admin))throw new Error('not_admin');NSS.d=await cmRpc('admin_stats')}
+ try{if(!CMS.me)await cmLoadMe();if(!(CMS.me&&CMS.me.admin))throw new Error('not_admin');NSS.d=await cmRpc('admin_stats');
+  try{NSS.mt=await cmRpc('admin_marathon_stats',{p_weeks:12})}catch(e){NSS.mtErr=cmMissing(e)?'Die Marathon-Zahlen sind auf dem Server noch nicht eingerichtet (schema.sql erneut ausführen).':cmErrText(e)}}
  catch(e){CMS.err=e&&e.message==='not_admin'?'Diese Seite gibt es nur für den Admin.':cmMissing(e)?'Die Statistik ist auf dem Server noch nicht eingerichtet (schema.sql erneut ausführen).':cmErrText(e)}
  if(CMS.v==='stats')cmRender()}
 function nsSet(k,v){NSS[k]=v;if(CMS.v==='stats')cmRender()}
@@ -38,6 +44,23 @@ function nsHtml(){const D=NSS.d,adm=CMS.me&&CMS.me.admin;
   '<th scope="col">Kommentare</th><th scope="col">Prognosen</th><th scope="col">Geprüfte Charts</th></tr></thead><tbody>'+
   (D.weeks||[]).map(w=>'<tr><th scope="row">'+nsDate(w.w,{day:'numeric',month:'short',year:'2-digit'})+'</th>'+['konto','post','comment','fc','chart'].map(k=>'<td>'+nsNum(w[k])+'</td>').join('')+'</tr>').join('')+
   '</tbody></table></div><p class="mut nsnote">Nach 90 Tagen bleiben nur Tageszahlen, die Einträge je Gerät werden gelöscht.</p></section>';
+ return h+nsMtHtml()}
+
+// Marathon: Wert einer Zeile (Ø Punkte aus Punktsumme / beendete Läufe; „eingetragen“ gibt es nur bei Gästen)
+function nsMtVal(z,k,gast){z=z||{};if(k==='claim'&&!gast)return '–';
+ if(k==='avg'){const n=(+z.done||0)+(+z.quit||0);return n?nsNum(Math.round((+z.pts||0)/n)):'–'}return nsNum(z[k])}
+function nsMtHtml(){const M=NSS.mt;
+ let h='<section class="card nsbox nsmt" id="nsmt"><h2>'+t('Marathon diese Woche')+'</h2><p class="mut nsnote">'+t('Anonyme Zähler je Woche, ohne deine eigenen Admin-Durchläufe.')+'</p>';
+ if(!M)return h+(NSS.mtErr?'<p class="mut">'+esc(NSS.mtErr)+'</p>':cmLoading)+'</section>';
+ const W=M.weeks||[],cur=W.find(w=>w.week===M.week)||{week:M.week,g:{},a:{}},prev=W.filter(w=>w.week!==M.week);
+ h+='<div class="nstw"><table class="nstab"><thead><tr><th scope="col">'+ewmKw(cur.week)+'</th><th scope="col">'+t('Gäste')+'</th><th scope="col">'+t('Angemeldet')+'</th></tr></thead><tbody>'+
+  NSMT.map(([k,l])=>'<tr data-mt="'+k+'"><th scope="row">'+t(l)+'</th><td data-g>'+nsMtVal(cur.g,k,true)+'</td><td data-a>'+nsMtVal(cur.a,k,false)+'</td></tr>').join('')+'</tbody></table></div>';
+ h+='<h2 class="nsh2">'+t('Marathon: Vorwochen')+'</h2>';
+ if(!prev.length)return h+'<p class="mut">'+t('Noch keine Daten.')+'</p></section>';
+ const head=['Gestartet','Etappe 1','Etappe 2','Etappe 3','Etappe 4','Komplett','Vorzeitig','Eingetragen','Ø Punkte'],ks=['start','e1','e2','e3','e4','done','quit','claim','avg'];
+ h+='<div class="nstw"><table class="nstab nsmtw"><thead><tr><th scope="col">'+t('Woche')+'</th><th scope="col">'+t('Art')+'</th>'+head.map(x=>'<th scope="col">'+t(x)+'</th>').join('')+'</tr></thead><tbody>'+
+  prev.map(w=>[['g','Gäste',true],['a','Angemeldet',false]].map(([s,l,g],j)=>'<tr data-w="'+esc(w.week)+'" data-s="'+s+'">'+(j?'':'<th scope="row" rowspan="2">'+ewmKw(w.week)+'</th>')+
+   '<td class="nsmta">'+t(l)+'</td>'+ks.map(k=>'<td data-k="'+k+'">'+nsMtVal(w[s],k,g)+'</td>').join('')+'</tr>').join('')).join('')+'</tbody></table></div></section>';
  return h}
 
 // Balken (eine Reihe, eine Farbe): Name, Balken, Wert; Tooltip über title

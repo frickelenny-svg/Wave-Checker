@@ -260,6 +260,8 @@ die Füllung des Labels).
   Das Diagramm wird in der Breite der Karte gezeichnet (Schrift bleibt am Handy lesbar).
 - Balken waagerecht: Name, Balken 14 px auf `--chip` (Ende 4 px rund), Wert rechts (tabellarische Ziffern), Tooltip über `title`. Tabelle „Pro Woche“: Zahlen rechtsbündig,
   Kopf 12,5 px `--muted`, Zeilenlinien `--line-soft`; am Handy scrollt nur die Tabelle waagerecht.
+- „Marathon diese Woche“ (11.12.2026): gleiche Tabelle, Zeilen = Zähler, Spalten Gäste · Angemeldet, „–“ wo es nichts gibt; Vorwochen je Woche zwei Zeilen
+  (KW über beide, „Gäste“/„Angemeldet“ 13 px `--muted`, Trennlinie nach jeder Woche `--line`).
 
 ## Rechtliches (seit 30.11.2026)
 - Impressum, Datenschutzerklärung, Community-Regeln als eine Karte (`.card.recht`, höchstens 760 px breit): oben „← Zurück“, Titel `h1`

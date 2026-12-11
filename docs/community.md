@@ -545,7 +545,8 @@ Admin-Seite mit Nutzungszahlen, ohne externen Analyse-Dienst, ohne Cookies, ohne
 **Anzeige** (Moderation → „Statistik“ bzw. Rang-Blatt → Konto → „Statistik“, nur Admin): Kacheln Gerade online · Aktiv heute · 7 Tage · 30 Tage (Personen = Konto bzw. Gerät;
 davon angemeldet = Konten, Gäste = Geräte ohne Anmeldung; wer im Zeitraum beides war, steht in beiden), Linie täglich aktive Nutzer 30/90 Tage (Fadenkreuz mit Datum, Anzahl,
 davon angemeldet/Gäste), Balken Runden je Modus und Geräte je Typ (Anteil der Geräte) für 7/30 Tage, Tabelle der letzten 12 Wochen (ab Montag): neue Konten, Beiträge,
-Kommentare, Prognosen, geprüfte Charts.
+Kommentare, Prognosen, geprüfte Charts. Darunter seit 11.12.2026 „Marathon diese Woche“ (Gäste/Angemeldet: gestartet, Etappe 1–4 abgeschlossen, beendet komplett/
+vorzeitig, danach angemeldet und eingetragen, Ø Punkte der beendeten Läufe) und „Marathon: Vorwochen“ (je Woche zwei Zeilen); Daten `admin_marathon_stats`, siehe docs/marathon.md.
 
 **Rechte:** RLS an, Lese-Regel nur `is_admin()`, keine Schreib-Regeln; geschrieben wird nur über `stat_ping` und die Trigger. `admin_stats` prüft `_admin()` (deshalb nicht `stable`).
 

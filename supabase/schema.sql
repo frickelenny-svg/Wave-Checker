@@ -3087,6 +3087,32 @@ language sql stable security definer set search_path = public as $$
   where x.user_id = p_user and x.place <= 3
 $$;
 
+-- ---- Anonyme Zähler je Woche für die Admin-Seite „Statistik“ (11.12.2026, Lenny): nur Woche, Gast ja/nein, Art und Anzahl (bei beendeten
+-- Läufen und Eintragungen zusätzlich die Summe der Punkte für den Durchschnitt). Keine Kennung, keine IP, kein Bezug zum Lauf; bleiben nach dem Löschen
+-- eines Kontos stehen. Läufe von Admin-Konten zählen nicht (Gast-Läufe eines Admins sind nicht erkennbar).
+-- k: start = gestartet, e1–e4 = Etappe abgeschlossen, done = komplett beendet, quit = vorzeitig beendet, claim = Gast hat sich danach angemeldet und eingetragen
+create table if not exists public.marathon_stats (
+  week  text not null check (week ~ '^\d{4}-W\d{2}$'),
+  guest boolean not null,
+  k     text not null check (k in ('start', 'e1', 'e2', 'e3', 'e4', 'done', 'quit', 'claim')),
+  n     int not null default 0,
+  pts   bigint not null default 0,
+  primary key (week, guest, k)
+);
+alter table public.marathon_stats enable row level security;
+revoke all on public.marathon_stats from anon, authenticated;
+create or replace function public._mt_stat(p_week text, p_guest boolean, p_k text, p_pts int default 0) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.marathon_stats (week, guest, k, n, pts) values (p_week, coalesce(p_guest, false), p_k, 1, coalesce(p_pts, 0))
+  on conflict (week, guest, k) do update set n = public.marathon_stats.n + 1, pts = public.marathon_stats.pts + excluded.pts;
+exception when others then null; -- die Statistik hält den Marathon nie auf
+end $$;
+create or replace function public._mt_adm(p_uid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select p.is_admin from public.profiles p where p.id = p_uid), false)
+$$;
+
 -- ---- nur für die Edge Function (Service-Rolle)
 -- Stand: aktuelle Woche, Verschiebung, Lauf des Nutzers (oder null), eingetragenes Ergebnis des Nutzers (Konto, auch über einen Gast-Lauf)
 create or replace function public.mt_srv_get(p_uid uuid) returns jsonb
@@ -3104,6 +3130,7 @@ begin
   if exists (select 1 from public.marathon_runs where user_id = p_uid and week = p_week)
      or exists (select 1 from public.marathon_results where user_id = p_uid and week = p_week) then raise exception 'mt_used'; end if;
   insert into public.marathon_runs (week, user_id, guest) values (p_week, p_uid, coalesce(p_guest, false)) returning * into r;
+  if not public._mt_adm(p_uid) then perform public._mt_stat(r.week, r.guest, 'start'); end if; -- anonymer Zähler (11.12.2026)
   return to_jsonb(r);
 end $$;
 -- Ergebnis eintragen: hat das Konto schon eins in dieser Woche, zählt das zuerst beendete
@@ -3116,12 +3143,18 @@ $$;
 -- Lauf speichern; am Ende (done/quit) bei Konten das Ergebnis eintragen
 create or replace function public.mt_srv_save(p_id uuid, p_stage int, p_ready boolean, p_rounds jsonb, p_state text, p_points int, p_time bigint) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare r public.marathon_runs;
+declare r public.marathon_runs; o int; s int;
 begin
+  select stage into o from public.marathon_runs where id = p_id and state = 'run';
   update public.marathon_runs set stage = p_stage, ready = p_ready, rounds = p_rounds, state = p_state, points = p_points, time_ms = p_time,
     finished_at = case when p_state <> 'run' and finished_at is null then now() else finished_at end
   where id = p_id and state = 'run' returning * into r;
   if not found then raise exception 'mt_closed'; end if;
+  -- anonyme Zähler (11.12.2026): jede neu abgeschlossene Etappe, am Ende komplett bzw. vorzeitig mit Punkten
+  if not public._mt_adm(r.user_id) then
+    for s in (coalesce(o, 0) + 1) .. least(r.stage, 4) loop perform public._mt_stat(r.week, r.guest, 'e' || s); end loop;
+    if r.state <> 'run' then perform public._mt_stat(r.week, r.guest, r.state, r.points); end if;
+  end if;
   if r.state <> 'run' and not r.guest and r.week = public._mt_week() then perform public._mt_result(r.week, r.user_id, r.id, r.points, r.time_ms, r.finished_at); end if;
   return to_jsonb(r);
 end $$;
@@ -3137,6 +3170,9 @@ begin
   if r.claimed_by is not null and r.claimed_by <> p_uid then raise exception 'mt_claim'; end if;
   update public.marathon_runs set claimed_by = p_uid where id = r.id;
   perform public._mt_result(r.week, p_uid, r.id, r.points, r.time_ms, r.finished_at);
+  -- anonymer Zähler (11.12.2026): nur beim ersten Eintragen und nur, wenn dieser Lauf jetzt das Ergebnis des Kontos ist (hat das Konto schon ein früheres, zählt es nicht)
+  if r.claimed_by is null and not public._mt_adm(p_uid) and exists (select 1 from public.marathon_results m where m.week = r.week and m.user_id = p_uid and m.run_id = r.id)
+  then perform public._mt_stat(r.week, true, 'claim', r.points); end if;
   return (select to_jsonb(m) from public.marathon_results m where m.week = r.week and m.user_id = p_uid);
 end $$;
 
@@ -3145,6 +3181,27 @@ revoke all on function public._mt_week(), public.marathon_shift(int), public._mt
   from public, anon, authenticated;
 grant execute on function public._mt_week(), public._mt_name(uuid) to anon, authenticated; -- werden in den Lese-Funktionen (security definer) aufgerufen
 grant execute on function public.marathon_board(text, int), public.marathon_weeks(int), public.marathon_badges(uuid) to anon, authenticated;
+revoke all on function public._mt_stat(text, boolean, text, int), public._mt_adm(uuid) from public, anon, authenticated;
+
+-- Admin-Seite „Statistik“, Bereich „Marathon“: aktuelle Woche und Vorwochen (neueste zuerst), je Gast (g) und angemeldet (a) die Zähler
+-- {start, e1–e4, done, quit, claim, pts = Summe der Punkte beendeter Läufe}. Nur Admin; nie stable (_admin schreibt).
+create or replace function public.admin_marathon_stats(p_weeks int default 12) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare w text := public._mt_week(); res jsonb;
+begin
+  perform public._admin();
+  select coalesce(jsonb_agg(jsonb_build_object('week', x.week,
+      'g', coalesce((select jsonb_object_agg(m.k, m.n) || jsonb_build_object('pts', coalesce(sum(m.pts) filter (where m.k in ('done', 'quit')), 0))
+                     from public.marathon_stats m where m.week = x.week and m.guest), jsonb_build_object('pts', 0)),
+      'a', coalesce((select jsonb_object_agg(m.k, m.n) || jsonb_build_object('pts', coalesce(sum(m.pts) filter (where m.k in ('done', 'quit')), 0))
+                     from public.marathon_stats m where m.week = x.week and not m.guest), jsonb_build_object('pts', 0)))
+    order by x.week desc), '[]'::jsonb) into res
+  from (select week from (select w as week union select distinct week from public.marathon_stats where week <= w) q
+        order by week desc limit greatest(1, least(coalesce(p_weeks, 12), 104))) x;
+  return jsonb_build_object('week', w, 'weeks', res);
+end $$;
+revoke all on function public.admin_marathon_stats(int) from public, anon;
+grant execute on function public.admin_marathon_stats(int) to authenticated;
 grant execute on function public.marathon_shift(int), public.mt_srv_get(uuid), public.mt_srv_start(uuid, text, boolean),
   public.mt_srv_save(uuid, int, boolean, jsonb, text, int, bigint), public.mt_srv_claim(uuid, uuid) to service_role;
 

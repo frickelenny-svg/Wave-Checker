@@ -201,6 +201,50 @@ const ROOT = path.join(__dirname, '..');
   const c3 = (await q('select claim from marathon_runs where user_id = $1', [gast3]))[0].claim;
   r = await call(cara, { action: 'claim', claim: c3 }); ok(r.status === 400 && /mt_running/.test(r.body.error), 'laufender Gast-Lauf nicht eintragbar');
 
+  // ---- 8b) Anonyme Zähler für die Admin-Seite (11.12.2026, Lenny): Gast und Konto erscheinen richtig, Admin-Durchläufe nicht
+  {
+    const adm = await acct('admin@x.de', 'Lenny_Admin'); await D.db.query('update public.profiles set is_admin = true where id = $1', [adm]);
+    const S = async () => { const R = await D.rpc(adm, 'admin_marathon_stats', {}); return R.weeks.find(w => w.week === WK) || { g: {}, a: {} }; };
+    const keys = ['start', 'e1', 'e2', 'e3', 'e4', 'done', 'quit', 'claim', 'pts'], d = (b, a) => keys.reduce((o, k) => (o[k] = (+a[k] || 0) - (+b[k] || 0), o), {});
+    const same = (x, y) => keys.every(k => (x[k] || 0) === (y[k] || 0));
+    // bisher in dieser Woche: Zähler = was die Läufe ergeben (alle Läufe dieses Tests ohne Admin)
+    const R0 = await q("select guest, count(*)::int start, count(*) filter (where stage >= 1)::int e1, count(*) filter (where stage >= 2)::int e2, count(*) filter (where stage >= 3)::int e3," +
+      " count(*) filter (where stage >= 4)::int e4, count(*) filter (where state = 'done')::int done, count(*) filter (where state = 'quit')::int quit," +
+      " coalesce(sum(points) filter (where state <> 'run'), 0)::int pts from marathon_runs where week = $1 group by guest", [WK]);
+    let s0 = await S();
+    for (const x of R0) { const z = s0[x.guest ? 'g' : 'a'], e = { ...x }; delete e.guest; ok(keys.filter(k => k !== 'claim').every(k => (+z[k] || 0) === e[k]), 'Zähler ' + (x.guest ? 'Gast' : 'Konto') + ' = Läufe: ' + JSON.stringify(z) + ' / ' + JSON.stringify(e)); }
+    ok(s0.g.claim === 1, 'bisher ein Gast eingetragen (Eva; Annas zweiter Eintrag zählt nicht, weil ihr erstes Ergebnis bleibt): ' + s0.g.claim);
+    // neuer Gast ganz durch, danach angemeldet und eingetragen
+    const g5 = await D.user(true); await call(g5, { action: 'start' }); const p5 = await play(g5, {});
+    let s1 = await S(), dg = d(s0.g, s1.g);
+    ok(same(dg, { start: 1, e1: 1, e2: 1, e3: 1, e4: 1, done: 1, pts: p5.last.run.points }) && same(d(s0.a, s1.a), {}), 'Gast-Durchlauf gezählt: ' + JSON.stringify(dg));
+    const gina = await acct('gina@x.de', 'Gina'); r = await call(gina, { action: 'claim', claim: p5.last.run.claim }); ok(r.status === 200, 'Gina trägt sich ein');
+    let s2 = await S(); ok(same(d(s1.g, s2.g), { claim: 1 }) && same(d(s1.a, s2.a), {}), 'Eintragen nach der Anmeldung gezählt: ' + JSON.stringify(d(s1.g, s2.g)));
+    r = await call(gina, { action: 'claim', claim: p5.last.run.claim }); ok(same(d(s2.g, (await S()).g), {}), 'zweites Eintragen zählt nicht');
+    // Konto: Etappe 1 fertig, dann vorzeitig beendet
+    const fritz = await acct('fritz@x.de', 'Fritz'); await call(fritz, { action: 'start' }); await play(fritz, {}, { stopAt: 5 });
+    r = await call(fritz, { action: 'quit' }); ok(r.status === 200 && r.body.run.state === 'quit', 'Fritz beendet nach Etappe 1');
+    let s3 = await S(), da = d(s2.a, s3.a);
+    ok(same(da, { start: 1, e1: 1, quit: 1, pts: r.body.run.points }) && same(d(s2.g, s3.g), {}), 'Konto-Durchlauf gezählt (gestartet, Etappe 1, vorzeitig): ' + JSON.stringify(da));
+    // Admin: ganzer Durchlauf und Eintragen eines Gast-Laufs zählen nicht
+    await call(adm, { action: 'start' }); const pa = await play(adm, {}); ok(pa.last.run.state === 'done', 'Admin spielt ganz durch');
+    const g6 = await D.user(true); await call(g6, { action: 'start' }); const p6 = await play(g6, {}, { stopAt: 0 }); void p6; await call(g6, { action: 'quit' });
+    const s4 = await S(); const adm2 = await acct('admin2@x.de', 'Admin_Zwei'); await D.db.query('update public.profiles set is_admin = true where id = $1', [adm2]);
+    const c6 = (await q('select claim from marathon_runs where user_id = $1', [g6]))[0].claim; r = await call(adm2, { action: 'claim', claim: c6 }); ok(r.status === 200, 'Admin trägt Gast-Lauf ein');
+    const s5 = await S(); ok(same(d(s3.a, s5.a), {}) && same(d(s4.g, s5.g), {}), 'Admin-Durchlauf und Admin-Eintrag nicht gezählt: ' + JSON.stringify(d(s3.a, s5.a)) + ' ' + JSON.stringify(d(s4.g, s5.g)));
+    // Durchschnitt lässt sich aus pts / (done + quit) bilden; nur der Admin liest
+    ok(s5.a.pts > 0 && s5.g.pts > 0, 'Punktsummen vorhanden');
+    await rej(D.rpc(gina, 'admin_marathon_stats', {}), 'not_admin', 'Zähler nur für den Admin');
+    await rej(D.as(gina, tx => tx.query('select * from marathon_stats')), '', 'Tabelle nicht direkt lesbar');
+    const cols = (await q("select column_name from information_schema.columns where table_name = 'marathon_stats' order by ordinal_position")).map(x => x.column_name).join(',');
+    ok(cols === 'week,guest,k,n,pts', 'nur Woche, Gast ja/nein, Art, Anzahl, Punktsumme: ' + cols);
+    // Konto löschen lässt die Zähler stehen
+    await D.as(fritz, tx => tx.query('select public.account_delete()')).catch(() => D.db.query('delete from auth.users where id = $1', [fritz]));
+    ok(same(d(s5.a, (await S()).a), {}), 'Konto gelöscht: Zähler bleiben');
+    await D.db.query('update public.profiles set is_admin = false where id in ($1, $2)', [adm, adm2]);
+    await D.db.query('delete from public.marathon_results where user_id in ($1, $2, $3)', [adm, adm2, gina]); // Rangliste für die folgenden Abschnitte wie vorher
+  }
+
   // ---- 9) Wochenwechsel: neue Woche, Archiv, Abzeichen; Eintragen aus der alten Woche nicht mehr möglich
   const nw = await D.rpc('service', 'marathon_shift', { p_days: 7 });
   ok(nw === nx, 'neue Woche nach marathon_shift(7): ' + nw + ' erwartet ' + nx);

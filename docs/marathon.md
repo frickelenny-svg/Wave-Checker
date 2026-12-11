@@ -33,6 +33,10 @@ Wiederholungen über `bzAgain` mit Zufall aus dem Seed), der Tempo-Bonus des nor
   `node tools/marathon-logik.js` ausführen und die Function neu deployen.** `tests/marathon-db.js` meldet ein veraltetes Bündel.
 - Tabellen (`schema.sql`, Abschnitt „EW-Marathon“): `marathon_runs` (Läufe, nicht lesbar), `marathon_results` (Rangliste, lesbar für alle), `marathon_cfg`
   (Testverschiebung). Schreiben nur die `mt_srv_*`-Funktionen mit der Service-Rolle. Lesen: `marathon_board`, `marathon_weeks`, `marathon_badges`.
+- Admin-Zahlen (11.12.2026, Lenny): Tabelle `marathon_stats` = anonyme Zähler je Woche und Gast ja/nein: `start`, `e1`–`e4` (Etappe abgeschlossen, aus dem
+  Sprung von `stage` in `mt_srv_save`), `done`/`quit` (mit Punktsumme für den Durchschnitt), `claim` (Gast danach eingetragen, nur wenn dieser Lauf das Ergebnis des Kontos
+  wird). Keine Kennung, kein Bezug zum Lauf, bleiben nach dem Löschen eines Kontos. Läufe und Eintragungen von Admin-Konten zählen nicht (`_mt_adm`; ein Admin, der als
+  Gast spielt, ist nicht erkennbar). Anzeige: Seite „Statistik“, Bereich „Marathon diese Woche“ und Vorwochen (`admin_marathon_stats`, nur Admin).
 - Bekannte Grenze: Der Seed ist öffentlich (Gleichheit für alle); wer den Code nachbaut, könnte Lösungen ausrechnen. Der Server prüft trotzdem jede Antwort,
   zählt Versuche und misst die Zeit; Tipps meldet der Browser (sie können die Punkte nur senken).
 
