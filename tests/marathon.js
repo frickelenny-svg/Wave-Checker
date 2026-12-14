@@ -79,6 +79,13 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
     if (x.m === 'recog') { await d.page.waitForSelector('[data-z]', { timeout: 10000 });
       ok(/Runde|Round/.test(await d.page.locator('#ewmh').innerText()) && (await d.page.locator('#ewmh').innerText()).includes((x.j + 1) + ' / 5'), d.who + ': Kopf mit Runde ' + (x.j + 1) + ' / 5');
       if (R1) rec('mt', 'recog', 'zw', (await look(d)).z);
+      // seit 14.12.2026: „Überspringen“ ab Rundenbeginn neben „Prüfen“
+      { const k = await d.page.evaluate(() => { const c = document.querySelector('#view .dock #chk'), s = document.querySelector('#view .dock #idk'); return c && s && !s.disabled && c.nextElementSibling === s ? s.textContent.trim() : ''; });
+        ok(/^(Überspringen|Skip)$/.test(k), d.who + ': Muster erkennen: „Überspringen“ ab Rundenbeginn neben „Prüfen“: ' + k); }
+      if (how === 'skip') { await tap(d, '#idk'); await d.page.waitForSelector('#ewmnx', { timeout: 10000 }); const T = await txt(d);
+        ok(/Übersprungen · 0 Punkte|Skipped · 0 points/.test(T) && /Runde zählt als falsch|round counts as wrong/.test(T), d.who + ': Überspringen: Text');
+        { const lb = await d.page.evaluate(() => [...document.querySelectorAll('#view .chart text')].map(t => t.textContent).join()); ok(lb === X.P.labels.slice(1).join(), d.who + ': Überspringen: Musterlösung im Chart ' + lb + ' / ' + X.P.labels.slice(1)); }
+        const v = await d.page.evaluate(i => EWM.s.run.rounds[i], i); ok(v.r === 'f' && v.p === 0, d.who + ': Überspringen: Runde falsch, 0 Punkte (' + v.r + ', ' + v.p + ')'); return v; }
       await tap(d, '[data-z="' + A.z + '"]');
       if (R1) rec('mt', 'recog', 'chk', (await look(d)).chk);
       if (how === 'fail1') { await d.page.evaluate(a => FBREG.set(a), { z: A.z, sel: A.sel.map((v, k) => k === 2 ? v + 9 : v) }); await tap(d, '#chk');
@@ -99,14 +106,15 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
     else if (x.m === 'progn') { await d.page.waitForSelector('#chk', { timeout: 10000 }); await d.page.waitForTimeout(300);
       if (R1) { const v = await look(d); rec('mt', 'progn', 'fz', v.fz); rec('mt', 'progn', 'chk', v.chk); rec('mt', 'progn', 'idk', v.idk);
         rec('mt', 'progn', 'zweiGroessen', zwei(v, X.R.ctx.mp.length - 1 + X.cut0)); }
-      if (how === 'idk') { await tap(d, '#idk'); await d.page.waitForSelector('#ewmnx', { timeout: 10000 }); const T = await txt(d);
-        ok(/Musterlösung · 0 Punkte|Model solution · 0 points/.test(T) && /Runde zählt als falsch|round counts as wrong/.test(T) && await d.page.evaluate(() => PGS.m.shown), d.who + ': „Ich weiß nicht“ zeigt die Musterlösung, Runde falsch'); }
+      if (how === 'idk') { ok(/^(Überspringen|Skip)$/.test((await d.page.locator('#idk').innerText()).trim()), d.who + ': Wie geht es weiter?: Knopf heißt „Überspringen“');
+        await tap(d, '#idk'); await d.page.waitForSelector('#ewmnx', { timeout: 10000 }); const T = await txt(d);
+        ok(/Übersprungen · 0 Punkte|Skipped · 0 points/.test(T) && /Runde zählt als falsch|round counts as wrong/.test(T) && await d.page.evaluate(() => PGS.m.shown), d.who + ': „Ich weiß nicht“ zeigt die Musterlösung, Runde falsch'); }
       else { await d.page.evaluate(a => FBREG.set(a), A); await tap(d, '#chk'); } }
     else if (x.m === 'blitz') { // ganzer Durchgang wie Blitz-Erkennen Mittel (seit 11.12.2026 MT_CFG.blitzN = 10 Charts, Anzeige ab 4 s, schneller nach 3 richtigen)
       const durs = [];
       for (let j = 0; j < A.sels.length; j++) { await d.page.waitForSelector('.bzc .bzhead, .bzhead', { timeout: 10000 });
         const head = (await d.page.locator('.bzhead').innerText()).toLowerCase(); /* Kopf in Großbuchstaben (CSS) */ durs.push(+(head.match(/(\d+(?:[.,]\d)?) s/) || [0, 0])[1].replace(',', '.'));
-        if (j === 0) { ok(await d.page.locator('[data-bz]').count() === 0, d.who + ': Blitz: erst der Chart'); ok(head.includes('chart 1/' + NB) && /mittel|medium/.test(head) && !(await d.page.locator('#bzx').count()), d.who + ': Blitz: Kopf wie im normalen Modus, ohne „Abbrechen“: ' + head); }
+        if (j === 0) { ok(await d.page.locator('[data-bz]').count() === 0, d.who + ': Blitz: erst der Chart'); ok(!(await d.page.locator('#idk, #dk').count()), d.who + ': Blitz ohne „Überspringen“'); ok(head.includes('chart 1/' + NB) && /mittel|medium/.test(head) && !(await d.page.locator('#bzx').count()), d.who + ': Blitz: Kopf wie im normalen Modus, ohne „Abbrechen“: ' + head); }
         ok(head.includes('chart ' + (j + 1) + '/' + NB), d.who + ': Blitz Chart ' + (j + 1) + '/' + NB);
         if (R1 && j === 0) rec('mt', 'blitz', 'kopf', (await look(d)).head);
         await d.page.waitForSelector('[data-bz]:not([disabled])', { timeout: 9000 }); if (j === 0) ok(await d.page.locator('[data-bz]').count() === 4, d.who + ': Blitz: vier Antworten');
@@ -119,7 +127,8 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
       ok(/Blitz-Runde geschafft|Blitz round complete/.test(T) && new RegExp(NB + ' von ' + NB + ' richtig|' + NB + ' of ' + NB + ' correct').test(T), d.who + ': Blitz: Zusammenfassung wie im normalen Modus'); }
     else { await d.page.waitForSelector('.ffw [data-w]', { timeout: 10000 });
       if (R1 && how !== 'skip') rec('mt', 'find', 'wellen', (await look(d)).w > 0);
-      if (how === 'skip') { await tap(d, '#dk'); }
+      if (how === 'skip') { ok(/^(Überspringen|Skip)$/.test((await d.page.locator('#dk').innerText()).trim()), d.who + ': Fehler finden: Knopf heißt „Überspringen“');
+        await tap(d, '#dk'); await d.page.waitForSelector('#ewmnx', { timeout: 10000 }); ok(/Übersprungen · 0 Punkte|Skipped · 0 points/.test(await txt(d)), d.who + ': Fehler finden: Überspringen mit Lösung'); }
       else { await tap(d, '[data-w="' + A.w + '"]'); const t = how === 'ok' && A.txt ? A.txt : 'Keine Ahnung, irgendwas stimmt nicht';
         if (R1) rec('mt', 'find', 'freitext', (await look(d)).fft);
         await d.page.fill('#fft', t); await d.page.dispatchEvent('#fft', 'input'); await tap(d, '#go:visible, #fftgo:visible');
@@ -143,6 +152,8 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
   const next = async d => { await d.page.waitForTimeout(300); const LP = await leisteCheck(d.page, true); ok(!LP.length, d.who + ': Ergebnis-Leiste Runde ' + (await d.page.evaluate(() => EWM.i)) + ': ' + LP.join('; '));
     const n0 = await d.page.evaluate(() => EWM.s.run.rounds.length); await tap(d, '#ewmnx'); await waitIdle(d);
     if (DBG) console.log('    next: ' + n0 + ' → ' + await d.page.evaluate(() => [EWM.s.run.rounds.length, EWM.i, !!document.querySelector('#ewmnx'), document.querySelector('#ewmnx') && document.querySelector('#ewmnx').disabled].join())); };
+  const autoNext = async d => { await d.page.waitForTimeout(300); const LP = await leisteCheck(d.page, true); ok(!LP.length, d.who + ': Ergebnis-Leiste nach Überspringen: ' + LP.join('; '));
+    const i0 = await d.page.evaluate(() => EWM.i); await d.page.waitForFunction(i0 => !document.querySelector('#ewmnx') && (EWM.i !== i0 || document.querySelector('#ewmok, .ewmfin')), i0, { timeout: 9000 }).then(() => ok(true, ''), () => ok(false, d.who + ': nach Überspringen nicht von selbst weiter')); };
   const ready = async (d, s) => { await d.page.waitForSelector('#ewmok', { timeout: 8000 });
     const T = await d.page.locator('.ewmrd').innerText();
     ok(T.includes(s + 1 + '') && /ETAPPE|STAGE/i.test(T) && /Pause|break/i.test(T), d.who + ': Bereit-Seite Etappe ' + (s + 1));
@@ -161,7 +172,8 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
     ok(/Rangliste KW \d+/.test(T), 'Rangliste auf der Startseite');
     await tap(G, '#ewmgo'); await ready(G, 0);
     const pts = [];
-    for (let i = 0; i < 5; i++) { pts.push((await round(G, i, i === 1 ? 'fail1' : i === 2 ? 'bonusF' : 'ok')).p); await next(G); if (i === 4) await ready(G, 1); }
+    for (let i = 0; i < 5; i++) { pts.push((await round(G, i, i === 1 ? 'fail1' : i === 2 ? 'bonusF' : i === 3 ? 'skip' : 'ok')).p); if (i === 3) await autoNext(G); else await next(G); if (i === 4) await ready(G, 1); }
+    ok(pts[3] === 0, 'Überspringen in Muster erkennen: 0 Punkte');
     const s1 = pts.reduce((a, b) => a + b, 0);
     ok((await G.page.locator('#ewmh').innerText()).includes(String(s1)), 'Kopf zeigt Punkte gesamt ' + s1);
     // Dialog beim Verlassen: Hauptmenü in Runde 6
@@ -261,9 +273,8 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
     ok(await H.page.locator('#ewmok').count() === 1, 'Weiterspielen: Bereit-Seite bleibt');
     await ready(H, 1);
     const A5 = truth(WK, 5);
-    if (A5.txt) { hp.push((await round(H, 5, 'ok')).p); ok(hp[5] === 150 && /Recognized correctly|Richtig erkannt/.test(await txt(H)), 'Fehler finden erkannt: 150'); }
-    else { hp.push((await round(H, 5, 'skip')).p); ok(hp[5] === 0, '„Ich weiß nicht“: 0'); }
-    await next(H); await H.page.waitForSelector('.ffw [data-w]');
+    hp.push((await round(H, 5, 'skip')).p); ok(hp[5] === 0 && A5 && true, 'Fehler finden überspringen: 0'); // seit 14.12.2026 immer überspringen (erkannt: 150 prüft marathon-db.js)
+    await autoNext(H); await H.page.waitForSelector('.ffw [data-w]');
     // Beenden über das Haus-Symbol (Hauptmenü)
     const before = await H.page.evaluate(() => EWM.s.run.points);
     await tap(H, '#menu'); ok(await H.page.locator('.ewmdlg').count() === 1 && /Really end the marathon\?/.test(await H.page.locator('.ewmdlg').innerText()), 'Handy EN: Dialog beim Hauptmenü');

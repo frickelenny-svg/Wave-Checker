@@ -110,7 +110,7 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 - Etappen = normale Modus-Abläufe mit Marathon-Einstellung (seit 09.12.2026 abends, keine Nachbauten): `recogHard` mit `D.mt` (auch „Welches Muster genau?“),
   `findSub` mit `FFPRE`/`FFMT` (nicht erkannt: keine Lösung, „Falsch erkannt“ (seit 11.12.2026, sonst „Das meinte ich“) → drei Regeln, „Lag daneben“ → 0),
   `blitz(opt, 'mittel')` mit `opt.mt` (ganzer Durchgang, seit 11.12.2026 10 Charts = `MT_CFG.blitzN` zu je 20 Punkten, normal weiter 20; `mtBzQ`/`mtBzChart`/
-  `mtBzPlay`, Wiederholungen `bzAgain`), `progn({mt})` (seit 11.12.2026 mit „Ich weiß nicht“ = `try {skip:true}`, Runde falsch, Lösung 5 s, `EWMAUTO`). Außerhalb des Marathons unverändert. Kein Tutorial, kein
+  `mtBzPlay`, Wiederholungen `bzAgain`), `progn({mt})` (seit 11.12.2026 mit „Ich weiß nicht“ = `try {skip:true}`, Runde falsch, Lösung 5 s, `EWMAUTO`). **Überspringen** (seit 14.12.2026, Lenny): in Muster erkennen (ab Rundenbeginn neben „Prüfen“, `#idk`, `skip`), Fehler finden (`#dk`) und Wie geht es weiter? (`#idk`) heißt „Ich weiß nicht“ im Marathon „Überspringen“ (Skip): `try {skip:true}`, Runde falsch, 0 Punkte, Musterlösung, nach `EWMAUTO` von selbst weiter (nächste Runde bzw. Bereit-Seite); während der Musterfrage abgelehnt. Blitz ohne. Außerhalb des Marathons unverändert. Kein Tutorial, kein
   „Abbrechen“, kein „← Zurück“ (`backTarget`), Verlassen nur über den Dialog. **Neuer Schritt in einem dieser Modi gilt automatisch auch im Marathon;
   prüft der Schritt etwas, muss die Function `marathon` ihn kennen** (Prüfung in `mtJudge`, Punkte in `mtPts`).
 - Startseite: Marathon und Tagesaufgabe in einem blauen Kasten (`heroHtml`, `ewmHeroHtml`; DESIGN.md „Startseite“).

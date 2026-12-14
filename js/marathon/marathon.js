@@ -128,7 +128,7 @@ const ewmUnlock=()=>{$('#view').classList.remove('ewmlock');const b=$('#ewmbar')
 function ewmFind(a){const i=EWM.i,body={i,a,tips:0};EWM.lastTry=body;
  return ewmApi('try',body).then(d=>{EWM.last=d.verdict;ewmPts();return d.verdict})}
 // vom Modus aufgerufen, wenn die Runde fertig ist (html = Lösung, die der Modus zeigt)
-function ewmFindEnd(html){const i=EWM.i;EWM.q=Promise.resolve();ewmRoundEnd(i,false,html)}
+function ewmFindEnd(html,auto){const i=EWM.i;EWM.q=Promise.resolve();ewmRoundEnd(i,false,html,auto)} // auto: „Überspringen“ geht von selbst weiter (14.12.2026)
 
 // ---- Ergebnis mit Rangliste
 function ewmEnd(){ewmHeadOff();const d=EWM.s,run=d.run,l=ewmLoc(),res=d.result,quit=run&&run.state==='quit';

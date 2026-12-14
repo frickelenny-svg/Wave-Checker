@@ -81,10 +81,12 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
   if(D&&!m.done){D.z=m.z;D.sel=m.sel.slice();D.fb=(fb||'').replace(/<button id="tip">[^<]*<\/button>/,'');D.save()} // Stand der Tagesaufgabe merken
   $('#view').innerHTML='<p class="kick">'+(D&&D.mt?t('Versuch {0} von {1}',Math.min(3,D.tries+1),3):D?'Tagesaufgabe #'+D.no+' · Versuch '+Math.min(3,D.tries+1)+' von 3':'Muster erkennen · Schwer')+'</p><p class="task">'+(D?'':'Zähle den Chart selbst. ')+(z?'Zählweise '+z.name+': Tippe nacheinander die Punkte '+z.labels.map(L0).join(', ')+' auf den Chart. Gesetzte Punkte kannst du anfassen und verschieben. Nächster Punkt: <span class="nextpt">'+(m.sel.length<n?L0(z.labels[m.sel.length]):'fertig')+'</span>':'Wähle zuerst die Zählweise.')+'</p>'+
    '<div class="chart">'+pic()+'</div><div class="card"><b>Zählweise</b><br>'+ZW.map((w,i)=>'<button data-z="'+i+'" class="'+(m.z===i?'on':'')+'" '+(m.done?'disabled':'')+'>'+w.name+' · '+w.hint+'</button>').join('')+'</div>'+
-   (z?'<div class="dock"><button class="p" id="chk" '+(m.sel.length<n||m.done||m.sig===JSON.stringify([m.z,m.sel])?'disabled':'')+'>Prüfen</button><button id="und" '+(m.done?'disabled':'')+'>Rückgängig</button><button id="rst" '+(m.done?'disabled':'')+'>Neu setzen</button></div>':'')+
+   // EW-Marathon (14.12.2026, Lenny): Leiste ab Rundenbeginn mit „Überspringen“ neben „Prüfen“ (Runde falsch, 0 Punkte, kurz die Musterlösung)
+   (z||D&&D.mt?'<div class="dock"><button class="p" id="chk" '+(!z||m.sel.length<n||m.done||m.sig===JSON.stringify([m.z,m.sel])?'disabled':'')+'>Prüfen</button>'+(D&&D.mt?'<button id="idk" '+(m.done?'disabled':'')+'>Überspringen</button>':'')+'<button id="und" '+(!z||m.done?'disabled':'')+'>Rückgängig</button><button id="rst" '+(!z||m.done?'disabled':'')+'>Neu setzen</button></div>':'')+
    '<div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
   taskMin(ZW.map(w=>(D?'':'Zähle den Chart selbst. ')+'Zählweise '+w.name+': Tippe nacheinander die Punkte '+w.labels.map(L0).join(', ')+' auf den Chart. Gesetzte Punkte kannst du anfassen und verschieben. Nächster Punkt: <span class="nextpt">fertig</span>')); // Höhe des längsten Texts (26.11.2026)
   if(m.done)return;
+  if(D&&D.mt)$('#idk').onclick=skip;
   // Neue Zählweise: Punkte bleiben nur, wenn die Punktanzahl gleich bleibt
   document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const i=+b.dataset.z;if(!z||ZW[i].labels.length!==n)m.sel=[];m.z=i;render()});
   if(!z)return;
@@ -92,6 +94,11 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
   $('#und').onclick=()=>{m.sel.pop();render()};$('#rst').onclick=()=>{m.sel=[];render()};
   $('#chk').onclick=()=>{verify();if(D&&D.tries>=3&&!m.done)D.finish({solved:false,tips:m.tips})}; // 3. Fehlversuch beendet die Tagesaufgabe
  };
+ // Überspringen (EW-Marathon, 14.12.2026): Runde falsch, 0 Punkte; im Chart die Musterlösung (Zählweise des Musters an den echten Wendepunkten),
+ // nach EWMAUTO geht der Marathon von selbst weiter (nächste Runde bzw. Bereit-Seite der nächsten Etappe).
+ const skip=()=>{if(m.done)return;m.done=true;m.skip=true;lsFail(m,{p:P.key,c:lsMini(R.pr,R.piv,P.labels)});D.mt.tryR({skip:true},m.tips,false,false,true);
+  const zi=ZW.findIndex(w=>w.pats.includes(P.key));if(zi>=0){m.z=zi;m.sel=R.piv.slice()}
+  render('<p class="bad">'+t('Übersprungen · 0 Punkte')+'</p><p>'+t('Im Chart siehst du die Musterlösung. Die Runde zählt als falsch.')+'</p><p class="mut">'+t('Gleich geht es weiter.')+'</p>')};
  const verify=()=>{
   const z=Z(),n=z.labels.length,c=recogChk(P,R,m.z,m.sel); // Prüfung ohne Oberfläche, auch für den EW-Marathon (09.12.2026)
   if(D&&D.mt)D.mt.tryR({z:m.z,sel:m.sel.slice()},m.tips,!c.k,!c.k&&z.pats.length>1); // EW-Marathon: Antwort an den Server (wertet selbst); danach ggf. noch die Musterfrage

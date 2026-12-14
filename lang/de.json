@@ -2301,5 +2301,8 @@
  "Die Marathon-Zahlen sind auf dem Server noch nicht eingerichtet (schema.sql erneut ausführen).": "Die Marathon-Zahlen sind auf dem Server noch nicht eingerichtet (schema.sql erneut ausführen).",
  "Gezählt als": "Gezählt als",
  "Diese {0}-Zählung enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen.": "Diese {0}-Zählung enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen.",
- "Diese Zählung als {0} enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen.": "Diese Zählung als {0} enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen."
+ "Diese Zählung als {0} enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen.": "Diese Zählung als {0} enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen.",
+ "Übersprungen · 0 Punkte": "Übersprungen · 0 Punkte",
+ "Im Chart siehst du die Musterlösung. Die Runde zählt als falsch.": "Im Chart siehst du die Musterlösung. Die Runde zählt als falsch.",
+ "Gleich geht es weiter.": "Gleich geht es weiter."
 }
