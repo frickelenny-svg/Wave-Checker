@@ -10,6 +10,7 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const { makeDb } = require('./community/pg');
 const { attach } = require('./community/browser');
+const { leisteCheck } = require('./leiste'); // Ergebnis-Leiste (14.12.2026)
 const ROOT = path.resolve(__dirname, '..'), PORT = 8841;
 const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; if (p === '/en/') p = '/en/index.html';
   const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); }
@@ -138,7 +139,9 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
     await d.page.waitForSelector('#ewmnx', { timeout: 10000 });
     const s = await d.page.evaluate(i => EWM.s.run.rounds[i], i);
     return s; };
-  const next = async d => { const n0 = await d.page.evaluate(() => EWM.s.run.rounds.length); await tap(d, '#ewmnx'); await waitIdle(d);
+  // seit 14.12.2026: Ergebnis-Leiste bei jedem Rundenende (nur Punkte, optional Verlauf, ein Weiter; Leiste des Modus ganz weg, nichts überlappt)
+  const next = async d => { await d.page.waitForTimeout(300); const LP = await leisteCheck(d.page, true); ok(!LP.length, d.who + ': Ergebnis-Leiste Runde ' + (await d.page.evaluate(() => EWM.i)) + ': ' + LP.join('; '));
+    const n0 = await d.page.evaluate(() => EWM.s.run.rounds.length); await tap(d, '#ewmnx'); await waitIdle(d);
     if (DBG) console.log('    next: ' + n0 + ' → ' + await d.page.evaluate(() => [EWM.s.run.rounds.length, EWM.i, !!document.querySelector('#ewmnx'), document.querySelector('#ewmnx') && document.querySelector('#ewmnx').disabled].join())); };
   const ready = async (d, s) => { await d.page.waitForSelector('#ewmok', { timeout: 8000 });
     const T = await d.page.locator('.ewmrd').innerText();

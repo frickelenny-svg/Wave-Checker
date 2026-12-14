@@ -415,7 +415,10 @@
       "thema": "Flat: Welle A ist nicht dreiteilig",
       "einfach": "Welle A eines Flats ist dreiteilig.",
       "einfach_en": "Wave A of a flat is three-part.",
-      "wie": "s:ZZ-2"
+      "wie": "s:ZZ-2",
+      "varianten": [
+        {"_neu": "14.12.2026 (Lenny): Verwechslung beschreiben („das wäre ein Zigzag“): mit fünfteiliger Welle A wäre das Muster ein Zigzag. Nur Sätze über das ganze Muster, nicht „A ist ein Zigzag“ (= dreiteilig)", "pflicht": [["das wäre * zigzag", "das ware * zigzag", "das ist * zigzag", "es wäre * zigzag", "wäre eher * zigzag", "eher * zigzag", "muster * zigzag", "zählung * zigzag", "zigzag statt * flat", "zigzag und keine flat", "that would be * zigzag", "this would be * zigzag", "it would be * zigzag", "that is * zigzag", "rather * zigzag", "more like * zigzag", "zigzag instead", "zigzag not * flat", "would be a zigzag", "rather a zigzag", "more like a zigzag"]], "sinn": {"gruppe": 1, "fehler": "bejaht"}}
+      ]
     },
 
     "s:WB-2": {

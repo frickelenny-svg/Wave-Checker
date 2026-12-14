@@ -106,7 +106,7 @@ svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:n
 .fftl{display:block;margin-top:10px}.ffta{display:block;width:100%;box-sizing:border-box;margin:6px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font:inherit;font-size:16px;line-height:1.4;min-height:64px;resize:vertical}
 .ffta:focus{outline:2px solid var(--accent);outline-offset:1px}.ffta:disabled{opacity:.8}
 .fftgo{display:none}#view.fft-typing .fftgo{display:block;width:100%;margin:8px 0 0;min-height:44px}
-#view.fft-typing .kick,#view.fft-typing .task,#view.fft-typing .dock{display:none}#view.fft-typing{padding-bottom:100vh;padding-bottom:100lvh} /* Platz, damit der Chart ganz nach oben scrollen kann */
+#view.fft-typing .kick,#view.fft-typing .task,#view.fft-typing .ffchip,#view.fft-typing .dock{display:none}#view.fft-typing{padding-bottom:100vh;padding-bottom:100lvh} /* Platz, damit der Chart ganz nach oben scrollen kann */
 #view.fft-typing .chart svg{max-height:calc(var(--vvh,100vh)*.3)}#view.fft-typing .ffw{padding:8px 12px}#view.fft-typing .ffw button[data-w]{min-height:32px;padding:3px 10px;margin:2px 4px 2px 0}#view.fft-typing .fftl{margin-top:4px}
 .ffb{display:flex;flex-wrap:wrap;gap:8px}.ffb button{margin:0}.ffitem{border-top:1px solid var(--line-soft);padding:6px 0}.ffitem p{margin:4px 0}
 .dock>*{margin:0}.dock p{flex:1 1 100%;margin:0}.dock button[hidden]{display:none}
@@ -376,6 +376,9 @@ button.cmch.has{color:var(--text);font-weight:700}.cmchn{display:flex;align-item
 button.cmch:not(:disabled):active{background:var(--accent-soft);color:var(--text);border-color:transparent}
 .cmadm{margin:0 0 12px}
 /* Gemeldete Wertungen (08.12.2026): Zähler offener Meldungen am Knopf „Moderation“ und am Reiter, Schalter „Erledigte zeigen“ */
+/* „Gezählt als: Zigzag“ über dem Chart in „Fehler finden“ (14.12.2026) */
+.ffchip{display:inline-flex;align-items:center;gap:6px;margin:2px 0 10px;padding:6px 14px;border-radius:999px;background:var(--accent-soft);border:1.5px solid var(--accent);color:var(--text);font-size:1rem}
+.ffchip span{color:var(--muted);font-size:.85rem;font-weight:500}.ffchip b{font-weight:800;color:var(--accent-text)}
 .ffcnt{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--notify);color:#fff;font-size:12px;font-weight:700;line-height:1;vertical-align:middle}
 .ffsw{margin:0 0 10px}.ffsw .pssw{background:var(--surface);border:1px solid var(--line-soft)}
 .ffad .ffans{font-size:1.05rem}.ffad .ffid{font-size:.8rem}.ffad p{margin:4px 0}
@@ -1093,7 +1096,8 @@ button.trb:disabled{color:var(--muted);text-decoration:none;cursor:default}
 .ewmlink{background:none;border:0;color:var(--accent-text);text-decoration:underline;padding:6px 0;min-height:44px}
 .ewmwk{display:grid;width:100%;text-align:left;gap:2px;margin:0 0 8px;border-radius:14px}.ewmtop{font-size:.88rem}.ewmtop .ewmpl{width:20px;height:20px;font-size:.72rem}
 .ewmres{border-color:var(--accent)}.ewmres .ewmp{font-size:1.15rem;font-weight:700;margin:0 0 4px}
-#view.ewmlock .chart,#view.ewmlock .dock,#view.ewmlock .card:not(.ewmres){pointer-events:none}#view.ewmlock .dock{opacity:.5}
+#view.ewmlock .chart,#view.ewmlock .card:not(.ewmres){pointer-events:none}#view.ewmlock .dock{display:none} /* seit 14.12.2026 ganz weg statt verblasst, unten nur #ewmbar */
+.ewmbar .ewmp{margin:0;font-size:1.05rem;font-weight:700}
 body.ewm-on .tutbtn{display:none!important}
 .ffopt button{display:block;width:100%;text-align:left;margin:0 0 8px}
 .ewmdlg{position:fixed;inset:0;z-index:90;background:rgba(5,12,30,.55);display:flex;align-items:center;justify-content:center;padding:16px}

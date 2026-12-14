@@ -5,7 +5,7 @@
 function find(P){
  const id=P.viol[Math.floor(Math.random()*P.viol.length)],R=makeRound(P,id,true),m={w:null,r:P.viol.length===1?id:null},rule=P.rules[id],wv=R.vwave||rule.wave;
  const render=(fb)=>{
-  $('#view').innerHTML='<p class="kick">Fehler finden · '+P.title+'</p><p class="task">Diese Zählung enthält genau einen Regelverstoß. Wähle die fehlerhafte Welle und die verletzte Regel.</p><div class="chart">'+draw(R,[],true)+'</div>'+
+  $('#view').innerHTML='<p class="kick">Fehler finden · '+P.title+'</p>'+ffChip(P)+'<p class="task"><span>'+ffTaskTxt(P)+'</span> <span>Wähle die fehlerhafte Welle und die verletzte Regel.</span></p><div class="chart">'+draw(R,[],true)+'</div>'+
   '<div class="card"><b>Welche Welle?</b><br>'+P.waves.map(w=>'<button data-w="'+w+'" class="'+(m.w===w?'on':'')+'" '+(fb?'disabled':'')+'>Welle '+w+'</button>').join('')+
   (P.viol.length>1&&m.w?'<br><b>Welche Regel?</b><br>'+P.viol.map(x=>'<button data-r="'+x+'" class="'+(m.r===x?'on':'')+'" '+(fb?'disabled':'')+'>'+mt(P.rules[x].name)+'</button>').join(''):'')+
   '</div><div class="dock"><button class="p" id="go" '+(m.w&&m.r&&!fb?'':'disabled')+'>Auswerten</button><button id="dk" '+(fb?'disabled':'')+'>Ich weiß nicht</button></div><div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
@@ -136,6 +136,12 @@ const FLV=()=>{try{return localStorage.getItem('waveChecker.findLvl')==='schwer'
 let FFJ=null; // fehler-schluesselwoerter.json, einmal geladen
 async function ffLoad(){if(FFJ)return true;try{const r=await fetch('fehler-schluesselwoerter.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);FFJ=await r.json();return true}catch(e){return false}}
 // Nicht erkannte Antworten (nur auf diesem Gerät), Übersicht über #fehlertexte oder Umschalt+Alt+F
+// Vorgabe des Musters (14.12.2026, Lenny: „A-B-C kann Zigzag oder Regular Flat sein“, die Kopfzeile wurde übersehen): Chip über dem Chart und
+// Mustername im Aufgabentext. Nur der Name, ohne Struktur (5-3-5 usw.): In allen Mustern mit Unterteilungsfehlern würde die Struktur die gesuchte
+// Regel nennen (z. B. „Welle A im Zigzag ist fünfteilig“). Die Muster der Teile (R.lab, z. B. „Running Flat“) bleiben bis zum Auswerten verborgen.
+const ffChip=P=>'<p class="ffchip"><span>'+t('Gezählt als')+'</span> <b>'+t(P.title)+'</b></p>';
+const ffTaskTxt=P=>/^[A-Za-zÄÖÜäöü]+$/.test(P.title)?t('Diese {0}-Zählung enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen.',t(P.title))
+ :t('Diese Zählung als {0} enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen.',t(P.title));
 const FFLOG='waveChecker.fehlerTexte';
 const ffLogGet=()=>{try{const a=JSON.parse(localStorage.getItem(FFLOG)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 const ffLogSet=a=>{try{localStorage.setItem(FFLOG,JSON.stringify(a.slice(-300)))}catch(e){}};
@@ -271,7 +277,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
   let rl=m.w?[...new Set(all.filter(x=>x.wave===m.w||x.wave==='*').map(x=>x.id))]:[];
   if(m.w&&rl.length<3)rl=FX[m.w]||(FX[m.w]=shuffle(rl.concat(shuffle([...new Set(all.map(x=>x.id))].filter(x=>!rl.includes(x))).slice(0,3-rl.length))));
   $('#view').classList.remove('fft-typing');
-  $('#view').innerHTML='<p class="kick">Fehler finden · '+(hard?'Schwer · ':'')+P.title+'</p><p class="task">Diese Zählung enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen. '+(hard?'Wähle die fehlerhafte Welle und beschreibe in eigenen Worten, was falsch ist.':'Wähle die fehlerhafte Welle und die verletzte Regel.')+'</p><div class="chart">'+drawS(R,pts(fb),null)+'</div>'+
+  $('#view').innerHTML='<p class="kick">Fehler finden · '+(hard?'Schwer · ':'')+P.title+'</p>'+ffChip(P)+'<p class="task"><span>'+ffTaskTxt(P)+'</span> <span>'+(hard?'Wähle die fehlerhafte Welle und beschreibe in eigenen Worten, was falsch ist.':'Wähle die fehlerhafte Welle und die verletzte Regel.')+'</span></p><div class="chart">'+drawS(R,pts(fb),null)+'</div>'+
    '<div class="card ffw"><b>Welche Welle?</b><br>'+P.waves.map(w=>'<button data-w="'+w+'" class="'+(m.w===w?'on':'')+'" '+(fb?'disabled':'')+'>Welle '+w+'</button>').join('')+
    (hard?(m.w?'<label class="fftl" for="fft"><b>Was ist falsch?</b> <span class="mut">(1–2 Sätze)</span></label><textarea id="fft" class="ffta" rows="2" maxlength="280" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" placeholder="Beschreibe den Regelverstoß in eigenen Worten" '+(fb?'disabled':'')+'>'+esc(m.txt||'')+'</textarea>'+(fb?'':'<button class="p fftgo" id="fftgo" type="button">Auswerten</button>'):'<br><span class="mut">Tippe zuerst die Welle an, in der du den Fehler vermutest. Danach beschreibst du ihn in eigenen Worten.</span>')+
     '</div><div class="dock"><button class="p" id="go" '+(canGo()&&!fb?'':'disabled')+'>Auswerten</button><button id="dk" '+(fb?'disabled':'')+'>Ich weiß nicht</button></div><div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>':

@@ -2298,5 +2298,8 @@
  "Ø Punkte": "Avg. points",
  "Woche": "Week",
  "Art": "Type",
- "Die Marathon-Zahlen sind auf dem Server noch nicht eingerichtet (schema.sql erneut ausführen).": "The marathon numbers are not set up on the server yet (run schema.sql again)."
+ "Die Marathon-Zahlen sind auf dem Server noch nicht eingerichtet (schema.sql erneut ausführen).": "The marathon numbers are not set up on the server yet (run schema.sql again).",
+ "Gezählt als": "Counted as",
+ "Diese {0}-Zählung enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen.": "This {0} count contains exactly one rule violation, on the main level or in the subwaves.",
+ "Diese Zählung als {0} enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen.": "This {0} count contains exactly one rule violation, on the main level or in the subwaves."
 }

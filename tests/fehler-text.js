@@ -310,6 +310,21 @@ for (const [id, pw, o0, ok, no] of AB) { ids.add(id); const o = { ...o0, partner
     else if (!FFT.check(J, id, t, { ...o, waves: undefined }).ok) NEU.push(id + ' (' + pw + ', Welle ' + o.gewaehlt + '): „' + t + '“'); }
   for (const t of no) { n++; if (FFT.check(J, id, t, o).ok) { bad++; console.log('ABLEITUNG FÄLSCHLICH OK  ' + id + ' (' + pw + '): „' + t + '“'); } } }
 if (process.env.NEU) console.log('Neu abgedeckt (' + NEU.length + '):\n  ' + NEU.join('\n  '));
+// ---- Unterteilungsregeln (seit 14.12.2026, Lenny): Dreiteiligkeit und Verwechslung mit Flat bzw. Zigzag, Deutsch und Englisch
+const TEIL = [
+  ['s:ZZ-1', 'A', ['A ist dreiteilig', 'A hat nur 3 Wellen', 'A ist ein abc', 'das wäre eine Flat', 'das wäre ein Regular Flat', 'A muss ein Impuls sein', 'eher eine Flat als ein Zigzag',
+    'A is three-part', 'A only has 3 waves', 'A is an abc', 'that would be a flat', 'that would be a regular flat', 'A must be an impulse', 'A is corrective, so this would be a flat'],
+    ['A ist fünfteilig', 'A ist ein Impuls', 'A is an impulse', 'A is five waves']],
+  ['s:ZZ-1', 'C', ['C ist dreiteilig', 'C hat nur drei Wellen', 'C muss ein Impuls sein', 'C is only three waves', 'C must be an impulse'], ['C ist fünfteilig']],
+  ['s:WC-2', 'C', ['C ist dreiteilig', 'C hat nur 3 Wellen', 'C ist ein abc', 'C muss ein Impuls sein', 'C is three-part', 'C should be an impulse'], ['C ist fünfteilig', 'C is an impulse']],
+  ['s:FL-A', 'A', ['A ist fünfteilig', 'A hat 5 Wellen', 'A ist ein Impuls', 'das wäre ein Zigzag', 'eher ein Zigzag als eine Flat', 'A muss dreiteilig sein', 'A is five waves',
+    'that would be a zigzag', 'A must be corrective', 'A should be three waves'], ['A ist dreiteilig', 'A ist ein abc', 'A is three-part', 'A ist ein Zigzag']],
+  ['s:WB-2', 'B', ['B ist fünfteilig', 'B ist ein Impuls', 'B muss dreiteilig sein', 'B is five waves', 'B must be a correction'], ['B ist dreiteilig']],
+  ['s:ZZ-2', 'B', ['B ist fünfteilig', 'B ist ein Impuls', 'B muss dreiteilig sein', 'B is an impulse', 'B should be an abc'], ['B ist dreiteilig']],
+  ['s:IMP-4', '3', ['Welle 3 ist dreiteilig', 'Welle 3 hat nur 3 Wellen', 'Welle 3 ist ein abc', 'Welle 3 muss ein Impuls sein', 'wave 3 is only three waves', 'wave 3 is corrective'], ['Welle 3 ist fünfteilig']]];
+for (const [id, w, ok, no] of TEIL) { const o = { welle: w, partner: [], gewaehlt: w };
+  for (const t of ok) { n++; if (!FFT.check(J, id, t, o).ok) { bad++; console.log('UNTERTEILUNG NICHT ERKANNT  ' + id + ' ' + w + ': „' + t + '“'); } }
+  for (const t of no) { n++; if (FFT.check(J, id, t, o).ok) { bad++; console.log('UNTERTEILUNG FÄLSCHLICH OK  ' + id + ' ' + w + ': „' + t + '“'); } } }
 // Allgemeine Antworten ohne Inhalt dürfen bei keiner Regel durchgehen
 const VAGE = ['falsch', 'keine Ahnung', 'Die Zählung stimmt nicht', 'Welle 3 ist falsch', 'Hier ist ein Fehler in der Welle', 'asdf', 'Die Welle passt nicht', 'Das ist regelwidrig'];
 for (const c of C) for (const t of VAGE) { n++; if (FFT.check(J, c.id, t, c.o).ok) { bad++; console.log('VAGE ANTWORT OK  ' + c.id + ': „' + t + '“'); } }

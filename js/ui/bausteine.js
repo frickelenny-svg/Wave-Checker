@@ -64,6 +64,9 @@ const lockTap=b=>{if(!b||b.dataset.lk)return;b.dataset.lk=1;b.style.pointerEvent
 let lastFb='';
 new MutationObserver(()=>{const n=$('#view #nxt'),d=$('#view .dock');
  if(n&&d&&!d.contains(n)){d.querySelectorAll('button:disabled').forEach(b=>b.hidden=true);d.prepend(n)}
+ // Ergebnis-Leiste aufräumen (14.12.2026, Lenny): Steht „Nächster Chart“ in der Leiste, bleiben nur er, „Tatsächlichen Verlauf zeigen“ (#real) und Text
+ // (Punkte). Alte Knöpfe der Runde (Prüfen, Ich weiß nicht, Rückgängig, Neu setzen …) verschwinden ganz, auch wenn sie noch nicht gesperrt sind.
+ if(n&&d&&d.contains(n))d.querySelectorAll(':scope>button').forEach(b=>{if(b!==n&&!(b.id==='real'&&!b.disabled)&&!b.hidden)b.hidden=true});
  lockTap(n);lockTap($('#view #qn'));
  const f=$('#view #fb'),h=f&&!f.hidden?f.innerHTML:'';if(h!==lastFb){lastFb=h;if(h&&f.querySelector('.ok,.bad'))f.scrollIntoView({block:'nearest'})}}).observe(document.getElementById('view'),{childList:true,subtree:true});
 function stats(){if(TUT)return;saveProgress(); // Tutorial: Anzeige bleibt (Punkte zählen dort nicht)

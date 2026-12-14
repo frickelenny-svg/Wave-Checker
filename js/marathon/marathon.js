@@ -56,7 +56,7 @@ function ewmHead(kind,o){o=o||{};const d=EWM.s,run=d&&d.run,st=run?run.stage:0,d
 // Kopf über einer Runde: eigenes Element vor #view (die Modi bauen #view selbst neu auf)
 function ewmHeadPlay(i){ewmHeadOff();const v=$('#view');v.insertAdjacentHTML('beforebegin',ewmHead('play',{i,m:MT_LIST[i].m}))}
 function ewmHeadOff(){const h=document.querySelector('main > #ewmh');if(h)h.remove()}
-function ewmOff(){EWM.on=false;EWM.i=-1;FFMT=null;document.body.classList.remove('ewm-on');ewmHeadOff()}
+function ewmOff(){EWM.on=false;EWM.i=-1;FFMT=null;document.body.classList.remove('ewm-on');ewmHeadOff();ewmUnlock()}
 
 // ---- Startseite des Marathons
 function ewmStart(){ewmHeadOff();const d=EWM.s,l=ewmLoc();
@@ -78,7 +78,8 @@ function ewmReady(){ewmHeadOff();const run=EWM.s.run,s=run.stage,e=MT_CFG.etappe
  window.scrollTo(0,0)}
 
 // ---- Runde i spielen: beim Server öffnen (Zeit läuft), dann den Modus mit der Runde aus dem Wochen-Seed starten
-function ewmPlay(i){const d=EWM.s;EWM.i=i;EWM.fails=0;EWM.last=null;EWM.err=null;EWM.q=Promise.resolve();EWM.X=mtGen(d.week,i);const X=EWM.X;
+function ewmPlay(i){ewmUnlock(); // neue Runde immer bedienbar, auch wenn ein spätes Rundenende der vorigen gesperrt hätte (14.12.2026)
+ const d=EWM.s;EWM.i=i;EWM.fails=0;EWM.last=null;EWM.err=null;EWM.q=Promise.resolve();EWM.X=mtGen(d.week,i);const X=EWM.X;
  ewmApi('open',{i}).then(()=>{if(EWM.i!==i)return;
   if(X.m==='recog')recogHard({mt:{tryR:ewmTry},P:X.P,R:X.R,no:0,tries:0,tips:0,z:null,sel:[],fb:'',save(){},solvedNow(){},finish(){}});
   else if(X.m==='find'){const go=()=>{if(EWM.i!==i)return;FFPRE=X.G;FFMT={send:ewmFind};findSub(X.key,'schwer');ewmAfter(i)};if(FFJ)go();else return ffLoad().then(ok=>ok?go():ewmFail(new Error('network'),()=>ewmPlay(i)))}
@@ -103,16 +104,25 @@ async function ewmRoundEnd(i,okLocal,html,auto){await EWM.q;if(EWM.i!==i)return;
   const box=ewmResBox();box.innerHTML='<p class="bad">'+esc(ewmErr(EWM.err||'network'))+'</p><button class="p" id="ewmrt">'+t('Erneut versuchen')+'</button>';
   $('#ewmrt').onclick=()=>{EWM.err=null;EWM.q=ewmApi('state').then(d=>{const r=d.run&&d.run.rounds[i];if(r&&r.open&&EWM.lastTry)return ewmApi('try',EWM.lastTry).then(x=>{EWM.last=x.verdict})}).then(ewmPts,e=>{EWM.err=e});ewmRoundEnd(i,okLocal,html,auto)};return}
  const X=EWM.X,ok=v.r==='ok'||v.r==='half';
- const box=ewmResBox();box.innerHTML=(html||'')+(ok?'<p class="ok ewmp">'+t('+{0} Punkte',ewmFmt(v.p))+'</p>':'<p class="bad ewmp">'+t('Nicht gelöst · 0 Punkte')+'</p>')+
-  (X.m==='recog'?'<p class="mut">'+t('Generiert wurde: {0}',esc(t(X.P.title)))+'</p>':'')+ewmNextBtn();
- ewmLock();ewmPts();$('#ewmnx').onclick=ewmNext;if(auto){const nb=$('#ewmnx');setTimeout(()=>{if(nb.isConnected&&!nb.disabled)nb.click()},auto)}setTimeout(()=>box.scrollIntoView({block:'nearest',behavior:'smooth'}),60)}
+ // Seit 14.12.2026 (Lenny: alte Leiste blieb verblasst stehen und überlagerte „+80 Punkte“, „Zum Ergebnis“, „Nächster Chart“): Die Leiste des Modus
+ // verschwindet ganz (#view.ewmlock .dock), unten steht nur die Ergebnis-Leiste #ewmbar mit Punkten, optional „Tatsächlichen Verlauf zeigen“ und
+ // genau einem Weiter-Knopf. Sie liegt außerhalb von #view, damit sie bleibt, wenn der Modus neu zeichnet (Verlauf zeigen). Lösungstext als Karte darunter.
+ const gen=X.m==='recog'?'<p class="mut">'+t('Generiert wurde: {0}',esc(t(X.P.title)))+'</p>':'';
+ let box=$('#ewmres');if(html||gen){box=ewmResBox();box.innerHTML=(html||'')+gen}else if(box){box.remove();box=null}
+ const rl=$('#view #real'),real=!!(rl&&!rl.disabled&&!rl.hidden);
+ ewmBar((ok?'<p class="ok ewmp">'+t('+{0} Punkte',ewmFmt(v.p))+'</p>':'<p class="bad ewmp">'+t('Nicht gelöst · 0 Punkte')+'</p>')+
+  (real?'<button id="ewmreal">'+t('Tatsächlichen Verlauf zeigen')+'</button>':'')+ewmNextBtn());
+ ewmLock();ewmPts();$('#ewmnx').onclick=ewmNext;
+ if(real)$('#ewmreal').onclick=()=>{const r=$('#view #real');$('#ewmreal').disabled=true;if(r){r.disabled=false;r.click()}};
+ if(auto){const nb=$('#ewmnx');setTimeout(()=>{if(nb.isConnected&&!nb.disabled)nb.click()},auto)}if(box)setTimeout(()=>box.scrollIntoView({block:'nearest',behavior:'smooth'}),60)}
+function ewmBar(h){let b=$('#ewmbar');if(!b){($('main')||document.body).insertAdjacentHTML('beforeend','<div class="dock ewmbar" id="ewmbar" role="status"></div>');b=$('#ewmbar')}b.innerHTML=h;return b}
 function ewmResBox(){let b=$('#ewmres');if(!b){$('#view').insertAdjacentHTML('beforeend','<div class="card ewmres" id="ewmres" role="status"></div>');b=$('#ewmres')}return b}
 // „Weiter“: nächste Runde, nächste Etappe (Bereit-Seite) oder Ergebnis
-function ewmNextBtn(){const run=EWM.s.run;return '<p><button class="p ewmgo" id="ewmnx">'+(run.state!=='run'?t('Zum Ergebnis'):!run.ready?t('Weiter zur nächsten Etappe'):t('Weiter'))+'</button></p>'}
+function ewmNextBtn(){const run=EWM.s.run;return '<button class="p ewmgo" id="ewmnx">'+(run.state!=='run'?t('Zum Ergebnis'):!run.ready?t('Weiter zur nächsten Etappe'):t('Weiter'))+'</button>'}
 function ewmNext(){ewmUnlock();ewmShow()}
 // Bedienung der Runde sperren (Chart, Leisten, Knöpfe), Ergebnis-Karte bleibt bedienbar
 function ewmLock(){const v=$('#view');v.classList.add('ewmlock');v.querySelectorAll('button,textarea,input').forEach(b=>{if(!b.closest('#ewmres'))b.disabled=true})}
-const ewmUnlock=()=>$('#view').classList.remove('ewmlock');
+const ewmUnlock=()=>{$('#view').classList.remove('ewmlock');const b=$('#ewmbar');if(b)b.remove()};
 
 // ---- „Fehler finden“ Schwer im Marathon (Haken in goHard, js/modi/fehler-finden.js): erst der Server sagt, ob erkannt
 function ewmFind(a){const i=EWM.i,body={i,a,tips:0};EWM.lastTry=body;

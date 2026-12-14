@@ -943,6 +943,22 @@ KOM-5 und andere Regeln, die der Generator nicht verletzt, kommen in „Fehler f
 - `tests/fehler-text.js` prüft je Regel mit mehreren Wellen und je Blickwinkel mindestens 3 richtige Formulierungen;
   `tests/generator.js` prüft in Leicht, dass jede beteiligte Welle die Regel anbietet und als richtig zählt.
 
+### Vorgabe des Musters, Unterteilungs-Begriffe, Ergebnis-Leiste (seit 14.12.2026, Lenny)
+- Nutzer-Feedback: nicht klar, als welches Muster gezählt ist (A-B-C = Zigzag oder Regular Flat), die Kopfzeile wurde übersehen. Jetzt Chip über dem Chart
+  „Gezählt als: Zigzag“ (`ffChip`, `.ffchip`) und Mustername im Aufgabentext („Diese Zigzag-Zählung …“ bzw. „Diese Zählung als Regular Flat …“, `ffTaskTxt`;
+  Englisch „Counted as“, „This … count …“). **Nur der Name, keine Struktur (5-3-5 usw.):** Jedes Muster außer Double Zigzag/Dreifache Form hat Unterteilungs-
+  fehler; dort würde die Struktur die gesuchte Regel nennen, und sie nur in manchen Runden zu zeigen verriete den Fehlertyp. W-X-Y/W-X-Y-X-Z stehen ohnehin im Namen.
+  Muster der Teile (`R.lab`) weiter erst nach dem Auswerten. Gilt in Leicht, Schwer und im Marathon (gleicher `findSub`).
+- Begriffe: Unterteilungsregeln erkennen Dreiteiligkeit und Verwechslung („A hat nur 3 Wellen“, „das wäre eine Flat“, „A muss ein Impuls sein“, englisch ebenso);
+  s:FL-A zusätzlich „das wäre ein Zigzag“ (eigene Variante, nur Sätze über das ganze Muster, nicht „A ist ein Zigzag“). Test: Abschnitt `TEIL` in `tests/fehler-text.js`.
+- Ergebnis-Leiste: Im Marathon blieb die Leiste des Modus verblasst (`opacity .5`) stehen und überlagerte „+80 Punkte“, „Zum Ergebnis“, „Nächster Chart“.
+  Jetzt `#view.ewmlock .dock{display:none}` und eine eigene Leiste `#ewmbar` (in `main`, außerhalb von `#view`, `ewmBar`): Punkte, optional „Tatsächlichen
+  Verlauf zeigen“ (`#ewmreal` klickt das gesperrte `#real` des Modus), genau ein Weiter (`#ewmnx`); Lösungstext als Karte `#ewmres` nur wenn vorhanden.
+  `ewmUnlock` entfernt die Leiste, `ewmPlay`/`ewmOff` entsperren. Außerhalb des Marathons blendet der Beobachter in `js/ui/bausteine.js` beim Einsetzen von
+  `#nxt` alle anderen Knöpfe der Leiste aus (bleiben: `#nxt`, aktives `#real`, Text).
+- Tests: `node tests/ergebnis-leiste.js` (Playwright, Handy 390/PC, neun Modi bis zum Ergebnis, Chip und Aufgabentext Deutsch/Englisch, rund 55 s) mit der gemeinsamen
+  Prüfung `tests/leiste.js` (eine Leiste, deckend, nur Weiter/Verlauf, keine Überlappung, Knöpfe oben); `tests/marathon.js` prüft dieselbe Leiste bei jedem Rundenende.
+
 ### Chart und Beschriftung (seit 07.12.2026, Lenny)
 - Musternamen an den Wellen („2 Running Flat“, „W Dreieck“, `R.lab`) erst nach dem Auswerten bzw. „Ich weiß nicht“ (`pts(fb)` in `findSub`); vorher
   verrieten sie z. B. die Alternation. Jeder beschriftete Wendepunkt hat einen Punkt (`mk`, `.fmk`), ausgewichene Labels eine feine Linie (`.flead`).
