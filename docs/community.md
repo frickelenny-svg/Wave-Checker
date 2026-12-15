@@ -10,7 +10,7 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
 | Teil | Datei |
 |---|---|
 | Tabellen, Regeln (Row Level Security), alle Schreib- und Lesefunktionen, Storage-Bucket | `supabase/schema.sql` |
-| Verbindung: Einstellungen `CM_CFG`, supabase-js laden (`cmSb`), Aufrufe (`cmRpc`), Fehlertexte (`cmErrText`), Gast-Anmeldung (`cmAuth`), Bot-Schutz-Haken (`cmCaptcha`), E-Mail-Link (`cmMailLink`), Bilder (`cmShrink`, `cmUpload`), Links (`CM_LINK`) | `js/community/daten.js` |
+| Verbindung: Einstellungen `CM_CFG`, supabase-js laden (`cmSb`), Aufrufe (`cmRpc`), Fehlertexte (`cmErrText`), Gast-Anmeldung (`cmAuth`), Bot-Schutz-Haken (`cmCaptcha`), E-Mail-Link (`cmMailLink`), Anmelde-Code (`cmOtpCheck`), Bilder (`cmShrink`, `cmUpload`), Links (`CM_LINK`) | `js/community/daten.js` |
 | Oberfläche: `community()`, Chat-Liste `cmList`, Chat `cmFeed`, Beitrag `cmPost`, Schreiben `cmCreateHtml` (eigene Ansicht, seit 01.12.2026)/`cmPublish`, Kommentare `cmComment`, Melden `cmReport`, Upranken `cmUprank`, Moderation `cmAdmin`, Blätter `cmSheet`, geteilte Zählung `cmShareCount` | `js/community/community.js` |
 | Knopf „In Community teilen“ im Ergebnis von „Eigenen Chart prüfen“ (nur mit `?community=1`) | `js/modi/prognose.js` (`#occm`) |
 | Start mit `?community=1` | `js/start.js` |
@@ -142,7 +142,8 @@ dem Server noch nicht eingerichtet“ beim Speichern, Beiträge werden wie bishe
   und Turnstile (Schritt 2).
 
 ## Konten und Ränge
-- Anmeldung per E-Mail-Link ohne Passwort (`signInWithOtp`, Rückweg `?community=1`). Google-Login später: Provider im Dashboard einschalten,
+- Anmeldung per E-Mail-Link ohne Passwort (`signInWithOtp`, Rückweg `?community=1`), seit 15.12.2026 zusätzlich per 6-stelligem Code aus derselben Mail
+  (`verifyOtp` mit `type: 'email'`, auf jedem Gerät; Vorlagen mit `{{ .Token }}` in [email-vorlagen.md](email-vorlagen.md), Ablauf in CLAUDE.md „Anmeldung per 6-stelligem Code“). Google-Login später: Provider im Dashboard einschalten,
   Knopf im Anmelde-Blatt ergänzen (`signInWithOAuth`).
 - Beim ersten Mal wählt man einen Namen (eindeutig unter Konten, 2–24 Zeichen). Gäste tragen ein Abzeichen „Gast“, damit niemand sich als Mitglied ausgibt.
 - Rang nach Level der App: Bronze ab 5, Silber ab 20, Gold ab 35, Platin ab 55 (`rank_of_level`, `cmRankOf`). Beim Öffnen der Community wird das

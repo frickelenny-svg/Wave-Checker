@@ -2308,5 +2308,21 @@
  "Tipp auf einen Buchstaben wählt die Welle": "Tipp auf einen Buchstaben wählt die Welle",
  "Welle {0} wählen": "Welle {0} wählen",
  "Muster wählen ↓": "Muster wählen ↓",
- "Zählweise wählen ↓": "Zählweise wählen ↓"
+ "Zählweise wählen ↓": "Zählweise wählen ↓",
+ "Anmelde-Mail schicken": "Anmelde-Mail schicken",
+ "Du bekommst einen Link und einen 6-stelligen Code. Den Code kannst du auf jedem Gerät eingeben, zum Beispiel hier, auch wenn du die Mail woanders liest.": "Du bekommst einen Link und einen 6-stelligen Code. Den Code kannst du auf jedem Gerät eingeben, zum Beispiel hier, auch wenn du die Mail woanders liest.",
+ "Wir haben dir eine E-Mail an {0} geschickt. Tippe auf den Link oder gib hier den 6-stelligen Code ein.": "Wir haben dir eine E-Mail an {0} geschickt. Tippe auf den Link oder gib hier den 6-stelligen Code ein.",
+ "6-stelliger Code": "6-stelliger Code",
+ "Code wird geprüft …": "Code wird geprüft …",
+ "Mit Code anmelden": "Mit Code anmelden",
+ "Code erneut senden (in {0} s)": "Code erneut senden (in {0} s)",
+ "Code erneut senden": "Code erneut senden",
+ "E-Mail ändern": "E-Mail ändern",
+ "Gib die 6 Ziffern aus der E-Mail ein.": "Gib die 6 Ziffern aus der E-Mail ein.",
+ "Du bist angemeldet.": "Du bist angemeldet.",
+ "Zu viele Versuche in kurzer Zeit. Warte ein paar Minuten und versuch es dann noch einmal.": "Zu viele Versuche in kurzer Zeit. Warte ein paar Minuten und versuch es dann noch einmal.",
+ "Der Code ist abgelaufen. Tippe auf „Code erneut senden“, dann bekommst du einen neuen.": "Der Code ist abgelaufen. Tippe auf „Code erneut senden“, dann bekommst du einen neuen.",
+ "Zu viele falsche Versuche. Tippe auf „Code erneut senden“, dann bekommst du einen neuen Code.": "Zu viele falsche Versuche. Tippe auf „Code erneut senden“, dann bekommst du einen neuen Code.",
+ "Der Code stimmt nicht. Prüf die 6 Ziffern und nimm den Code aus der neuesten E-Mail.": "Der Code stimmt nicht. Prüf die 6 Ziffern und nimm den Code aus der neuesten E-Mail.",
+ "Neue E-Mail ist unterwegs. Nimm den Code aus der neuesten Mail.": "Neue E-Mail ist unterwegs. Nimm den Code aus der neuesten Mail."
 }

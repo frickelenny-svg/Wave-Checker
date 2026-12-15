@@ -62,8 +62,8 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | „Wie geht es weiter?“ und Zählen/Prüfen in „Eigenen Chart prüfen“ (`progn`) | `js/modi/prognose.js` |
 | „Eigenen Chart prüfen“: Hochladen, Zuschneiden (`ownChart`, `ocSuggest`, `ocCrop`) | `js/modi/eigener-chart.js` |
 | „Eigenen Chart prüfen“: Bilderkennung (`ocKerzen`, `ocPath`, `ocSure`) | `js/modi/eigener-chart-erkennung.js` |
-| Community: Supabase-Verbindung, Gast-Anmeldung, Bilder, Fehlertexte (`CM_CFG`, `CM_ON`, `cmSb`, `cmRpc`, `cmAuth`, `cmShrink`, `CM_LINK`) | `js/community/daten.js` |
-| Community: Oberfläche (`community`, `cmList`, `cmFeed`, `cmPost`, `cmPublish`, `cmAdmin`, `cmSheet`, `cmShareCount`), Gesperrte (`cmBannedHtml`, `cmUser`, `cmBan`), Konto (`cmMeSave`, `cmGo`, `cmLogout`, `cmAcctDelete`) | `js/community/community.js` |
+| Community: Supabase-Verbindung, Gast-Anmeldung, Anmelde-Code (`cmOtpCheck`), Bilder, Fehlertexte (`CM_CFG`, `CM_ON`, `cmSb`, `cmRpc`, `cmAuth`, `cmShrink`, `CM_LINK`) | `js/community/daten.js` |
+| Community: Oberfläche (`community`, `cmList`, `cmFeed`, `cmPost`, `cmPublish`, `cmAdmin`, `cmSheet`, `cmShareCount`), Gesperrte (`cmBannedHtml`, `cmUser`, `cmBan`), Konto (`cmMeSave`, `cmGo`, `cmLogout`, `cmAcctDelete`), Anmelden per Link oder Code (`cmMailGo`, `cmOtpHtml`, `cmOtpGo`, `cmOtpErr`, `cmOtpResend`, `cmAfterLogin`) | `js/community/community.js` |
 | Community: Freunde und Privatchats (`dmBtn`, `dmHandle`, `dmFriends`, `dmPa`, `dmChat`, `dmLive`, `dmFile`, `dmAdmHtml`) | `js/community/freunde.js` |
 | Nutzertexte übersetzen mit DeepL (seit 09.12.2026): `TRX`, `trEl` (Text mit Original), `trBtn` (Knopf/Hinweis), `trGo`, `trErr`; Edge Function (Secret `DEEPL_KEY`) | `js/community/uebersetzen.js`, `supabase/functions/uebersetzen/index.ts` |
 | Emoji-Reaktionen auf Beiträge, Kommentare, Privatnachrichten (seit 07.12.2026): `RXE`, `rxHtml`/`rxSum`/`rxDm` (Einbau), `rxScan` (Laden nach `cmRender`), `rxToggle`, Leiste `rxBar`, `rxWho`, Echtzeit `rxLive` | `js/community/reaktionen.js` |
@@ -126,6 +126,19 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 - Tests: `node tests/marathon-db.js` (ohne Browser, rund 5 s), `node tests/marathon.js` (Playwright, Handy 390/PC, Deutsch/Englisch, mit Vergleich jeder Etappe
   gegen den normalen Modus, rund 135 s) und `node tests/startseite-marathon.js` (Startseiten-Kasten, PC/Handy × Deutsch/Englisch × offen/gespielt, rund 14 s).
   Nach Änderungen an „Muster erkennen – Schwer“, „Fehler finden“ Schwer, „Wie geht es weiter?“ Leicht oder Blitz zusätzlich laufen lassen.
+
+## Anmeldung per 6-stelligem Code (seit 15.12.2026, Lenny)
+**Dafür muss Lenny die Vorlagen „Magic Link“ und „Confirm signup“ in Supabase ersetzen ([docs/email-vorlagen.md](docs/email-vorlagen.md), mit `{{ .Token }}`).** Ohne das: die App
+zeigt das Code-Feld, die Mail enthält aber nur den Link (Anmeldung per Link geht wie bisher).
+- Problem: Der Link meldet nur das Gerät an, auf dem man die Mail öffnet (Schul-Mail nur am iPad, Anmeldung am PC gestartet). Jetzt enthält dieselbe Mail einen Code.
+- Anmelde-Blatt (`cmSheetHtml`, `acct`): „Anmelde-Mail schicken“ → „Wir haben dir eine E-Mail an … geschickt. Tippe auf den Link oder gib hier den 6-stelligen Code ein.“,
+  Feld `#cmotp` (Ziffern-Tastatur, `one-time-code`, Einfügen mit Leerzeichen/Text, bei 6 Ziffern sofort geprüft), „Mit Code anmelden“, „Code erneut senden“ (`#cmotpre`,
+  60 s gesperrt, `cmOtpTick` zählt ohne Neuzeichnen), „E-Mail ändern“ (Adresse bleibt im Feld). Prüfung `cmOtpCheck` = `verifyOtp({email, token, type:'email'})`.
+- Meldungen (`cmOtpErr`): Supabase meldet falsch/abgelaufen/benutzt gleich (`otp_expired`); „abgelaufen“ nach `CM_CFG.otpMin` (60, wie „Email OTP Expiration“),
+  sonst „stimmt nicht … aus der neuesten E-Mail“; nach `CM_CFG.otpMax` (5) falschen je Code gesperrt bis „Code erneut senden“; 429 „Zu viele Versuche in kurzer Zeit“.
+- Danach `cmAfterLogin` (derselbe Weg wie nach dem Link, aus dem Beobachter in `community()`): Profil laden → `cmMeSave` übernimmt Fortschritt, Lernstand, Marathon-Ergebnis
+  (`ewmClaimSoon`), Frage nach dem @Namen.
+- Test: `node tests/anmelde-code.js` (Playwright, Handy 390/PC, Englisch, dazu echtes supabase-js gegen nachgebaute Auth-Antworten, rund 75 s).
 
 ## Englische Version (seit 08.12.2026, Lenny; Etappe 1: Grundgerüst und Oberfläche, Etappe 2: Lerninhalte, Etappe 3: Server, Teilen, Formate, DeepL)
 **Details: [docs/sprache.md](docs/sprache.md), Glossar zum Prüfen: [docs/glossar-de-en.md](docs/glossar-de-en.md). Dafür muss Lenny schema.sql erneut ausführen**

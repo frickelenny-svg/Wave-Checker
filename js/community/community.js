@@ -14,12 +14,18 @@ function community(go){CMS.err='';pathMark('community');
  if(CM_AUTHERR&&!CMS.authErrShown){CMS.authErrShown=true;CMS.sheet={t:'acct',o:{},msg:cmAuthErrText(CM_AUTHERR)}} // Anmelde-Link abgelaufen bzw. ungültig (09.12.2026)
 if(!CMS.listen){CMS.listen=true;cmSb().then(sb=>sb.auth.onAuthStateChange(ev=>{
   // nach dem E-Mail-Link (bzw. Abmelden) Profil neu laden; nicht mitten im Absenden
-  if((ev==='SIGNED_IN'||ev==='SIGNED_OUT')&&!CMS.busy&&$('#view .cmw'))cmLoadMe().then(()=>{if(CMS.me&&!CMS.me.anon&&CMS.me.handle===null&&!CMS.hdAsked&&CMS.v!=='handle'){CMS.hdAsked=true;CMS.sheet=null;return dmHandle('first')}if(CMS.me&&!CMS.me.anon&&!CMS.me.name)CMS.sheet={t:'acct'};cmRender()},()=>{})})).catch(()=>{})}
+  if((ev==='SIGNED_IN'||ev==='SIGNED_OUT')&&!CMS.busy&&$('#view .cmw'))cmAfterLogin().catch(()=>{})})).catch(()=>{})}
  // Antippen einer Push-Mitteilung (02.12.2026): genau den Chat, Beitrag bzw. die Anfragen öffnen (js/community/mitteilungen.js, pushGo/pushDeep)
  if(go&&go.adm){CMS.admTab=go.adm;CMS.v='admin';cmRender();cmLoadMe().catch(()=>null).then(()=>cmAdmin());return} // Push „Neue Wertungsmeldung“ → Moderation, Reiter Wertungen (08.12.2026)
  if(go&&typeof go==='object'){CMS.v=go.dm?'dm':go.post?'post':'friends';if(go.dm)CMS.dm={chat:go.dm};cmRender();cmLoadMe().catch(()=>null).then(()=>go.dm?dmChat(go.dm):go.post?cmPost(go.post):dmFriends(go.fr));return}
  if(go==='create'){CMS.v='create';cmRender();Promise.all([cmLoadMe().catch(()=>null),CMS.chans?null:cmRpc('channel_list').then(c=>CMS.chans=c)]).then(cmRender,e=>{CMS.err=cmErrText(e);cmRender()});return}
  cmList()}
+
+// Nach der Anmeldung (Link oder Code, 15.12.2026 aus dem Beobachter oben herausgezogen): Profil laden (übernimmt über cmMeSave Fortschritt, Lernstand
+// und das Gast-Ergebnis im EW-Marathon), beim ersten Mal nach dem @Namen fragen, ohne Anzeigenamen das Konto-Blatt zeigen
+async function cmAfterLogin(){await cmLoadMe();
+ if(CMS.me&&!CMS.me.anon&&CMS.me.handle===null&&!CMS.hdAsked&&CMS.v!=='handle'){CMS.hdAsked=true;CMS.sheet=null;return dmHandle('first')}
+ if(CMS.me&&!CMS.me.anon&&!CMS.me.name)CMS.sheet={t:'acct'};cmRender()}
 
 async function cmLoadMe(){const s=await cmSession();if(!s){CMS.me=null;dmStop();dmBadgeSet(0);cmMeSave(null);return null}
  let me=await cmRpc('community_me');
@@ -218,9 +224,9 @@ function cmSheetHtml(){const S=CMS.sheet;if(!S)return '';const m=CMS.me;let h=''
   '<label class="cmlab" for="cmacname">Name in der Community</label><input id="cmacname" maxlength="24" value="'+esc(m.name||cmNick())+'">'+(m.name?'':'<p class="cmsmall">Wähle einen Namen, unter dem andere deine Beiträge sehen.</p>')+
   '<button class="p" id="cmacsave">Namen speichern</button><button id="cmlogout">Abmelden</button><button class="cmtx" onclick="cmSheet()">Schließen</button>';
  else if(S.t==='acct')h=(S.o.why?'<p class="cminfo dmwhy">'+esc(S.o.why)+'</p>':'')+'<h2>Anmelden</h2><p class="mut">Für Gold+ und Upranken. Dein Level aus der App wird ins Konto übernommen. Kein Passwort nötig.</p>'+
-  (S.sent?'<p class="cmok" role="status">Schau in dein Postfach: Wir haben dir einen Anmelde-Link an '+esc(S.sent)+' geschickt.</p>':
-  '<label class="cmlab" for="cmmail">E-Mail-Adresse</label><input id="cmmail" type="email" autocomplete="email" inputmode="email">'+
-  '<button class="p" id="cmmailgo">Anmelde-Link per E-Mail</button><p class="mut cmsmall">Mit der Anmeldung akzeptierst du die '+rechtA('community-regeln')+' und die '+rechtA('datenschutz')+'.</p>')+'<button class="cmtx" onclick="cmSheet()">'+(S.sent?'Schließen':'Später')+'</button>';
+  (S.sent?cmOtpHtml(S):
+  '<label class="cmlab" for="cmmail">E-Mail-Adresse</label><input id="cmmail" type="email" autocomplete="email" inputmode="email" value="'+esc(S.mail||'')+'">'+
+  '<button class="p" id="cmmailgo">Anmelde-Mail schicken</button><p class="mut cmsmall">Du bekommst einen Link und einen 6-stelligen Code. Den Code kannst du auf jedem Gerät eingeben, zum Beispiel hier, auch wenn du die Mail woanders liest.</p><p class="mut cmsmall">Mit der Anmeldung akzeptierst du die '+rechtA('community-regeln')+' und die '+rechtA('datenschutz')+'.</p>')+'<button class="cmtx" onclick="cmSheet()">'+(S.sent?'Schließen':'Später')+'</button>';
  else if(S.t==='discard')h='<h2>Beitrag verwerfen?</h2><p class="mut">Dein Entwurf geht verloren.</p><div class="cmrow"><button id="cmkeepw" onclick="cmSheet()">Weiter schreiben</button><button class="cmdn p" id="cmdisc" onclick="cmDiscard()">Verwerfen</button></div>';
  else if(S.t==='dmrep')h=dmSheetHtml(S);
  else if(S.t==='user')h=cmUserHtml(S);
@@ -238,7 +244,10 @@ function cmSheetHtml(){const S=CMS.sheet;if(!S)return '';const m=CMS.me;let h=''
 function cmBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
  on('#cmnew',()=>{const c=cmChan(CMS.ch),m=CMS.me;if(cmCan(c)){CMS.form={kind:c.section!=='lernen'&&CM_DRAFT?'count':'text',title:'',body:'',name:'',ch:CMS.ch};CMS.img=null;CMS.chpick=false;CMS.v='create';cmRender();window.scrollTo(0,0);cmFocus()}
   else if(!m||m.anon)cmSheet('acct');else toast('Dafür fehlt dir noch Rang Gold. Ein Mitglied ab Gold kann dich upranken.')});
- on('#cmsend',cmComment);on('#cmpub',cmPublish);on('#cmmailgo',cmMailGo);on('#cmacsave',cmNameSave);on('#cmrepgo',cmReport);on('#cmbango',cmBanGo);
+ on('#cmsend',cmComment);on('#cmpub',cmPublish);on('#cmmailgo',cmMailGo);on('#cmotpgo',cmOtpGo);on('#cmotpre',cmOtpResend);on('#cmotpmail',cmOtpMail);
+ {const mi=$('#cmmail');if(mi)mi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();cmMailGo()}};
+  const oi=$('#cmotp');if(oi){oi.oninput=()=>cmOtpInput(oi);oi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();cmOtpGo()}}}cmOtpTick()} // Anmelde-Code (15.12.2026)
+ on('#cmacsave',cmNameSave);on('#cmrepgo',cmReport);on('#cmbango',cmBanGo);
  on('#cmlogout',cmLogout);
   document.querySelectorAll('.cmreason').forEach(b=>b.onclick=()=>{CMS.sheet.o.reason=b.dataset.r;cmRender()});
  on('#cmcx',cmCancel);on('#cmchb',()=>{CMS.chpick=!CMS.chpick;cmRender();const o=$(CMS.chpick?'.cmcho.on,.cmcho:not(:disabled)':'#cmchb');if(o)o.focus()});
@@ -382,7 +391,51 @@ async function cmUprank(id){try{const r=await cmRpc('uprank',{p_target:id});toas
 
 async function cmMailGo(){const i=$('#cmmail'),e=(i.value||'').trim(),S=CMS.sheet;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){S.msg='Gib bitte eine gültige E-Mail-Adresse ein.';return cmRender()}
- try{await cmMailLink(e);S.sent=e;S.msg=''}catch(x){S.msg=cmErrText(x)}cmRender()}
+ try{await cmMailLink(e);S.sent=e;S.msg='';cmOtpReset(S)}catch(x){S.msg=cmErrText(x)}cmRender();const c=$('#cmotp');if(c)c.focus()}
+
+// ---------------------------------------------------------------- Anmelde-Code (15.12.2026, Lenny)
+// Der Link meldet nur das Gerät an, auf dem man die Mail öffnet. Dieselbe Mail enthält einen 6-stelligen Code ({{ .Token }}, docs/email-vorlagen.md),
+// der hier eingegeben wird (verifyOtp, cmOtpCheck). Danach wie beim Link cmAfterLogin (Gast-Daten übernehmen). Zustand im Blatt: sent (Adresse), at (Versand),
+// code (Eingabe), tries (falsche Versuche für diesen Code), lock (zu viele).
+let CMOTPT=null;
+const cmOtpReset=S=>{S.at=Date.now();S.code='';S.tries=0;S.lock=false};
+const cmOtpWait=S=>Math.max(0,Math.ceil(((S.at||0)+CM_CFG.otpWait*1000-Date.now())/1000));
+const cmOtpReTxt=n=>n>0?t('Code erneut senden (in {0} s)',n):t('Code erneut senden');
+function cmOtpHtml(S){const n=cmOtpWait(S),busy=CMS.busy;
+ return '<p class="cmok" role="status">Wir haben dir eine E-Mail an '+esc(S.sent)+' geschickt. Tippe auf den Link oder gib hier den 6-stelligen Code ein.</p>'+
+  '<label class="cmlab" for="cmotp">6-stelliger Code</label>'+
+  '<input id="cmotp" class="cmotp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="24" spellcheck="false" value="'+esc(S.code||'')+'"'+(S.lock||busy?' disabled':'')+'>'+
+  '<button class="p" id="cmotpgo"'+(S.lock||busy?' disabled':'')+'>'+(busy?'Code wird geprüft …':'Mit Code anmelden')+'</button>'+
+  '<div class="cmotpx"><button class="cmtx" id="cmotpre"'+(n>0||busy?' disabled':'')+'>'+esc(cmOtpReTxt(n))+'</button><button class="cmtx" id="cmotpmail"'+(busy?' disabled':'')+'>E-Mail ändern</button></div>'}
+// Eingabe: nur Ziffern (Einfügen „123 456“ oder „Code: 123456“ geht), bei 6 Ziffern sofort prüfen
+function cmOtpInput(i){const S=CMS.sheet;if(!S)return;const d=String(i.value||'').replace(/\D/g,'').slice(0,6);if(i.value!==d)i.value=d;S.code=d;
+ const er=$('.cmsheet .cmerr');if(er&&d.length<6){er.remove();S.msg=''}
+ if(d.length===6&&d!==S.last)cmOtpGo()}
+async function cmOtpGo(){const S=CMS.sheet;if(!S||!S.sent||CMS.busy||S.lock)return;const c=String(S.code||'').replace(/\D/g,'');
+ if(c.length!==6){S.msg='Gib die 6 Ziffern aus der E-Mail ein.';cmRender();const i=$('#cmotp');if(i)i.focus();return}
+ S.last=c;S.msg='';CMS.busy=true;cmRender();
+ try{await cmOtpCheck(S.sent,c)}
+ catch(e){CMS.busy=false;S.msg=cmOtpErr(e,S);S.code='';S.last='';cmRender();const i=$('#cmotp');if(i&&!i.disabled)i.focus();return}
+ CMS.busy=false;if(CMS.sheet===S)CMS.sheet=null;toast('Du bist angemeldet.');
+ try{await cmAfterLogin()}catch(_){cmRender()}}
+// Supabase meldet falsch, abgelaufen und schon benutzt gleich (otp_expired, „Token has expired or is invalid“): abgelaufen erkennt die App an der Zeit seit dem Versand
+function cmOtpErr(e,S){const m=String(e&&((e.code||'')+' '+(e.status||'')+' '+e.message)||'');
+ if(/over_request_rate_limit|rate.?limit|too many|\b429\b/i.test(m))return 'Zu viele Versuche in kurzer Zeit. Warte ein paar Minuten und versuch es dann noch einmal.';
+ if(/otp_expired|expired|invalid|otp|token|\b403\b/i.test(m)){
+  if(Date.now()-(S.at||0)>CM_CFG.otpMin*60000)return 'Der Code ist abgelaufen. Tippe auf „Code erneut senden“, dann bekommst du einen neuen.';
+  S.tries=(S.tries||0)+1;
+  if(S.tries>=CM_CFG.otpMax){S.lock=true;return 'Zu viele falsche Versuche. Tippe auf „Code erneut senden“, dann bekommst du einen neuen Code.'}
+  return 'Der Code stimmt nicht. Prüf die 6 Ziffern und nimm den Code aus der neuesten E-Mail.'}
+ return cmErrText(e)}
+async function cmOtpResend(){const S=CMS.sheet;if(!S||!S.sent||CMS.busy||cmOtpWait(S)>0)return;
+ try{await cmMailLink(S.sent);cmOtpReset(S);S.msg='';toast('Neue E-Mail ist unterwegs. Nimm den Code aus der neuesten Mail.')}
+ catch(x){S.msg=cmErrText(x);const n=String(x&&x.message).match(/after (\d+) seconds?/i);if(n)S.at=Date.now()-(CM_CFG.otpWait-+n[1])*1000}
+ cmRender();const i=$('#cmotp');if(i&&!i.disabled)i.focus()}
+function cmOtpMail(){const S=CMS.sheet;if(!S||CMS.busy)return;S.mail=S.sent;S.sent=null;S.code='';S.msg='';cmRender();const i=$('#cmmail');if(i){i.focus();i.select()}}
+// Wartezeit am Knopf „Code erneut senden“ jede Sekunde nachführen (ohne das Blatt neu zu zeichnen, sonst ginge die Eingabe verloren)
+function cmOtpTick(){clearInterval(CMOTPT);CMOTPT=null;if(!$('#cmotpre'))return;
+ CMOTPT=setInterval(()=>{const b=$('#cmotpre'),S=CMS.sheet;if(!b||!S||!S.sent){clearInterval(CMOTPT);CMOTPT=null;return}
+  const n=cmOtpWait(S),x=cmOtpReTxt(n);if(b.textContent!==x)b.textContent=x;b.disabled=n>0||!!CMS.busy},1000)}
 
 async function cmNameSave(){const n=($('#cmacname').value||'').trim(),S=CMS.sheet;
  try{await cmRpc('profile_set_name',{p_name:n});await cmLoadMe();CMS.sheet=null;toast('Name gespeichert');cmRender()}catch(e){S.msg=cmErrText(e,CMS.me);cmRender()}}

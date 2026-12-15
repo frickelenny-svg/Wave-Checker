@@ -11,6 +11,9 @@ const CM_CFG={
  // Edge Function gast-schreiben (supabase/functions/), die es mit dem Secret TURNSTILE_SECRET prüft. Leer = Gäste schreiben direkt (alte Datenbank).
  turnstile:'0x4AAAAAAGZfZIlKMzY-5E9W',
  fn:'gast-schreiben',
+ // Anmelde-Code (15.12.2026, Lenny): Gültigkeit wie „Email OTP Expiration“ im Supabase-Dashboard (Minuten; nur für die Meldung „abgelaufen“,
+ // Supabase meldet falsch und abgelaufen gleich), Wartezeit bis „Code erneut senden“ (Sekunden, Supabase erlaubt eine Mail je 60 s), falsche Versuche je Code
+ otpMin:60,otpWait:60,otpMax:5,
  authCaptcha:false, // true nur, wenn zusätzlich Supabase Auth → Attack Protection → Captcha eingeschaltet ist (Token auch bei der Anmeldung)
  // supabase-js 2.115.0 (UMD) liegt im Projekt, keine Verbindung zu einem CDN (30.11.2026); lädt erst beim Öffnen der Community
  sbjs:'js/community/supabase-js.js'};
@@ -165,6 +168,12 @@ async function cmMailLink(email){const sb=await cmSb(),tk=CM_CFG.authCaptcha?awa
  const r=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname+'?community=1'+(LANG==='en'?'&lang=en':''), // Link öffnet in der Sprache, in der er angefordert wurde (09.12.2026)
   shouldCreateUser:true,captchaToken:tk}});
  if(r.error)throw new Error(r.error.message)}
+// Anmelde-Code aus derselben Mail (15.12.2026, Lenny: Link meldet nur das Gerät an, auf dem man die Mail öffnet, z. B. Schul-Mail nur am iPad).
+// type 'email' gilt für bestehende und neue Konten. Wirft einen Fehler mit code (otp_expired, over_request_rate_limit …) für cmOtpErr.
+async function cmOtpCheck(email,token){const sb=await cmSb();let r;
+ try{r=await sb.auth.verifyOtp({email,token,type:'email'})}catch(e){throw new Error('network')}
+ if(r.error){const e=new Error(r.error.message||'error');e.code=r.error.code||'';e.status=r.error.status||0;throw e}
+ return r.data&&r.data.session}
 
 // Bild verkleinern: lange Seite höchstens 1600 px, JPEG, Qualität bzw. Größe sinken, bis es unter 200 KB ist
 async function cmShrink(file,max=CM_MAXIMG){let bm;try{bm=await createImageBitmap(file)}catch(_){bm=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('bild'));im.src=URL.createObjectURL(file)})}

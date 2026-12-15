@@ -2308,5 +2308,21 @@
  "Tipp auf einen Buchstaben wählt die Welle": "Tap a letter to choose the wave",
  "Welle {0} wählen": "Choose wave {0}",
  "Muster wählen ↓": "Choose a pattern ↓",
- "Zählweise wählen ↓": "Choose a count type ↓"
+ "Zählweise wählen ↓": "Choose a count type ↓",
+ "Anmelde-Mail schicken": "Send sign-in email",
+ "Du bekommst einen Link und einen 6-stelligen Code. Den Code kannst du auf jedem Gerät eingeben, zum Beispiel hier, auch wenn du die Mail woanders liest.": "You will get a link and a 6-digit code. You can enter the code on any device, for example here, even if you read the email somewhere else.",
+ "Wir haben dir eine E-Mail an {0} geschickt. Tippe auf den Link oder gib hier den 6-stelligen Code ein.": "We have sent an email to {0}. Tap the link or enter the 6-digit code here.",
+ "6-stelliger Code": "6-digit code",
+ "Code wird geprüft …": "Checking code …",
+ "Mit Code anmelden": "Sign in with code",
+ "Code erneut senden (in {0} s)": "Resend code (in {0} s)",
+ "Code erneut senden": "Resend code",
+ "E-Mail ändern": "Change email",
+ "Gib die 6 Ziffern aus der E-Mail ein.": "Enter the 6 digits from the email.",
+ "Du bist angemeldet.": "You are signed in.",
+ "Zu viele Versuche in kurzer Zeit. Warte ein paar Minuten und versuch es dann noch einmal.": "Too many attempts in a short time. Wait a few minutes and then try again.",
+ "Der Code ist abgelaufen. Tippe auf „Code erneut senden“, dann bekommst du einen neuen.": "The code has expired. Tap “Resend code” to get a new one.",
+ "Zu viele falsche Versuche. Tippe auf „Code erneut senden“, dann bekommst du einen neuen Code.": "Too many wrong attempts. Tap “Resend code” to get a new code.",
+ "Der Code stimmt nicht. Prüf die 6 Ziffern und nimm den Code aus der neuesten E-Mail.": "That code is not right. Check the 6 digits and use the code from the newest email.",
+ "Neue E-Mail ist unterwegs. Nimm den Code aus der neuesten Mail.": "A new email is on its way. Use the code from the newest one."
 }

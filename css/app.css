@@ -474,6 +474,10 @@ button.cmattx{position:absolute;top:6px;right:6px;width:36px;height:36px;min-hei
 .cmcw .cmerr{margin:10px 0 0}
 .cmerr{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--warn-text);font-size:14px;font-weight:700}
 .cmok{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ok) 14%,var(--surface));color:var(--okt);font-weight:700}
+/* Anmelde-Code (15.12.2026, Lenny): großes Feld mit Ziffernabstand, darunter „Code erneut senden“ · „E-Mail ändern“ (Tippfläche 44 px) */
+.cmsheet input.cmotp{font-size:24px;font-weight:700;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums;min-height:52px}
+.cmsheet input.cmotp:disabled{opacity:.55}
+.cmotpx{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.cmotpx button.cmtx{min-height:44px}.cmotpx button.cmtx:disabled{opacity:.6}
 .cmsheet{position:fixed;inset:0;z-index:40;background:rgba(11,27,58,.45);display:flex;align-items:flex-end;justify-content:center}
 .cmsh-in{width:100%;max-width:560px;box-sizing:border-box;max-height:90vh;max-height:90svh;overflow:auto;padding:20px 16px calc(24px + env(safe-area-inset-bottom));background:var(--surface);border-radius:24px 24px 0 0;display:flex;flex-direction:column;gap:8px}
 .cmsh-in h2{margin:0;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:1.25rem}.cmsh-in p{margin:0}.cmsh-in button{margin:0}.cmsh-in .cmlab{margin:6px 0 0}
