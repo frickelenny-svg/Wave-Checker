@@ -10,8 +10,10 @@
 let SUBG=null;
 const SUBMIN=8, // kleinste Ansicht in Kerzen
  subFs=()=>innerWidth<=600?12:10,subTxt=l=>String(l).replace(/[()]/g,'');
-function drawS(R,pts,band,vw){
- chartSize();const N=R.pr.length-1,va=vw?vw.a:0,vb=vw?vw.b:N,DXs=(W-2*X0)/(vb-va);
+// op (seit 15.12.2026, nur „Fehler finden“): {H: Höhe der Zeichenfläche, cw: Breite des Charts in px, hl: [von, bis] = gewählte Welle blau,
+//  dicker}; Punkte mit pk = Welle als runde Labels (22 px, Tippfläche 44 px, data-fw), pon = gewählt (gefüllt). Ohne op unverändert.
+function drawS(R,pts,band,vw,op){
+ chartSize();if(op&&op.H)H=op.H;const N=R.pr.length-1,va=vw?vw.a:0,vb=vw?vw.b:N,DXs=(W-2*X0)/(vb-va);
  // Preisachse über die ganze Zeichenfläche samt Rand (auch Punkte im Randstreifen bleiben im Bild)
  const i0=Math.max(0,Math.floor(va-X0/DXs)),i1=Math.min(N,Math.ceil(vb+X0/DXs)),pv=R.pr.slice(i0,i1+1),lo=Math.min(...pv),hi=Math.max(...pv),
   pad=band?62:46, // Subwellen-Schritte: mehr Rand oben/unten für Subwellen-Plakette und Hauptlabel übereinander
@@ -20,6 +22,8 @@ function drawS(R,pts,band,vw){
  if(band)s+='<rect x="'+X(band[0])+'" y="0" width="'+(X(band[1])-X(band[0]))+'" height="'+H+'" fill="var(--line)" opacity=".35"/>';
  for(let g=0;20+g*50<H;g++)s+='<line x1="0" x2="'+W+'" y1="'+(20+g*50)+'" y2="'+(20+g*50)+'" stroke="var(--line)" stroke-width=".6"/>';
  s+='<polyline fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" points="'+R.pr.map((p,i)=>X(i)+','+Y(p)).join(' ')+'"/>';
+ if(op&&op.hl)s+='<polyline class="ffhl" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" points="'+R.pr.slice(op.hl[0],op.hl[1]+1).map((p,k)=>X(op.hl[0]+k)+','+Y(p)).join(' ')+'"/>';
+ const u=op&&op.cw?W/op.cw:1; // Zeichen-Einheiten je Bildschirmpixel
  const labs=[],dots=[],L={};
  pts.forEach(q=>{const i=q.i,up=R.pr[i]>=(R.pr[i-1]??-1e9)&&R.pr[i]>=(R.pr[i+1]??-1e9),x=X(i),y=Y(R.pr[i]);
   if(q.set)dots.push('<circle '+(q.sub&&!q.drag?'class="wpt2" ':'')+'cx="'+x+'" cy="'+y+'" r="'+(q.drag?8:6)+'" fill="'+(q.drag?'var(--accent)':'var(--text)')+'" stroke="var(--surface)" stroke-width="'+(q.drag?2.5:1.5)+'"/>'); // gezogener Punkt hervorgehoben (18.11.2026)
@@ -31,11 +35,12 @@ function drawS(R,pts,band,vw){
    labs.push({q,sol:1,t,fs,w,h,x:labX(x,t,fs+3),cy:y+(up?-(12+h/2):12+h/2),dir:up?-1:1});return}
   if(q.sub){const fs=subFs(),t=subTxt(q.l),w=t.length*fs*.62+8,h=fs+6;
    labs.push({q,sub:1,t,fs,w,h,x:labX(x,t,fs+3),cy:y+(up?-(9+h/2):9+h/2),dir:up?-1:1})}
+  else if(q.pk){const r=11*u;labs.push({q,t:q.l,fs:12*u,w:2*r,h:2*r,x:Math.max(r+2,Math.min(W-r-2,x)),cy:Math.max(r+2,Math.min(H-r-2,y+(up?-1:1)*(r+8*u))),dir:up?-1:1,pk:1})}
   else{const fs=q.set?20:LFS(),w=String(q.l).length*fs*.66+6,h=fs*1.3,by=y+(up?(q.set?-11:-6)-(q.far?13:0):(q.set?24:14)+(q.far?13:0));
    labs.push({q,t:q.l,fs,w,h,x:labX(x,q.l,fs),cy:by-fs*.35,dir:up?-1:1})}});
  // Gemeinsame Pivots (03.12.2026, Lenny, Screenshot: „v“ und „1“ nebeneinander am Tief): Subwellen- und Hauptwellen-Label am selben Punkt
  // stehen untereinander, das Subwellen-Label innen am Punkt, das Hauptlabel außen (Tief: darunter, Hoch: darüber); labFit wie in progn (Seite und Reihenfolge bleiben, am Rand nach innen geschoben).
- const half=b=>b.sub?b.h/2:b.fs*.5,byI={};labs.forEach(b=>{if(!b.sol)(byI[b.q.i]=byI[b.q.i]||[]).push(b)});
+ const half=b=>b.sub||b.pk?b.h/2:b.fs*.5,byI={};labs.forEach(b=>{if(!b.sol)(byI[b.q.i]=byI[b.q.i]||[]).push(b)});
  Object.values(byI).forEach(A=>{if(A.length<2)return;A.sort((a,b)=>(b.sub?1:0)-(a.sub?1:0));const up=A[A.length-1].dir<0,py=Y(R.pr[A[0].q.i]),x=A[A.length-1].x;
   const ys=labFit(py,up,A.map((b,k)=>k?half(A[k-1])+3+half(b):(b.sub?9:8)+half(b)),half(A[up?A.length-1:0])+1,H-half(A[up?0:A.length-1])-1);A.forEach((b,k)=>{b.cy=ys[k];b.x=x;b.stk=1})});
  // Überlappung auflösen: Hauptwellen und Stapel stehen fest, Subwellen und Musterlösung weichen aus (erst weiter nach außen, dann schräg zur Seite)
@@ -52,13 +57,15 @@ function drawS(R,pts,band,vw){
  const lead=[];labs.forEach(b=>{if(!b.q.mk||b.stk||b.sol)return;const px=X(b.q.i),py=Y(R.pr[b.q.i]),ex=Math.max(b.x-b.w/2,Math.min(b.x+b.w/2,px)),ey=Math.max(b.cy-b.h/2,Math.min(b.cy+b.h/2,py));
   if(Math.abs(b.x-px)>b.w*.3||Math.hypot(ex-px,ey-py)>(b.sub?14:22))lead.push('<line class="flead" x1="'+px+'" y1="'+py+'" x2="'+ex+'" y2="'+ey+'"/>')});
  s+=lead.join('');
- labs.forEach(b=>{const q=b.q,d=q.drag?' drg':'';if(q.set)L[q.i]={x:b.x,y:b.cy};
+ let pkS='';labs.forEach(b=>{const q=b.q,d=q.drag?' drg':'';if(q.set)L[q.i]={x:b.x,y:b.cy};
+  // Fehler finden (15.12.2026): Welle per Tipp aufs Label wählen, Kreis 22 px, unsichtbare Tippfläche 44 px; gewählt = gefüllt
+  if(b.pk){pkS+='<g class="fwl'+(q.pon?' on':'')+'" data-fw="'+q.pk+'" role="button" aria-label="'+t('Welle {0} wählen',q.pk)+'"><circle class="fwhit" cx="'+b.x+'" cy="'+b.cy+'" r="'+(22*u)+'"/><circle class="fwc" cx="'+b.x+'" cy="'+b.cy+'" r="'+(b.h/2)+'" stroke-width="'+(1.5*u)+'"/><text class="fwt" x="'+b.x+'" y="'+b.cy+'" style="font-size:'+b.fs+'px">'+b.t+'</text></g>';return}
   // Richtig gezählt (03.12.2026): die eigenen Labels kurz grün umrandet (.okr), keine zweite Zählung
   if(b.sol)s+='<g class="subsol"><rect class="wsol" x="'+(b.x-b.w/2)+'" y="'+(b.cy-b.h/2)+'" width="'+b.w+'" height="'+b.h+'" rx="4"/><text class="lab wsolt" style="font-size:'+b.fs+'px;dominant-baseline:central" x="'+b.x+'" y="'+b.cy+'">'+b.t+'</text></g>';
   else if(b.sub)s+='<g class="subl'+d+'"><rect class="wlv2'+(q.ok?' okr':'')+'" x="'+(b.x-b.w/2)+'" y="'+(b.cy-b.h/2)+'" width="'+b.w+'" height="'+b.h+'" rx="4"/><text class="lab wt2" style="font-size:'+b.fs+'px;dominant-baseline:central" x="'+b.x+'" y="'+b.cy+'">'+b.t+'</text></g>';
   else s+=(q.ok?'<rect class="okr okm" x="'+(b.x-b.w/2-3)+'" y="'+(b.cy-b.h/2)+'" width="'+(b.w+6)+'" height="'+b.h+'" rx="6"/>':'')+'<text class="lab'+d+'" '+(q.set?'style="font-size:20px;font-weight:800;paint-order:stroke;stroke:var(--surface);stroke-width:5px" ':'')+'x="'+b.x+'" y="'+(b.cy+b.fs*.35)+'">'+b.t+'</text>'});
  SUBG={X,Y,L,DXs,va,vb,box:labs.map(b=>({t:b.t,i:b.q.i,sub:!!b.sub,sol:!!b.sol,set:!!b.q.set,stk:!!b.stk,x:b.x,y:b.cy,w:b.w,h:b.h}))};
- return s+dots.join('')+'</svg>';
+ return s+dots.join('')+pkS+'</svg>';
 }
 function pickSub(){pick('sub')} // gleiche Musterliste wie bei den anderen Modi
 function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedback, 30.11.2026)

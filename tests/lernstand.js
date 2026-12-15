@@ -198,7 +198,7 @@ const MKC = PV => { const T = [0]; for (let i = 1; i < PV.length; i++) T.push(T[
         await page.waitForFunction(() => { const n = document.querySelector('#nxt'); return n && n.style.pointerEvents !== 'none'; }, null, { timeout: 4000 }); await tap('#nxt'); } // „Nächster Chart“ ist kurz gegen Doppeltipps gesperrt (lockTap)
       ok(series.every(r => r.k === 'fe'), 'Gezielt üben: anderes Muster ' + JSON.stringify(series.map(r => r.k)));
       ok(series.filter(r => r.m === 'count').length === 3 && series.filter(r => r.m === 'find').every(r => r.id === top), 'Gezielt üben: Runden/Regel ' + JSON.stringify(series) + ' Regel ' + top);
-      ok(series.every((r, i) => r.bar && r.bar.includes('Runde ' + (i + 1) + ' von 5')), 'Leiste „Gezielt üben“: ' + series.map(r => r.bar));
+      ok(series.every((r, i) => r.bar && r.bar.includes(' · ' + (i + 1) + '/5')), 'Leiste „Gezielt üben“: ' + series.map(r => r.bar));
       await page.waitForSelector('#view .lsue');
       const end = await page.evaluate(() => ({ t: document.querySelector('.lsue').textContent, bar: document.querySelector('#lsub').hidden }));
       ok(/Serie geschafft/.test(end.t) && /5 von 5/.test(end.t) && /Vorher/.test(end.t) && /Nachher/.test(end.t) && end.bar, 'Vorher/Nachher: ' + end.t.slice(0, 200));
@@ -283,7 +283,7 @@ const MKC = PV => { const T = [0]; for (let i = 1; i < PV.length; i++) T.push(T[
         // frei: nicht gesperrt (lockTap) und nicht von einer Meldung (Toast) verdeckt
         await page.waitForFunction(() => { const n = document.querySelector('#nxt'); if (!n || n.style.pointerEvents === 'none') return false; n.scrollIntoView({ block: 'center' }); const b = n.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return e && n.contains(e); }, null, { timeout: 8000 }); await tap('#nxt'); }
       ok(mix.map(r => r.k).join() === 'zig,imp' && mix[0].m === 'count' && mix[1].m === 'find' && mix.every(r => r.mix && !r.sheet), 'Gemischte Serie: ' + JSON.stringify(mix));
-      ok(mix.every((r, i) => r.bar.includes('Heute fällig') && r.bar.includes('Runde ' + (i + 1) + ' von 2')), 'Leiste „Heute fällig“: ' + mix.map(r => r.bar));
+      ok(mix.every((r, i) => r.bar.includes('Heute fällig') && r.bar.includes(' · ' + (i + 1) + '/2')), 'Leiste „Heute fällig“: ' + mix.map(r => r.bar));
       await page.waitForSelector('#view .lsuem'); await shot('faellig-ende');
       const em = await page.evaluate(() => ({ t: document.querySelector('.lsuem').textContent, left: lsDueList().length }));
       ok(/Wiederholung geschafft/.test(em.t) && /2 von 2/.test(em.t) && /nächste Wiederholung in 3 Tagen/.test(em.t) && /nichts mehr fällig/.test(em.t) && em.left === 0, 'Ende der gemischten Serie: ' + em.t.slice(0, 300));

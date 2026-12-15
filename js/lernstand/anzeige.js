@@ -95,7 +95,7 @@ function lsuDone(e){const U=LSU;if(!U||U.cur||e.p!==U.p||!/^(count|find|find-sch
 function lsuNext(){const U=LSU;if(!U||!U.cur)return false;U.i++;if(U.i>=U.n)lsuEnd();else lsuRound();return true}
 function lsuStop(){LSU=null;lsuBar()}
 function lsuBar(){const b=$('#lsub');if(!b)return;const U=LSU;b.hidden=!U||U.i>=U.n;if(b.hidden)return;
- b.innerHTML='<span><b>'+(U.mix?'Heute fällig':'Gezielt üben')+'</b> · '+lsTitle(U.p)+' · Runde '+(U.i+1)+' von '+U.n+'</span><span class="lsud" aria-hidden="true">'+Array.from({length:U.n},(_,i)=>'<i class="'+(U.res[i]?'r-'+U.res[i]:i===U.i?'now':'')+'"></i>').join('')+'</span><button id="lsux">Beenden</button>';
+ b.innerHTML='<span class="lsut"><b>'+(U.mix?'Heute fällig':'Gezielt üben')+'</b> · <span>'+lsTitle(U.p)+'</span> · '+(U.i+1)+'/'+U.n+'</span><span class="lsud" aria-hidden="true">'+Array.from({length:U.n},(_,i)=>'<i class="'+(U.res[i]?'r-'+U.res[i]:i===U.i?'now':'')+'"></i>').join('')+'</span><button id="lsux">Beenden</button>';
  b.querySelector('#lsux').onclick=()=>{lsuStop();U.mix?lernstand():lernstand(U.p)}}
 function lsuEnd(){const U=LSU,ok=U.res.filter(r=>r==='e').length,tp=U.res.filter(r=>r==='t').length;LSU=null;lsuBar();window.scrollTo(0,0);
  if(U.mix)return lsuEndMix(U,ok,tp);const x=lsPat(U.p,lsLoad().l);U.before=U.before[U.p];

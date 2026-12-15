@@ -1104,3 +1104,28 @@ body.ewm-on .tutbtn{display:none!important}
 .ewmdc{background:var(--surface);color:var(--text);border-radius:20px;padding:20px;max-width:420px;width:100%;box-shadow:var(--shadow)}.ewmdc h2{margin:0 0 8px}.ewmdb{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
 .ewmbadges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.ewmbadge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:var(--chip);font-size:.85rem;font-weight:600}
 .ewmbadge .ewmpl{width:22px;height:22px;font-size:.75rem}
+/* „Fehler finden“: Schritte und Welle im Chart antippen (15.12.2026, Lenny, Vorlage „Fehler finden · Schritt-Button“). Aktueller Schritt blau umrandet,
+   Schritt 2 vor der Wellenwahl blass; Labels der Hauptwellen als Kreise (22 px, Tippfläche 44 px), gewählte Welle blau und dicker. */
+.fftask{font-weight:600;margin:0 0 10px}@media(max-width:600px){.fftask{font-size:.94rem;margin:0 0 8px}#view .ffchip{margin:0 0 6px;padding:4px 12px}}
+.chart.ffc{position:relative}
+.ffhint{margin:0;padding:0 12px 6px;text-align:right;font-size:11px;line-height:14px;color:var(--muted)}
+.card.ffs{border:2px solid var(--line-soft);padding:12px 14px;margin-bottom:10px;transition:border-color .2s}
+.card.ffs.now{border-color:var(--accent)}
+.card.ffs.off{opacity:.55}
+.ffsh{margin:0 0 8px;font-size:.95rem}.ffsh label{cursor:default}.ffn{color:var(--accent-text);font-weight:800}
+.ffwb button.on{background:var(--accent);color:#fff;border-color:var(--accent)}.ffwb{display:flex;flex-wrap:wrap;gap:6px}.ffwb button{flex:1 1 0;margin:0;min-height:44px;min-width:44px;padding:0 8px;font-weight:700}
+.ffs .ffta{margin-top:0}.ffpre{margin:0}
+@media(max-width:600px){.ffwl{display:none}}
+.ffping{animation:ffping .8s ease-out}
+@keyframes ffping{0%{box-shadow:0 0 0 0 var(--accent)}100%{box-shadow:0 0 0 10px transparent}}
+@media(prefers-reduced-motion:reduce){.ffping{animation:none}}
+.ffhl{stroke:var(--accent)}
+.fwl{cursor:pointer}.fwhit{fill:transparent}.fwc{fill:var(--surface);stroke:var(--accent)}
+.fwt{fill:var(--accent-text);font-family:"DM Sans",system-ui,sans-serif;font-weight:800;text-anchor:middle;dominant-baseline:central}
+.fwl.on .fwc{fill:var(--accent)}.fwl.on .fwt{fill:#fff}.fwl:focus-visible .fwc{stroke-width:3}
+.dock:empty{display:none}
+#view.fft-typing .ffhint{display:none}#view.fft-typing .card.ffs{padding:8px 12px}#view.fft-typing .ffwb button{min-height:36px}
+/* „Gezielt üben“ einzeilig (15.12.2026): Text kürzt mit …, Punkte je Runde erst ab 601 px */
+#lsub.lsub{flex-wrap:nowrap;padding:4px 4px 4px 12px}#lsub.lsub .lsut{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lsub.lsub #lsux{min-height:36px;padding:0 14px}
+@media(max-width:600px){#lsub.lsub .lsud{display:none}}

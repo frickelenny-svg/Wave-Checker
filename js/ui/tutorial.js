@@ -67,13 +67,13 @@ const TUTDEF={
  find:{mark:'[data-w]',start:()=>findSub('imp','leicht'),steps:{
   chart:{el:'#view .chart'},
   welle:{el:'#view .ffw',hand:()=>'[data-w="'+FFS.wv+'"]',done:()=>tutOn('[data-w].on')},
-  regel:{el:'#view .ffw',hand:()=>'[data-r="'+FFS.id+'"]',done:()=>tutOn('[data-r].on')},
+  regel:{el:'#view .ffw2',hand:()=>'[data-r="'+FFS.id+'"]',done:()=>tutOn('[data-r].on')},
   auswerten:{el:'#go',hand:'#go',done:tutRes},
   ergebnis:{el:'#fb'}}},
  'find-schwer':{mark:'[data-w]',start:()=>findSub('imp','schwer'),steps:{
   chart:{el:'#view .chart',wait:6000},
-  welle:{el:'#view .ffw',hand:()=>'[data-w="'+FFS.wv+'"]',done:()=>tutOn('#fft')},
-  text:{el:'#view .ffw',hand:'#fft',allow:'#go',done:tutRes},
+  welle:{el:'#view .ffw',hand:()=>'[data-w="'+FFS.wv+'"]',done:()=>tutOn('#fft:not(:disabled)')},
+  text:{el:'#view .ffw2',hand:'#fft',allow:'#go',done:tutRes},
   ergebnis:{el:'#fb'}}},
  recog:{mark:'[data-k]',start:()=>recogNormal('imp'),steps:{
   chart:{el:'#view .chart'},

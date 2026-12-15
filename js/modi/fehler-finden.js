@@ -5,7 +5,7 @@
 function find(P){
  const id=P.viol[Math.floor(Math.random()*P.viol.length)],R=makeRound(P,id,true),m={w:null,r:P.viol.length===1?id:null},rule=P.rules[id],wv=R.vwave||rule.wave;
  const render=(fb)=>{
-  $('#view').innerHTML='<p class="kick">Fehler finden · '+P.title+'</p>'+ffChip(P)+'<p class="task"><span>'+ffTaskTxt(P)+'</span> <span>Wähle die fehlerhafte Welle und die verletzte Regel.</span></p><div class="chart">'+draw(R,[],true)+'</div>'+
+  $('#view').innerHTML='<p class="kick">Fehler finden · '+P.title+'</p>'+ffChip(P)+'<p class="task">Finde den einen Regelverstoß in dieser Zählung.</p><div class="chart">'+draw(R,[],true)+'</div>'+
   '<div class="card"><b>Welche Welle?</b><br>'+P.waves.map(w=>'<button data-w="'+w+'" class="'+(m.w===w?'on':'')+'" '+(fb?'disabled':'')+'>Welle '+w+'</button>').join('')+
   (P.viol.length>1&&m.w?'<br><b>Welche Regel?</b><br>'+P.viol.map(x=>'<button data-r="'+x+'" class="'+(m.r===x?'on':'')+'" '+(fb?'disabled':'')+'>'+mt(P.rules[x].name)+'</button>').join(''):'')+
   '</div><div class="dock"><button class="p" id="go" '+(m.w&&m.r&&!fb?'':'disabled')+'>Auswerten</button><button id="dk" '+(fb?'disabled':'')+'>Ich weiß nicht</button></div><div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
@@ -140,8 +140,8 @@ async function ffLoad(){if(FFJ)return true;try{const r=await fetch('fehler-schlu
 // Mustername im Aufgabentext. Nur der Name, ohne Struktur (5-3-5 usw.): In allen Mustern mit Unterteilungsfehlern würde die Struktur die gesuchte
 // Regel nennen (z. B. „Welle A im Zigzag ist fünfteilig“). Die Muster der Teile (R.lab, z. B. „Running Flat“) bleiben bis zum Auswerten verborgen.
 const ffChip=P=>'<p class="ffchip"><span>'+t('Gezählt als')+'</span> <b>'+t(P.title)+'</b></p>';
-const ffTaskTxt=P=>/^[A-Za-zÄÖÜäöü]+$/.test(P.title)?t('Diese {0}-Zählung enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen.',t(P.title))
- :t('Diese Zählung als {0} enthält genau einen Regelverstoß, auf Hauptebene oder in den Subwellen.',t(P.title));
+// Aufgabe seit 15.12.2026 ein Satz (Lenny, Feedback Handy: über dem Chart stand zu viel); das Muster steht nur noch im Chip.
+const FFTASK='Finde den einen Regelverstoß in dieser Zählung.';
 const FFLOG='waveChecker.fehlerTexte';
 const ffLogGet=()=>{try{const a=JSON.parse(localStorage.getItem(FFLOG)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 const ffLogSet=a=>{try{localStorage.setItem(FFLOG,JSON.stringify(a.slice(-300)))}catch(e){}};
@@ -268,7 +268,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  // Beschriftung: alle Hauptpunkte (weiter außen) und alle Subpunkte jeder Welle, einschließlich des letzten ((v) bzw. (c)); Subwellen in Größe 4 der Schreibweise (seit 27.11.2026)
  // Musternamen („2 Running Flat“, „W Zigzag“) erst nach dem Auswerten (07.12.2026, Lenny: sie verrieten z. B. die Alternation); vorher nur die Ziffer bzw. der Buchstabe.
  // mk: kleiner Punkt genau auf jedem Wendepunkt, verschobene Labels mit feiner Linie zum Punkt (drawS)
- const pts=fb=>{const a=R.mp.map((i,q)=>({i,l:fb&&!m.mtHide&&R.lab?labTx(R.lab[q]):P.labels[q],far:true,mk:true}));
+ const pts=fb=>{const a=R.mp.map((i,q)=>{const l=fb&&!m.mtHide&&R.lab?labTx(R.lab[q]):P.labels[q],o={i,l,far:true,mk:true};if(!fb&&q&&P.waves.includes(P.labels[q])){o.pk=P.labels[q];o.pon=m.w===o.pk}return o});
   Object.keys(R.spAll).forEach(q=>{const t=R.spAll[q],lab=t.length===5?(R.tri[q]?['(a)','(b)','(c)','(d)','(e)']:['(i)','(ii)','(iii)','(iv)','(v)']):R.wxy[q]?['(w)','(x)','(y)']:['(a)','(b)','(c)'];t.forEach((i,j)=>a.push({i,l:lab[j],sub:true,mk:true}))});return a};
  const kon=ffKonkret(P,R,o,id,wv),konH=kon?'<span class="ffkon"><b>Im Chart:</b> '+esc(kon)+'</span>':''; // konkreter Fehler (07.12.2026)
  const solution=()=>konH+'Gesucht war: Welle '+inv.join(' oder ')+', Regel „'+mt(SR[id].name)+'“'+tagIn({rules:SR},id,' (',')')+'. '+SR[id].ex+whyLink(id,{Q:P});
@@ -277,24 +277,38 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
   let rl=m.w?[...new Set(all.filter(x=>x.wave===m.w||x.wave==='*').map(x=>x.id))]:[];
   if(m.w&&rl.length<3)rl=FX[m.w]||(FX[m.w]=shuffle(rl.concat(shuffle([...new Set(all.map(x=>x.id))].filter(x=>!rl.includes(x))).slice(0,3-rl.length))));
   $('#view').classList.remove('fft-typing');
-  $('#view').innerHTML='<p class="kick">Fehler finden · '+(hard?'Schwer · ':'')+P.title+'</p>'+ffChip(P)+'<p class="task"><span>'+ffTaskTxt(P)+'</span> <span>'+(hard?'Wähle die fehlerhafte Welle und beschreibe in eigenen Worten, was falsch ist.':'Wähle die fehlerhafte Welle und die verletzte Regel.')+'</span></p><div class="chart">'+drawS(R,pts(fb),null)+'</div>'+
-   '<div class="card ffw"><b>Welche Welle?</b><br>'+P.waves.map(w=>'<button data-w="'+w+'" class="'+(m.w===w?'on':'')+'" '+(fb?'disabled':'')+'>Welle '+w+'</button>').join('')+
-   (hard?(m.w?'<label class="fftl" for="fft"><b>Was ist falsch?</b> <span class="mut">(1–2 Sätze)</span></label><textarea id="fft" class="ffta" rows="2" maxlength="280" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" placeholder="Beschreibe den Regelverstoß in eigenen Worten" '+(fb?'disabled':'')+'>'+esc(m.txt||'')+'</textarea>'+(fb?'':'<button class="p fftgo" id="fftgo" type="button">Auswerten</button>'):'<br><span class="mut">Tippe zuerst die Welle an, in der du den Fehler vermutest. Danach beschreibst du ihn in eigenen Worten.</span>')+
-    '</div><div class="dock"><button class="p" id="go" '+(canGo()&&!fb?'':'disabled')+'>Auswerten</button><button id="dk" '+(fb?'disabled':'')+'>'+(MT?'Überspringen':'Ich weiß nicht')+'</button></div><div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>':
-   (m.w?'<br><b>Welche Regel?</b> <span class="mut">(Regeln zu Welle '+m.w+' und ihren Subwellen)</span><br>'+(rl.length?rl.map(x=>'<button data-r="'+x+'" class="'+(m.r===x?'on':'')+'" '+(fb?'disabled':'')+'>'+mt(SR[x].name)+'</button>').join(''):'<span class="mut">Zu dieser Welle gibt es in diesem Muster keinen Regelverstoß.</span>'):'<br><span class="mut">Klicke zuerst die Welle an, in der du den Fehler vermutest. Danach siehst du die Regeln zur Auswahl.</span>')+
-   '</div><div class="dock"><button class="p" id="go" '+(m.w&&m.r&&!fb?'':'disabled')+'>Auswerten</button><button id="dk" '+(fb?'disabled':'')+'>'+(MT?'Überspringen':'Ich weiß nicht')+'</button></div><div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>');
+  // Schritte (15.12.2026, Lenny, Vorlage „Fehler finden · Schritt-Button“): 1 Welle, 2 Text bzw. Regel; der aktuelle Kasten blau umrandet, der Hauptknopf
+  // zeigt immer den nächsten Schritt („Welle wählen ↓“, „Fehler beschreiben ↓“/„Regel wählen ↓“, „Auswerten“). Nach dem Auswerten keine Schritt-Leiste mehr.
+  const stp=fb?0:!m.w?1:2,lq=m.w?P.labels.indexOf(m.w):-1,hl=!fb&&lq>0?[R.mp[lq-1],R.mp[lq]]:null,ph=innerWidth<=600;
+  const cw=m.cw||Math.max(200,Math.min(($('#view').clientWidth||innerWidth)-2,ph?innerWidth:820)); // m.cw: gemessene Breite (Kreise genau 22 px)
+  const box=(n,cls,head,body)=>'<div class="card ffs '+cls+(stp===n?' now':'')+(n===2&&!m.w&&!fb?' off':'')+'"><p class="ffsh"><span class="ffn">'+n+' ·</span> '+head+'</p>'+body+'</div>';
+  const w1=box(1,'ffw','<b>Welche Welle?</b>','<div class="ffwb">'+P.waves.map(w=>'<button data-w="'+w+'" class="'+(m.w===w?'on':'')+'" '+(fb?'disabled':'')+' aria-pressed="'+(m.w===w)+'"><span class="ffwl">Welle </span>'+w+'</button>').join('')+'</div>');
+  const w2=hard?box(2,'ffw2','<label for="fft"><b>Was ist falsch?</b> <span class="mut">(1–2 Sätze)</span></label>','<textarea id="fft" class="ffta" rows="2" maxlength="280" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" placeholder="Beschreibe den Regelverstoß in eigenen Worten" '+(fb||!m.w?'disabled':'')+'>'+esc(m.txt||'')+'</textarea>'+(fb||!m.w?'':'<button class="p fftgo" id="fftgo" type="button">Auswerten</button>'))
+   :box(2,'ffw2','<b>Welche Regel?</b>'+(m.w?' <span class="mut">'+t('(Regeln zu Welle {0} und ihren Subwellen)',m.w)+'</span>':''),m.w?'<div class="ffrb">'+(rl.length?rl.map(x=>'<button data-r="'+x+'" class="'+(m.r===x?'on':'')+'" '+(fb?'disabled':'')+'>'+mt(SR[x].name)+'</button>').join(''):'<span class="mut">Zu dieser Welle gibt es in diesem Muster keinen Regelverstoß.</span>')+'</div>':'<p class="mut ffpre">Klicke zuerst die Welle an, in der du den Fehler vermutest. Danach siehst du die Regeln zur Auswahl.</p>');
+  const dig=/^\d/.test(P.waves[0]);
+  $('#view').innerHTML='<p class="kick">'+(hard?'Fehler finden · Schwer':'Fehler finden · Leicht')+'</p>'+ffChip(P)+'<p class="task fftask">'+FFTASK+'</p><div class="chart ffc">'+drawS(R,pts(fb),null,null,{H:ph?(LSU?250:280):0,cw,hl})+
+   (fb?'':'<p class="ffhint" aria-hidden="true">'+(dig?'Tipp auf eine Zahl wählt die Welle':'Tipp auf einen Buchstaben wählt die Welle')+'</p>')+'</div>'+w1+w2+
+   (fb?'<div class="dock"></div>':'<div class="dock"><button class="p" id="go"></button><button id="dk">'+(MT?'Überspringen':'Ich weiß nicht')+'</button></div>')+'<div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
+  {const sv=$('#view .chart svg'),rw=sv&&sv.getBoundingClientRect().width;if(rw&&Math.abs(rw-cw)>3&&!m.cw){m.cw=rw;return render(fb)}}
   if(fb)return;
-  document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{m.w=b.dataset.w;if(!all.some(x=>(x.wave===m.w||x.wave==='*')&&x.id===m.r))m.r=null;render()});
+  const pickW=w=>{m.w=w;if(!all.some(x=>(x.wave===m.w||x.wave==='*')&&x.id===m.r))m.r=null;render()};
+  document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>pickW(b.dataset.w));
+  $('#view .chart').onclick=e=>{const g=e.target.closest&&e.target.closest('[data-fw]');if(g)pickW(g.dataset.fw)}; // Tipp aufs Label im Chart (15.12.2026)
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{m.r=b.dataset.r;render()});
+  // Hauptknopf = nächster Schritt; Pfeil ↓ holt den Kasten ins Bild (Schwer: Fokus ins Textfeld)
+  const go=$('#go'),toBox=sel=>{const b=$('#view '+sel);if(!b)return;b.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});b.classList.remove('ffping');void b.offsetWidth;b.classList.add('ffping')};
+  const goUpd=()=>{const c=canGo();go.textContent=t(c?'Auswerten':!m.w?'Welle wählen ↓':hard?'Fehler beschreiben ↓':'Regel wählen ↓');go.dataset.step=c?'go':!m.w?'w':'2';
+   const b2=$('#view .ffw2');if(b2){b2.classList.toggle('now',!!m.w&&!c);$('#view .ffw').classList.toggle('now',!m.w)}};goUpd();
+  const step=()=>{if(!m.w)return toBox('.ffw');if(hard){const ta=$('#fft');toBox('.ffw2');ta.focus({preventScroll:true});return}toBox('.ffw2')};
   $('#dk').onclick=()=>{if(MT){$('#dk').disabled=true;return MT.send({skip:true}).then(()=>{lsF('f');render('<p class="bad">'+t('Übersprungen · 0 Punkte')+'</p><p>'+hsol()+'</p><p class="mut">'+t('Gleich geht es weiter.')+'</p>');ewmFindEnd('',EWMAUTO)},()=>{$('#dk').disabled=false;toast(esc(t('Keine Verbindung. Prüfe dein Internet und versuche es erneut.')))})}
    pathMark('find');lsF('f');render('<p class="mut">Kein Problem, hier die Auflösung (keine Punkte, deine Serie bleibt).</p><p>'+(hard?hsol():solution())+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl));};
-  if(hard){const ta=$('#fft');if(!ta)return;
-   const upd=()=>{m.txt=ta.value;$('#go').disabled=!canGo();const g=$('#fftgo');if(g)g.disabled=!canGo()};upd();
+  if(hard){const ta=$('#fft');if(!m.w){go.onclick=step;return}
+   const upd=()=>{m.txt=ta.value;goUpd();const g=$('#fftgo');if(g)g.disabled=!canGo()};upd();
    ta.oninput=upd;ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(canGo())goHard()}};
    if(matchMedia('(pointer:coarse)').matches){ta.onfocus=()=>ffTyping(true);ta.onblur=()=>setTimeout(()=>{if(document.activeElement!==ta)ffTyping(false)},150)}
    $('#fftgo').onpointerdown=e=>e.preventDefault(); // Tastatur bleibt offen, bis ausgewertet ist
-   $('#fftgo').onclick=$('#go').onclick=()=>{if(canGo())goHard()};return}
-  $('#go').onclick=()=>{pathMark('find');const wOk=inv.includes(m.w),rOk=m.r===id,ok=wOk&&rOk;
+   $('#fftgo').onclick=()=>{if(canGo())goHard()};go.onclick=()=>canGo()?goHard():step();return}
+  go.onclick=()=>{if(!canGo())return step();pathMark('find');const wOk=inv.includes(m.w),rOk=m.r===id,ok=wOk&&rOk;
    if(ok){st.streak++;st.pts+=10;exSolved(P.key,0)}else st.streak=0;stats();lsF(ok?'e':'f');
    render('<p class="'+(ok?'ok':'bad')+'">'+(ok?'Richtig! +10 Punkte':wOk?'Die Welle stimmt, die Regel nicht.':rOk?'Die Regel stimmt, die Welle nicht.':'Leider daneben.')+'</p><p>'+solution()+'</p><button class="p" id="nxt">Nächster Chart</button>');
    $('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl));};

@@ -32,12 +32,12 @@ const DEV = [['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true, 
       const kind = ['ok', 'meinte', 'daneben', 'welle'][r % 4];
       await page.evaluate(() => pick('find')); await tap('button[onclick*="go(\'find\',\'imp\')"]'); await page.waitForSelector('#svg');
       const S = await page.evaluate(() => FFS); if (!S.hard) { fail('Runde läuft nicht im Schwer-Modus'); break; }
-      if (await page.$('#fft')) fail('Textfeld erscheint schon vor der Wahl der Welle');
+      if (!(await page.evaluate(() => document.querySelector('#fft').disabled))) fail('Textfeld ist schon vor der Wahl der Welle frei'); // seit 15.12.2026 sichtbar, aber gesperrt
       const wave = kind === 'welle' ? ['1', '2', '3', '4', '5'].find(w => !S.inv.includes(w)) : S.inv[(r >> 2) % S.inv.length]; // jede beteiligte Welle zählt (seit 15.11.2026)
       if (wave !== S.wv && kind !== 'welle') seen.partner++;
       await tap('[data-w="' + wave + '"]');
       if (!(await page.$('#fft'))) { fail('kein Textfeld nach der Wahl der Welle'); continue; }
-      if (!(await page.evaluate(() => document.querySelector('#go').disabled))) fail('Auswerten ist ohne Text schon frei');
+      if ((await page.evaluate(() => document.querySelector('#go').textContent)) !== 'Fehler beschreiben ↓') fail('Hauptknopf ohne Text heißt nicht „Fehler beschreiben ↓“'); // seit 15.12.2026 Schritt-Knopf
       await tap('#fft');
       if (touch) { // kompakter Chart, Feld und Chart im Bild, Leiste unten weg, Knopf unter dem Feld da
         await page.waitForTimeout(450);
@@ -52,7 +52,7 @@ const DEV = [['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true, 
       }
       const txt = kind === 'ok' || kind === 'welle' ? (OK[S.id] || 'unbekannt') : 'Irgendwas mit Fibonacci stimmt nicht';
       await page.keyboard.type(txt, { delay: 5 });
-      if (await page.evaluate(() => document.querySelector('#go').disabled)) fail('Auswerten bleibt nach dem Tippen gesperrt');
+      if ((await page.evaluate(() => document.querySelector('#go').textContent)) !== 'Auswerten') fail('Hauptknopf heißt nach dem Tippen nicht „Auswerten“');
       const p0 = await pts();
       if (r % 3 === 0) { await page.keyboard.press('Enter'); seen.enter++; } else await tap(touch ? '#fftgo' : '#go');
       await page.waitForTimeout(300); const fb = await fbText(); checks++;

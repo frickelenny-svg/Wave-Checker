@@ -1,7 +1,7 @@
 // Test „Ergebnis-Leiste nach dem Prüfen“ (14.12.2026, Lenny: alte Leiste blieb verblasst stehen und überlagerte die neuen Knöpfe).
 // Jeder Modus einzeln am Handy (390 px, Touch) und am PC (Maus): Runde bis zum Ergebnis bringen (richtige Lösung über den Testzugriff FBREG bzw.
 // „Ich weiß nicht“), dann prüft tests/leiste.js die Leiste: nur „Nächster Chart“ (und ggf. „Tatsächlichen Verlauf zeigen“), nichts verblasst,
-// nichts überlappt, jeder Knopf oben. Dazu „Fehler finden“: Chip „Gezählt als: …“ und Mustername im Aufgabentext (Deutsch und Englisch).
+// nichts überlappt, jeder Knopf oben. Dazu „Fehler finden“: Chip „Gezählt als: …“ mit dem Muster, Aufgabe ein Satz (seit 15.12.2026; Deutsch und Englisch).
 // Der Marathon wird in tests/marathon.js mit derselben Prüfung bei jedem Rundenende geprüft.
 // Aufruf: NODE_PATH=<Ordner mit node_modules> PWCH=msedge node tests/ergebnis-leiste.js   (rund 40 s)
 const { chromium } = require('playwright');
@@ -54,16 +54,16 @@ const MODI = [
       } catch (e) { ok(false, dev + ' · ' + name + ': ' + e.message.split('\n')[0] + ' | ' + await page.evaluate(() => ((document.querySelector('#fb') || {}).textContent || '').slice(0, 200)).catch(() => '')); }
     }
     // „Fehler finden“: Chip und Aufgabentext je Muster, ohne Struktur und ohne Teil-Muster vor dem Auswerten
-    for (const [k, de, en] of [['zig', 'Diese Zigzag-Zählung', 'This Zigzag count'], ['fr', 'Diese Zählung als Regular Flat', 'This Regular Flat count'], ['trk', 'Diese Zählung als Kontrahierendes Dreieck', 'This Contracting Triangle count'], ['dz', 'Diese Zählung als Double Zigzag (W-X-Y)', 'This Double Zigzag (W-X-Y) count']]) {
+    for (const [k, de, en] of [['zig', 'Zigzag', 'Zigzag'], ['fr', 'Regular Flat', 'Regular Flat'], ['trk', 'Kontrahierendes Dreieck', 'Contracting Triangle'], ['dz', 'Double Zigzag (W-X-Y)', 'Double Zigzag (W-X-Y)']]) {
       await page.evaluate(k => findSub(k, 'leicht'), k); await page.waitForTimeout(300);
       const c = await page.evaluate(() => { const ch = document.querySelector('.ffchip'), t = document.querySelector('#view .task'), ct = document.querySelector('#view .chart');
         return { chip: ch && ch.textContent, vis: ch && ch.getBoundingClientRect().height > 0 && ch.getBoundingClientRect().bottom <= ct.getBoundingClientRect().top + 1, task: t && t.textContent, lab: [...document.querySelectorAll('#view .chart text')].map(x => x.textContent).join('|') }; });
       ok(c.vis && /^Gezählt als\s+/.test(c.chip) && !/\d-\d/.test(c.chip), dev + ': Chip ' + k + ': ' + c.chip);
-      ok(c.task && c.task.startsWith(de), dev + ': Aufgabentext ' + k + ': ' + c.task);
+      ok(c.task === 'Finde den einen Regelverstoß in dieser Zählung.' && c.chip.endsWith(de), dev + ': Aufgabentext ' + k + ': ' + c.task);
       ok(!/Flat|Dreieck|Zigzag/.test(c.lab), dev + ': Muster der Teile vor dem Auswerten sichtbar (' + k + '): ' + c.lab);
       if (dev === 'PC') { await page.goto('http://localhost:' + PORT + '/?lang=en'); await page.waitForSelector('#view'); await page.evaluate(k => findSub(k, 'leicht'), k); await page.waitForTimeout(400);
         const e = await page.evaluate(() => ({ chip: document.querySelector('.ffchip').textContent, task: document.querySelector('#view .task').textContent }));
-        ok(/^Counted as\s+/.test(e.chip) && e.task.startsWith(en) && !/Zählung|Wähle/.test(e.task), dev + ': Englisch ' + k + ': ' + e.chip + ' / ' + e.task);
+        ok(/^Counted as\s+/.test(e.chip) && e.chip.trim().endsWith(en) && e.task === 'Find the one rule violation in this count.', dev + ': Englisch ' + k + ': ' + e.chip + ' / ' + e.task);
         await page.goto('http://localhost:' + PORT + '/?lang=de'); await page.waitForSelector('#view'); }
     }
     if (errs.length) ok(false, dev + ': Fehler im Browser: ' + [...new Set(errs)].join(' | '));

@@ -54,7 +54,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | „Chart durchzählen“ (`count`) | `js/modi/durchzaehlen.js` |
 | „Muster erkennen“ Leicht/Schwer (`recogNormal`, `recogHard`, `fitPts`) | `js/modi/muster-erkennen.js` |
 | „Subwellen zählen“ (`sub`, `pickSub`, `drawS` mit Ansicht `vw`, Geometrie `SUBG`) | `js/modi/subwellen.js` |
-| „Fehler finden“ (`find`, `findSub`, `FFPS`, `ffInv`, `roundFails`, `findOk`, `fehlerTexte`), Admin „Gemeldete Wertungen“ (`ffAdmHtml`, `ffAdmLoad`, `ffAdmSet`, `ffAdmCopy`) | `js/modi/fehler-finden.js` |
+| „Fehler finden“ (`find`, `findSub`, `FFPS`, `ffInv`, `roundFails`, `findOk`, `fehlerTexte`, Schritt-Knopf `goUpd`, `FFTASK`), Admin „Gemeldete Wertungen“ (`ffAdmHtml`, `ffAdmLoad`, `ffAdmSet`, `ffAdmCopy`) | `js/modi/fehler-finden.js` |
 | Freitext-Prüfung „Fehler finden“ Schwer (`FFT`, Block FFT-START … FFT-END) | `js/modi/fehler-text.js` |
 | „Blitz“ (`blitz`, `BZLV`, `blitzKap`) | `js/modi/blitz.js` |
 | Tagesaufgabe (`daily`, `seeded`, `dailyKey`, `dailyRound`, Kalender, Teilen) | `js/modi/tagesaufgabe.js` |
@@ -959,6 +959,22 @@ KOM-5 und andere Regeln, die der Generator nicht verletzt, kommen in „Fehler f
 - Tests: `node tests/ergebnis-leiste.js` (Playwright, Handy 390/PC, neun Modi bis zum Ergebnis, Chip und Aufgabentext Deutsch/Englisch, rund 55 s) mit der gemeinsamen
   Prüfung `tests/leiste.js` (eine Leiste, deckend, nur Weiter/Verlauf, keine Überlappung, Knöpfe oben); `tests/marathon.js` prüft dieselbe Leiste bei jedem Rundenende.
 
+### Schritt-Knopf, Welle im Chart antippen (seit 15.12.2026, Lenny; Vorlage „Fehler finden · Schritt-Button“ im Design-Artefakt „Wave Checker – Design“, `project/FehlerFinden.dc.html`)
+- Nutzer-Feedback Handy: man wusste nicht, was zu tun ist; über dem Chart stand zu viel, Wellen-Auswahl und Textfeld lagen unter dem sichtbaren Bereich.
+- Kopf: „Fehler finden · Schwer“ bzw. „· Leicht“ (ohne Muster; das steht nur im Chip), Aufgabe ein Satz `FFTASK` „Finde den einen Regelverstoß in dieser Zählung.“
+  (`ffTaskTxt` entfällt). „Gezielt üben“ (`#lsub`, `lsuBar`) einzeilig „Gezielt üben · Impuls · 2/5“ + „Beenden“, Punkte je Runde erst ab 601 px.
+- Schritte als Kästen `.card.ffs`: „1 · Welche Welle?“ (`.ffw`, Knöpfe in einer Reihe, am Handy nur die Zahl) und „2 · Was ist falsch?“ (Schwer, Textfeld immer da, vor der
+  Welle gesperrt und blass `.off`) bzw. „2 · Welche Regel?“ (Leicht, `.ffw2`); der aktuelle Kasten `.now` blau umrandet. Hauptknopf `#go` zeigt den nächsten Schritt
+  (`goUpd`): „Welle wählen ↓“ (holt Schritt 1 ins Bild, kurz `.ffping`), „Fehler beschreiben ↓“ (Fokus ins Textfeld) bzw. „Regel wählen ↓“, dann „Auswerten“. Nach dem
+  Auswerten keine Schritt-Leiste mehr (leere `.dock` ist verborgen, `#nxt` wandert hinein), „Ich weiß nicht“/„Überspringen“ weg. Gilt in Leicht, Schwer, Gezielt üben und Marathon.
+- Welle im Chart: `drawS(R, pts, band, vw, op)` mit `op` = {H, cw (Breite in px, nach dem ersten Zeichnen gemessen `m.cw`), hl (gewählte Welle)}; Punkte mit `pk`
+  werden runde Labels `.fwl` (22 px, unsichtbare Tippfläche 44 px `.fwhit`, `data-fw`), gewählt `.on` gefüllt, Welle `.ffhl` blau 4 px; Klick über `#view .chart`.
+  Ohne `op` (Subwellen zählen) unverändert. Darunter im Chart `.ffhint` „Tipp auf eine Zahl wählt die Welle“ (bei Buchstaben „… einen Buchstaben …“).
+  Am Handy ist die Zeichenfläche niedriger (`H` 280, mit „Gezielt üben“ 250 statt 420), damit Schritt 1 samt Knöpfen auch bei 390 × 667 ohne Scrollen sichtbar ist.
+- Dasselbe Prinzip in „Muster erkennen“: Leicht „Muster wählen ↓“ → „Antworten“, Schwer (auch Tagesaufgabe/Marathon) „Zählweise wählen ↓“ → „Prüfen“ (`rgStep`;
+  Rückgängig/Neu setzen erst mit Zählweise). „Chart durchzählen“ und „Wie geht es weiter?“ unverändert: dort ist der nächste Schritt (Tipp in den Chart bzw. Zählweise
+  über dem Chart) ohne Scrollen sichtbar.
+- Test: `node tests/fehler-schritte.js` (Playwright, Handy 390 × 844 und 390 × 667, PC, Leicht/Schwer/Gezielt üben/Marathon-Einstellung, Deutsch und Englisch, rund 2 min).
 ### Chart und Beschriftung (seit 07.12.2026, Lenny)
 - Musternamen an den Wellen („2 Running Flat“, „W Dreieck“, `R.lab`) erst nach dem Auswerten bzw. „Ich weiß nicht“ (`pts(fb)` in `findSub`); vorher
   verrieten sie z. B. die Alternation. Jeder beschriftete Wendepunkt hat einen Punkt (`mk`, `.fmk`), ausgewichene Labels eine feine Linie (`.flead`).

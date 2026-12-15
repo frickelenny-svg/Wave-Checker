@@ -346,6 +346,15 @@ die Füllung des Labels).
 - Anleitung als Blatt von unten über allem: Überschrift, ein Satz, nummerierte Schritte (Symbole Teilen bzw. Installieren im getönten Kästchen 26 px), „Verstanden“.
 - Seit 05.12.2026 fünfter Schalter „Wochenrückblick am Sonntagabend“ (gleiche Zeile, anfangs aus), siehe „Mein Lernstand“.
 
+## Fehler finden: Schritte (seit 15.12.2026, Lenny, Vorlage „Fehler finden · Schritt-Button“)
+- Kopf: Kicker „Fehler finden · Schwer“, Chip „Gezählt als …“, ein Satz Aufgabe (600, am Handy .94rem). Darunter Chart, dann die Schritte als weiße Karten (Ecken 20 px,
+  Rand 2 px `--line-soft`, aktueller Schritt `--accent`): Kopf „**1** · Welche Welle?“ mit Ziffer in `--accent-text`. Wellen-Knöpfe gleich breit in einer Reihe (44 px,
+  gewählt `--accent` mit weißer Schrift). Schritt 2 vor der Wellenwahl blass (.55).
+- Hauptknopf unten immer aktiv und nennt den nächsten Schritt mit Pfeil ↓; Tipp holt den Kasten weich ins Bild und lässt ihn kurz blau aufleuchten (ohne bei reduzierter Bewegung).
+- Labels der Hauptwellen im Chart als Kreise 22 px (Rand 1,5 px `--accent`, Schrift 12 px 800 `--accent-text` auf `--surface`; gewählt gefüllt `--accent`, Schrift weiß),
+  unsichtbare Tippfläche 44 px; gewählte Welle als Linie `--accent` 4 px über dem Kurs. Hinweis rechts unten im Chart 11 px `--muted`. Nach dem Auswerten wieder Text-Labels mit Musternamen.
+- Gleiches Prinzip „Muster erkennen“: Kasten „Muster“ bzw. „Zählweise“ blau umrandet, solange nichts gewählt ist; Knopf „Muster wählen ↓“ bzw. „Zählweise wählen ↓“.
+
 ## Mein Lernstand (seit 05.12.2026, Lenny)
 Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicker „NUR FÜR DICH SICHTBAR“, Überschrift Bricolage 800.
 - Stufen nie nur über Farbe: Chip (`.lsch`, Ecken 999 px, Rand 1,5 px, Icon 15 px) mit Strich-Icon und Namen: neu = gestrichelter Kreis, `--chip`/`--muted`; lernend =
@@ -366,6 +375,7 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
 - „Deine Woche“ (`.lswk`): weiße Karte, drei Felder auf `--bg` (Ecken 14 px): Runden mit „Vorwoche: 8“, „beim 1. Versuch richtig“, „am meisten geübt“; darunter
   „Aufgestiegen: …“ (Pfeil hoch, grün) bzw. „Abgerutscht: …“ (Pfeil runter, rot), angemeldet ein Satz zum Wochenrückblick in `--muted`.
 - Rang-Blatt: seit 07.12.2026 keine eigene Zeile mehr, der Knopf heißt „Meine Ränge & Lernstand“ (Lernstand steht unter den Kategorien in „Meine Ränge“).
+- Seit 15.12.2026 ist die Leiste `#lsub` einzeilig: „**Gezielt üben** · Muster · 2/5“ (kürzt mit …) und „Beenden“ (36 px); die Punkte je Runde erst ab 601 px Breite.
 
 ## Meine Ränge (seit 07.12.2026, Lenny; neu gestaltet 07.12.2026 abends nach Lennys Entwurf)
 - Eigene Palette nur auf dieser Seite (samt Kopfzeile und Blatt), keine Blautöne: hell Hintergrund und Karten #FFFFFF, Linien #E4E6EB, Nebentext #6B7280, Text #1F2329;
