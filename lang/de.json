@@ -2308,7 +2308,7 @@
  "Tipp auf einen Buchstaben wählt die Welle": "Tipp auf einen Buchstaben wählt die Welle",
  "Welle {0} wählen": "Welle {0} wählen",
  "Muster wählen ↓": "Muster wählen ↓",
- "Zählweise wählen ↓": "Zählweise wählen ↓",
+ "Zählweise wählen ↓": "Zählweise wählen ↓",
  "Anmelde-Mail schicken": "Anmelde-Mail schicken",
  "Du bekommst einen Link und einen 6-stelligen Code. Den Code kannst du auf jedem Gerät eingeben, zum Beispiel hier, auch wenn du die Mail woanders liest.": "Du bekommst einen Link und einen 6-stelligen Code. Den Code kannst du auf jedem Gerät eingeben, zum Beispiel hier, auch wenn du die Mail woanders liest.",
  "Wir haben dir eine E-Mail an {0} geschickt. Tippe auf den Link oder gib hier den 6-stelligen Code ein.": "Wir haben dir eine E-Mail an {0} geschickt. Tippe auf den Link oder gib hier den 6-stelligen Code ein.",
@@ -2324,5 +2324,8 @@
  "Der Code ist abgelaufen. Tippe auf „Code erneut senden“, dann bekommst du einen neuen.": "Der Code ist abgelaufen. Tippe auf „Code erneut senden“, dann bekommst du einen neuen.",
  "Zu viele falsche Versuche. Tippe auf „Code erneut senden“, dann bekommst du einen neuen Code.": "Zu viele falsche Versuche. Tippe auf „Code erneut senden“, dann bekommst du einen neuen Code.",
  "Der Code stimmt nicht. Prüf die 6 Ziffern und nimm den Code aus der neuesten E-Mail.": "Der Code stimmt nicht. Prüf die 6 Ziffern und nimm den Code aus der neuesten E-Mail.",
- "Neue E-Mail ist unterwegs. Nimm den Code aus der neuesten Mail.": "Neue E-Mail ist unterwegs. Nimm den Code aus der neuesten Mail."
+ "Neue E-Mail ist unterwegs. Nimm den Code aus der neuesten Mail.": "Neue E-Mail ist unterwegs. Nimm den Code aus der neuesten Mail.",
+ "Wiederholung als Admin: zählt nicht für die Rangliste. Dort steht dein erster Durchgang ({0} Punkte).": "Wiederholung als Admin: zählt nicht für die Rangliste. Dort steht dein erster Durchgang ({0} Punkte).",
+ "Als Admin kannst du den Marathon beliebig oft spielen. Nur dein erster Durchgang zählt für die Rangliste.": "Als Admin kannst du den Marathon beliebig oft spielen. Nur dein erster Durchgang zählt für die Rangliste.",
+ "Erneut spielen": "Erneut spielen"
 }

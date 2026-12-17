@@ -28,7 +28,8 @@ async function ewmApi(action,x){await cmAuth();const sb=await cmSb();let r;
 // Stand im Browser merken (Fortsetzen nach Neuladen, Gast-Ergebnis bis Sonntag, Schlüssel zum Eintragen)
 function ewmSync(d){const l=ewmLoc(),run=d.run,same=l.week===d.week;
  ewmLocSet({week:d.week,end:d.end,act:!!(run&&run.state==='run'),claim:run&&run.claim||(same?l.claim:null),claimed:same?l.claimed:false,go:same?l.go:false,place:same?l.place:null,n:same?l.n:null,
-  pts:run?run.points:d.result?d.result.points:same?l.pts:null,time:run?run.time:d.result?d.result.time:same?l.time:null,fin:!!(run&&run.state!=='run'||d.result)})}
+  pts:run&&!d.rep?run.points:d.result?d.result.points:same?l.pts:null,time:run&&!d.rep?run.time:d.result?d.result.time:same?l.time:null, // Wiederholung (Admin): Startseite zeigt den gewerteten Durchgang
+ fin:!!(run&&run.state!=='run'||d.result)})}
 const ewmErr=e=>{const m=String(e&&e.message||e);return m==='network'?t('Keine Verbindung. Prüfe dein Internet und versuche es erneut.'):
  /mt_used/.test(m)?t('Du hast den Marathon dieser Woche schon gespielt.'):/not_configured|Could not find/.test(m)||e&&e.code==='PGRST202'?t('Der EW-Marathon ist auf dem Server noch nicht eingerichtet.'):t('Das hat nicht geklappt. Versuche es erneut.')};
 
@@ -131,15 +132,19 @@ function ewmFind(a){const i=EWM.i,body={i,a,tips:0};EWM.lastTry=body;
 function ewmFindEnd(html,auto){const i=EWM.i;EWM.q=Promise.resolve();ewmRoundEnd(i,false,html,auto)} // auto: „Überspringen“ geht von selbst weiter (14.12.2026)
 
 // ---- Ergebnis mit Rangliste
-function ewmEnd(){ewmHeadOff();const d=EWM.s,run=d.run,l=ewmLoc(),res=d.result,quit=run&&run.state==='quit';
+function ewmEnd(){ewmHeadOff();const d=EWM.s,run=d.run,l=ewmLoc(),res=d.result,quit=run&&run.state==='quit',rep=!!d.rep;
  const pts=run?run.points:res?res.points:l.pts||0,time=run?run.time:res?res.time:l.time||0;
+ // Admin (17.12.2026, Lenny): „Erneut spielen“; eine Wiederholung zeigt ihre Punkte, die Rangliste behält den ersten Durchgang
+ const adm=d.again?'<div class="ewmadm"><p class="mut">'+(rep?t('Wiederholung als Admin: zählt nicht für die Rangliste. Dort steht dein erster Durchgang ({0} Punkte).',ewmFmt(res?res.points:0)):
+   t('Als Admin kannst du den Marathon beliebig oft spielen. Nur dein erster Durchgang zählt für die Rangliste.'))+'</p><button class="p" id="ewmagain">'+t('Erneut spielen')+'</button></div>':'';
  $('#view').innerHTML=ewmHead('end')+'<div class="ewm"><div class="card ewmfin"><p class="kick">'+(quit?t('MARATHON BEENDET'):t('MARATHON GESCHAFFT'))+'</p><p class="ewmbig">'+ewmFmt(pts)+'</p>'+
-  '<p class="ewmplace" id="ewmplace">'+t('Punkte')+' · '+t('Zeit {0}',ewmDur(time))+'</p>'+
+  '<p class="ewmplace" id="ewmplace">'+t('Punkte')+' · '+t('Zeit {0}',ewmDur(time))+'</p>'+adm+
   (d.guest?'<div class="ewmguest"><p>'+t('Du spielst als Gast. Melde dich an, damit dein Ergebnis in der Rangliste eingetragen wird. Es bleibt bis Sonntag gespeichert.')+'</p><button class="p" id="ewmlogin">'+t('Anmelden und eintragen')+'</button></div>':'')+
   '<p><button id="ewmshare">'+t('Ergebnis teilen')+'</button></p></div><div id="ewmb"></div><p><button id="ewmar" class="ewmlink">'+t('Archiv vergangener Wochen')+'</button></p></div>';
  const lg=$('#ewmlogin');if(lg)lg.onclick=()=>{ewmLocSet({go:true});ewmOff();cmGo('login')};
- $('#ewmshare').onclick=()=>ewmShare(pts);$('#ewmar').onclick=ewmArchive;
- ewmBoardLoad({pts,time,guest:d.guest&&!res}).then(b=>{const p=$('#ewmplace');if(!p||!b)return;const me=b.mine;
+ $('#ewmshare').onclick=()=>ewmShare(rep&&res?res.points:pts);$('#ewmar').onclick=ewmArchive;
+ const ag=$('#ewmagain');if(ag)ag.onclick=()=>{if(EWM.busy)return;EWM.busy=true;ag.disabled=true;ewmApi('start').then(()=>{EWM.busy=false;ewmShow()}).catch(e=>{EWM.busy=false;ewmFail(e,marathon)})};
+ ewmBoardLoad({pts,time,guest:d.guest&&!res}).then(b=>{const p=$('#ewmplace');if(!p||!b||rep)return;const me=b.mine;
   if(me&&!(d.guest&&!res))ewmLocSet({place:me.place,n:b.n}); // Platz für die Startseite (ewmHeroHtml)
   if(me)p.textContent=d.guest&&!res?t('Punkte · damit wärst du auf Platz {0} von {1}',me.place,b.n+1):t('Punkte · Platz {0} von {1}',me.place,b.n)})}
 // Rangliste laden und zeigen. mine = eigene Zeile (Gast: gestrichelt an der Stelle, an der er stünde)

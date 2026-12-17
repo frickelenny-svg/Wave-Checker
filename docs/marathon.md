@@ -11,6 +11,9 @@ Wöchentlicher Wettbewerb mit Rangliste. Vorlage: Artboard „EW-Marathon“ auf
   `progn({mt})`. Ohne Marathon-Einstellung laufen die Modi unverändert. Weggelassen werden nur: Tutorial, „Abbrechen“, Punkte/Serie/Ränge des normalen Modus.
 - Alle Runden kommen aus dem Wochen-Seed: `mtGen(woche, i)` (Seed `EW-Marathon <Woche> #<i>`), im Browser und auf dem Server derselbe Code. Muster je Etappe verschieden.
 - Ein Versuch pro Woche (Konto bzw. Gast-Kennung). Vor jeder Etappe die Bereit-Seite (Pause beliebig lang, die Zeit zählt nur in den Runden).
+- Admins (17.12.2026, Lenny, `profiles.is_admin`): beliebig oft. Ergebnis-Seite mit Hinweis und „Erneut spielen“ (`#ewmagain`, Function liefert `again`); `mt_srv_start`
+  löscht den beendeten Lauf der Woche und legt einen neuen an (ein laufender bleibt gesperrt). In der Rangliste steht immer der erste Durchgang (`_mt_result` nimmt nur ein
+  früher beendetes Ergebnis), Wiederholungen (`rep`) zeigen ihre eigenen Punkte mit „Wiederholung als Admin: zählt nicht für die Rangliste“; Zähler (`marathon_stats`) zählen sie nicht.
 - Verlassen (Hauptmenü, „← Zurück“, Logo, Tab-Leiste, Rang-Symbol) während eines laufenden Marathons: Dialog „Marathon wirklich beenden? Ein Wiederbeitritt ist nicht
   möglich.“ mit „Weiterspielen“ / „Beenden“. Beenden = Punkte bis dahin zählen, laufende Runde falsch, Eintrag in die Rangliste (Gäste erst nach Anmeldung).
 - Neuladen bzw. Verbindungsabbruch: Beim nächsten Laden geht es an derselben Stelle weiter (`ewmBoot` aus `js/start.js`); die angefangene Runde zählt als falsch.

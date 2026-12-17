@@ -235,6 +235,26 @@ const ROOT = path.join(__dirname, '..');
     const s4 = await S(); const adm2 = await acct('admin2@x.de', 'Admin_Zwei'); await D.db.query('update public.profiles set is_admin = true where id = $1', [adm2]);
     const c6 = (await q('select claim from marathon_runs where user_id = $1', [g6]))[0].claim; r = await call(adm2, { action: 'claim', claim: c6 }); ok(r.status === 200, 'Admin trägt Gast-Lauf ein');
     const s5 = await S(); ok(same(d(s3.a, s5.a), {}) && same(d(s4.g, s5.g), {}), 'Admin-Durchlauf und Admin-Eintrag nicht gezählt: ' + JSON.stringify(d(s3.a, s5.a)) + ' ' + JSON.stringify(d(s4.g, s5.g)));
+    // ---- 8c) Admin spielt erneut (17.12.2026, Lenny): beliebig oft, die Rangliste behält den ersten Durchgang, Zähler bleiben unverändert
+    {
+      const res0 = async () => (await q('select points, time_ms, finished_at, run_id from marathon_results where user_id = $1 and week = $2', [adm, WK]))[0];
+      const first = await res0(); ok(first && first.points === pa.last.run.points, 'Admin: erster Durchgang in der Rangliste mit ' + (first && first.points));
+      let r1 = await call(adm, { action: 'state' }); ok(r1.body.again === true && r1.body.rep === false, 'Admin nach dem ersten Durchgang: darf erneut, keine Wiederholung ' + r1.body.again + '/' + r1.body.rep);
+      r1 = await call(gina, { action: 'state' }); ok(r1.body.again === false, 'kein Admin: darf nicht erneut');
+      r1 = await call(gina, { action: 'start' }); ok(r1.status === 409 && r1.body.error === 'mt_used', 'kein Admin: kein zweiter Versuch');
+      const skipAll = {}; L.MT_LIST.forEach(x => { skipAll[x.i] = 'skip'; });
+      for (let k = 0; k < 3; k++) { // drei Wiederholungen: alles übersprungen (0 Punkte), alles richtig, vorzeitig beendet
+        r1 = await call(adm, { action: 'start' }); ok(r1.status === 200 && r1.body.run.state === 'run' && r1.body.run.stage === 0 && !r1.body.run.rounds.length && r1.body.rep === true && r1.body.again === false, 'Admin startet Wiederholung ' + (k + 1) + ': ' + JSON.stringify(r1.body).slice(0, 200));
+        r1 = await call(adm, { action: 'start' }); ok(r1.status === 409 && r1.body.error === 'mt_used', 'laufende Wiederholung nicht neu startbar');
+        if (k === 2) { await play(adm, {}, { stopAt: 2 }); r1 = await call(adm, { action: 'quit' }); }
+        else { const pr = await play(adm, k === 0 ? skipAll : {}); r1 = { body: pr.last }; }
+        ok(r1.body.run.state !== 'run' && r1.body.rep === true && r1.body.again === true, 'Wiederholung ' + (k + 1) + ' beendet (' + r1.body.run.points + ' Punkte), wieder startbar');
+        const now = await res0(); ok(now.points === first.points && +now.time_ms === +first.time_ms && String(now.finished_at) === String(first.finished_at), 'Rangliste unverändert nach Wiederholung ' + (k + 1) + ': ' + now.points);
+        ok((await q('select count(*)::int n from marathon_runs where user_id = $1 and week = $2', [adm, WK]))[0].n === 1, 'nur ein Lauf je Woche gespeichert');
+      }
+      const B2 = await D.rpc(adm, 'marathon_board', {}); ok(B2.me && B2.me.points === first.points, 'Rangliste zeigt den ersten Durchgang: ' + JSON.stringify(B2.me));
+      const s6 = await S(); ok(same(s5.a, s6.a) && same(s5.g, s6.g), 'Wiederholungen nicht gezählt: ' + JSON.stringify(d(s5.a, s6.a)));
+    }
     // Durchschnitt lässt sich aus pts / (done + quit) bilden; nur der Admin liest
     ok(s5.a.pts > 0 && s5.g.pts > 0, 'Punktsummen vorhanden');
     await rej(D.rpc(gina, 'admin_marathon_stats', {}), 'not_admin', 'Zähler nur für den Admin');

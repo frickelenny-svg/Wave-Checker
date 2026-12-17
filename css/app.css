@@ -1091,6 +1091,7 @@ button.trb:disabled{color:var(--muted);text-decoration:none;cursor:default}
 .ewmrd h2{font-size:1.4rem;margin:2px 0}.ewmdone{margin:0 0 10px;font-weight:700}.ewmsofar{font-weight:700;margin:10px 0 4px}
 .ewmfin{text-align:center}.ewmbig{font:800 3.4rem/1.05 "Bricolage Grotesque",system-ui,sans-serif;margin:6px 0 2px;color:var(--text)}.ewmplace{margin:0 0 12px;color:var(--muted);font-weight:500}
 .ewmguest{background:var(--mtgb);color:var(--mtgt);border:1px solid var(--mtgl);border-radius:14px;padding:12px 14px;margin:8px 0 10px;text-align:left}.ewmguest p{margin:0 0 8px}.ewmguest button{margin:0}
+.ewmadm{border:1px dashed var(--line,#c8ccd4);border-radius:14px;padding:10px 14px;margin:8px 0 10px;text-align:left}.ewmadm p{margin:0 0 8px}.ewmadm button{margin:0} /* Admin: Erneut spielen (17.12.2026, Lenny) */
 .ewmbt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px}
 .ewmlist{list-style:none;padding:0;margin:0;display:grid;gap:4px}.ewmlist li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:1.5px solid transparent}
 .ewmlist li.me{background:var(--accent-soft);border-color:var(--accent)}.ewmlist li.guest{border-style:dashed}

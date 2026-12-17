@@ -106,7 +106,7 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
 ## EW-Marathon (seit 09.12.2026, Lenny; Vorlage „EW-Marathon“ auf dem Design-Canvas)
 **Details: [docs/marathon.md](docs/marathon.md). Dafür muss Lenny schema.sql erneut ausführen (Abschnitt „EW-Marathon“) und die Function `marathon` deployen
 (Verify JWT aus).** Ohne das: Kachel da, der Marathon meldet „auf dem Server noch nicht eingerichtet“.
-- Wöchentlich, 12 Charts in 4 Etappen aus dem Wochen-Seed, ein Versuch, Wertung nur auf dem Server (Browser schickt Antworten, nie Punkte). Punkte nur in `MT_CFG`.
+- Wöchentlich, 12 Charts in 4 Etappen aus dem Wochen-Seed, ein Versuch (Admins beliebig oft, nur der erste Durchgang zählt für die Rangliste, seit 17.12.2026), Wertung nur auf dem Server (Browser schickt Antworten, nie Punkte). Punkte nur in `MT_CFG`.
 - Etappen = normale Modus-Abläufe mit Marathon-Einstellung (seit 09.12.2026 abends, keine Nachbauten): `recogHard` mit `D.mt` (auch „Welches Muster genau?“),
   `findSub` mit `FFPRE`/`FFMT` (nicht erkannt: keine Lösung, „Falsch erkannt“ (seit 11.12.2026, sonst „Das meinte ich“) → drei Regeln, „Lag daneben“ → 0),
   `blitz(opt, 'mittel')` mit `opt.mt` (ganzer Durchgang, seit 11.12.2026 10 Charts = `MT_CFG.blitzN` zu je 20 Punkten, normal weiter 20; `mtBzQ`/`mtBzChart`/

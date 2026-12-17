@@ -286,6 +286,19 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
     await H.page.evaluate(() => { navigator.canShare = () => false; }); const dl2 = H.page.waitForEvent('download', { timeout: 8000 }).catch(() => null); await tap(H, '#ewmshare'); await dl2;
     ok(/I scored [\d,]+ points in the EW Marathon \(Week \d+\)/.test(await H.page.evaluate(() => EWMSHARE.txt)), 'Teilen: englischer Text ' + await H.page.evaluate(() => EWMSHARE.txt));
     await H.page.evaluate(() => { ewmOff(); marathon(); }); await H.page.waitForSelector('.ewmfin'); ok(await H.page.locator('#ewmgo').count() === 0, 'Konto: kein zweiter Versuch');
+    ok(await H.page.locator('#ewmagain').count() === 0, 'Konto ohne Admin: kein „Erneut spielen“');
+    // Admin (17.12.2026, Lenny): „Play again“, Wiederholung beenden, Rangliste behält den ersten Durchgang
+    await D.db.query('update public.profiles set is_admin = true where id = $1', [hUid]);
+    await H.page.evaluate(() => { ewmOff(); marathon(); }); await H.page.waitForSelector('#ewmagain', { timeout: 8000 });
+    T = await txt(H); ok(/As an admin you can play the marathon as often as you like\. Only your first run counts/.test(T) && /Play again/.test(T), 'Admin: Hinweis und „Play again“');
+    await tap(H, '#ewmagain'); await H.page.waitForSelector('#ewmok', { timeout: 8000 });
+    await H.page.evaluate(() => { const t = document.querySelector('#toast'); if (t) t.className = ''; }); // „Image saved“ vom Teilen eben
+    await ready(H, 0); hp.length = 0; hp.push((await round(H, 0, 'ok')).p); await next(H);
+    await tap(H, '#menu'); ok(await H.page.locator('.ewmdlg').count() === 1, 'Wiederholung: Dialog beim Verlassen'); await tap(H, '#ewmquit'); await H.page.waitForSelector('.ewmfin', { timeout: 8000 });
+    T = await txt(H); ok(/Admin replay: does not count for the leaderboard\. Your first run stays there \(\d[\d,]* points\)/.test(T) && T.includes(String(before)) && /Play again/.test(T), 'Wiederholung: Hinweis mit dem ersten Durchgang');
+    const sv2 = await st(hUid); ok(sv2.result.points === before && sv2.run.state === 'quit' && sv2.run.points === hp[0], 'Server: Rangliste unverändert (' + sv2.result.points + '), Wiederholung ' + sv2.run.points);
+    ok(await H.page.locator('.ewmlist li.me').count() === 1 && (await H.page.locator('.ewmlist li.me').innerText()).includes(String(before)), 'Rangliste zeigt den ersten Durchgang');
+    await D.db.query('update public.profiles set is_admin = false where id = $1', [hUid]);
     // Hauptmenü nach dem Ende ohne Dialog
     await tap(H, '#menu'); ok(await H.page.locator('.ewmdlg').count() === 0 && await H.page.locator('#ewmh').count() === 0, 'nach dem Ende: Hauptmenü ohne Dialog');
 

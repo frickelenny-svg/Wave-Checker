@@ -3119,15 +3119,21 @@ create or replace function public.mt_srv_get(p_uid uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('week', public._mt_week(), 'shift', (select shift_days from public.marathon_cfg where id = 1),
     'run', (select to_jsonb(r) from public.marathon_runs r where r.user_id = p_uid and r.week = public._mt_week()),
-    'result', (select to_jsonb(m) from public.marathon_results m where m.user_id = p_uid and m.week = public._mt_week()))
+    'result', (select to_jsonb(m) from public.marathon_results m where m.user_id = p_uid and m.week = public._mt_week()),
+    'adm', public._mt_adm(p_uid))
 $$;
--- Lauf anlegen: ein Versuch pro Woche (auch nicht, wenn das Konto schon über einen Gast-Lauf eingetragen ist)
+-- Lauf anlegen: ein Versuch pro Woche (auch nicht, wenn das Konto schon über einen Gast-Lauf eingetragen ist).
+-- Admins (17.12.2026, Lenny) dürfen beliebig oft spielen: ein beendeter Lauf dieser Woche wird ersetzt (gelöscht), das Ergebnis in der Rangliste
+-- bleibt das des ersten Durchgangs (_mt_result übernimmt nur ein früher beendetes; run_id wird beim Löschen null). Ein laufender Lauf bleibt gesperrt.
 create or replace function public.mt_srv_start(p_uid uuid, p_week text, p_guest boolean) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare r public.marathon_runs;
 begin
   if p_week is distinct from public._mt_week() then raise exception 'mt_week'; end if;
-  if exists (select 1 from public.marathon_runs where user_id = p_uid and week = p_week)
+  if public._mt_adm(p_uid) then
+    if exists (select 1 from public.marathon_runs where user_id = p_uid and week = p_week and state = 'run') then raise exception 'mt_used'; end if;
+    delete from public.marathon_runs where user_id = p_uid and week = p_week;
+  elsif exists (select 1 from public.marathon_runs where user_id = p_uid and week = p_week)
      or exists (select 1 from public.marathon_results where user_id = p_uid and week = p_week) then raise exception 'mt_used'; end if;
   insert into public.marathon_runs (week, user_id, guest) values (p_week, p_uid, coalesce(p_guest, false)) returning * into r;
   if not public._mt_adm(p_uid) then perform public._mt_stat(r.week, r.guest, 'start'); end if; -- anonymer Zähler (11.12.2026)
