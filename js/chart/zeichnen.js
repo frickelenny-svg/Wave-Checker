@@ -5,7 +5,10 @@
 // Zeichenfläche: Desktop breit (720×340). Am Handy schmaler und höher (440×420), damit der Chart etwa doppelt so hoch
 // erscheint (Lenny, 26.10.2026). Wird bei jedem Zeichnen neu bestimmt; Tippen rechnet mit denselben Werten.
 let W=720,H=340,X0=30,DX=660/45;
-const chartSize=()=>{const m=innerWidth<=600;W=m?440:720;H=m?420:340;X0=m?22:30;DX=(W-2*X0)/45};chartSize();
+// Niedrige Handys (17.12.2026, Lenny): große Fensterhöhe (100lvh, ändert sich nicht mit der Safari-Leiste) unter 760 px: Chart 340 statt 420 hoch,
+// damit Chart und erstes Aktionsfeld zusammen ins Bild passen. Einmal gemessen, damit der Chart in einer Runde nie die Höhe wechselt.
+let LVH0=0;const lvhPx=()=>{if(!LVH0&&document.body){const p=document.createElement('div');p.style.cssText='position:fixed;top:0;height:100vh;height:100lvh;width:0;visibility:hidden';document.body.appendChild(p);LVH0=p.offsetHeight||innerHeight;p.remove()}return LVH0||innerHeight};
+const chartSize=()=>{const m=innerWidth<=600;W=m?440:720;H=m?(lvhPx()<760?340:420):340;X0=m?22:30;DX=(W-2*X0)/45};chartSize();
 // Ziehen von Punkten (PC und Handy). Wichtig fürs Handy: Das SVG-Element bleibt während des Ziehens bestehen
 // (nur sein Inhalt wird neu gezeichnet) und hält den Finger per Pointer-Capture fest. Früher wurde das ganze SVG ersetzt;
 // dann kam auf dem Handy das "Loslassen" nicht mehr an, und der alte Punkt "klebte" am Finger.

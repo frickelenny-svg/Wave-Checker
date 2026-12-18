@@ -40,7 +40,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Geteilte Zählung live zeichnen: Feed, Beitrag, Chat-Karte, Vollbild mit Steuerung wie „Eigenen Chart prüfen“, „Original ausblenden“, drei Größen ohne Zoom (`zlSvg`, `zlFill`, `zlOpen`, `zlClose`, `zlCandles`, `zlPath`, `ZLD`, Testzugriff `ZLS`) | `js/chart/zaehlung.js` |
 | Punkte setzen/ziehen im kleinen Chart (`bindPoints`) | `js/chart/punkte.js` |
 | Spielstand, localStorage: Punkte/Serie, Fortsetzen, Pfad, Tagesaufgabe-Speicher, Ränge je Kapitel und je Modus (`exSolved`, `rankCheck`, `rnPush`, `MONAME`, `moRank`), Level-Rang (`lvNow`, `lvRank`, `LVR`) | `js/speicher.js` |
-| Bausteine: `$`, `keepView`/`taskMin` (Seite bleibt stehen), Icons (`ico`, `ICON`), `stufe`, `lvlNote`, `stats`, `isl`, `toast`, Weiter-Knopf in die Leiste | `js/ui/bausteine.js` |
+| Bausteine: `$`, `keepView`/`taskMin` (Seite bleibt stehen), Schritt-Fokus und Hinweis im Chart (`stepAt`, `stepFocus`, `stepGo`, `chHint`, `chTouch`), Icons (`ico`, `ICON`), `stufe`, `lvlNote`, `stats`, `isl`, `toast`, Weiter-Knopf in die Leiste | `js/ui/bausteine.js` |
 | Startseite Handy/PC, blauer Kasten Marathon + Tagesaufgabe (`heroHtml`), Tab-Leiste, Community-Vorschau, Fußbereich, Fortsetzen-Karte (`home`, `phoneStart`, `deskStart`, `NAVTAB`, `tabSync`, `startFuss`, `resume`) | `js/ui/startseite.js` |
 | Spielmodi-Ordner (`modes`, `MODI`, `moGo`) | `js/ui/spielmodi.js` |
 | Wegführer, Intro, Hintergrund-Chart, Fortschritt zurücksetzen (`resetDo`, `RSKEYS`; Knopf im Rang-Blatt `rkResetHtml`) | `js/ui/wegfuehrer.js` |
@@ -481,6 +481,30 @@ laufen** (`posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `pr
   (`cmVV`). Eingaben landen sofort in `CMS.form` (oninput). Test nur dieses Teils: `TEIL=verfassen node tests/community.js` (rund 50 s):
   Leiste, Posten erst mit Titel, Chat vorgewählt und wechseln (Gold+ gesperrt), Text-, Bild- und Zählungsbeitrag, Anhang entfernen,
   Abbrechen mit/ohne Rückfrage, Handy/iPad mit halbem sichtbarem Bereich (Tastatur), Layout Handy/PC, Kontrast hell/dunkel.
+
+## Spielen ohne Scrollen am Handy (seit 17.12.2026, Lenny; Screenshots Marathon/„Muster erkennen – Schwer“)
+Gilt für alle Spielmodi, auch Marathon, Tagesaufgabe und „Gezielt üben“. Gestaltung: DESIGN.md „Spielen ohne Scrollen am Handy“. Alles zentral in `js/ui/bausteine.js`.
+- **Schritt-Fokus:** Das aktuelle Aktionsfeld trägt `stepAt(m, schritt)` (Attribute `data-stp`/`data-sr`, `m` = Rundenobjekt). Nach jedem Neuaufbau von `#view`
+  (MutationObserver → `stepSoon` → `stepSync`) scrollt `stepFocus(el)` sanft, sobald sich Runde oder Schritt ändern bzw. eine nicht leere Rückmeldung `#fb`
+  erscheint: Feld und `#view .chart` zusammen über die feste Leiste (`stepBottom`: `.dock`, `#ewmbar`, `#tabs`). Nicht gegen den Nutzer (`STEP.u` = letztes
+  eigenes Scrollen per Finger/Mausrad/Taste, `STEPU` 2,5 s; Klick setzt zurück), nicht im Tutorial, reduzierte Bewegung springt. Knöpfe „Welle wählen ↓“ usw.
+  rufen `stepGo(sel)` (immer, mit kurzem `.ffping`). Beim Ergebnis entfernt `stepTrim` die Abstandshalter `.kvsp` am Ende (leerer Platz darunter).
+  **Neuer Modus bzw. neuer Schritt: das Feld mit `stepAt` markieren, keine eigenen scrollIntoView.**
+- **Hinweis im Chart:** `chHint(m, text, modus)` gibt `.chhint` zurück (nur bis zur ersten Aktion je Runde, `CHHD`; Erstspieler = unter 3 gelöste Runden des Modus
+  in `waveChecker.ranks` → `.on`). Weg nach Klick oder kurzem Tipp in `#view` (`chHintOff`, auch pointerup, weil die Maus Punkte schon bei pointerdown setzt).
+  Eingebaut in count, recogNormal, recogHard (auch Tagesaufgabe/Marathon), sub, progn Leicht/Schwer; „Fehler finden“ hat `.ffhint`.
+- **Chart am Handy:** `chTouch(svg)` setzt `touch-action:pan-y` (senkrecht scrollt die Seite nativ); der Modus setzt `svg._hold = true`, wenn ein Punkt gegriffen
+  ist (dann und bei zwei Fingern `touchmove` preventDefault). Weil `progn` beim Ziehen neu zeichnet und das berührte Element dabei abhängt, hört auch das berührte
+  Element selbst mit. Punkte setzt ein Finger erst beim Loslassen (bis 10 px Bewegung), Maus weiter beim Drücken. `#view .chart` hat kein `overscroll-behavior:contain`
+  mehr (verhinderte das Scrollen der Seite). „Eigenen Chart prüfen“ bleibt `touch-action:none`.
+- Ergebnis „Muster erkennen – Schwer“: „Muster richtig bestimmt: X“ bzw. „Deine Zählung passt zu X, generiert wurde Y.“ in der Box; das Feld „Generiert wurde“ entfällt
+  (Marathon: nur bei falscher Antwort, in `#ewmbar`). Aufgabentext kürzer („Zählweise …: Tippe … auf den Chart. Nächster Punkt: …“). `chartSize`: Handy mit großer
+  Fensterhöhe unter 760 px 340 statt 420 hoch (`lvhPx`). `tutFit` wählt nur Lagen der Blase, die sich erscrollen lassen.
+- Test: `node tests/handy-fluss.js` (Playwright, Handy 390 × 844 und 390 × 667, PC, rund 9 min; `NUR=Gerät`, `MODI=count,sub`, `SHOTS=Ordner`): jeder Modus samt
+  Marathon-Einstellung und „Gezielt üben“ durchgespielt, zählt, wie oft man selbst scrollen müsste (Handy höchstens 1, PC 0; Stand 17.12.: überall 0), Hinweis da
+  und weg, Ergebnistext, kein Platz unter dem Ergebnis; Wischen auf dem Chart (senkrecht scrollt ohne Punkt, Tipp setzt, Punkt ziehen scrollt nicht, auch senkrecht
+  in „Wie geht es weiter?“ Schwer), waagerecht verschieben, zwei Finger zoomen, nicht gegen den Nutzer, reduzierte Bewegung. Nach Änderungen an Aufbau oder
+  Bedienung eines Modus laufen lassen.
 
 ## Arbeitsweise
 - **Zweisprachigkeit (feste Regel, seit 09.12.2026, Lenny):** Jede Änderung an sichtbaren Texten (neu, geändert, gelöscht) wird immer gleichzeitig in

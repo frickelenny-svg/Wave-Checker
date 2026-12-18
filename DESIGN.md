@@ -72,6 +72,19 @@ die Füllung des Labels).
   Wird es darüber kürzer, bleibt eine Lücke, nie rückt der Chart nach oben.
 - Am Handy/iPad ist die Seite mindestens die große Fensterhöhe plus 120 px lang (Safari-Adressleiste), Höhen nie nur in vh (svh/lvh/dvh dazu).
 
+## Spielen ohne Scrollen am Handy (seit 17.12.2026, Lenny)
+- Chart und das aktuelle Aktionsfeld (Zählweise, Musterfrage, Schritt-Kasten, Antworten, Ergebnis) sind zusammen sichtbar. Wechselt der Schritt, scrollt die
+  Seite sanft so weit, dass beides ins Bild passt (passt es nicht, das Feld ganz und den Chart so weit wie möglich). Nie gegen den Nutzer: hat er in den letzten
+  2,5 s selbst gescrollt, passiert nichts. Reduzierte Bewegung: springen statt gleiten. Nach dem Prüfen kommt das Ergebnis ins Bild, ohne leeren Platz darunter.
+- Hinweis im Chart beim Rundenstart (`.chhint`): oben mittig im Chart, ein Satz („Wähle die Zählweise und tippe dann auf die Wendepunkte.“), Fläche wie Karten
+  mit gedämpfter Schrift; für Erstspieler (unter 3 gelöste Runden im Modus) blau mit weißer Schrift. Lässt Tipps durch, verschwindet nach der ersten Aktion
+  (blendet aus), nicht im Tutorial, nicht in „Eigenen Chart prüfen“.
+- Am Handy mit niedrigem Bildschirm (große Fensterhöhe unter 760 px) ist der kleine Chart 340 statt 420 hoch; Zählweise-Knöpfe in „Muster erkennen“ kompakter (40 px).
+- Auf dem Chart: senkrecht wischen scrollt die Seite, waagerecht bleibt für den Modus (Chart verschieben bzw. Punkt ziehen), kurzer Tipp setzt Punkte, ein
+  gegriffener Punkt und zwei Finger gehören ganz dem Chart. „Eigenen Chart prüfen“ bleibt wie bisher (ein Finger verschiebt in alle Richtungen).
+- Ergebnis „Muster erkennen – Schwer“: „✓ Muster richtig bestimmt: Zigzag“ bzw. „Deine Zählung passt zu Expanded Flat, generiert wurde Running Flat.“ in der
+  Ergebnis-Box, kein eigenes Feld „Generiert wurde“ (im Marathon nur bei falscher Antwort, klein in der Ergebnis-Leiste).
+
 ## 11. Chart in „Wie geht es weiter?“
 - Groß, länger als der Bildschirm, seitlich verschiebbar, zoombar (zwei Finger, Strg+Mausrad, −/+).
 - Zeitachse wie bei TradingView: Mausrad streckt/staucht nur die Zeit, Ziehen an der Zeitachse ebenso (Mauszeiger `ew-resize`),

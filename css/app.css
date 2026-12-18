@@ -33,7 +33,7 @@ main{max-width:800px;margin:0 auto;padding:12px 16px 120px}
    als der Bildschirm, schrumpfte der Scrollweg beim Ausblenden der Safari-Leiste fast auf null, die Seite sprang zurück, die Leiste kam wieder.
    Darum mindestens die große Fensterhöhe (100lvh; vh = lvh in Safari) plus Reserve. Kein Gummiband-Ziehen der ganzen Seite, Chart hält Gesten. */
 @media(hover:none){main:has(#view .chart){min-height:calc(100vh + 120px);min-height:calc(100lvh + 120px)}html:has(#view .chart){overscroll-behavior-y:none}}
-#view .chart{overscroll-behavior:contain}.kvsp{display:block}
+.kvsp{display:block} /* #view .chart ohne overscroll-behavior:contain (17.12.2026): .chart ist mit overflow:hidden ein Scroll-Container, contain hielt das Wischen auf dem Chart von der Seite fern */
 main:has(.home){max-width:none;padding:12px 0 0}
 @media(min-width:900px){main{padding:16px 48px 130px}}
 /* Kopfzeile: Logo bzw. „← Hauptmenü“, daneben Lernen, Level, Punkte, Serie */
@@ -1134,3 +1134,14 @@ body.ewm-on .tutbtn{display:none!important}
 #lsub.lsub{flex-wrap:nowrap;padding:4px 4px 4px 12px}#lsub.lsub .lsut{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lsub.lsub #lsux{min-height:36px;padding:0 14px}
 @media(max-width:600px){#lsub.lsub .lsud{display:none}}
+/* Hinweis im Chart beim Rundenstart (17.12.2026, Lenny): oben mittig im Chart, verschwindet nach der ersten Aktion; Erstspieler blau (.on) */
+#view .chart:has(>.chhint){position:relative}
+.chhint{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;pointer-events:none;margin:0;max-width:calc(100% - 24px);width:max-content;box-sizing:border-box;
+ padding:6px 12px;border-radius:12px;background:var(--surface);color:var(--muted);border:1px solid var(--line-soft);font-size:.82rem;line-height:1.3;font-weight:600;
+ text-align:center;pointer-events:none;box-shadow:0 4px 14px rgba(30,60,140,.10);transition:opacity .25s}
+.chhint.on{background:var(--accent);color:#fff;border-color:var(--accent);font-size:.9rem;padding:8px 14px}
+.chhint.off{opacity:0}
+@media(prefers-reduced-motion:reduce){.chhint{transition:none}}
+/* Zählweise in „Muster erkennen – Schwer“ am Handy kompakt (17.12.2026): Chart und Zählweise passen auch bei 390 × 667 zusammen ins Bild */
+@media(max-width:600px){.card.rgz{padding:10px 12px}.card.rgz button[data-z]{min-height:40px;padding:6px 12px;margin:3px 4px 3px 0;font-size:.92rem}}
+.ewmbar .ewmgen{margin:0;font-size:.85rem;color:var(--muted)} /* „Generiert wurde“ nur bei ungelösten Runden (17.12.2026) */

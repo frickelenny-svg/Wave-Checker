@@ -281,7 +281,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
   // zeigt immer den nächsten Schritt („Welle wählen ↓“, „Fehler beschreiben ↓“/„Regel wählen ↓“, „Auswerten“). Nach dem Auswerten keine Schritt-Leiste mehr.
   const stp=fb?0:!m.w?1:2,lq=m.w?P.labels.indexOf(m.w):-1,hl=!fb&&lq>0?[R.mp[lq-1],R.mp[lq]]:null,ph=innerWidth<=600;
   const cw=m.cw||Math.max(200,Math.min(($('#view').clientWidth||innerWidth)-2,ph?innerWidth:820)); // m.cw: gemessene Breite (Kreise genau 22 px)
-  const box=(n,cls,head,body)=>'<div class="card ffs '+cls+(stp===n?' now':'')+(n===2&&!m.w&&!fb?' off':'')+'"><p class="ffsh"><span class="ffn">'+n+' ·</span> '+head+'</p>'+body+'</div>';
+  const box=(n,cls,head,body)=>'<div class="card ffs '+cls+(stp===n?' now':'')+(n===2&&!m.w&&!fb?' off':'')+'"'+(stp===n?stepAt(m,'b'+n):'')+'><p class="ffsh"><span class="ffn">'+n+' ·</span> '+head+'</p>'+body+'</div>';
   const w1=box(1,'ffw','<b>Welche Welle?</b>','<div class="ffwb">'+P.waves.map(w=>'<button data-w="'+w+'" class="'+(m.w===w?'on':'')+'" '+(fb?'disabled':'')+' aria-pressed="'+(m.w===w)+'"><span class="ffwl">Welle </span>'+w+'</button>').join('')+'</div>');
   const w2=hard?box(2,'ffw2','<label for="fft"><b>Was ist falsch?</b> <span class="mut">(1–2 Sätze)</span></label>','<textarea id="fft" class="ffta" rows="2" maxlength="280" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" placeholder="Beschreibe den Regelverstoß in eigenen Worten" '+(fb||!m.w?'disabled':'')+'>'+esc(m.txt||'')+'</textarea>'+(fb||!m.w?'':'<button class="p fftgo" id="fftgo" type="button">Auswerten</button>'))
    :box(2,'ffw2','<b>Welche Regel?</b>'+(m.w?' <span class="mut">'+t('(Regeln zu Welle {0} und ihren Subwellen)',m.w)+'</span>':''),m.w?'<div class="ffrb">'+(rl.length?rl.map(x=>'<button data-r="'+x+'" class="'+(m.r===x?'on':'')+'" '+(fb?'disabled':'')+'>'+mt(SR[x].name)+'</button>').join(''):'<span class="mut">Zu dieser Welle gibt es in diesem Muster keinen Regelverstoß.</span>')+'</div>':'<p class="mut ffpre">Klicke zuerst die Welle an, in der du den Fehler vermutest. Danach siehst du die Regeln zur Auswahl.</p>');
@@ -296,7 +296,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
   $('#view .chart').onclick=e=>{const g=e.target.closest&&e.target.closest('[data-fw]');if(g)pickW(g.dataset.fw)}; // Tipp aufs Label im Chart (15.12.2026)
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{m.r=b.dataset.r;render()});
   // Hauptknopf = nächster Schritt; Pfeil ↓ holt den Kasten ins Bild (Schwer: Fokus ins Textfeld)
-  const go=$('#go'),toBox=sel=>{const b=$('#view '+sel);if(!b)return;b.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});b.classList.remove('ffping');void b.offsetWidth;b.classList.add('ffping')};
+  const go=$('#go'),toBox=sel=>stepGo(sel); // zentrale Hilfe (17.12.2026)
   const goUpd=()=>{const c=canGo();go.textContent=t(c?'Auswerten':!m.w?'Welle wählen ↓':hard?'Fehler beschreiben ↓':'Regel wählen ↓');go.dataset.step=c?'go':!m.w?'w':'2';
    const b2=$('#view .ffw2');if(b2){b2.classList.toggle('now',!!m.w&&!c);$('#view .ffw').classList.toggle('now',!m.w)}};goUpd();
   const step=()=>{if(!m.w)return toBox('.ffw');if(hard){const ta=$('#fft');toBox('.ffw2');ta.focus({preventScroll:true});return}toBox('.ffw2')};

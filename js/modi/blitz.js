@@ -45,13 +45,13 @@ function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
   shuffle(pool).forEach(k=>opts.length<4&&add(k));shuffle(all).forEach(k=>opts.length<4&&add(k));
   const ans=C?C.ans:shuffle(opts);
   $('#view').innerHTML=head()+'<div class="chart bzc">'+draw(R,[],false,null)+'</div><div class="bztime"><i style="transition:width '+m.dur+'s linear"></i></div></div>'+
-   '<div class="bzans"><p class="mut">Schau genau hin …</p></div>';
+   '<div class="bzans"'+stepAt(m,'c'+m.i)+'><p class="mut">Schau genau hin …</p></div>'; // Schritt-Fokus: Chart und Antworten zusammen im Bild (17.12.2026)
   if(!MT)$('#bzx').onclick=()=>{BZ++;resDrop();home()};
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const t=$('.bztime i');if(t)t.style.width='0%'})); // Zeitbalken läuft ab
   setTimeout(()=>{if(!alive())return;
    $('.bzc').innerHTML='<div class="bzq">?</div>';$('.bztime').style.visibility='hidden';
    $('.bzans').innerHTML=ans.map(k=>'<button class="p" data-bz="'+k+'">'+(MT?t(PAT[k].title):PAT[k].title)+'</button>').join('');
-   const t0=performance.now();
+   stepFocus($('.bzans'));const t0=performance.now();
    document.querySelectorAll('[data-bz]').forEach(b=>b.onclick=()=>answer(P,R,b.dataset.bz,(performance.now()-t0)/1000));},m.dur*1000);
  };
  const answer=(P,R,sel,t)=>{if(!alive())return;
@@ -67,7 +67,7 @@ function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
   m.minDur=Math.min(m.minDur,m.dur);
   const next=()=>{if(!alive())return;if(++m.i<NB)show();else if(MT)mtEnd();else end()};
   if(LV.fb)setTimeout(next,LV.fb*1000); // Rückmeldung kurz stehen lassen
-  else{$('.bzans').insertAdjacentHTML('beforeend','<button class="p" id="bzn">Weiter</button>');$('#bzn').onclick=next;lockTap($('#bzn'))} // Leicht: bleibt, bis man tippt
+  else{$('.bzans').insertAdjacentHTML('beforeend','<button class="p" id="bzn">Weiter</button>');$('#bzn').onclick=next;lockTap($('#bzn'));stepFocus($('#bzn'))} // Leicht: bleibt, bis man tippt
  };
  // Bestleistung: zuerst die Zahl der richtigen Antworten, bei gleicher Zahl entscheiden die Punkte (also das Tempo)
  const end=()=>{resDrop();pathMark('blitz');const o=bzLoad();o.best=o.best||{};const b=o.best[bid],acc=m.ok/BZN,avg=m.times.reduce((a,c)=>a+c,0)/m.times.length,

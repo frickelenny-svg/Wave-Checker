@@ -108,14 +108,16 @@ async function ewmRoundEnd(i,okLocal,html,auto){await EWM.q;if(EWM.i!==i)return;
  // Seit 14.12.2026 (Lenny: alte Leiste blieb verblasst stehen und überlagerte „+80 Punkte“, „Zum Ergebnis“, „Nächster Chart“): Die Leiste des Modus
  // verschwindet ganz (#view.ewmlock .dock), unten steht nur die Ergebnis-Leiste #ewmbar mit Punkten, optional „Tatsächlichen Verlauf zeigen“ und
  // genau einem Weiter-Knopf. Sie liegt außerhalb von #view, damit sie bleibt, wenn der Modus neu zeichnet (Verlauf zeigen). Lösungstext als Karte darunter.
- const gen=X.m==='recog'?'<p class="mut">'+t('Generiert wurde: {0}',esc(t(X.P.title)))+'</p>':'';
- let box=$('#ewmres');if(html||gen){box=ewmResBox();box.innerHTML=(html||'')+gen}else if(box){box.remove();box=null}
+ // Seit 17.12.2026 (Lenny) kein eigenes Feld „Generiert wurde“ mehr: Muster erkennen nennt das Muster in seiner Ergebnis-Box; nur ungelöste
+ // Runden (drei Fehlversuche, Überspringen) nennen es klein in der Leiste unten.
+ const gen=X.m==='recog'&&!ok?'<p class="mut ewmgen">'+t('Generiert wurde: {0}',esc(t(X.P.title)))+'</p>':'';
+ let box=$('#ewmres');if(html){box=ewmResBox();box.innerHTML=html}else if(box){box.remove();box=null}
  const rl=$('#view #real'),real=!!(rl&&!rl.disabled&&!rl.hidden);
- ewmBar((ok?'<p class="ok ewmp">'+t('+{0} Punkte',ewmFmt(v.p))+'</p>':'<p class="bad ewmp">'+t('Nicht gelöst · 0 Punkte')+'</p>')+
+ ewmBar((ok?'<p class="ok ewmp">'+t('+{0} Punkte',ewmFmt(v.p))+'</p>':'<p class="bad ewmp">'+t('Nicht gelöst · 0 Punkte')+'</p>')+gen+
   (real?'<button id="ewmreal">'+t('Tatsächlichen Verlauf zeigen')+'</button>':'')+ewmNextBtn());
- ewmLock();ewmPts();$('#ewmnx').onclick=ewmNext;
+ stepTrim();ewmLock();ewmPts();$('#ewmnx').onclick=ewmNext; // stepTrim: kein leerer Platz unter dem Ergebnis (17.12.2026)
  if(real)$('#ewmreal').onclick=()=>{const r=$('#view #real');$('#ewmreal').disabled=true;if(r){r.disabled=false;r.click()}};
- if(auto){const nb=$('#ewmnx');setTimeout(()=>{if(nb.isConnected&&!nb.disabled)nb.click()},auto)}if(box)setTimeout(()=>box.scrollIntoView({block:'nearest',behavior:'smooth'}),60)}
+ if(auto){const nb=$('#ewmnx');setTimeout(()=>{if(nb.isConnected&&!nb.disabled)nb.click()},auto)}if(box)setTimeout(()=>stepFocus(box),60)} // zentrale Hilfe (17.12.2026)
 function ewmBar(h){let b=$('#ewmbar');if(!b){($('main')||document.body).insertAdjacentHTML('beforeend','<div class="dock ewmbar" id="ewmbar" role="status"></div>');b=$('#ewmbar')}b.innerHTML=h;return b}
 function ewmResBox(){let b=$('#ewmres');if(!b){$('#view').insertAdjacentHTML('beforeend','<div class="card ewmres" id="ewmres" role="status"></div>');b=$('#ewmres')}return b}
 // „Weiter“: nächste Runde, nächste Etappe (Bereit-Seite) oder Ergebnis

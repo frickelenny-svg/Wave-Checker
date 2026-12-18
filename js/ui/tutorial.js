@@ -186,7 +186,10 @@ function tutFit(el,pt){if(!el)return;const k=$('.dock'),isEl=!!el.getBoundingCli
  const beside=g.side&&r.height<=room&&(g.vw-g.M-(r.right+g.gap)>=TUTBMIN||r.left-g.gap-g.M>=TUTBMIN);
  const dnHi=Math.min(bot-r.height,botB-r.height-g.gap-g.bh),upLo=top+g.bh+g.gap,upHi=bot-r.height;
  if(beside)d=into(r.top,top,bot-r.height);
- else if(dnHi>=top||upHi>=upLo){const dn=dnHi>=top?into(r.top,top,dnHi):1e9,up=upHi>=upLo?into(r.top,upLo,upHi):1e9;d=Math.abs(dn)<=Math.abs(up)?dn:up}
+ else if(dnHi>=top||upHi>=upLo){const dn=dnHi>=top?into(r.top,top,dnHi):1e9,up=upHi>=upLo?into(r.top,upLo,upHi):1e9;
+  // nur Lagen, die sich auch erscrollen lassen (17.12.2026, Lenny): ganz oben kann die Seite nicht weiter hoch, die Blase darüber verdeckte sonst das Element
+  const mx=document.documentElement.scrollHeight-innerHeight-scrollY,can=v=>v>=-scrollY-1&&v<=mx+1;
+  d=can(dn)!==can(up)?(can(dn)?dn:up):Math.abs(dn)<=Math.abs(up)?dn:up}
  else{const fy=pt?pt.y:r.top+Math.min(r.height,room-g.bh-g.gap)/2; // zu hoch: Tipp-Punkt (sonst Anfang des Elements) in den Teil ohne Blase
   d=pt?fy-(top+(room-g.bh-g.gap)/2):r.top-top}
  if(Math.abs(d)>1){window.scrollBy({top:d,left:0,behavior:'instant'})}}

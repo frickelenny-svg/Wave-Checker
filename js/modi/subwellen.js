@@ -91,11 +91,11 @@ function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedbac
   const g=stages[m.s],n=g.labels.length,band=g.w?[g.lo,g.hi]:null;if(!fb)m.sol=false; // ohne Rückmeldung (Punkte geändert) keine Musterlösung
   $('#view').innerHTML='<p class="kick">Subwellen zählen · '+P.title+' · Schritt '+(m.s+1)+' von '+stages.length+'</p><p class="task">'+g.t+' Nächster Punkt: <span class="nextpt">'+(m.sel.length<n?L0(g.labels[m.sel.length]):'fertig')+'</span></p>'+
    '<div class="subzm" role="group" aria-label="Zoom"><span class="mut">'+(matchMedia('(hover:hover)').matches?'Ziehen verschiebt, Mausrad zoomt':'Wischen verschiebt, zwei Finger zoomen')+'</span><button data-sz="fit" aria-label="'+(g.w?'Welle zeigen':'Ganzen Chart zeigen')+'" title="'+(g.w?'Welle zeigen':'Ganzen Chart zeigen')+'">'+ICON.reset+'</button><button data-sz="-" aria-label="Herauszoomen">−</button><button data-sz="+" aria-label="Hineinzoomen">+</button></div>'+
-   '<div class="chart">'+drawS(R,cur(g),band,m.vw)+'</div><div class="dock"><button class="p" id="chk" '+(m.sel.length<n||m.done?'disabled':'')+'>Prüfen</button><button id="und" '+(m.done?'disabled':'')+'>Rückgängig</button><button id="rst" '+(m.done?'disabled':'')+'>Neu setzen</button></div><div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
+   '<div class="chart"'+(m.done?'':stepAt(m,'s'+m.s))+'>'+(m.done?'':chHint(m,'Tippe auf die Wendepunkte der Subwellen. Wischen verschiebt den Chart.','sub'))+drawS(R,cur(g),band,m.vw)+'</div><div class="dock"><button class="p" id="chk" '+(m.sel.length<n||m.done?'disabled':'')+'>Prüfen</button><button id="und" '+(m.done?'disabled':'')+'>Rückgängig</button><button id="rst" '+(m.done?'disabled':'')+'>Neu setzen</button></div><div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
   const svg=$('#svg'),rd=()=>redraw(svg,drawS(R,cur(g),band,m.vw));
   const xIn=cx=>{const r=svg.getBoundingClientRect();return (cx-r.left)/r.width*W},fracAt=cx=>SUBG.va+(xIn(cx)-X0)/SUBG.DXs,
    idxOf=cx=>Math.max(0,Math.min(N,Math.round(fracAt(cx))));
-  svg.style.touchAction='none';
+  chTouch(svg); // senkrecht wischen scrollt die Seite, waagerecht verschiebt den Chart, gegriffene Punkte halten die Geste (17.12.2026, Lenny)
   const top=g.w?Math.min(N,g.hi+TOL):N; // der letzte Subpunkt darf auf dem Hauptpunkt liegen
   const bounds=k=>[k>0?m.sel[k-1]+1:(g.w?g.lo+1:0),k<m.sel.length-1?m.sel[k+1]-1:top];
   // Punkt unter dem Finger: solange Punkte fehlen nur sehr nah (16 px), sind alle gesetzt bis 44 px (sonst wischt man den Chart).
@@ -119,7 +119,7 @@ function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedbac
    if(k>=0){G.mode='pt';const mv=ev=>{if(G.mode!=='pt')return;const[lo,hi]=bounds(k),w=idxOf(ev.clientX),nw=Math.max(lo,Math.min(hi,w));
      if(w!==nw)ordHint(); // stoppt an der Grenze, das Label bleibt
      if(nw!==m.sel[k]){m.sel[k]=nw;rd()}};
-    DRAGK=k;rd();startDrag(svg,e,mv,()=>{G.mode=null;DRAGK=-1;render()});return}
+    svg._hold=true;DRAGK=k;rd();startDrag(svg,e,mv,()=>{svg._hold=false;G.mode=null;DRAGK=-1;render()});return}
    G.mode='tap';G.s=[e.clientX,e.clientY];G.v0={...m.vw};G.tch=e.pointerType!=='mouse'};
   svg.onpointermove=e=>{if(!G.p.has(e.pointerId))return;G.p.set(e.pointerId,[e.clientX,e.clientY]);
    if(G.mode==='pinch'&&G.p.size>=2){const[p1,p2]=[...G.p.values()],d=Math.hypot(p1[0]-p2[0],p1[1]-p2[1])||1,ns=Math.max(SUBMIN,Math.min(N,(G.v0.b-G.v0.a)*G.d0/d));

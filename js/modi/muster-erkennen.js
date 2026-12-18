@@ -25,14 +25,15 @@ function recognize(){
  tutPre('recog',recognize); // „So geht's“ in der Vorstufe, „← Spielmodi“ oben (05.12.2026, Lenny)
 }
 // Nächster Schritt: Kasten ins Bild holen und kurz aufleuchten lassen (15.12.2026)
-function rgStep(sel){const b=$('#view '+sel);if(!b)return;b.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});b.classList.remove('ffping');void b.offsetWidth;b.classList.add('ffping')}
+// Seit 17.12.2026 über die zentrale Hilfe stepGo (js/ui/bausteine.js)
+const rgStep=sel=>stepGo(sel);
 function recogNormal(k0){ // k0: festes Muster (Tutorial)
  fbRound('recog',{}); // Startwert der Runde (Feedback, 30.11.2026)
  const keys=Object.keys(PAT).filter(k=>!PAT[k].noRecog),P=PAT[typeof k0==='string'&&PAT[k0]?k0:keys[Math.floor(Math.random()*keys.length)]],R=makeRound(P,null),m={sel:null};tutCtx('recog',recogNormal,{P,m});
  const render=(fb)=>{
-  $('#view').innerHTML='<p class="kick">Muster erkennen · Normal</p><p class="task">Welches Muster zeigt dieser Chart? Schau dir die Teilbewegungen und die Lage der Wendepunkte an.</p><div class="chart">'+draw(R,[],!!fb,fb&&P.tri?R.piv:null)+'</div>'+(fb&&P.tri?'<p class="mut">Gestrichelt: die Trendlinien des Musters.</p>':'')+
+  $('#view').innerHTML='<p class="kick">Muster erkennen · Normal</p><p class="task">Welches Muster zeigt dieser Chart? Schau dir die Teilbewegungen und die Lage der Wendepunkte an.</p><div class="chart">'+(fb?'':chHint(m,'Welches Muster ist das? Wähle es unten aus.','recog'))+draw(R,[],!!fb,fb&&P.tri?R.piv:null)+'</div>'+(fb&&P.tri?'<p class="mut">Gestrichelt: die Trendlinien des Musters.</p>':'')+
   // Hauptknopf zeigt den nächsten Schritt (15.12.2026, Lenny, wie „Fehler finden“): ohne Auswahl „Muster wählen ↓“ (holt die Liste ins Bild), dann „Antworten“
-  '<div class="card ffs rgk'+(!fb&&!m.sel?' now':'')+'"><b>Muster</b><br>'+keys.map(k=>'<button data-k="'+k+'" class="'+(m.sel===k?'on':'')+'" '+(fb?'disabled':'')+'>'+PAT[k].title+'</button>').join('')+
+  '<div class="card ffs rgk'+(!fb&&!m.sel?' now':'')+'"'+(fb?'':stepAt(m,'muster'))+'><b>Muster</b><br>'+keys.map(k=>'<button data-k="'+k+'" class="'+(m.sel===k?'on':'')+'" '+(fb?'disabled':'')+'>'+PAT[k].title+'</button>').join('')+
   '</div><div class="dock">'+(fb?fb.v+'<button class="p" id="nxt">Nächster Chart</button>':'<button class="p" id="go">'+(m.sel?'Antworten':'Muster wählen ↓')+'</button>')+'</div>'+(fb?'<div class="card" id="fb">'+fb.d+'</div>':'');
   if(fb)return;
   document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{m.sel=b.dataset.k;render()});
@@ -82,13 +83,13 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
  const render=fb=>keepView(m,()=>render0(fb)),render0=(fb)=>{ // keepView: kein Verrutschen beim Punktsetzen (26.11.2026)
   const z=Z(),n=z?z.labels.length:0;
   if(D&&!m.done){D.z=m.z;D.sel=m.sel.slice();D.fb=(fb||'').replace(/<button id="tip">[^<]*<\/button>/,'');D.save()} // Stand der Tagesaufgabe merken
-  $('#view').innerHTML='<p class="kick">'+(D&&D.mt?t('Versuch {0} von {1}',Math.min(3,D.tries+1),3):D?'Tagesaufgabe #'+D.no+' · Versuch '+Math.min(3,D.tries+1)+' von 3':'Muster erkennen · Schwer')+'</p><p class="task">'+(D?'':'Zähle den Chart selbst. ')+(z?'Zählweise '+z.name+': Tippe nacheinander die Punkte '+z.labels.map(L0).join(', ')+' auf den Chart. Gesetzte Punkte kannst du anfassen und verschieben. Nächster Punkt: <span class="nextpt">'+(m.sel.length<n?L0(z.labels[m.sel.length]):'fertig')+'</span>':'Wähle zuerst die Zählweise.')+'</p>'+
-   '<div class="chart">'+pic()+'</div><div class="card ffs rgz'+(!z&&!m.done?' now':'')+'"><b>Zählweise</b><br>'+ZW.map((w,i)=>'<button data-z="'+i+'" class="'+(m.z===i?'on':'')+'" '+(m.done?'disabled':'')+'>'+w.name+' · '+w.hint+'</button>').join('')+'</div>'+
+  $('#view').innerHTML='<p class="kick">'+(D&&D.mt?t('Versuch {0} von {1}',Math.min(3,D.tries+1),3):D?'Tagesaufgabe #'+D.no+' · Versuch '+Math.min(3,D.tries+1)+' von 3':'Muster erkennen · Schwer')+'</p><p class="task">'+(D||z?'':'Zähle den Chart selbst. ')+(z?'Zählweise '+z.name+': Tippe '+z.labels.map(L0).join(', ')+' auf den Chart. Nächster Punkt: <span class="nextpt">'+(m.sel.length<n?L0(z.labels[m.sel.length]):'fertig')+'</span>':'Wähle zuerst die Zählweise.')+'</p>'+
+   '<div class="chart"'+(z&&!m.done?stepAt(m,'chart'):'')+'>'+(m.done?'':chHint(m,'Wähle die Zählweise und tippe dann auf die Wendepunkte.',D?'daily':'recog-schwer'))+pic()+'</div><div class="card ffs rgz'+(!z&&!m.done?' now':'')+'"'+(!z&&!m.done?stepAt(m,'zw'):'')+'><b>Zählweise</b><br>'+ZW.map((w,i)=>'<button data-z="'+i+'" class="'+(m.z===i?'on':'')+'" '+(m.done?'disabled':'')+'>'+w.name+' · '+w.hint+'</button>').join('')+'</div>'+
    // EW-Marathon (14.12.2026, Lenny): Leiste ab Rundenbeginn mit „Überspringen“ neben „Prüfen“ (Runde falsch, 0 Punkte, kurz die Musterlösung)
    // Ohne Zählweise heißt der Hauptknopf „Zählweise wählen ↓“ und holt die Auswahl ins Bild (15.12.2026, Lenny)
    ('<div class="dock"><button class="p" id="chk" '+(z&&(m.sel.length<n||m.sig===JSON.stringify([m.z,m.sel]))||m.done?'disabled':'')+'>'+(z||m.done?'Prüfen':'Zählweise wählen ↓')+'</button>'+(D&&D.mt?'<button id="idk" '+(m.done?'disabled':'')+'>Überspringen</button>':'')+(z?'<button id="und" '+(m.done?'disabled':'')+'>Rückgängig</button><button id="rst" '+(m.done?'disabled':'')+'>Neu setzen</button>':'')+'</div>')+
    '<div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
-  taskMin(ZW.map(w=>(D?'':'Zähle den Chart selbst. ')+'Zählweise '+w.name+': Tippe nacheinander die Punkte '+w.labels.map(L0).join(', ')+' auf den Chart. Gesetzte Punkte kannst du anfassen und verschieben. Nächster Punkt: <span class="nextpt">fertig</span>')); // Höhe des längsten Texts (26.11.2026)
+  taskMin(ZW.map(w=>'Zählweise '+w.name+': Tippe '+w.labels.map(L0).join(', ')+' auf den Chart. Nächster Punkt: <span class="nextpt">fertig</span>')); // Höhe des längsten Texts (26.11.2026)
   if(m.done)return;
   if(D&&D.mt)$('#idk').onclick=skip;
   // Neue Zählweise: Punkte bleiben nur, wenn die Punktanzahl gleich bleibt
@@ -148,13 +149,15 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
    if(MT){document.querySelectorAll('[data-b]').forEach(x=>x.disabled=true);MT.tryR({z:m.z,sel:m.sel.slice(),b:Q.key},m.tips,true)}
    else if(ok){st.pts+=10;stats()}
    if(!ok)lsRec({id:m.ls,p:P.key,g:Q.key}); // Lernstand: falsche Bonus-Antwort ist eine Verwechslung
-   end(head+(MT?(ok?'<p class="ok">'+t('Muster richtig bestimmt.')+'</p>'+(Q===P?'':'<p>'+diffMsg(P,Q)+'</p>'):'<p class="bad">'+t('Muster leider falsch.')+'</p><p>'+fitWhy(Q,fitPts(Q,R,m.sel),P)+'</p>'):
-    Q===P?'<p class="ok">Bonus richtig! +10 Punkte</p>':ok?'<p class="ok">Bonus richtig! +10 Punkte. Alternativ passt auch: '+P.title+'.</p><p>'+diffMsg(P,Q)+'</p>':'<p class="bad">Bonus leider falsch.</p><p>'+fitWhy(Q,fitPts(Q,R,m.sel),P)+'</p>'),ok);});
+   const gen=Q===P?'':'<p>'+(ok?t('Deine Zählung passt zu {0}, generiert wurde {1}.',t(Q.title),t(P.title))+' '+diffMsg(P,Q):fitWhy(Q,fitPts(Q,R,m.sel),P))+'</p>';
+   end(head+(MT?(ok?'<p class="ok">'+t('Muster richtig bestimmt: {0}',t(Q===P?P.title:Q.title))+'</p>'+gen:'<p class="bad">'+t('Muster leider falsch: {0} passt nicht, generiert wurde {1}.',t(Q.title),t(P.title))+'</p>'+gen):
+    ok?'<p class="ok">'+t('Muster richtig bestimmt: {0} · Bonus +10 Punkte',t(Q.title))+'</p>'+gen:'<p class="bad">'+t('Muster leider falsch: {0} passt nicht, generiert wurde {1}.',t(Q.title),t(P.title))+'</p>'+gen),ok);});
  };
- // Erst am Ende verraten, welches Muster generiert wurde (sonst wäre die Bonusfrage vorweggenommen)
- const end=(html,bonusOk)=>{if(D&&D.mt)return render(html); // EW-Marathon: „Generiert wurde“ und „Weiter“ zeigt der Marathon
+ // Erst am Ende verraten, welches Muster generiert wurde (sonst wäre die Bonusfrage vorweggenommen). Seit 17.12.2026 (Lenny) steht das Muster in der
+ // Ergebnis-Zeile („Muster richtig bestimmt: Zigzag“ bzw. „… passt nicht, generiert wurde …“), kein eigenes „Generiert wurde“ mehr.
+ const end=(html,bonusOk)=>{if(D&&D.mt)return render(html); // EW-Marathon: „Weiter“ zeigt der Marathon
   if(D)return D.finish({solved:true,bonus:bonusOk,tips:m.tips});
-  render(html+'<p>Generiert wurde: <b>'+P.title+'</b>. '+P.recog+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>recogHard())};
+  render(html+'<p class="mut">'+P.recog+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>recogHard())};
  fbReg({k:P.key,get:()=>({z:m.z,sel:m.sel.slice()}),set:a=>{m.z=a.z;m.sel=a.sel.slice();render()}, // Feedback (30.11.2026)
   txt:()=>m.z==null?'':ZW[m.z].name+': '+m.sel.map((i,k)=>L0(ZW[m.z].labels[k])+' Kerze '+i).join(', ')});
  render(fb0);

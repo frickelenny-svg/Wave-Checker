@@ -2327,5 +2327,16 @@
  "Neue E-Mail ist unterwegs. Nimm den Code aus der neuesten Mail.": "A new email is on its way. Use the code from the newest one.",
  "Wiederholung als Admin: zählt nicht für die Rangliste. Dort steht dein erster Durchgang ({0} Punkte).": "Admin replay: does not count for the leaderboard. Your first run stays there ({0} points).",
  "Als Admin kannst du den Marathon beliebig oft spielen. Nur dein erster Durchgang zählt für die Rangliste.": "As an admin you can play the marathon as often as you like. Only your first run counts for the leaderboard.",
- "Erneut spielen": "Play again"
+ "Erneut spielen": "Play again",
+ "Welches Muster ist das? Wähle es unten aus.": "Which pattern is this? Pick it below.",
+ "Wähle die Zählweise und tippe dann auf die Wendepunkte.": "Choose the count type, then tap the pivots.",
+ "Zählweise {0}: Tippe {1} auf den Chart. Nächster Punkt:": "Count type {0}: tap {1} on the chart. Next point:",
+ "Deine Zählung passt zu {0}, generiert wurde {1}.": "Your count fits {0}; the generated pattern was {1}.",
+ "Muster richtig bestimmt: {0}": "Pattern identified correctly: {0}",
+ "Muster leider falsch: {0} passt nicht, generiert wurde {1}.": "Pattern unfortunately wrong: {0} does not fit; the generated pattern was {1}.",
+ "Muster richtig bestimmt: {0} · Bonus +10 Punkte": "Pattern identified correctly: {0} · bonus +10 points",
+ "Tippe nacheinander auf die Wendepunkte, zuerst auf den Start.": "Tap the pivots one after another, beginning with the start.",
+ "Tippe auf die Wendepunkte der Subwellen. Wischen verschiebt den Chart.": "Tap the pivots of the subwaves. Swipe to move the chart.",
+ "Wähle die Zählweise der nächsten Welle und tippe ihre Punkte in die graue Zone.": "Choose the count type of the next wave and tap its points in the grey zone.",
+ "Wähle eine Zählweise und tippe auf die Wendepunkte.": "Choose a count type and tap the pivots."
 }

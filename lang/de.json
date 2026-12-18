@@ -2327,5 +2327,16 @@
  "Neue E-Mail ist unterwegs. Nimm den Code aus der neuesten Mail.": "Neue E-Mail ist unterwegs. Nimm den Code aus der neuesten Mail.",
  "Wiederholung als Admin: zählt nicht für die Rangliste. Dort steht dein erster Durchgang ({0} Punkte).": "Wiederholung als Admin: zählt nicht für die Rangliste. Dort steht dein erster Durchgang ({0} Punkte).",
  "Als Admin kannst du den Marathon beliebig oft spielen. Nur dein erster Durchgang zählt für die Rangliste.": "Als Admin kannst du den Marathon beliebig oft spielen. Nur dein erster Durchgang zählt für die Rangliste.",
- "Erneut spielen": "Erneut spielen"
+ "Erneut spielen": "Erneut spielen",
+ "Welches Muster ist das? Wähle es unten aus.": "Welches Muster ist das? Wähle es unten aus.",
+ "Wähle die Zählweise und tippe dann auf die Wendepunkte.": "Wähle die Zählweise und tippe dann auf die Wendepunkte.",
+ "Zählweise {0}: Tippe {1} auf den Chart. Nächster Punkt:": "Zählweise {0}: Tippe {1} auf den Chart. Nächster Punkt:",
+ "Deine Zählung passt zu {0}, generiert wurde {1}.": "Deine Zählung passt zu {0}, generiert wurde {1}.",
+ "Muster richtig bestimmt: {0}": "Muster richtig bestimmt: {0}",
+ "Muster leider falsch: {0} passt nicht, generiert wurde {1}.": "Muster leider falsch: {0} passt nicht, generiert wurde {1}.",
+ "Muster richtig bestimmt: {0} · Bonus +10 Punkte": "Muster richtig bestimmt: {0} · Bonus +10 Punkte",
+ "Tippe nacheinander auf die Wendepunkte, zuerst auf den Start.": "Tippe nacheinander auf die Wendepunkte, zuerst auf den Start.",
+ "Tippe auf die Wendepunkte der Subwellen. Wischen verschiebt den Chart.": "Tippe auf die Wendepunkte der Subwellen. Wischen verschiebt den Chart.",
+ "Wähle die Zählweise der nächsten Welle und tippe ihre Punkte in die graue Zone.": "Wähle die Zählweise der nächsten Welle und tippe ihre Punkte in die graue Zone.",
+ "Wähle eine Zählweise und tippe auf die Wendepunkte.": "Wähle eine Zählweise und tippe auf die Wendepunkte."
 }
