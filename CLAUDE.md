@@ -40,7 +40,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Geteilte Zählung live zeichnen: Feed, Beitrag, Chat-Karte, Vollbild mit Steuerung wie „Eigenen Chart prüfen“, „Original ausblenden“, drei Größen ohne Zoom (`zlSvg`, `zlFill`, `zlOpen`, `zlClose`, `zlCandles`, `zlPath`, `ZLD`, Testzugriff `ZLS`) | `js/chart/zaehlung.js` |
 | Punkte setzen/ziehen im kleinen Chart (`bindPoints`) | `js/chart/punkte.js` |
 | Spielstand, localStorage: Punkte/Serie, Fortsetzen, Pfad, Tagesaufgabe-Speicher, Ränge je Kapitel und je Modus (`exSolved`, `rankCheck`, `rnPush`, `MONAME`, `moRank`), Level-Rang (`lvNow`, `lvRank`, `LVR`) | `js/speicher.js` |
-| Bausteine: `$`, `keepView`/`taskMin` (Seite bleibt stehen), Schritt-Fokus und Hinweis im Chart (`stepAt`, `stepFocus`, `stepGo`, `chHint`, `chTouch`), Icons (`ico`, `ICON`), `stufe`, `lvlNote`, `stats`, `isl`, `toast`, Weiter-Knopf in die Leiste | `js/ui/bausteine.js` |
+| Bausteine: `$`, `keepView`/`taskMin` (Seite bleibt stehen), Schritt-Fokus (`stepAt`, `stepFocus`, `stepGo`), Wischen auf dem Chart (`chTouch`), Icons (`ico`, `ICON`), `stufe`, `lvlNote`, `stats`, `isl`, `toast`, Weiter-Knopf in die Leiste | `js/ui/bausteine.js` |
 | Startseite Handy/PC, blauer Kasten Marathon + Tagesaufgabe (`heroHtml`), Tab-Leiste, Community-Vorschau, Fußbereich, Fortsetzen-Karte (`home`, `phoneStart`, `deskStart`, `NAVTAB`, `tabSync`, `startFuss`, `resume`) | `js/ui/startseite.js` |
 | Spielmodi-Ordner (`modes`, `MODI`, `moGo`) | `js/ui/spielmodi.js` |
 | Wegführer, Intro, Hintergrund-Chart, Fortschritt zurücksetzen (`resetDo`, `RSKEYS`; Knopf im Rang-Blatt `rkResetHtml`) | `js/ui/wegfuehrer.js` |
@@ -490,9 +490,13 @@ Gilt für alle Spielmodi, auch Marathon, Tagesaufgabe und „Gezielt üben“. G
   eigenes Scrollen per Finger/Mausrad/Taste, `STEPU` 2,5 s; Klick setzt zurück), nicht im Tutorial, reduzierte Bewegung springt. Knöpfe „Welle wählen ↓“ usw.
   rufen `stepGo(sel)` (immer, mit kurzem `.ffping`). Beim Ergebnis entfernt `stepTrim` die Abstandshalter `.kvsp` am Ende (leerer Platz darunter).
   **Neuer Modus bzw. neuer Schritt: das Feld mit `stepAt` markieren, keine eigenen scrollIntoView.**
-- **Hinweis im Chart:** `chHint(m, text, modus)` gibt `.chhint` zurück (nur bis zur ersten Aktion je Runde, `CHHD`; Erstspieler = unter 3 gelöste Runden des Modus
-  in `waveChecker.ranks` → `.on`). Weg nach Klick oder kurzem Tipp in `#view` (`chHintOff`, auch pointerup, weil die Maus Punkte schon bei pointerdown setzt).
-  Eingebaut in count, recogNormal, recogHard (auch Tagesaufgabe/Marathon), sub, progn Leicht/Schwer; „Fehler finden“ hat `.ffhint`.
+- **Kein Hinweis im Chart (seit 18.12.2026, Lenny):** Der Hinweis-Kasten `chHint`/`.chhint` (17.12.) und „Tipp auf eine Zahl wählt die Welle“ (`.ffhint`) sind weg.
+  Die Anweisung über dem Chart sagt vollständig, was zu tun ist (z. B. „Wähle zuerst die Zählweise und tippe dann auf die Wendepunkte.“, „Finde den einen
+  Regelverstoß: Tippe auf die Welle (im Chart oder unten) und beschreibe den Fehler.“). **Alle Anweisungen einer Runde etwa gleich lang halten:** `taskMin` reserviert
+  die Höhe der längsten, ein kürzerer Anfangstext ließ sonst Leerraum über dem Chart (Marathon/Tagesaufgabe: rund 30 px). `.nextpt` macht seine Zeile nicht höher.
+  `stepFocus` nimmt Chip bzw. Anweisung über dem Chart mit ins Bild, wenn alles zusammen passt; das Aktionsfeld hat Vorrang.
+  Test: `node tests/rundenstart.js` (Playwright, Handy 390/PC × Deutsch/Englisch, rund 6 min; `RUNDEN`): Anweisung je Modus, kein Kasten, Abstand höchstens 16 px,
+  kein reservierter Leerraum; „Fehler finden“ jedes Muster in Leicht, Schwer, Gezielt üben, Marathon: Chip, „Überspringen“, kein Marker über einem Label.
 - **Chart am Handy:** `chTouch(svg)` setzt `touch-action:pan-y` (senkrecht scrollt die Seite nativ); der Modus setzt `svg._hold = true`, wenn ein Punkt gegriffen
   ist (dann und bei zwei Fingern `touchmove` preventDefault). Weil `progn` beim Ziehen neu zeichnet und das berührte Element dabei abhängt, hört auch das berührte
   Element selbst mit. Punkte setzt ein Finger erst beim Loslassen (bis 10 px Bewegung), Maus weiter beim Drücken. `#view .chart` hat kein `overscroll-behavior:contain`
@@ -501,8 +505,8 @@ Gilt für alle Spielmodi, auch Marathon, Tagesaufgabe und „Gezielt üben“. G
   (Marathon: nur bei falscher Antwort, in `#ewmbar`). Aufgabentext kürzer („Zählweise …: Tippe … auf den Chart. Nächster Punkt: …“). `chartSize`: Handy mit großer
   Fensterhöhe unter 760 px 340 statt 420 hoch (`lvhPx`). `tutFit` wählt nur Lagen der Blase, die sich erscrollen lassen.
 - Test: `node tests/handy-fluss.js` (Playwright, Handy 390 × 844 und 390 × 667, PC, rund 9 min; `NUR=Gerät`, `MODI=count,sub`, `SHOTS=Ordner`): jeder Modus samt
-  Marathon-Einstellung und „Gezielt üben“ durchgespielt, zählt, wie oft man selbst scrollen müsste (Handy höchstens 1, PC 0; Stand 17.12.: überall 0), Hinweis da
-  und weg, Ergebnistext, kein Platz unter dem Ergebnis; Wischen auf dem Chart (senkrecht scrollt ohne Punkt, Tipp setzt, Punkt ziehen scrollt nicht, auch senkrecht
+  Marathon-Einstellung und „Gezielt üben“ durchgespielt, zählt, wie oft man selbst scrollen müsste (Handy höchstens 1, PC 0; Stand 17.12.: überall 0), kein Hinweis
+  im Chart, Ergebnistext, kein Platz unter dem Ergebnis; Wischen auf dem Chart (senkrecht scrollt ohne Punkt, Tipp setzt, Punkt ziehen scrollt nicht, auch senkrecht
   in „Wie geht es weiter?“ Schwer), waagerecht verschieben, zwei Finger zoomen, nicht gegen den Nutzer, reduzierte Bewegung. Nach Änderungen an Aufbau oder
   Bedienung eines Modus laufen lassen.
 
@@ -998,7 +1002,8 @@ KOM-5 und andere Regeln, die der Generator nicht verletzt, kommen in „Fehler f
 
 ### Schritt-Knopf, Welle im Chart antippen (seit 15.12.2026, Lenny; Vorlage „Fehler finden · Schritt-Button“ im Design-Artefakt „Wave Checker – Design“, `project/FehlerFinden.dc.html`)
 - Nutzer-Feedback Handy: man wusste nicht, was zu tun ist; über dem Chart stand zu viel, Wellen-Auswahl und Textfeld lagen unter dem sichtbaren Bereich.
-- Kopf: „Fehler finden · Schwer“ bzw. „· Leicht“ (ohne Muster; das steht nur im Chip), Aufgabe ein Satz `FFTASK` „Finde den einen Regelverstoß in dieser Zählung.“
+- Kopf: „Fehler finden · Schwer“ bzw. „· Leicht“ (ohne Muster; das steht nur im Chip), Aufgabe ein Satz `FFTASK(hard)` „Finde den einen Regelverstoß: Tippe auf die Welle (im Chart oder unten) und
+  beschreibe den Fehler.“ bzw. „… und wähle die Regel.“ (seit 18.12.2026)
   (`ffTaskTxt` entfällt). „Gezielt üben“ (`#lsub`, `lsuBar`) einzeilig „Gezielt üben · Impuls · 2/5“ + „Beenden“, Punkte je Runde erst ab 601 px.
 - Schritte als Kästen `.card.ffs`: „1 · Welche Welle?“ (`.ffw`, Knöpfe in einer Reihe, am Handy nur die Zahl) und „2 · Was ist falsch?“ (Schwer, Textfeld immer da, vor der
   Welle gesperrt und blass `.off`) bzw. „2 · Welche Regel?“ (Leicht, `.ffw2`); der aktuelle Kasten `.now` blau umrandet. Hauptknopf `#go` zeigt den nächsten Schritt
@@ -1006,7 +1011,10 @@ KOM-5 und andere Regeln, die der Generator nicht verletzt, kommen in „Fehler f
   Auswerten keine Schritt-Leiste mehr (leere `.dock` ist verborgen, `#nxt` wandert hinein), „Ich weiß nicht“/„Überspringen“ weg. Gilt in Leicht, Schwer, Gezielt üben und Marathon.
 - Welle im Chart: `drawS(R, pts, band, vw, op)` mit `op` = {H, cw (Breite in px, nach dem ersten Zeichnen gemessen `m.cw`), hl (gewählte Welle)}; Punkte mit `pk`
   werden runde Labels `.fwl` (22 px, unsichtbare Tippfläche 44 px `.fwhit`, `data-fw`), gewählt `.on` gefüllt, Welle `.ffhl` blau 4 px; Klick über `#view .chart`.
-  Ohne `op` (Subwellen zählen) unverändert. Darunter im Chart `.ffhint` „Tipp auf eine Zahl wählt die Welle“ (bei Buchstaben „… einen Buchstaben …“).
+  Ohne `op` (Subwellen zählen) unverändert. Seit 18.12.2026 zeichnet `drawS` Punkte und Marker vor den Labels (ein Marker verdeckte das Subwellen-Label „v“).
+- Chip und „Überspringen“ beim Tippen (18.12.2026, Lenny: im Marathon fehlten bei einer Runde Chip und „Überspringen“): Ursache war der Tipp-Modus am Handy
+  (`fft-typing`), der Kopf und Leiste ausblendete. Jetzt bleibt der Chip (kompakt, `ffFit` scrollt ab dem Chip), unter dem Feld stehen „Auswerten“ und
+  „Überspringen“ bzw. „Ich weiß nicht“ (`#dk2`, `.fftb`, klickt `#dk`). Der Chip zeigt bei jedem Muster den vollen Namen (`ffChip`, kein Muster ausgenommen).
   Am Handy ist die Zeichenfläche niedriger (`H` 280, mit „Gezielt üben“ 250 statt 420), damit Schritt 1 samt Knöpfen auch bei 390 × 667 ohne Scrollen sichtbar ist.
 - Dasselbe Prinzip in „Muster erkennen“: Leicht „Muster wählen ↓“ → „Antworten“, Schwer (auch Tagesaufgabe/Marathon) „Zählweise wählen ↓“ → „Prüfen“ (`rgStep`;
   Rückgängig/Neu setzen erst mit Zählweise). „Chart durchzählen“ und „Wie geht es weiter?“ unverändert: dort ist der nächste Schritt (Tipp in den Chart bzw. Zählweise

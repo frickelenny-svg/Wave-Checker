@@ -136,7 +136,7 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
           if (R1) { const v = await look(d); rec('mt', 'find', 'nichtErkannt', v.ffy + '/' + v.ffn); }
           const T = await txt(d), sol = X.G.SR[X.G.id].name;
           ok(/Nicht erkannt|Not recognized/.test(T), d.who + ': „Nicht erkannt“');
-          ok(!/Gesucht war|Im Chart|Was wanted|In the chart|Looked for/i.test(T) && !(await d.page.locator('.ffkon').count()), d.who + ': keine Lösung vor der Auswahl');
+          ok(!/Gesucht war|Im Chart:|Was wanted|In the chart:|Looked for/i.test(T) && !(await d.page.locator('.ffkon').count()), d.who + ': keine Lösung vor der Auswahl');
           ok(await d.page.locator('#ffy').count() === 1 && await d.page.locator('#ffn').count() === 1 && await d.page.locator('[data-pk]').count() === 0, d.who + ': „Falsch erkannt“ und „Lag daneben“, noch keine Regeln');
           ok(/^(Falsch erkannt|Misrecognized)$/.test((await d.page.locator('#ffy').innerText()).trim()), d.who + ': Knopf heißt im Marathon „Falsch erkannt“: ' + (await d.page.locator('#ffy').innerText()));
           ok(await d.page.locator('#ewmres').count() === 0, d.who + ': Runde noch nicht fertig');

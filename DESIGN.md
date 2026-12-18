@@ -76,9 +76,9 @@ die Füllung des Labels).
 - Chart und das aktuelle Aktionsfeld (Zählweise, Musterfrage, Schritt-Kasten, Antworten, Ergebnis) sind zusammen sichtbar. Wechselt der Schritt, scrollt die
   Seite sanft so weit, dass beides ins Bild passt (passt es nicht, das Feld ganz und den Chart so weit wie möglich). Nie gegen den Nutzer: hat er in den letzten
   2,5 s selbst gescrollt, passiert nichts. Reduzierte Bewegung: springen statt gleiten. Nach dem Prüfen kommt das Ergebnis ins Bild, ohne leeren Platz darunter.
-- Hinweis im Chart beim Rundenstart (`.chhint`): oben mittig im Chart, ein Satz („Wähle die Zählweise und tippe dann auf die Wendepunkte.“), Fläche wie Karten
-  mit gedämpfter Schrift; für Erstspieler (unter 3 gelöste Runden im Modus) blau mit weißer Schrift. Lässt Tipps durch, verschwindet nach der ersten Aktion
-  (blendet aus), nicht im Tutorial, nicht in „Eigenen Chart prüfen“.
+- Kein Hinweis-Kasten im Chart (seit 18.12.2026, Lenny): Die Anweisung über dem Chart ist vollständig („Wähle zuerst die Zählweise und tippe dann auf die
+  Wendepunkte.“). Zwischen Anweisung und Chart der normale Abstand (10 px), kein reservierter Leerraum; die Plakette „Nächster Punkt“ macht ihre Zeile nicht höher.
+  Labels im Chart liegen immer über Punkten und Markern.
 - Am Handy mit niedrigem Bildschirm (große Fensterhöhe unter 760 px) ist der kleine Chart 340 statt 420 hoch; Zählweise-Knöpfe in „Muster erkennen“ kompakter (40 px).
 - Auf dem Chart: senkrecht wischen scrollt die Seite, waagerecht bleibt für den Modus (Chart verschieben bzw. Punkt ziehen), kurzer Tipp setzt Punkte, ein
   gegriffener Punkt und zwei Finger gehören ganz dem Chart. „Eigenen Chart prüfen“ bleibt wie bisher (ein Finger verschiebt in alle Richtungen).
@@ -360,7 +360,8 @@ die Füllung des Labels).
 - Seit 05.12.2026 fünfter Schalter „Wochenrückblick am Sonntagabend“ (gleiche Zeile, anfangs aus), siehe „Mein Lernstand“.
 
 ## Fehler finden: Schritte (seit 15.12.2026, Lenny, Vorlage „Fehler finden · Schritt-Button“)
-- Kopf: Kicker „Fehler finden · Schwer“, Chip „Gezählt als …“, ein Satz Aufgabe (600, am Handy .94rem). Darunter Chart, dann die Schritte als weiße Karten (Ecken 20 px,
+- Kopf: Kicker „Fehler finden · Schwer“, Chip „Gezählt als …“, ein Satz Aufgabe (600, am Handy .94rem), seit 18.12.2026 mit
+  „Tippe auf die Welle (im Chart oder unten) und …“. Beim Tippen ins Feld (Handy) bleibt der Chip kompakt sichtbar, unter dem Feld „Auswerten“ und „Überspringen“. Darunter Chart, dann die Schritte als weiße Karten (Ecken 20 px,
   Rand 2 px `--line-soft`, aktueller Schritt `--accent`): Kopf „**1** · Welche Welle?“ mit Ziffer in `--accent-text`. Wellen-Knöpfe gleich breit in einer Reihe (44 px,
   gewählt `--accent` mit weißer Schrift). Schritt 2 vor der Wellenwahl blass (.55).
 - Hauptknopf unten immer aktiv und nennt den nächsten Schritt mit Pfeil ↓; Tipp holt den Kasten weich ins Bild und lässt ihn kurz blau aufleuchten (ohne bei reduzierter Bewegung).

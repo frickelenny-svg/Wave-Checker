@@ -47,7 +47,7 @@ const MODI = (process.env.MODI ? process.env.MODI.split(',') : null) || ['recog-
       return [b.left + (X0 + i * DX) * k, b.top + (44 + (hi - R0.pr[i]) / (hi - lo) * (H - 88)) * k]; };
     const start = async (fn, arg) => { await page.evaluate(fn, arg); await page.waitForTimeout(80); };
     const hintCheck = async (tag, want) => { const h = await page.evaluate(() => { const e = document.querySelector('#view .chart .chhint'); return e ? { t: e.textContent, on: e.classList.contains('on') } : null; });
-      ok(!!h === want, tag + ': Hinweis im Chart ' + (want ? 'fehlt' : 'noch da') + (h ? ' („' + h.t + '“)' : '')); return h; };
+      ok(!h, tag + ': Hinweis im Chart (entfällt seit 18.12.2026, die Anweisung über dem Chart ist vollständig)' + (h ? ' („' + h.t + '“)' : '')); return h; };
     const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, (dev + ' ' + n).replace(/[^\w]+/g, '_') + '.png') }); };
     const res = {};
 

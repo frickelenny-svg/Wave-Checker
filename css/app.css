@@ -99,14 +99,15 @@ svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:n
 @media(max-width:600px){.chart:not(.pgc) .lab{font-size:14px}}
 .pt circle{fill:var(--accent)}.pt.drag circle{fill:var(--accent-dark);stroke:var(--surface);stroke-width:3}svg text.lab.drg{fill:var(--accent-text)}.pt text{font:700 13px "DM Sans",system-ui,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
 @media(max-width:600px){.pt text{font-size:16px}}
-.nextpt{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border:2px dashed var(--accent-text);border-radius:999px;color:var(--accent-text);font-weight:700;vertical-align:middle;font-size:.9rem}
+.nextpt{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border:2px dashed var(--accent-text);border-radius:999px;color:var(--accent-text);font-weight:700;vertical-align:middle;font-size:.9rem;margin:-3px 0} /* margin: die Plakette macht ihre Zeile nicht höher, alle Anweisungen einer Runde gleich hoch (18.12.2026) */
 /* feste Button-Leiste unten: Hauptaktion groß und blau links, Nebenaktionen rechts */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line-soft);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;gap:8px;box-shadow:0 -6px 20px rgba(30,60,140,.08)}
 /* Fehler finden Schwer (14.11.2026): Textfeld; beim Tippen am Handy/iPad wird der Chart kompakter, die Leiste unten weicht einem Knopf unter dem Feld */
 .fftl{display:block;margin-top:10px}.ffta{display:block;width:100%;box-sizing:border-box;margin:6px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font:inherit;font-size:16px;line-height:1.4;min-height:64px;resize:vertical}
 .ffta:focus{outline:2px solid var(--accent);outline-offset:1px}.ffta:disabled{opacity:.8}
-.fftgo{display:none}#view.fft-typing .fftgo{display:block;width:100%;margin:8px 0 0;min-height:44px}
-#view.fft-typing .kick,#view.fft-typing .task,#view.fft-typing .ffchip,#view.fft-typing .dock{display:none}#view.fft-typing{padding-bottom:100vh;padding-bottom:100lvh} /* Platz, damit der Chart ganz nach oben scrollen kann */
+/* Beim Tippen (18.12.2026, Lenny): Chip „Gezählt als …“ bleibt sichtbar, unter dem Feld „Auswerten“ und „Überspringen“ bzw. „Ich weiß nicht“ (die Leiste unten ist dann aus) */
+.fftb{display:none}#view.fft-typing .fftb{display:flex;gap:8px;margin:8px 0 0}#view.fft-typing .fftb button{min-height:44px;margin:0}#view.fft-typing .fftgo{display:block;flex:1}
+#view.fft-typing .kick,#view.fft-typing .task,#view.fft-typing .dock{display:none}#view.fft-typing .ffchip{margin:0 0 4px;padding:3px 12px;font-size:.9rem}#view.fft-typing{padding-bottom:100vh;padding-bottom:100lvh} /* Platz, damit der Chart ganz nach oben scrollen kann */
 #view.fft-typing .chart svg{max-height:calc(var(--vvh,100vh)*.3)}#view.fft-typing .ffw{padding:8px 12px}#view.fft-typing .ffw button[data-w]{min-height:32px;padding:3px 10px;margin:2px 4px 2px 0}#view.fft-typing .fftl{margin-top:4px}
 .ffb{display:flex;flex-wrap:wrap;gap:8px}.ffb button{margin:0}.ffitem{border-top:1px solid var(--line-soft);padding:6px 0}.ffitem p{margin:4px 0}
 .dock>*{margin:0}.dock p{flex:1 1 100%;margin:0}.dock button[hidden]{display:none}
@@ -1113,7 +1114,6 @@ body.ewm-on .tutbtn{display:none!important}
    Schritt 2 vor der Wellenwahl blass; Labels der Hauptwellen als Kreise (22 px, Tippfläche 44 px), gewählte Welle blau und dicker. */
 .fftask{font-weight:600;margin:0 0 10px}@media(max-width:600px){.fftask{font-size:.94rem;margin:0 0 8px}#view .ffchip{margin:0 0 6px;padding:4px 12px}}
 .chart.ffc{position:relative}
-.ffhint{margin:0;padding:0 12px 6px;text-align:right;font-size:11px;line-height:14px;color:var(--muted)}
 .card.ffs{border:2px solid var(--line-soft);padding:12px 14px;margin-bottom:10px;transition:border-color .2s}
 .card.ffs.now{border-color:var(--accent)}
 .card.ffs.off{opacity:.55}
@@ -1129,19 +1129,11 @@ body.ewm-on .tutbtn{display:none!important}
 .fwt{fill:var(--accent-text);font-family:"DM Sans",system-ui,sans-serif;font-weight:800;text-anchor:middle;dominant-baseline:central}
 .fwl.on .fwc{fill:var(--accent)}.fwl.on .fwt{fill:#fff}.fwl:focus-visible .fwc{stroke-width:3}
 .dock:empty{display:none}
-#view.fft-typing .ffhint{display:none}#view.fft-typing .card.ffs{padding:8px 12px}#view.fft-typing .ffwb button{min-height:36px}
+#view.fft-typing .card.ffs{padding:8px 12px}#view.fft-typing .ffwb button{min-height:36px}
 /* „Gezielt üben“ einzeilig (15.12.2026): Text kürzt mit …, Punkte je Runde erst ab 601 px */
 #lsub.lsub{flex-wrap:nowrap;padding:4px 4px 4px 12px}#lsub.lsub .lsut{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lsub.lsub #lsux{min-height:36px;padding:0 14px}
 @media(max-width:600px){#lsub.lsub .lsud{display:none}}
-/* Hinweis im Chart beim Rundenstart (17.12.2026, Lenny): oben mittig im Chart, verschwindet nach der ersten Aktion; Erstspieler blau (.on) */
-#view .chart:has(>.chhint){position:relative}
-.chhint{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;pointer-events:none;margin:0;max-width:calc(100% - 24px);width:max-content;box-sizing:border-box;
- padding:6px 12px;border-radius:12px;background:var(--surface);color:var(--muted);border:1px solid var(--line-soft);font-size:.82rem;line-height:1.3;font-weight:600;
- text-align:center;pointer-events:none;box-shadow:0 4px 14px rgba(30,60,140,.10);transition:opacity .25s}
-.chhint.on{background:var(--accent);color:#fff;border-color:var(--accent);font-size:.9rem;padding:8px 14px}
-.chhint.off{opacity:0}
-@media(prefers-reduced-motion:reduce){.chhint{transition:none}}
 /* Zählweise in „Muster erkennen – Schwer“ am Handy kompakt (17.12.2026): Chart und Zählweise passen auch bei 390 × 667 zusammen ins Bild */
 @media(max-width:600px){.card.rgz{padding:10px 12px}.card.rgz button[data-z]{min-height:40px;padding:6px 12px;margin:3px 4px 3px 0;font-size:.92rem}}
 .ewmbar .ewmgen{margin:0;font-size:.85rem;color:var(--muted)} /* „Generiert wurde“ nur bei ungelösten Runden (17.12.2026) */

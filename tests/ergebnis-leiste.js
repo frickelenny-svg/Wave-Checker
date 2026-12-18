@@ -59,11 +59,11 @@ const MODI = [
       const c = await page.evaluate(() => { const ch = document.querySelector('.ffchip'), t = document.querySelector('#view .task'), ct = document.querySelector('#view .chart');
         return { chip: ch && ch.textContent, vis: ch && ch.getBoundingClientRect().height > 0 && ch.getBoundingClientRect().bottom <= ct.getBoundingClientRect().top + 1, task: t && t.textContent, lab: [...document.querySelectorAll('#view .chart text')].map(x => x.textContent).join('|') }; });
       ok(c.vis && /^Gezählt als\s+/.test(c.chip) && !/\d-\d/.test(c.chip), dev + ': Chip ' + k + ': ' + c.chip);
-      ok(c.task === 'Finde den einen Regelverstoß in dieser Zählung.' && c.chip.endsWith(de), dev + ': Aufgabentext ' + k + ': ' + c.task);
+      ok(c.task === 'Finde den einen Regelverstoß: Tippe auf die Welle (im Chart oder unten) und wähle die Regel.' && c.chip.endsWith(de), dev + ': Aufgabentext ' + k + ': ' + c.task);
       ok(!/Flat|Dreieck|Zigzag/.test(c.lab), dev + ': Muster der Teile vor dem Auswerten sichtbar (' + k + '): ' + c.lab);
       if (dev === 'PC') { await page.goto('http://localhost:' + PORT + '/?lang=en'); await page.waitForSelector('#view'); await page.evaluate(k => findSub(k, 'leicht'), k); await page.waitForTimeout(400);
         const e = await page.evaluate(() => ({ chip: document.querySelector('.ffchip').textContent, task: document.querySelector('#view .task').textContent }));
-        ok(/^Counted as\s+/.test(e.chip) && e.chip.trim().endsWith(en) && e.task === 'Find the one rule violation in this count.', dev + ': Englisch ' + k + ': ' + e.chip + ' / ' + e.task);
+        ok(/^Counted as\s+/.test(e.chip) && e.chip.trim().endsWith(en) && e.task === 'Find the one rule violation: tap the wave (on the chart or below) and pick the rule.', dev + ': Englisch ' + k + ': ' + e.chip + ' / ' + e.task);
         await page.goto('http://localhost:' + PORT + '/?lang=de'); await page.waitForSelector('#view'); }
     }
     if (errs.length) ok(false, dev + ': Fehler im Browser: ' + [...new Set(errs)].join(' | '));

@@ -54,7 +54,7 @@ const FAELLE = [['leicht', 'imp', 'normal'], ['schwer', 'zig', 'normal'], ['schw
             ov, cov, circ: C.map(b => Math.round(b.width)), hint: hi ? q('#view .ffhint').textContent : null, dk: !!q('#dk'),
             lsub: lsub ? { h: r(lsub).height, t: lsub.querySelector('.lsut').textContent, x: !!lsub.querySelector('#lsux') && r(lsub.querySelector('#lsux')).height > 0 } : null }; });
         ok(A.kick === (en ? (lv === 'schwer' ? 'Spot the error · Hard' : 'Spot the error · Easy') : (lv === 'schwer' ? 'Fehler finden · Schwer' : 'Fehler finden · Leicht')), tag + ': Kopfzeile „' + A.kick + '“');
-        ok(A.task === (en ? 'Find the one rule violation in this count.' : 'Finde den einen Regelverstoß in dieser Zählung.'), tag + ': Aufgabe „' + A.task + '“');
+        ok(A.task === (en ? 'Find the one rule violation: tap the wave (on the chart or below) and ' + (lv === 'schwer' ? 'describe the error.' : 'pick the rule.') : 'Finde den einen Regelverstoß: Tippe auf die Welle (im Chart oder unten) und ' + (lv === 'schwer' ? 'beschreibe den Fehler.' : 'wähle die Regel.')), tag + ': Aufgabe „' + A.task + '“'); // seit 18.12.2026 vollständig, kein Hinweis im Chart
         ok(A.chip, tag + ': Chip fehlt');
         ok(A.now && A.head === (en ? '1 · Which wave?' : '1 · Welche Welle?'), tag + ': Schritt 1 „' + A.head + '“ ' + (A.now ? '' : 'nicht hervorgehoben'));
         ok(A.vis, tag + ': Schritt 1 mit Wellen-Knöpfen nicht ohne Scrollen sichtbar');
@@ -62,7 +62,7 @@ const FAELLE = [['leicht', 'imp', 'normal'], ['schwer', 'zig', 'normal'], ['schw
         ok(!A.ov.length, tag + ': überlappt ' + A.ov.join(', '));
         ok(!A.cov.length, tag + ': Labels im Chart überlappen ' + A.cov.join(', '));
         ok(A.circ.length && A.circ.every(w => w >= 20 && w <= 24), tag + ': Kreis-Labels ' + A.circ.join(','));
-        ok(A.hint === (en ? (/^\d/.test(await page.evaluate(() => FFS.P.waves[0])) ? 'Tap a number to choose the wave' : 'Tap a letter to choose the wave') : (/^\d/.test(await page.evaluate(() => FFS.P.waves[0])) ? 'Tipp auf eine Zahl wählt die Welle' : 'Tipp auf einen Buchstaben wählt die Welle')), tag + ': Hinweis „' + A.hint + '“');
+        ok(A.hint === null, tag + ': Hinweis im Chart „' + A.hint + '“ (entfällt seit 18.12.2026)');
         ok(A.dk, tag + ': „Ich weiß nicht“ fehlt vor dem Auswerten');
         if (art === 'gezielt') ok(A.lsub && A.lsub.h <= 50 && A.lsub.x && /^(Gezielt üben|Targeted practice) · .+ · \d\/\d$/.test(A.lsub.t), tag + ': Leiste Gezielt üben ' + JSON.stringify(A.lsub));
         if (art === 'mt') ok(/^(Überspringen|Skip)$/.test(await page.locator('#dk').innerText()), tag + ': Marathon „Überspringen“');

@@ -53,7 +53,8 @@ function stepFocus(el,o={}){if(!el||!el.isConnected||!el.getClientRects().length
  const top=8,bot=stepBottom()-8,av=bot-top,r=el.getBoundingClientRect(),c=o.chart===false?null:o.chart||$('#view .chart');
  let a=r.top,b=r.bottom;
  if(c&&c!==el&&!c.contains(el)&&!el.contains(c)&&c.getClientRects().length){const q=c.getBoundingClientRect(),A=Math.min(a,q.top),B=Math.max(b,q.bottom);
-  if(B-A<=av){a=A;b=B}else if(r.height<av){if(q.top<r.top)a=b-av;else b=a+av}} // passt nicht zusammen: Feld an den Rand, Chart auf der anderen Seite
+  // Passt es, auch Chip „Gezählt als …“ und Anweisung über dem Chart mit ins Bild (18.12.2026, Lenny: im Marathon war der Chip oben aus dem Bild gescrollt)
+  if(B-A<=av){a=A;b=B;const hd=$('#view .ffchip')||$('#view > .task'),ht=hd&&hd.getClientRects().length?hd.getBoundingClientRect().top:a;if(ht<a&&b-ht<=av)a=ht}else if(r.height<av){if(q.top<r.top)a=b-av;else b=a+av}} // passt nicht zusammen: Feld an den Rand, Chart auf der anderen Seite
  let d=b-a>av||a<top?a-top:b>bot?b-bot:0;d=Math.round(d);
  if(Math.abs(d)>2)window.scrollTo({top:Math.max(0,scrollY+d),behavior:stepReduce()?'auto':'smooth'});return d}
 // Aufräumen beim Ergebnis: der Abstandshalter am Ende (keepView, KVH) hielt die Seite lang, als Rückmeldung darunter leerer Platz (Bild 3, 17.12.2026)
@@ -66,17 +67,7 @@ function stepSync(){STEPQ=0;const v=$('#view');if(!v)return;
 const stepSoon=()=>{if(!STEPQ)STEPQ=requestAnimationFrame(()=>requestAnimationFrame(stepSync))};
 // Knopf „… wählen ↓“: Feld ins Bild holen (auch direkt nach eigenem Scrollen) und kurz aufleuchten lassen
 function stepGo(sel){const b=typeof sel==='string'?$('#view '+sel):sel;if(!b)return;stepFocus(b,{force:true});b.classList.remove('ffping');void b.offsetWidth;b.classList.add('ffping')}
-// ---- Hinweis im Chart beim Rundenstart (17.12.2026): kurzer Satz oben im Chart, verschwindet nach der ersten Aktion (Tipp/Klick irgendwo in #view).
-// (click statt pointerdown: Wischen und Scrollen auf dem Chart zählen nicht als Aktion.) Bei Erstspielern (weniger als 3 gelöste Runden in diesem Modus) deutlicher (.chhint.on, blau). chHint(m, text, modus) liefert das HTML.
-let CHHM=null;const CHHD=new WeakSet();
-function chHint(m,txt,mo){if(CHHD.has(m)||typeof TUT!=='undefined'&&TUT)return'';CHHM=m;let n=99;try{n=((rLoad().mo||{})[MOMAP[mo]||mo]||{solved:0}).solved}catch(_){}
- return '<p class="chhint'+(n<3?' on':'')+'" role="note">'+txt+'</p>'}
-// Weg nach der ersten Aktion: Klick oder kurzer Tipp (unter 10 px Bewegung) in #view. pointerup zusätzlich, weil Modi beim Drücken neu aufbauen
-// (die Maus setzt den Punkt bei pointerdown, das Ziel des Klicks ist danach weg und der Klick kommt nie an).
-function chHintOff(e){const h=$('#view .chhint');if(!h||!e.target.closest||!e.target.closest('#view'))return;if(CHHM)CHHD.add(CHHM);h.classList.add('off');setTimeout(()=>h.remove(),250)}
-let CHHP=null;addEventListener('pointerdown',e=>{CHHP=[e.clientX,e.clientY]},true);
-addEventListener('pointerup',e=>{if(CHHP&&Math.hypot(e.clientX-CHHP[0],e.clientY-CHHP[1])<10)chHintOff(e);CHHP=null},true);
-addEventListener('click',chHintOff,true);
+// Hinweis im Chart beim Rundenstart (chHint, 17.12.2026) entfällt seit 18.12.2026 (Lenny): die Anweisung über dem Chart sagt vollständig, was zu tun ist.
 // ---- Chart am Handy (17.12.2026, Lenny): senkrecht wischen scrollt die Seite (touch-action pan-y), waagerecht bleibt für den Modus (Punkt ziehen,
 // Chart verschieben), kurzes Tippen setzt Punkte. Hält der Modus die Geste (Punkt gegriffen: el._hold = true) oder liegen zwei Finger auf, wird das
 // Scrollen unterbunden (touchmove preventDefault), dann gehören alle Richtungen dem Modus (Punkt ziehen, Zoom).

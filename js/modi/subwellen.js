@@ -56,7 +56,8 @@ function drawS(R,pts,band,vw,op){
  // Fehler finden (07.12.2026, Lenny: Labels saßen nicht auf den Wendepunkten): Label, das ausweichen musste, mit feiner Linie zu seinem Punkt
  const lead=[];labs.forEach(b=>{if(!b.q.mk||b.stk||b.sol)return;const px=X(b.q.i),py=Y(R.pr[b.q.i]),ex=Math.max(b.x-b.w/2,Math.min(b.x+b.w/2,px)),ey=Math.max(b.cy-b.h/2,Math.min(b.cy+b.h/2,py));
   if(Math.abs(b.x-px)>b.w*.3||Math.hypot(ex-px,ey-py)>(b.sub?14:22))lead.push('<line class="flead" x1="'+px+'" y1="'+py+'" x2="'+ex+'" y2="'+ey+'"/>')});
- s+=lead.join('');
+ // Punkte und Marker vor den Labels (18.12.2026, Lenny: ein Marker lag über dem Subwellen-Label „v“): Labels werden nie verdeckt
+ s+=lead.join('')+dots.join('');
  let pkS='';labs.forEach(b=>{const q=b.q,d=q.drag?' drg':'';if(q.set)L[q.i]={x:b.x,y:b.cy};
   // Fehler finden (15.12.2026): Welle per Tipp aufs Label wählen, Kreis 22 px, unsichtbare Tippfläche 44 px; gewählt = gefüllt
   if(b.pk){pkS+='<g class="fwl'+(q.pon?' on':'')+'" data-fw="'+q.pk+'" role="button" aria-label="'+t('Welle {0} wählen',q.pk)+'"><circle class="fwhit" cx="'+b.x+'" cy="'+b.cy+'" r="'+(22*u)+'"/><circle class="fwc" cx="'+b.x+'" cy="'+b.cy+'" r="'+(b.h/2)+'" stroke-width="'+(1.5*u)+'"/><text class="fwt" x="'+b.x+'" y="'+b.cy+'" style="font-size:'+b.fs+'px">'+b.t+'</text></g>';return}
@@ -65,15 +66,15 @@ function drawS(R,pts,band,vw,op){
   else if(b.sub)s+='<g class="subl'+d+'"><rect class="wlv2'+(q.ok?' okr':'')+'" x="'+(b.x-b.w/2)+'" y="'+(b.cy-b.h/2)+'" width="'+b.w+'" height="'+b.h+'" rx="4"/><text class="lab wt2" style="font-size:'+b.fs+'px;dominant-baseline:central" x="'+b.x+'" y="'+b.cy+'">'+b.t+'</text></g>';
   else s+=(q.ok?'<rect class="okr okm" x="'+(b.x-b.w/2-3)+'" y="'+(b.cy-b.h/2)+'" width="'+(b.w+6)+'" height="'+b.h+'" rx="6"/>':'')+'<text class="lab'+d+'" '+(q.set?'style="font-size:20px;font-weight:800;paint-order:stroke;stroke:var(--surface);stroke-width:5px" ':'')+'x="'+b.x+'" y="'+(b.cy+b.fs*.35)+'">'+b.t+'</text>'});
  SUBG={X,Y,L,DXs,va,vb,box:labs.map(b=>({t:b.t,i:b.q.i,sub:!!b.sub,sol:!!b.sol,set:!!b.q.set,stk:!!b.stk,x:b.x,y:b.cy,w:b.w,h:b.h}))};
- return s+dots.join('')+pkS+'</svg>';
+ return s+pkS+'</svg>';
 }
 function pickSub(){pick('sub')} // gleiche Musterliste wie bei den anderen Modi
 function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedback, 30.11.2026)
  const P=PAT[key||'imp'],R=makeSubRound(P),N=R.pr.length-1,IM=PAT.imp;
- const stages=[{labels:P.labels,lo:0,hi:N,truth:R.mp,t:'Zähle zuerst die Hauptwellen.'}];
+ const stages=[{labels:P.labels,lo:0,hi:N,truth:R.mp,t:'Zähle zuerst die Hauptwellen: Tippe auf ihre Wendepunkte im Chart.'}];
  Object.keys(R.sp).forEach(k=>{k=+k;const t=R.sp[k],five=t.length===5,nm=P.waves[k-1];
   stages.push({w:k,nm,five,labels:five?['i','ii','iii','iv','v']:['a','b','c'],lo:R.mp[k-1],hi:R.mp[k],truth:t,
-   t:'Zähle jetzt die Subwellen von Welle '+nm+' (grau hinterlegt). Sie besteht aus '+(five?'fünf':'drei')+' Wellen, setze auch „'+(five?'v':'c')+'“ an das Ende der Welle (die Hauptbeschriftung steht etwas weiter außen).'});});
+   t:'Zähle jetzt die Subwellen von Welle '+nm+' (grau hinterlegt): Tippe auf ihre Wendepunkte. Sie besteht aus '+(five?'fünf':'drei')+' Wellen, setze auch „'+(five?'v':'c')+'“ an das Ende der Welle (die Hauptbeschriftung steht etwas weiter außen).'});});
  // Ansicht (02.12.2026): Schritt 1 ganzer Chart; Subwellen: die Welle füllt etwa die halbe Breite, daneben etwa die Hälfte des übrigen Charts
  const vfit=g=>{if(!g.w)return{a:0,b:N};const sp=Math.min(N,Math.max(2*(g.hi-g.lo),SUBMIN));let a=(g.lo+g.hi)/2-sp/2;a=Math.max(0,Math.min(N-sp,a));return{a,b:a+sp}};
  const m={s:0,sel:[],tips:0,failed:false,fixed:[],gain:0,vw:vfit(stages[0])};tutCtx('sub',()=>sub(P.key),{R,m,stages});
@@ -91,7 +92,7 @@ function sub(key){fbRound('sub',{k:key||'imp'}); // Startwert der Runde (Feedbac
   const g=stages[m.s],n=g.labels.length,band=g.w?[g.lo,g.hi]:null;if(!fb)m.sol=false; // ohne Rückmeldung (Punkte geändert) keine Musterlösung
   $('#view').innerHTML='<p class="kick">Subwellen zählen · '+P.title+' · Schritt '+(m.s+1)+' von '+stages.length+'</p><p class="task">'+g.t+' Nächster Punkt: <span class="nextpt">'+(m.sel.length<n?L0(g.labels[m.sel.length]):'fertig')+'</span></p>'+
    '<div class="subzm" role="group" aria-label="Zoom"><span class="mut">'+(matchMedia('(hover:hover)').matches?'Ziehen verschiebt, Mausrad zoomt':'Wischen verschiebt, zwei Finger zoomen')+'</span><button data-sz="fit" aria-label="'+(g.w?'Welle zeigen':'Ganzen Chart zeigen')+'" title="'+(g.w?'Welle zeigen':'Ganzen Chart zeigen')+'">'+ICON.reset+'</button><button data-sz="-" aria-label="Herauszoomen">−</button><button data-sz="+" aria-label="Hineinzoomen">+</button></div>'+
-   '<div class="chart"'+(m.done?'':stepAt(m,'s'+m.s))+'>'+(m.done?'':chHint(m,'Tippe auf die Wendepunkte der Subwellen. Wischen verschiebt den Chart.','sub'))+drawS(R,cur(g),band,m.vw)+'</div><div class="dock"><button class="p" id="chk" '+(m.sel.length<n||m.done?'disabled':'')+'>Prüfen</button><button id="und" '+(m.done?'disabled':'')+'>Rückgängig</button><button id="rst" '+(m.done?'disabled':'')+'>Neu setzen</button></div><div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
+   '<div class="chart"'+(m.done?'':stepAt(m,'s'+m.s))+'>'+drawS(R,cur(g),band,m.vw)+'</div><div class="dock"><button class="p" id="chk" '+(m.sel.length<n||m.done?'disabled':'')+'>Prüfen</button><button id="und" '+(m.done?'disabled':'')+'>Rückgängig</button><button id="rst" '+(m.done?'disabled':'')+'>Neu setzen</button></div><div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
   const svg=$('#svg'),rd=()=>redraw(svg,drawS(R,cur(g),band,m.vw));
   const xIn=cx=>{const r=svg.getBoundingClientRect();return (cx-r.left)/r.width*W},fracAt=cx=>SUBG.va+(xIn(cx)-X0)/SUBG.DXs,
    idxOf=cx=>Math.max(0,Math.min(N,Math.round(fracAt(cx))));

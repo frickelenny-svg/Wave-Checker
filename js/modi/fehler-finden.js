@@ -141,13 +141,14 @@ async function ffLoad(){if(FFJ)return true;try{const r=await fetch('fehler-schlu
 // Regel nennen (z. B. „Welle A im Zigzag ist fünfteilig“). Die Muster der Teile (R.lab, z. B. „Running Flat“) bleiben bis zum Auswerten verborgen.
 const ffChip=P=>'<p class="ffchip"><span>'+t('Gezählt als')+'</span> <b>'+t(P.title)+'</b></p>';
 // Aufgabe seit 15.12.2026 ein Satz (Lenny, Feedback Handy: über dem Chart stand zu viel); das Muster steht nur noch im Chip.
-const FFTASK='Finde den einen Regelverstoß in dieser Zählung.';
+// Anweisung über dem Chart (18.12.2026, Lenny: vollständig, kein Hinweis im Chart mehr)
+const FFTASK=h=>h?'Finde den einen Regelverstoß: Tippe auf die Welle (im Chart oder unten) und beschreibe den Fehler.':'Finde den einen Regelverstoß: Tippe auf die Welle (im Chart oder unten) und wähle die Regel.';
 const FFLOG='waveChecker.fehlerTexte';
 const ffLogGet=()=>{try{const a=JSON.parse(localStorage.getItem(FFLOG)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 const ffLogSet=a=>{try{localStorage.setItem(FFLOG,JSON.stringify(a.slice(-300)))}catch(e){}};
 // Handy/iPad: Beim Tippen wird der Chart kompakter und rückt nach oben, damit die Tastatur ihn nicht verdeckt
 const ffVVH=()=>document.documentElement.style.setProperty('--vvh',(window.visualViewport?visualViewport.height:innerHeight)+'px');
-function ffFit(){const c=$('#view .chart');if(c&&$('#view').classList.contains('fft-typing'))c.scrollIntoView({block:'start'})}
+function ffFit(){const c=$('#view .chart');if(c&&$('#view').classList.contains('fft-typing'))($('#view .ffchip')||c).scrollIntoView({block:'start'})} // ab dem Chip „Gezählt als …“ (18.12.2026, Lenny)
 function ffTyping(on){const v=$('#view');if(!v)return;v.classList.toggle('fft-typing',on);ffVVH();if(on){setTimeout(ffFit,60);setTimeout(ffFit,380)}}
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{ffVVH();ffFit()});
 // „Wertung falsch?“ (07.12.2026, Lenny): kleiner Link nach jeder Auswertung in Schwer. Ein Tipp schickt Antwort, erwartete Regel, Welle, Wertung
@@ -283,11 +284,10 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
   const cw=m.cw||Math.max(200,Math.min(($('#view').clientWidth||innerWidth)-2,ph?innerWidth:820)); // m.cw: gemessene Breite (Kreise genau 22 px)
   const box=(n,cls,head,body)=>'<div class="card ffs '+cls+(stp===n?' now':'')+(n===2&&!m.w&&!fb?' off':'')+'"'+(stp===n?stepAt(m,'b'+n):'')+'><p class="ffsh"><span class="ffn">'+n+' ·</span> '+head+'</p>'+body+'</div>';
   const w1=box(1,'ffw','<b>Welche Welle?</b>','<div class="ffwb">'+P.waves.map(w=>'<button data-w="'+w+'" class="'+(m.w===w?'on':'')+'" '+(fb?'disabled':'')+' aria-pressed="'+(m.w===w)+'"><span class="ffwl">Welle </span>'+w+'</button>').join('')+'</div>');
-  const w2=hard?box(2,'ffw2','<label for="fft"><b>Was ist falsch?</b> <span class="mut">(1–2 Sätze)</span></label>','<textarea id="fft" class="ffta" rows="2" maxlength="280" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" placeholder="Beschreibe den Regelverstoß in eigenen Worten" '+(fb||!m.w?'disabled':'')+'>'+esc(m.txt||'')+'</textarea>'+(fb||!m.w?'':'<button class="p fftgo" id="fftgo" type="button">Auswerten</button>'))
+  const w2=hard?box(2,'ffw2','<label for="fft"><b>Was ist falsch?</b> <span class="mut">(1–2 Sätze)</span></label>','<textarea id="fft" class="ffta" rows="2" maxlength="280" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" placeholder="Beschreibe den Regelverstoß in eigenen Worten" '+(fb||!m.w?'disabled':'')+'>'+esc(m.txt||'')+'</textarea>'+(fb||!m.w?'':'<div class="fftb"><button class="p fftgo" id="fftgo" type="button">Auswerten</button><button class="fftdk" id="dk2" type="button">'+(MT?'Überspringen':'Ich weiß nicht')+'</button></div>'))
    :box(2,'ffw2','<b>Welche Regel?</b>'+(m.w?' <span class="mut">'+t('(Regeln zu Welle {0} und ihren Subwellen)',m.w)+'</span>':''),m.w?'<div class="ffrb">'+(rl.length?rl.map(x=>'<button data-r="'+x+'" class="'+(m.r===x?'on':'')+'" '+(fb?'disabled':'')+'>'+mt(SR[x].name)+'</button>').join(''):'<span class="mut">Zu dieser Welle gibt es in diesem Muster keinen Regelverstoß.</span>')+'</div>':'<p class="mut ffpre">Klicke zuerst die Welle an, in der du den Fehler vermutest. Danach siehst du die Regeln zur Auswahl.</p>');
-  const dig=/^\d/.test(P.waves[0]);
-  $('#view').innerHTML='<p class="kick">'+(hard?'Fehler finden · Schwer':'Fehler finden · Leicht')+'</p>'+ffChip(P)+'<p class="task fftask">'+FFTASK+'</p><div class="chart ffc">'+drawS(R,pts(fb),null,null,{H:ph?(LSU?250:280):0,cw,hl})+
-   (fb?'':'<p class="ffhint" aria-hidden="true">'+(dig?'Tipp auf eine Zahl wählt die Welle':'Tipp auf einen Buchstaben wählt die Welle')+'</p>')+'</div>'+w1+w2+
+  $('#view').innerHTML='<p class="kick">'+(hard?'Fehler finden · Schwer':'Fehler finden · Leicht')+'</p>'+ffChip(P)+'<p class="task fftask">'+FFTASK(hard)+'</p><div class="chart ffc">'+drawS(R,pts(fb),null,null,{H:ph?(LSU?250:280):0,cw,hl})+
+   '</div>'+w1+w2+
    (fb?'<div class="dock"></div>':'<div class="dock"><button class="p" id="go"></button><button id="dk">'+(MT?'Überspringen':'Ich weiß nicht')+'</button></div>')+'<div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
   {const sv=$('#view .chart svg'),rw=sv&&sv.getBoundingClientRect().width;if(rw&&Math.abs(rw-cw)>3&&!m.cw){m.cw=rw;return render(fb)}}
   if(fb)return;
@@ -307,6 +307,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
    ta.oninput=upd;ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(canGo())goHard()}};
    if(matchMedia('(pointer:coarse)').matches){ta.onfocus=()=>ffTyping(true);ta.onblur=()=>setTimeout(()=>{if(document.activeElement!==ta)ffTyping(false)},150)}
    $('#fftgo').onpointerdown=e=>e.preventDefault(); // Tastatur bleibt offen, bis ausgewertet ist
+   $('#dk2').onclick=()=>{ta.blur();$('#dk').click()}; // „Überspringen“ auch beim Tippen (18.12.2026, Lenny)
    $('#fftgo').onclick=()=>{if(canGo())goHard()};go.onclick=()=>canGo()?goHard():step();return}
   go.onclick=()=>{if(!canGo())return step();pathMark('find');const wOk=inv.includes(m.w),rOk=m.r===id,ok=wOk&&rOk;
    if(ok){st.streak++;st.pts+=10;exSolved(P.key,0)}else st.streak=0;stats();lsF(ok?'e':'f');
