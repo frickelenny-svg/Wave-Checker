@@ -2330,5 +2330,17 @@
  "Deine Zählung passt zu {0}, generiert wurde {1}.": "Deine Zählung passt zu {0}, generiert wurde {1}.",
  "Muster richtig bestimmt: {0}": "Muster richtig bestimmt: {0}",
  "Muster leider falsch: {0} passt nicht, generiert wurde {1}.": "Muster leider falsch: {0} passt nicht, generiert wurde {1}.",
- "Muster richtig bestimmt: {0} · Bonus +10 Punkte": "Muster richtig bestimmt: {0} · Bonus +10 Punkte"
+ "Muster richtig bestimmt: {0} · Bonus +10 Punkte": "Muster richtig bestimmt: {0} · Bonus +10 Punkte",
+ "Dieses Gerät wird nicht mehr gezählt.": "Dieses Gerät wird nicht mehr gezählt.",
+ "Dieses Gerät wird wieder gezählt, wenn du nicht angemeldet bist.": "Dieses Gerät wird wieder gezählt, wenn du nicht angemeldet bist.",
+ "am {0}": "am {0}",
+ "{0} Tage bis {1}": "{0} Tage bis {1}",
+ "Datum": "Datum",
+ "Heute": "Heute",
+ "Dieses Gerät nicht zählen": "Dieses Gerät nicht zählen",
+ "Dein Admin-Konto zählt nie mit. Dieser Schalter gilt für dieses Gerät, wenn du nicht angemeldet bist; beim Anmelden als Admin geht er von selbst an.": "Dein Admin-Konto zählt nie mit. Dieser Schalter gilt für dieses Gerät, wenn du nicht angemeldet bist; beim Anmelden als Admin geht er von selbst an.",
+ "Rückwirkend entfernt am {0}: {1} Tageseinträge von dir ({2} Geräte), {3} Beiträge, {4} Kommentare, {5} Prognosen.": "Rückwirkend entfernt am {0}: {1} Tageseinträge von dir ({2} Geräte), {3} Beiträge, {4} Kommentare, {5} Prognosen.",
+ "Runden und geprüfte Charts aus der Zeit davor lassen sich keinem Konto zuordnen und bleiben.": "Runden und geprüfte Charts aus der Zeit davor lassen sich keinem Konto zuordnen und bleiben.",
+ "Letzte 14 Tage": "Letzte 14 Tage",
+ "Runden je Modus und aktive Nutzer pro Tag (deutsche Zeit).": "Runden je Modus und aktive Nutzer pro Tag (deutsche Zeit)."
 }

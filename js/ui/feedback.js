@@ -17,7 +17,7 @@ let FB=null,FBREG=null,FBLOAD=null; // FB: laufende Runde {m,a,s,tut}; FBREG: ih
 function fbRound(mode,a,noSeed){let s=null;
  if(!noSeed){s=FBLOAD&&FBLOAD.s||fbSeedNew();if(FBLOAD)FBLOAD.s=null;FBA=fbHash('wave-checker '+s)}
  FB={m:mode,a:a||{},s,tut:document.body.classList.contains('tut-on')};FBREG=null;
- if(mode!=='own'&&mode!=='quiz')nsHit('r:'+mode.replace('-schwer',''))} // Nutzungsstatistik: Runden je Modus (05.12.2026, js/community/erfassung.js)
+ if(mode!=='own'&&mode!=='quiz'&&!(typeof EWM==='object'&&EWM.on&&EWM.i>=0))nsHit('r:'+mode.replace('-schwer',''))} // Nutzungsstatistik: Runden je Modus (05.12.2026, js/community/erfassung.js); im EW-Marathon zählt ewmPlay (18.12.2026)
 function fbReg(o){FBREG={dir:typeof FLIP==='boolean'?(FLIP?'abwärts':'aufwärts'):null,...o}} // FLIP: Richtung aus makeRound (sonst o.dir)
 const FBN={count:'Chart durchzählen',find:'Fehler finden · Leicht','find-schwer':'Fehler finden · Schwer',recog:'Muster erkennen · Normal',
  'recog-schwer':'Muster erkennen · Schwer',daily:'Tagesaufgabe',sub:'Subwellen zählen',blitz:'Blitz-Erkennen',progn:'Wie geht es weiter? · Leicht',

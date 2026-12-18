@@ -2385,6 +2385,7 @@ grant execute on function public.fc_mine(text), public.fc_private_delete(bigint)
 -- · stat_count: Zähler je Tag ohne Personenbezug (Runden je Modus r:…, geprüfte Charts, neue Konten, Beiträge, Kommentare, Prognosen).
 -- · Schreiben nur über stat_ping (Browser) und die Trigger; lesen nur der Admin (RLS und admin_stats). „Gerade online“ = Realtime Presence, speichert nichts.
 -- · Tag = Kalendertag in Deutschland (Europe/Berlin).
+-- · Admin zählt nie (18.12.2026): Admin-Konto, Geräte mit „Dieses Gerät nicht zählen“ (stat_skip) und Gast-Anmeldungen darauf; einmaliges Aufräumen _stat_cleanup.
 -- =====================================================================================================================
 create table if not exists public.stat_active (
   day    date not null,
@@ -2417,8 +2418,11 @@ create policy stat_count_read on public.stat_count for select using (public.is_a
 drop policy if exists stat_daily_read on public.stat_daily;
 create policy stat_daily_read on public.stat_daily for select using (public.is_admin());
 
+-- Tag zu einem Zeitpunkt nach deutscher Zeit (Wechsel um Mitternacht Europe/Berlin, Sommer- und Winterzeit); _stat_day = heute
+create or replace function public._stat_day_at(p_t timestamptz) returns date
+language sql immutable as $$ select (p_t at time zone 'Europe/Berlin')::date $$;
 create or replace function public._stat_day() returns date
-language sql stable as $$ select (now() at time zone 'Europe/Berlin')::date $$;
+language sql stable as $$ select public._stat_day_at(now()) $$;
 
 create or replace function public._stat_add(p_k text, p_n int) returns void
 language sql security definer set search_path = public as $$
@@ -2426,9 +2430,45 @@ language sql security definer set search_path = public as $$
   on conflict (day, k) do update set n = public.stat_count.n + excluded.n
 $$;
 
+-- Admin nicht mitzählen (18.12.2026, Lenny). stat_skip = Geräte des Admins ('dev', Geräte-Kennung aus waveChecker.statDev) und Gast-Anmeldungen
+-- (anonyme Supabase-Nutzer) auf diesen Geräten ('uid', z. B. für Gast-Läufe im EW-Marathon). Nur Daten des Admins selbst, nie anderer Nutzer.
+-- Ein Gerät kommt hierher, wenn der Browser „Dieses Gerät nicht zählen“ gesetzt hat (automatisch beim ersten Anmelden als Admin, js/community/erfassung.js)
+-- bzw. beim einmaligen Aufräumen (_stat_cleanup: Geräte, auf denen das Admin-Konto schon aktiv war).
+create table if not exists public.stat_skip (
+  id   text primary key,
+  kind text not null check (kind in ('dev', 'uid')),
+  at   timestamptz not null default now()
+);
+alter table public.stat_skip enable row level security;
+revoke all on public.stat_skip from anon, authenticated;
+-- Ergebnis des einmaligen Aufräumens (eine Zeile), angezeigt auf der Seite „Statistik“
+create table if not exists public.stat_cleanup (
+  id int primary key default 1 check (id = 1), at timestamptz not null default now(),
+  devs int not null default 0, rows int not null default 0, post int not null default 0, comment int not null default 0, fc int not null default 0
+);
+alter table public.stat_cleanup enable row level security;
+revoke all on public.stat_cleanup from anon, authenticated;
+-- Zeitpunkt, ab dem die Trigger den Admin auslassen (erstes Einspielen dieses Stands): ältere Beiträge usw. des Admins zieht _stat_cleanup ab
+alter table public.stat_cleanup add column if not exists since timestamptz;
+create table if not exists public.stat_meta (k text primary key, t timestamptz not null default now());
+alter table public.stat_meta enable row level security;
+revoke all on public.stat_meta from anon, authenticated;
+insert into public.stat_meta (k) values ('admin_aus') on conflict (k) do nothing;
+
+-- zählt dieser Nutzer nicht? Admin-Konto oder Gast-Anmeldung auf einem Admin-Gerät
+create or replace function public._stat_nostat(p_uid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select p_uid is not null and (coalesce((select p.is_admin from public.profiles p where p.id = p_uid), false)
+    or exists (select 1 from public.stat_skip s where s.kind = 'uid' and s.id = p_uid::text))
+$$;
+
 -- Aus dem Browser: „aktiv“ (einmal pro Tag und Gerät; ein späterer Aufruf mit Anmeldung ergänzt das Konto) und gesammelte Zähler.
 -- p_hits = {"r:count": 2, "chart": 1}; nur bekannte Schlüssel, je Schlüssel höchstens 200 pro Aufruf. Nie stable (schreibt).
-create or replace function public.stat_ping(p_dev text, p_typ text, p_hits jsonb default null) returns void
+-- Seit 18.12.2026: Antwort {skip, adm, dev}. Nichts gezählt wird für das Admin-Konto (adm) und, solange kein anderes Konto angemeldet ist, für
+-- Admin-Geräte (dev) bzw. Gast-Anmeldungen darauf. p_off = Browser hat „Dieses Gerät nicht zählen“: Gerät (und Gast-Anmeldung) merken und seine
+-- Gast-Einträge löschen. Ein anderes, normales Konto auf so einem Gerät zählt weiter.
+drop function if exists public.stat_ping(text, text, jsonb);
+create or replace function public.stat_ping(p_dev text, p_typ text, p_hits jsonb default null, p_off boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   u uuid := auth.uid();
@@ -2438,33 +2478,63 @@ begin
   if p_dev is null or p_dev !~ '^[a-z0-9-]{8,40}$' then raise exception 'bad_dev'; end if;
   if p_typ is null or p_typ not in ('h','t','p') then raise exception 'bad_typ'; end if;
   if u is not null then select not coalesce(x.is_anonymous, true) into a from auth.users x where x.id = u; a := coalesce(a, false); end if;
+  if u is not null and coalesce((select p.is_admin from public.profiles p where p.id = u), false) then
+    -- Admin mit Vermerk „nicht zählen“: Gerät merken, damit es auch nach dem Abmelden nicht zählt
+    if coalesce(p_off, false) then
+      insert into public.stat_skip (id, kind) values (p_dev, 'dev') on conflict (id) do nothing;
+      delete from public.stat_active where dev = p_dev and not konto;
+    end if;
+    return jsonb_build_object('skip', true, 'adm', true);
+  end if;
+  if not a then
+    if coalesce(p_off, false) then
+      insert into public.stat_skip (id, kind) values (p_dev, 'dev') on conflict (id) do nothing;
+      if u is not null then insert into public.stat_skip (id, kind) values (u::text, 'uid') on conflict (id) do nothing; end if;
+      delete from public.stat_active where dev = p_dev and not konto;
+      return jsonb_build_object('skip', true, 'dev', true);
+    end if;
+    if exists (select 1 from public.stat_skip s where (s.kind = 'dev' and s.id = p_dev) or (u is not null and s.kind = 'uid' and s.id = u::text)) then
+      return jsonb_build_object('skip', true, 'dev', true);
+    end if;
+  end if;
   insert into public.stat_active (day, dev, acct, konto, typ) values (public._stat_day(), p_dev, case when a then u end, a, p_typ)
   on conflict (day, dev) do update set acct = coalesce(excluded.acct, public.stat_active.acct),
     konto = public.stat_active.konto or excluded.konto, typ = excluded.typ;
   if p_hits is not null and jsonb_typeof(p_hits) = 'object' then
     for k, v in select * from jsonb_each(p_hits) loop
       i := i + 1; exit when i > 30;
-      continue when k !~ '^(chart|r:(count|find|recog|daily|sub|blitz|progn|quiz))$' or jsonb_typeof(v) <> 'number';
+      continue when k !~ '^(chart|r:(count|find|recog|daily|sub|blitz|progn|quiz|marathon))$' or jsonb_typeof(v) <> 'number';
       n := least(greatest(floor((v #>> '{}')::numeric)::int, 0), 200);
       if n > 0 then perform public._stat_add(k, n); end if;
     end loop;
   end if;
+  return jsonb_build_object('skip', false);
 end $$;
 
--- Zähler aus der Datenbank: neue Konten, Beiträge, Kommentare, Prognosen (nur die Anzahl, ohne Bezug zur Person)
+-- Schalter „Dieses Gerät nicht zählen“ ausschalten (nur Admin): Gerät wieder zählen, wenn niemand angemeldet ist
+create or replace function public.stat_skip_off(p_dev text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._admin();
+  delete from public.stat_skip where kind = 'dev' and id = p_dev;
+end $$;
+
+-- Zähler aus der Datenbank: neue Konten, Beiträge, Kommentare, Prognosen (nur die Anzahl, ohne Bezug zur Person).
+-- tg_argv[1] = Spalte mit dem Verfasser; Admin bzw. Gast-Anmeldung auf einem Admin-Gerät zählt nicht (18.12.2026).
 create or replace function public._stat_trg() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  if tg_nargs > 1 and public._stat_nostat((to_jsonb(new) ->> tg_argv[1])::uuid) then return null; end if;
   perform public._stat_add(tg_argv[0], 1);
   return null;
 exception when others then return null; -- die Statistik hält das Schreiben nie auf
 end $$;
 drop trigger if exists stat_post on public.posts;
-create trigger stat_post after insert on public.posts for each row execute function public._stat_trg('post');
+create trigger stat_post after insert on public.posts for each row execute function public._stat_trg('post', 'author_id');
 drop trigger if exists stat_comment on public.comments;
-create trigger stat_comment after insert on public.comments for each row execute function public._stat_trg('comment');
+create trigger stat_comment after insert on public.comments for each row execute function public._stat_trg('comment', 'author_id');
 drop trigger if exists stat_fc on public.forecasts;
-create trigger stat_fc after insert on public.forecasts for each row execute function public._stat_trg('fc');
+create trigger stat_fc after insert on public.forecasts for each row execute function public._stat_trg('fc', 'user_id');
 drop trigger if exists stat_konto on public.profiles;
 create trigger stat_konto after insert on public.profiles for each row when (not new.is_anon) execute function public._stat_trg('konto');
 drop trigger if exists stat_konto_up on public.profiles;
@@ -2486,38 +2556,78 @@ begin
   return n;
 end $$;
 
--- Alles für die Seite „Statistik“ (nur Admin). Nie stable: _admin() schreibt (Profil) und stat_rollup löscht.
-create or replace function public.admin_stats() returns jsonb
+-- Einmal rückwirkend (18.12.2026): alles entfernen, was sich dem Admin-Konto zuordnen lässt. Läuft beim ersten Öffnen der Statistik nach dem
+-- Einspielen (sobald es einen Admin gibt), Ergebnis in stat_cleanup. Entfernt: Tageseinträge des Admin-Kontos und die Gast-Einträge seiner Geräte
+-- (Geräte, auf denen das Konto aktiv war, kommen nach stat_skip), Beiträge, Kommentare und Prognosen des Admins aus den Tageszählern.
+-- Nicht zuzuordnen (bleiben): Runden je Modus und geprüfte Charts (Zähler ohne Bezug zur Person), Gast-Beiträge, Marathon-Gast-Läufe.
+create or replace function public._stat_cleanup() returns void
+language plpgsql security definer set search_path = public as $$
+declare nd int := 0; nr int := 0; np int := 0; nc int := 0; nf int := 0;
+  t0 timestamptz := coalesce((select t from public.stat_meta where k = 'admin_aus'), now());
+begin
+  if exists (select 1 from public.stat_cleanup) or not exists (select 1 from public.profiles where is_admin) then return; end if;
+  with x as (insert into public.stat_skip (id, kind)
+             select distinct s.dev, 'dev' from public.stat_active s join public.profiles p on p.id = s.acct where p.is_admin
+             on conflict (id) do nothing returning 1) select count(*) into nd from x;
+  with x as (delete from public.stat_active s
+             where s.acct in (select id from public.profiles where is_admin)
+                or (not s.konto and s.dev in (select id from public.stat_skip where kind = 'dev')) returning 1) select count(*) into nr from x;
+  select coalesce(sum(least(a.n, c.n)), 0) into np from (select (x.created_at at time zone 'Europe/Berlin')::date d, count(*)::int n from public.posts x join public.profiles p on p.id = x.author_id where p.is_admin and x.created_at < t0 group by 1) a join public.stat_count c on c.day = a.d and c.k = 'post';
+  update public.stat_count c set n = greatest(c.n - a.n, 0) from (select (x.created_at at time zone 'Europe/Berlin')::date d, count(*)::int n from public.posts x join public.profiles p on p.id = x.author_id where p.is_admin and x.created_at < t0 group by 1) a where c.day = a.d and c.k = 'post';
+  select coalesce(sum(least(a.n, c.n)), 0) into nc from (select (x.created_at at time zone 'Europe/Berlin')::date d, count(*)::int n from public.comments x join public.profiles p on p.id = x.author_id where p.is_admin and x.created_at < t0 group by 1) a join public.stat_count c on c.day = a.d and c.k = 'comment';
+  update public.stat_count c set n = greatest(c.n - a.n, 0) from (select (x.created_at at time zone 'Europe/Berlin')::date d, count(*)::int n from public.comments x join public.profiles p on p.id = x.author_id where p.is_admin and x.created_at < t0 group by 1) a where c.day = a.d and c.k = 'comment';
+  select coalesce(sum(least(a.n, c.n)), 0) into nf from (select (x.created_at at time zone 'Europe/Berlin')::date d, count(*)::int n from public.forecasts x join public.profiles p on p.id = x.user_id where p.is_admin and x.created_at < t0 group by 1) a join public.stat_count c on c.day = a.d and c.k = 'fc';
+  update public.stat_count c set n = greatest(c.n - a.n, 0) from (select (x.created_at at time zone 'Europe/Berlin')::date d, count(*)::int n from public.forecasts x join public.profiles p on p.id = x.user_id where p.is_admin and x.created_at < t0 group by 1) a where c.day = a.d and c.k = 'fc';
+  insert into public.stat_cleanup (id, devs, rows, post, comment, fc, since) values (1, nd, nr, np, nc, nf, t0);
+end $$;
+
+-- gezählte Tageseinträge: ohne Admin-Konto und ohne Gast-Einträge von Admin-Geräten (auch Einträge von vor dem Markieren)
+create or replace function public._stat_act() returns setof public.stat_active
+language sql stable security definer set search_path = public as $$
+  select s.* from public.stat_active s
+  where not (s.acct is not null and coalesce((select p.is_admin from public.profiles p where p.id = s.acct), false))
+    and not (not s.konto and exists (select 1 from public.stat_skip k where k.kind = 'dev' and k.id = s.dev))
+$$;
+
+-- Alles für die Seite „Statistik“ (nur Admin). Nie stable: _admin() schreibt (Profil), stat_rollup löscht, _stat_cleanup räumt einmal auf.
+-- p_day (18.12.2026) = gewählter Tag für Runden je Modus und Geräte (Tag, 7 und 30 Tage bis einschließlich p_day; höchstens 89 Tage zurück).
+-- days = 90 Tage bis heute mit aktiven Nutzern (n, a angemeldet, g Gäste) und Runden je Modus (r). Admin-Konto und Admin-Geräte zählen nie.
+drop function if exists public.admin_stats();
+create or replace function public.admin_stats(p_day date default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   d date := public._stat_day();
-  per jsonb; days jsonb; rounds jsonb; devs jsonb; weeks jsonb;
+  sel date := least(greatest(coalesce(p_day, d), d - 89), d);
+  per jsonb; days jsonb; rounds jsonb; devs jsonb; weeks jsonb; cl jsonb;
 begin
   perform public._admin();
   perform public.stat_rollup();
+  perform public._stat_cleanup();
   -- Aktive: gesamt (Personen = Konto bzw. Gerät), davon angemeldet / Gäste (Gast = Gerät ohne Anmeldung an diesem Zeitraum)
   select jsonb_object_agg(x.k, x.v) into per from (
     select z.k, jsonb_build_object('all', count(distinct coalesce(s.acct::text, s.dev)),
       'acct', count(distinct coalesce(s.acct::text, s.dev)) filter (where s.konto),
       'guest', count(distinct s.dev) filter (where not s.konto)) v
     from (values ('d1', 1), ('d7', 7), ('d30', 30)) z(k, n)
-    left join public.stat_active s on s.day > d - z.n and s.day <= d
+    left join public._stat_act() s on s.day > d - z.n and s.day <= d
     group by z.k) x;
-  -- täglich aktive Nutzer der letzten 90 Tage (ältere aus stat_daily)
-  select coalesce(jsonb_agg(jsonb_build_object('d', g.day, 'n', coalesce(a.n, sd.users, 0), 'a', coalesce(a.a, sd.accts, 0), 'g', coalesce(a.g, sd.guests, 0)) order by g.day), '[]')
+  -- je Tag der letzten 90 Tage: aktive Nutzer (ältere aus stat_daily) und Runden je Modus
+  select coalesce(jsonb_agg(jsonb_build_object('d', g.day, 'n', coalesce(a.n, sd.users, 0), 'a', coalesce(a.a, sd.accts, 0), 'g', coalesce(a.g, sd.guests, 0),
+      'r', coalesce(r.r, '{}'::jsonb)) order by g.day), '[]')
     into days
   from generate_series(d - 89, d, interval '1 day') g0(t)
   cross join lateral (select g0.t::date as day) g
   left join (select day, count(distinct coalesce(acct::text, dev)) n, count(distinct coalesce(acct::text, dev)) filter (where konto) a,
-               count(*) filter (where not konto) g from public.stat_active group by day) a on a.day = g.day
+               count(*) filter (where not konto) g from public._stat_act() group by day) a on a.day = g.day
+  left join (select day, jsonb_object_agg(substr(k, 3), n) r from public.stat_count where k like 'r:%' and n > 0 group by day) r on r.day = g.day
   left join public.stat_daily sd on sd.day = g.day;
-  -- Runden je Modus und Gerätetypen (Geräte je Typ) für 7 und 30 Tage
-  select jsonb_build_object('d7', coalesce((select jsonb_object_agg(substr(k, 3), s) from (select k, sum(n) s from public.stat_count where k like 'r:%' and day > d - 7 group by k) q), '{}'),
-                            'd30', coalesce((select jsonb_object_agg(substr(k, 3), s) from (select k, sum(n) s from public.stat_count where k like 'r:%' and day > d - 30 group by k) q), '{}'))
-    into rounds;
-  select jsonb_build_object('d7', coalesce((select jsonb_object_agg(typ, c) from (select typ, count(distinct dev) c from public.stat_active where day > d - 7 group by typ) q), '{}'),
-                            'd30', coalesce((select jsonb_object_agg(typ, c) from (select typ, count(distinct dev) c from public.stat_active where day > d - 30 group by typ) q), '{}'))
-    into devs;
+  -- Runden je Modus und Gerätetypen (Geräte je Typ) für den gewählten Tag, 7 und 30 Tage bis dahin
+  select jsonb_object_agg(z.k, coalesce((select jsonb_object_agg(substr(c.k, 3), c.s) from (select k, sum(n) s from public.stat_count
+           where k like 'r:%' and day > sel - z.n and day <= sel group by k) c), '{}')),
+         jsonb_object_agg(z.k, coalesce((select jsonb_object_agg(c.typ, c.c) from (select typ, count(distinct dev) c from public._stat_act()
+           where day > sel - z.n and day <= sel group by typ) c), '{}'))
+    into rounds, devs
+  from (values ('d1', 1), ('d7', 7), ('d30', 30)) z(k, n);
   -- je Woche (Montag) der letzten 12 Wochen: neue Konten, Beiträge, Kommentare, Prognosen, geprüfte Charts
   select coalesce(jsonb_agg(jsonb_build_object('w', w.wk, 'konto', coalesce(c.konto, 0), 'post', coalesce(c.post, 0), 'comment', coalesce(c.comment, 0),
       'fc', coalesce(c.fc, 0), 'chart', coalesce(c.chart, 0)) order by w.wk desc), '[]') into weeks
@@ -2525,14 +2635,15 @@ begin
   left join (select date_trunc('week', day::timestamp)::date wk, sum(n) filter (where k = 'konto') konto, sum(n) filter (where k = 'post') post,
                sum(n) filter (where k = 'comment') comment, sum(n) filter (where k = 'fc') fc, sum(n) filter (where k = 'chart') chart
              from public.stat_count group by 1) c on c.wk = w.wk;
-  return jsonb_build_object('today', d, 'active', per, 'days', days, 'rounds', rounds, 'devices', devs, 'weeks', weeks);
+  select to_jsonb(c) - 'id' into cl from public.stat_cleanup c where c.id = 1;
+  return jsonb_build_object('today', d, 'day', sel, 'active', per, 'days', days, 'rounds', rounds, 'devices', devs, 'weeks', weeks, 'clean', cl);
 end $$;
 
-revoke all on function public._stat_day(), public._stat_add(text, int), public._stat_trg(), public.stat_rollup(), public.stat_ping(text, text, jsonb),
-  public.admin_stats() from public, anon, authenticated;
-grant execute on function public._stat_day() to anon, authenticated;
-grant execute on function public.stat_ping(text, text, jsonb) to anon, authenticated;
-grant execute on function public.admin_stats() to authenticated;
+revoke all on function public._stat_day(), public._stat_add(text, int), public._stat_trg(), public.stat_rollup(), public.stat_ping(text, text, jsonb, boolean),
+  public.admin_stats(date), public._stat_nostat(uuid), public._stat_cleanup(), public._stat_act(), public.stat_skip_off(text) from public, anon, authenticated;
+grant execute on function public._stat_day(), public._stat_day_at(timestamptz) to anon, authenticated;
+grant execute on function public.stat_ping(text, text, jsonb, boolean) to anon, authenticated;
+grant execute on function public.admin_stats(date), public.stat_skip_off(text) to authenticated;
 
 do $$ begin
   perform cron.schedule('statistik-verdichten', '40 2 * * *', 'select public.stat_rollup()');
@@ -3089,7 +3200,7 @@ $$;
 
 -- ---- Anonyme Zähler je Woche für die Admin-Seite „Statistik“ (11.12.2026, Lenny): nur Woche, Gast ja/nein, Art und Anzahl (bei beendeten
 -- Läufen und Eintragungen zusätzlich die Summe der Punkte für den Durchschnitt). Keine Kennung, keine IP, kein Bezug zum Lauf; bleiben nach dem Löschen
--- eines Kontos stehen. Läufe von Admin-Konten zählen nicht (Gast-Läufe eines Admins sind nicht erkennbar).
+-- eines Kontos stehen. Läufe von Admin-Konten zählen nicht, seit 18.12.2026 auch keine Gast-Läufe auf Admin-Geräten (_stat_nostat, stat_skip).
 -- k: start = gestartet, e1–e4 = Etappe abgeschlossen, done = komplett beendet, quit = vorzeitig beendet, claim = Gast hat sich danach angemeldet und eingetragen
 create table if not exists public.marathon_stats (
   week  text not null check (week ~ '^\d{4}-W\d{2}$'),
@@ -3136,7 +3247,7 @@ begin
   elsif exists (select 1 from public.marathon_runs where user_id = p_uid and week = p_week)
      or exists (select 1 from public.marathon_results where user_id = p_uid and week = p_week) then raise exception 'mt_used'; end if;
   insert into public.marathon_runs (week, user_id, guest) values (p_week, p_uid, coalesce(p_guest, false)) returning * into r;
-  if not public._mt_adm(p_uid) then perform public._mt_stat(r.week, r.guest, 'start'); end if; -- anonymer Zähler (11.12.2026)
+  if not public._stat_nostat(p_uid) then perform public._mt_stat(r.week, r.guest, 'start'); end if; -- anonymer Zähler (11.12.2026)
   return to_jsonb(r);
 end $$;
 -- Ergebnis eintragen: hat das Konto schon eins in dieser Woche, zählt das zuerst beendete
@@ -3157,7 +3268,7 @@ begin
   where id = p_id and state = 'run' returning * into r;
   if not found then raise exception 'mt_closed'; end if;
   -- anonyme Zähler (11.12.2026): jede neu abgeschlossene Etappe, am Ende komplett bzw. vorzeitig mit Punkten
-  if not public._mt_adm(r.user_id) then
+  if not public._stat_nostat(r.user_id) then
     for s in (coalesce(o, 0) + 1) .. least(r.stage, 4) loop perform public._mt_stat(r.week, r.guest, 'e' || s); end loop;
     if r.state <> 'run' then perform public._mt_stat(r.week, r.guest, r.state, r.points); end if;
   end if;
@@ -3177,7 +3288,7 @@ begin
   update public.marathon_runs set claimed_by = p_uid where id = r.id;
   perform public._mt_result(r.week, p_uid, r.id, r.points, r.time_ms, r.finished_at);
   -- anonymer Zähler (11.12.2026): nur beim ersten Eintragen und nur, wenn dieser Lauf jetzt das Ergebnis des Kontos ist (hat das Konto schon ein früheres, zählt es nicht)
-  if r.claimed_by is null and not public._mt_adm(p_uid) and exists (select 1 from public.marathon_results m where m.week = r.week and m.user_id = p_uid and m.run_id = r.id)
+  if r.claimed_by is null and not public._stat_nostat(p_uid) and exists (select 1 from public.marathon_results m where m.week = r.week and m.user_id = p_uid and m.run_id = r.id)
   then perform public._mt_stat(r.week, true, 'claim', r.points); end if;
   return (select to_jsonb(m) from public.marathon_results m where m.week = r.week and m.user_id = p_uid);
 end $$;

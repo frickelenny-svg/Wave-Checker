@@ -549,7 +549,24 @@ davon angemeldet/Gäste), Balken Runden je Modus und Geräte je Typ (Anteil der 
 Kommentare, Prognosen, geprüfte Charts. Darunter seit 11.12.2026 „Marathon diese Woche“ (Gäste/Angemeldet: gestartet, Etappe 1–4 abgeschlossen, beendet komplett/
 vorzeitig, danach angemeldet und eingetragen, Ø Punkte der beendeten Läufe) und „Marathon: Vorwochen“ (je Woche zwei Zeilen); Daten `admin_marathon_stats`, siehe docs/marathon.md.
 
+**Runden pro Tag** (seit 18.12.2026, Lenny): „Runden je Modus“ und „Geräte“ mit Umschalter Tag · Woche · 30 Tage und Datum (Standard heute, höchstens 90 Tage zurück;
+`admin_stats(p_day)`, Zeiträume enden am gewählten Tag, Schlüssel `rounds`/`devices` je `d1`/`d7`/`d30`). Darunter „Letzte 14 Tage“ bis zum gewählten Tag: Runden gesamt
+(kleiner Balken) und je Modus samt EW-Marathon und Tagesaufgabe, aktive angemeldet/Gäste (`days[]` = {d, n, a, g, r}). Tage immer nach deutscher Zeit (`_stat_day_at`,
+im Browser `nsToday` mit `Europe/Berlin`). Runden im Marathon zählen seit 18.12.2026 einmal je Runde als `r:marathon` (`ewmPlay`), nicht mehr als Runde des Modus (`fbRound`).
+
+**Admin zählt nicht** (seit 18.12.2026, Lenny):
+- Admin-Konto: `stat_ping` zählt nichts (Antwort `{skip, adm}`), Trigger (Beiträge, Kommentare, Prognosen) und Marathon-Zähler lassen es aus (`_stat_nostat`).
+- Geräte: Vermerk `waveChecker.statOff` im Browser ('1' nicht zählen, '0' von Hand wieder an, fehlt = zählen). Automatisch '1' beim Anmelden als Admin (`cmMeSave`) bzw. wenn
+  der Server das Gerät kennt; bleibt nach dem Abmelden. Mit '1' schickt `stat_ping` `p_off`: der Server merkt Gerät und Gast-Anmeldung in `stat_skip` (nur Geräte-Kennung bzw.
+  anonyme ID, keine neuen Daten), zählt nichts und löscht frühere Gast-Zeilen dieses Geräts. Vor einem Marathon-Start und vor dem Gast-Schreiben meldet `nsOffReg` die
+  Gast-Anmeldung. „Gerade online“ meldet so ein Gerät nicht an. Ein anderes, normales Konto auf dem Gerät zählt weiter.
+- Schalter „Dieses Gerät nicht zählen“ oben auf der Seite (`nsOffToggle`; aus = `stat_skip_off`).
+- Einmaliges Aufräumen beim ersten Öffnen nach dem Einspielen (`_stat_cleanup`, Ergebnis in `stat_cleanup`, auf der Seite „Rückwirkend entfernt …“): Zeilen des Admin-Kontos,
+  Geräte, auf denen der Admin angemeldet war (samt deren Gast-Zeilen), Beiträge/Kommentare/Prognosen des Admins aus `stat_count`. Runden- und Chart-Zähler von früher und
+  frühere Marathon-Gast-Läufe lassen sich keinem Konto zuordnen und bleiben. `admin_stats` blendet Admin-Zeilen zusätzlich beim Lesen aus (`_stat_act`).
+
 **Rechte:** RLS an, Lese-Regel nur `is_admin()`, keine Schreib-Regeln; geschrieben wird nur über `stat_ping` und die Trigger. `admin_stats` prüft `_admin()` (deshalb nicht `stable`).
+`stat_skip`, `stat_cleanup`, `stat_meta` ohne Lese-Regeln (nur Funktionen).
 
 **Datenschutzerklärung:** Abschnitt 4 „Speicherung auf deinem Gerät“, Absatz „anonyme Nutzungsstatistik“ (Text 1:1 von Lenny, 05.12.2026).
 

@@ -865,6 +865,13 @@ button.fcopt:not(.on):active,button.fcsugi:active{background:var(--accent-soft);
 .nstw{overflow-x:auto;margin:8px -4px 0;padding:0 4px}.nstab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .nstab th,.nstab td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line-soft);white-space:nowrap}.nstab th:first-child{text-align:left}.nstab thead th{font-size:12.5px;color:var(--muted);font-weight:700;white-space:normal;vertical-align:bottom}
 .nsmtw td.nsmta{text-align:left;color:var(--muted);font-size:13px}.nsmtw th[rowspan]{vertical-align:top}.nsmtw tr[data-s="a"] td{border-bottom-color:var(--line)} /* Marathon-Zähler (11.12.2026) */
+/* Runden pro Tag, Schalter „Dieses Gerät nicht zählen“ (18.12.2026, Lenny) */
+.nsoff{padding:6px}.nsoff .pssw{background:transparent}.nsoff .pssw>span{display:flex;flex-direction:column;gap:3px}.nsoff .pssw b{color:var(--text);font-size:15px}.nsoff .pssw .cmsmall{color:var(--muted)}.nsoff .nsnote{padding:4px 12px 8px}
+.nsdayr{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:2px 0 6px}.nsdayr label{font-size:14px;font-weight:700}
+.nsdayr input{width:auto;max-width:100%;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:15px}
+.nsdayr .pill{min-height:40px;margin:0}.nscap{font-size:13.5px;flex-basis:100%}
+.nsdays td.nsdt span{display:inline-flex;align-items:center;gap:6px}.nsdays td.nsdt i{display:inline-block;height:10px;border-radius:3px;background:var(--accent)}
+.nsdays tr.on th,.nsdays tr.on td{background:var(--accent-soft)}
 /* Startseite PC/iPad (05.12.2026, Lenny, Screenshot MacBook): Fußzeile überlappte die Community-Insel (wurde mit negativem Rand zwischen die Inseln
    gezogen), die unteren Inseln wirkten bei geringer Fensterhöhe abgeschnitten (offen nach unten, bündig mit dem Fensterrand). Jetzt: untere Inseln
    rundum geschlossen mit Abstand nach unten, Fußzeile mittig unter dem Inselbereich; die Startfläche ist so hoch, dass bei großen Fenstern auch die

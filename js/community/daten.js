@@ -155,7 +155,7 @@ async function cmAuth(){const s=await cmSession();if(s)return s;const sb=await c
  const r=await sb.auth.signInAnonymously(tk?{options:{captchaToken:tk}}:undefined);if(r.error)throw new Error(r.error.message);return r.data.session}
 
 // Beitrag (post_create) bzw. Kommentar (comment_create) schreiben. Gäste: über die Edge Function mit Turnstile-Token, Konten direkt.
-async function cmWrite(what,args){const s=await cmAuth();
+async function cmWrite(what,args){const s=await cmAuth();await nsOffReg(); // Gast-Beitrag auf einem Admin-Gerät zählt nicht (18.12.2026)
  if(!(s.user&&s.user.is_anonymous)||!CM_CFG.turnstile)return cmRpc(what+'_create',args);
  const tk=await cmCaptcha(),sb=await cmSb();let r;
  try{r=await sb.functions.invoke(CM_CFG.fn,{body:{action:what,args,token:tk}})}catch(e){throw new Error('network')}

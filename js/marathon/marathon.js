@@ -20,7 +20,7 @@ const ewmPer=e=>e.m==='blitz'?t('bis zu {0} Punkte',MT_CFG.pkt[e.m]):t('{0} Punk
 const ewmDur=ms=>{const s=Math.round((ms||0)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
 // ---- Server
-async function ewmApi(action,x){await cmAuth();const sb=await cmSb();let r;
+async function ewmApi(action,x){await cmAuth();if(action==='start')await nsOffReg();const sb=await cmSb();let r; // nsOffReg: Gast-Lauf auf einem Admin-Gerät zählt nicht (18.12.2026)
  try{r=await sb.functions.invoke('marathon',{body:{action,...(x||{})},region:'eu-central-1'})}catch(e){throw new Error('network')}
  if(r.error){let j=null;try{j=await r.error.context.json()}catch(_){}const st=r.error.context&&r.error.context.status;
   const e=new Error(j&&j.error||(st===404||j&&j.code==='NOT_FOUND'?'not_configured':r.error.message||'error'));if(/failed to send|fetch/i.test(e.message))e.message='network';throw e}
@@ -81,6 +81,7 @@ function ewmReady(){ewmHeadOff();const run=EWM.s.run,s=run.stage,e=MT_CFG.etappe
 // ---- Runde i spielen: beim Server öffnen (Zeit läuft), dann den Modus mit der Runde aus dem Wochen-Seed starten
 function ewmPlay(i){ewmUnlock(); // neue Runde immer bedienbar, auch wenn ein spätes Rundenende der vorigen gesperrt hätte (14.12.2026)
  const d=EWM.s;EWM.i=i;EWM.fails=0;EWM.last=null;EWM.err=null;EWM.q=Promise.resolve();EWM.X=mtGen(d.week,i);const X=EWM.X;
+ if(EWM.ns!==d.week+':'+i){EWM.ns=d.week+':'+i;nsHit('r:marathon')} // Nutzungsstatistik: eine Marathon-Runde (18.12.2026; Neuversuch nach Fehler zählt nicht doppelt)
  ewmApi('open',{i}).then(()=>{if(EWM.i!==i)return;
   if(X.m==='recog')recogHard({mt:{tryR:ewmTry},P:X.P,R:X.R,no:0,tries:0,tips:0,z:null,sel:[],fb:'',save(){},solvedNow(){},finish(){}});
   else if(X.m==='find'){const go=()=>{if(EWM.i!==i)return;FFPRE=X.G;FFMT={send:ewmFind};findSub(X.key,'schwer');ewmAfter(i)};if(FFJ)go();else return ffLoad().then(ok=>ok?go():ewmFail(new Error('network'),()=>ewmPlay(i)))}

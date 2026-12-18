@@ -4,19 +4,22 @@
    Daten: admin_stats (supabase/schema.sql, prüft is_admin), „Gerade online“ aus dem Presence-Kanal (NS, js/community/erfassung.js).
    Gestaltung: DESIGN.md, Abschnitt „Statistik“.
    Bereich „Marathon“ (11.12.2026, Lenny): anonyme Zähler je Woche aus admin_marathon_stats (gestartet, Etappe 1–4 abgeschlossen, beendet komplett/vorzeitig,
-   Gäste danach eingetragen, Ø Punkte der beendeten Läufe), je Gast und angemeldet; diese Woche als Tabelle, darunter die Vorwochen (nsMtHtml). */
+   Gäste danach eingetragen, Ø Punkte der beendeten Läufe), je Gast und angemeldet; diese Woche als Tabelle, darunter die Vorwochen (nsMtHtml).
+   Runden pro Tag (18.12.2026, Lenny): Runden je Modus und Geräte für Tag / Woche / 30 Tage bis zum gewählten Datum (NSS.day, admin_stats(p_day)),
+   Tabelle „Letzte 14 Tage“ (nsDaysHtml: Runden je Modus samt Marathon und Tagesaufgabe, aktive angemeldet/Gäste). Tage nach deutscher Zeit.
+   Schalter „Dieses Gerät nicht zählen“ (nsOffToggle, Vermerk waveChecker.statOff, js/community/erfassung.js) und Hinweis zum einmaligen Aufräumen (D.clean). */
 ICON.chart=ico('<path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 5-6"/>'); // Strich-Icon Linie (Knopf „Statistik“)
-const NSS={d:null,span:30,per:'d7',busy:false,mt:null,mtErr:''};
+const NSS={d:null,span:30,per:'d1',day:null,busy:false,mt:null,mtErr:''};
 // Marathon-Zähler: Schlüssel aus marathon_stats (supabase/schema.sql) und Zeilenname
 const NSMT=[['start','Gestartet'],['e1','Etappe 1 abgeschlossen'],['e2','Etappe 2 abgeschlossen'],['e3','Etappe 3 abgeschlossen'],['e4','Etappe 4 abgeschlossen'],
  ['done','Beendet: komplett'],['quit','Beendet: vorzeitig'],['claim','Danach angemeldet und eingetragen'],['avg','Ø Punkte (beendete Läufe)']];
 const NSMODE={count:'Chart durchzählen',find:'Fehler finden',recog:'Muster erkennen',daily:'Tagesaufgabe',sub:'Subwellen zählen',blitz:'Blitz-Erkennen',
- progn:'Wie geht es weiter?',quiz:'Quiz'};
+ progn:'Wie geht es weiter?',quiz:'Quiz',marathon:'EW-Marathon'};
 const NSTYP=[['h','Handy'],['t','Tablet'],['p','PC']];
 const nsNum=n=>(+n||0).toLocaleString(LOC),nsGast=n=>nsNum(n)+((+n||0)===1?' Gast':' Gäste');
 const nsDate=(s,o)=>new Date(s+'T12:00:00').toLocaleDateString(LOC,o||{day:'numeric',month:'short'});
 
-async function statistik(){CMS.v='stats';CMS.err='';CMS.sheet=null;NSS.d=null;NSS.mt=null;NSS.mtErr='';cmRender();window.scrollTo(0,0);
+async function statistik(){CMS.v='stats';CMS.err='';CMS.sheet=null;NSS.d=null;NSS.day=null;NSS.mt=null;NSS.mtErr='';cmRender();window.scrollTo(0,0);
  NS.sync=()=>{const e=$('#nson');if(e)e.textContent=NS.online==null?'–':nsNum(NS.online)};
  cmSb().then(nsOnline).catch(()=>{});
  try{if(!CMS.me)await cmLoadMe();if(!(CMS.me&&CMS.me.admin))throw new Error('not_admin');NSS.d=await cmRpc('admin_stats');
@@ -24,10 +27,18 @@ async function statistik(){CMS.v='stats';CMS.err='';CMS.sheet=null;NSS.d=null;NS
  catch(e){CMS.err=e&&e.message==='not_admin'?'Diese Seite gibt es nur für den Admin.':cmMissing(e)?'Die Statistik ist auf dem Server noch nicht eingerichtet (schema.sql erneut ausführen).':cmErrText(e)}
  if(CMS.v==='stats')cmRender()}
 function nsSet(k,v){NSS[k]=v;if(CMS.v==='stats')cmRender()}
+// anderes Datum für Runden je Modus und Geräte: neu laden (Server rechnet die Zeiträume nach deutscher Zeit)
+async function nsDay(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return;NSS.day=v;try{const d=await cmRpc('admin_stats',{p_day:v});NSS.d=d;NSS.day=d.day}catch(e){toast(esc(cmErrText(e)))}if(CMS.v==='stats')cmRender()}
+// Schalter „Dieses Gerät nicht zählen“: an = Vermerk setzen und dem Server melden; aus = Vermerk '0' (bleibt, auch beim nächsten Anmelden) und Gerät beim Server austragen
+async function nsOffToggle(){const on=!nsOff();
+ if(on){nsOffSet('1');try{localStorage.removeItem(NS_DAY)}catch(_){}await nsSend()}
+ else{nsOffSet('0');try{await cmRpc('stat_skip_off',{p_dev:nsDev()})}catch(e){toast(esc(cmErrText(e)))}try{localStorage.removeItem(NS_DAY)}catch(_){}}
+ toast(esc(on?t('Dieses Gerät wird nicht mehr gezählt.'):t('Dieses Gerät wird wieder gezählt, wenn du nicht angemeldet bist.')));if(CMS.v==='stats')cmRender()}
 
 function nsHtml(){const D=NSS.d,adm=CMS.me&&CMS.me.admin;
  let h='<div class="cmtop"><button class="pill bk" onclick="cmAdmin()">← Moderation</button>'+cmMeBtn()+'</div><h1 class="cmh1">Statistik</h1>'+
   '<p class="mut cmsub">Nur für dich als Admin sichtbar. Ohne Cookies, ohne IP-Adressen, ohne Seitenverlauf.</p>'+cmErrBox();
+ if(adm)h+=nsOffHtml(D);
  if(!D)return h+(CMS.err?(adm?'<button onclick="statistik()">Noch einmal versuchen</button>':''):cmLoading);
  const A=D.active||{},tile=(id,l,o,sub)=>'<div class="card nstile"><span class="nstl">'+l+'</span><b class="nstn"'+(id?' id="'+id+'"':'')+'>'+o+'</b><span class="nsts mut">'+sub+'</span></div>',
   part=x=>nsNum(x&&x.acct)+' angemeldet · '+nsGast(x&&x.guest);
@@ -37,14 +48,34 @@ function nsHtml(){const D=NSS.d,adm=CMS.me&&CMS.me.admin;
  h+='<section class="card nsbox"><div class="nshd"><h2>Täglich aktive Nutzer</h2>'+seg('span',[[30,'30 Tage'],[90,'90 Tage']])+'</div>'+nsLine((D.days||[]).slice(-NSS.span))+'</section>';
  const per=NSS.per,R=(D.rounds||{})[per]||{},rows=Object.keys(NSMODE).map(k=>[NSMODE[k],+R[k]||0]).sort((a,b)=>b[1]-a[1]);
  const T=(D.devices||{})[per]||{},tot=NSTYP.reduce((s,[k])=>s+(+T[k]||0),0);
- h+='<section class="card nsbox"><div class="nshd"><h2>Runden je Modus</h2>'+seg('per',[['d7','7 Tage'],['d30','30 Tage']])+'</div>'+nsBars(rows,v=>nsNum(v))+
+ const today=D.today,sel=D.day||today,min=nsAdd(today,-89),cap=per==='d1'?t('am {0}',nsDate(sel,{weekday:'short',day:'numeric',month:'short'})):t('{0} Tage bis {1}',per==='d7'?7:30,nsDate(sel));
+ h+='<section class="card nsbox" id="nsrd"><div class="nshd"><h2>Runden je Modus</h2>'+seg('per',[['d1','Tag'],['d7','Woche'],['d30','30 Tage']])+'</div>'+
+  '<div class="nsdayr"><label for="nsday">'+t('Datum')+'</label><input type="date" id="nsday" value="'+esc(sel)+'" min="'+min+'" max="'+today+'" onchange="nsDay(this.value)">'+
+  (sel!==today?'<button class="pill" onclick="nsDay(\''+today+'\')">'+t('Heute')+'</button>':'')+'<span class="mut nscap" id="nscap">'+esc(cap)+' · '+t('{0} Runden',nsNum(rows.reduce((a,x)=>a+x[1],0)))+'</span></div>'+
+  nsBars(rows,v=>nsNum(v))+
   '<h2 class="nsh2">Geräte</h2><p class="mut nsnote">Geräte, die die App in diesem Zeitraum genutzt haben</p>'+
-  nsBars(NSTYP.map(([k,l])=>[l,+T[k]||0]),v=>tot?Math.round(v/tot*100)+' %':'0 %',v=>nsNum(v)+' Geräte')+'</section>';
+  nsBars(NSTYP.map(([k,l])=>[l,+T[k]||0]),v=>tot?Math.round(v/tot*100)+' %':'0 %',v=>nsNum(v)+' Geräte')+nsDaysHtml(D,sel)+'</section>';
  h+='<section class="card nsbox"><h2>Pro Woche</h2><div class="nstw"><table class="nstab"><thead><tr><th scope="col">Woche ab</th><th scope="col">Neue Konten</th><th scope="col">Beiträge</th>'+
   '<th scope="col">Kommentare</th><th scope="col">Prognosen</th><th scope="col">Geprüfte Charts</th></tr></thead><tbody>'+
   (D.weeks||[]).map(w=>'<tr><th scope="row">'+nsDate(w.w,{day:'numeric',month:'short',year:'2-digit'})+'</th>'+['konto','post','comment','fc','chart'].map(k=>'<td>'+nsNum(w[k])+'</td>').join('')+'</tr>').join('')+
   '</tbody></table></div><p class="mut nsnote">Nach 90 Tagen bleiben nur Tageszahlen, die Einträge je Gerät werden gelöscht.</p></section>';
  return h+nsMtHtml()}
+
+const nsAdd=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+// Schalter und Hinweis zum einmaligen Aufräumen (oben auf der Seite)
+function nsOffHtml(D){const on=nsOff(),c=D&&D.clean;
+ let h='<div class="card nsbox nsoff"><button class="pssw fcsw" id="nsoff" role="switch" aria-checked="'+on+'" onclick="nsOffToggle()"><span><b>'+t('Dieses Gerät nicht zählen')+'</b><span class="mut cmsmall">'+
+  t('Dein Admin-Konto zählt nie mit. Dieser Schalter gilt für dieses Gerät, wenn du nicht angemeldet bist; beim Anmelden als Admin geht er von selbst an.')+'</span></span><i aria-hidden="true"></i></button>';
+ if(c)h+='<p class="mut nsnote" id="nsclean">'+esc(t('Rückwirkend entfernt am {0}: {1} Tageseinträge von dir ({2} Geräte), {3} Beiträge, {4} Kommentare, {5} Prognosen.',nsDate(String(c.at).slice(0,10),{day:'numeric',month:'short',year:'numeric'}),nsNum(c.rows),nsNum(c.devs),nsNum(c.post),nsNum(c.comment),nsNum(c.fc)))+' '+
+  t('Runden und geprüfte Charts aus der Zeit davor lassen sich keinem Konto zuordnen und bleiben.')+'</p>';
+ return h+'</div>'}
+// Tabelle der letzten 14 Tage bis zum gewählten Tag: Runden gesamt (mit Balken) und je Modus, aktive angemeldet und Gäste
+function nsDaysHtml(D,sel){const L=(D.days||[]).filter(x=>x.d<=sel).slice(-14).reverse();if(!L.length)return '';
+ const ks=Object.keys(NSMODE),sum=x=>ks.reduce((a,k)=>a+(+(x.r||{})[k]||0),0),mx=Math.max(1,...L.map(sum));
+ return '<h2 class="nsh2">'+t('Letzte 14 Tage')+'</h2><p class="mut nsnote">'+t('Runden je Modus und aktive Nutzer pro Tag (deutsche Zeit).')+'</p><div class="nstw"><table class="nstab nsdays"><thead><tr><th scope="col">'+t('Tag')+'</th><th scope="col">'+t('Runden')+'</th>'+
+  ks.map(k=>'<th scope="col">'+NSMODE[k]+'</th>').join('')+'<th scope="col">'+t('Angemeldet')+'</th><th scope="col">'+t('Gäste')+'</th></tr></thead><tbody>'+
+  L.map(x=>{const n=sum(x);return '<tr data-d="'+esc(x.d)+'"'+(x.d===sel?' class="on"':'')+'><th scope="row">'+nsDate(x.d,{weekday:'short',day:'numeric',month:'short'})+'</th><td class="nsdt"><span><i style="width:'+(n?Math.max(4,n/mx*48):0).toFixed(0)+'px"></i><b>'+nsNum(n)+'</b></span></td>'+
+   ks.map(k=>'<td data-k="'+k+'">'+nsNum((x.r||{})[k])+'</td>').join('')+'<td data-a>'+nsNum(x.a)+'</td><td data-g>'+nsNum(x.g)+'</td></tr>'}).join('')+'</tbody></table></div>'}
 
 // Marathon: Wert einer Zeile (Ø Punkte aus Punktsumme / beendete Läufe; „eingetragen“ gibt es nur bei Gästen)
 function nsMtVal(z,k,gast){z=z||{};if(k==='claim'&&!gast)return '–';

@@ -2330,5 +2330,17 @@
  "Deine Zählung passt zu {0}, generiert wurde {1}.": "Your count fits {0}; the generated pattern was {1}.",
  "Muster richtig bestimmt: {0}": "Pattern identified correctly: {0}",
  "Muster leider falsch: {0} passt nicht, generiert wurde {1}.": "Pattern unfortunately wrong: {0} does not fit; the generated pattern was {1}.",
- "Muster richtig bestimmt: {0} · Bonus +10 Punkte": "Pattern identified correctly: {0} · bonus +10 points"
+ "Muster richtig bestimmt: {0} · Bonus +10 Punkte": "Pattern identified correctly: {0} · bonus +10 points",
+ "Dieses Gerät wird nicht mehr gezählt.": "This device is no longer counted.",
+ "Dieses Gerät wird wieder gezählt, wenn du nicht angemeldet bist.": "This device is counted again when you are not signed in.",
+ "am {0}": "on {0}",
+ "{0} Tage bis {1}": "{0} days up to {1}",
+ "Datum": "Date",
+ "Heute": "Today",
+ "Dieses Gerät nicht zählen": "Don't count this device",
+ "Dein Admin-Konto zählt nie mit. Dieser Schalter gilt für dieses Gerät, wenn du nicht angemeldet bist; beim Anmelden als Admin geht er von selbst an.": "Your admin account is never counted. This switch applies to this device when you are not signed in; it turns on by itself when you sign in as admin.",
+ "Rückwirkend entfernt am {0}: {1} Tageseinträge von dir ({2} Geräte), {3} Beiträge, {4} Kommentare, {5} Prognosen.": "Removed retroactively on {0}: {1} daily entries of yours ({2} devices), {3} posts, {4} comments, {5} forecasts.",
+ "Runden und geprüfte Charts aus der Zeit davor lassen sich keinem Konto zuordnen und bleiben.": "Rounds and checked charts from before that cannot be linked to an account and remain.",
+ "Letzte 14 Tage": "Last 14 days",
+ "Runden je Modus und aktive Nutzer pro Tag (deutsche Zeit).": "Rounds per mode and active users per day (German time)."
 }

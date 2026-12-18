@@ -72,8 +72,8 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | „Mein Lernstand“ im Konto abgleichen (`lsAcct`, `lsSync`, `lsSoon`, `lsResetAcct`) | `js/community/lernstand-konto.js` |
 | Bereich „Meine Charts & Prognosen“: Reiter (`mcTabs`), private Prognosen (`prognosen`, `fpNew`, `fpShare`, `fpDel`, `mcFcFromCheck`), Karte im Privatchat (`dmFcHtml`), Konto-Schalter (`mcPrivFill`) | `js/community/meine.js` |
 | Prognosen: Schalter und Felder in „Neuer Beitrag“ (`fcFormHtml`, `fcBind`, `fcCheck`, `fcCreate`, `fcErr`), Kasten (`fcBox`), Profil mit Trefferquote (`fcProfile`, `fcStatsHtml`) | `js/community/prognosen.js` |
-| Nutzungsstatistik, Erfassung: „aktiv“ einmal pro Tag und Gerät, Zähler ohne Personenbezug, „Gerade online“ per Presence (`NS_ON`, `nsHit`, `nsSend`, `nsPing`, `nsOnline`, `nsStart`, `NS`) | `js/community/erfassung.js` |
-| Admin-Seite „Statistik“ (`statistik`, `nsHtml`, `nsLine`, `nsBars`, `NSS`), Bereich „Marathon diese Woche“ mit Vorwochen (`nsMtHtml`, `NSMT`) | `js/community/statistik.js` |
+| Nutzungsstatistik, Erfassung: „aktiv“ einmal pro Tag und Gerät, Zähler ohne Personenbezug, „Gerade online“ per Presence, Gerät nicht zählen (`NS_ON`, `nsHit`, `nsSend`, `nsPing`, `nsOnline`, `nsStart`, `NS`, `nsOff`, `nsOffSet`, `nsOffReg`) | `js/community/erfassung.js` |
+| Admin-Seite „Statistik“ (`statistik`, `nsHtml`, `nsLine`, `nsBars`, `NSS`), Runden pro Tag (`nsDay`, `nsDaysHtml`), Schalter (`nsOffHtml`, `nsOffToggle`), Bereich „Marathon diese Woche“ mit Vorwochen (`nsMtHtml`, `NSMT`) | `js/community/statistik.js` |
 | Push-Mitteilungen und Web-App: Hinweis, Ein-/Ausschalten, Konto-Schalter, Anleitung „Als App installieren“, Öffnen beim Antippen (`PUSH_KEY`, `pushAskShow`, `pushOn`, `pushOff`, `pushPanelFill`, `pushHowTo`, `pushGo`, `pushDeep`, `pushHere`) | `js/community/mitteilungen.js` |
 | Service Worker (nur Push und Antippen, kein Zwischenspeicher), Manifest, App-Symbole | `sw.js`, `manifest.webmanifest`, `icons/` |
 | Community: Datenbank, Regeln (RLS), Funktionen, Storage | `supabase/schema.sql` |
@@ -98,7 +98,7 @@ localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `wa
 `.guide`, `.intro` (`js/ui/wegfuehrer.js`), `.tutSeen`, `.tutLast` (zuletzt gewählte Einstellung je Modus, seit 05.12.2026; beide `js/ui/tutorial.js`), `.pgTools`, `.ocFade` (`js/modi/prognose.js`, `eigener-chart.js`),
 `.theme` (`index.html`, `js/ui/kopfzeile.js`), `.lang` (Sprachwahl `{de, en}` mit Zeitpunkt, die jüngere gilt; `js/sprache.js`, seit 08.12.2026), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (letzter Besuch je Chat `{t, i}`, seit 04.12.2026; vorher Anzahl je Kanal; `js/community/daten.js`), `.zlFade` („Original ausblenden“ im Vollbild; `js/chart/zaehlung.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`),
 `.pushAsk` („Später“ bzw. „Alle aus“), `.pushEp` (Adresse des eigenen Push-Abos auf diesem Gerät; beide `js/community/mitteilungen.js`),
-`.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`), `.lernstand` („Mein Lernstand“: Ergebnisse je Runde, Konto, Warteschlange; `js/lernstand/erfassung.js`, seit 05.12.2026), `.statDev` (zufällige Geräte-Kennung der Statistik), `.statDay` (Tag und Konto des letzten „aktiv“), `.statQ` (noch nicht geschickte Zähler; alle drei `js/community/erfassung.js`), `.marathon` (EW-Marathon dieser Woche: Lauf offen, Punkte, Gast-Schlüssel zum Eintragen; `js/marathon/marathon.js`, seit 09.12.2026). Die Galerie speichert nichts im localStorage (nur Supabase).
+`.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`), `.lernstand` („Mein Lernstand“: Ergebnisse je Runde, Konto, Warteschlange; `js/lernstand/erfassung.js`, seit 05.12.2026), `.statDev` (zufällige Geräte-Kennung der Statistik), `.statDay` (Tag und Konto des letzten „aktiv“), `.statQ` (noch nicht geschickte Zähler), `.statOff` (Gerät nicht zählen, seit 18.12.2026; alle vier `js/community/erfassung.js`), `.marathon` (EW-Marathon dieser Woche: Lauf offen, Punkte, Gast-Schlüssel zum Eintragen; `js/marathon/marathon.js`, seit 09.12.2026). Die Galerie speichert nichts im localStorage (nur Supabase).
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
@@ -121,7 +121,7 @@ Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ'
   **Dafür muss Lenny zusätzlich `push-senden` neu deployen.** `push_prefs_set` hat seitdem sechs Parameter (`p_mt`).
 - Datenschutzerklärung: Absatz „EW-Marathon“ im Abschnitt Community (von Claude geschrieben, 09.12.2026; Zähler-Satz 11.12.2026, `RECHT_STAND` 11. Dezember 2026).
 - Admin-Zahlen (seit 11.12.2026, Lenny): anonyme Zähler `marathon_stats` (Woche, Gast ja/nein, Art, Anzahl, Punktsumme; keine Kennung) aus `mt_srv_start`/`mt_srv_save`/
-  `mt_srv_claim` (`_mt_stat`, Admin-Konten zählen nicht: `_mt_adm`), gelesen über `admin_marathon_stats`, Bereich „Marathon diese Woche“ auf der Seite „Statistik“.
+  `mt_srv_claim` (`_mt_stat`, Admin-Konten und seit 18.12.2026 Gast-Läufe auf Admin-Geräten zählen nicht: `_stat_nostat`), gelesen über `admin_marathon_stats`, Bereich „Marathon diese Woche“ auf der Seite „Statistik“.
   **Dafür muss Lenny schema.sql erneut ausführen** (die Function bleibt unverändert). Tests: `tests/marathon-db.js` (8b), `tests/statistik.js`.
 - Tests: `node tests/marathon-db.js` (ohne Browser, rund 5 s), `node tests/marathon.js` (Playwright, Handy 390/PC, Deutsch/Englisch, mit Vergleich jeder Etappe
   gegen den normalen Modus, rund 135 s) und `node tests/startseite-marathon.js` (Startseiten-Kasten, PC/Handy × Deutsch/Englisch × offen/gespielt, rund 14 s).
@@ -243,6 +243,10 @@ zeigt das Code-Feld, die Mail enthält aber nur den Link (Anmeldung per Link geh
 - Seite (`statistik()`, Community-Ansicht `CMS.v = 'stats'`): Knopf „Statistik“ in der Moderation und Zeile im Konto-Teil des Rang-Blatts (nur mit `commMe.adm`; die Daten schützt
   `admin_stats`/RLS). „← Moderation“ (`.bk`), `backTarget` → `cmAdmin`. Nach 90 Tagen fasst `stat_rollup` die Einzel-Einträge zu Tageszahlen zusammen (pg_cron und beim Öffnen).
 - Datenschutzerklärung Abschnitt 4: Absatz „anonyme Nutzungsstatistik“ (Text 1:1 von Lenny), `RECHT_STAND` bleibt 5. Dezember 2026.
+- **Runden pro Tag und Admin zählt nicht (seit 18.12.2026, Lenny; Details docs/community.md „Statistik“). Dafür muss Lenny schema.sql erneut ausführen.**
+  Umschalter Tag · Woche · 30 Tage mit Datum (`admin_stats(p_day)`), Tabelle „Letzte 14 Tage“ (`nsDaysHtml`), Tage nach deutscher Zeit; Marathon-Runden als `r:marathon` (`ewmPlay`).
+  Admin-Konto zählt nirgends (`_stat_nostat`), Geräte mit Vermerk `.statOff` (automatisch beim Anmelden als Admin, Schalter „Dieses Gerät nicht zählen“, `stat_skip`)
+  auch abgemeldet nicht; einmaliges Aufräumen `_stat_cleanup`, Ergebnis auf der Seite. Keine neuen personenbezogenen Daten, Datenschutzerklärung unverändert.
 - Test: `node tests/statistik.js` (ohne Browser Teil 1, dann Playwright mit Gast/iPad, Anna/PC, Ben/Handy, Admin PC und Handy, rund 15 s; `SHOTS=Ordner`).
   Nach Änderungen an `fbRound`, `frVerify`, `cmMeSave` oder der Moderation zusammen mit `tests/konto.js` und `tests/community.js` laufen lassen.
 
