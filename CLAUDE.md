@@ -394,6 +394,8 @@ laufen** (`posts.count_data`, `post_count_set`, Tabelle `progress`, `_jmax`, `pr
 - `SCR` setzt `js/start.js` nach dem Aufruf der Bereichs-Funktionen (der äußerste Aufruf gewinnt, z. B. Tagesaufgabe über „Muster erkennen“).
   Neuer Bildschirm mit eigener Ebene: Eintrag in der Liste in `js/start.js` und Fall in `backTarget`. `backSync` läuft über `tabSync` (MutationObserver).
 - „Zurück“ in den Leisten unten (Punkt entfernen) heißt seit 02.12.2026 „Rückgängig“ (`#und`).
+- Kopfzeile am Handy (19.12.2026, Lenny): Haus, Feedback, Hell/Dunkel je 44 × 44 px rund, links schrumpft nichts, nur `#rkb` (@Name mit „…“, per Container-Abfrage
+  `@container hr` unter 176 px Platz ausgeblendet). Test: `node tests/kopfzeile-handy.js` (360/375/390/PC × Deutsch/Englisch × Gast/kurzer/langer @Name, 19 Seiten, rund 3 min).
 - Test: `node tests/zurueck.js` (Playwright, Handy/iPad/PC, rund 50 s): Ziel je Bildschirm mit echtem Tipp, nur ein Knopf bei gleichem Ziel, Größe,
   Kopfzeile einzeilig, Rückgängig, Rechtliches aus einer Runde, Community-Ziele. Nach Änderungen an Kopfzeile oder Navigation laufen lassen.
 

@@ -311,7 +311,9 @@ die Füllung des Labels).
 ## Kopfzeile: „← Zurück“ und „← Hauptmenü“ (seit 02.12.2026, Lenny)
 - Links in der Kopfzeile „← Zurück“ (eine Ebene höher), daneben „← Hauptmenü“, beide als Pille (`button.pill`, 40 px hoch). Zurück erscheint nur, wenn
   sein Ziel nicht die Startseite ist (sonst nur Hauptmenü) und nie neben „← Zurück zum Regelwerk“.
-- Am Handy (unter 700 px) wird Hauptmenü neben Zurück zum Haus-Symbol (44 × 40 px, `aria-label` „Hauptmenü“), damit die Kopfzeile eine Zeile bleibt.
+- Am Handy (unter 700 px) wird Hauptmenü neben Zurück zum Haus-Symbol (`aria-label` „Hauptmenü“), damit die Kopfzeile eine Zeile bleibt.
+  Seit 19.12.2026 (Lenny: Haus war zusammengequetscht) sind Haus, Feedback und Hell/Dunkel gleich große runde Knöpfe 44 × 44 px; links schrumpft nichts.
+  Reicht der Platz nicht, schrumpft nur das Rang-Symbol: @Name mit „…“, unter rund 32 px ganz weg (Medaille + „Lv 51“ bleiben). Unter 380 px etwas weniger Abstand.
 - Knöpfe in der Leiste unten heißen für „letzten Punkt entfernen“ immer „Rückgängig“, nie „Zurück“ (Verwechslung mit der Navigation).
 - Seit 03.12.2026 höchstens zwei Zurück-Knöpfe: „← Hauptmenü“ und ein kontextbezogenes „← <Ziel>“. Hat die Seite selbst eine Zurück-Pille (Klasse `.bk`,
   z. B. „← Chats“), entfällt `#back` in der Kopfzeile.
