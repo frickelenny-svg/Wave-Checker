@@ -58,7 +58,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Freitext-Prüfung „Fehler finden“ Schwer (`FFT`, Block FFT-START … FFT-END) | `js/modi/fehler-text.js` |
 | „Blitz“ (`blitz`, `BZLV`, `blitzKap`) | `js/modi/blitz.js` |
 | Tagesaufgabe (`daily`, `seeded`, `dailyKey`, `dailyRound`, Kalender, Teilen) | `js/modi/tagesaufgabe.js` |
-| Quiz (`quizMenu`, `quizStart`, `quizAsk`) | `js/modi/quiz.js` |
+| Quiz (`quizMenu`, `quizStart`, `quizAsk`), Rechenfragen (`qCalc`, `QCALC`), Reihenfolge (`qPick`, `qKey`, `QGAP`), Testzugriff `QZNOW` | `js/modi/quiz.js` |
 | „Wie geht es weiter?“ und Zählen/Prüfen in „Eigenen Chart prüfen“ (`progn`) | `js/modi/prognose.js` |
 | „Eigenen Chart prüfen“: Hochladen, Zuschneiden (`ownChart`, `ocSuggest`, `ocCrop`) | `js/modi/eigener-chart.js` |
 | „Eigenen Chart prüfen“: Bilderkennung (`ocKerzen`, `ocPath`, `ocSure`) | `js/modi/eigener-chart-erkennung.js` |
@@ -161,6 +161,20 @@ zeigt das Code-Feld, die Mail enthält aber nur den Link (Anmeldung per Link geh
   Nutzertexte: `lang` an Beitrag/Kommentar/Nachricht (Trigger `_text_lang`), Knopf „Übersetzen“ (`trEl`, `trBtn`, `js/community/uebersetzen.js`), höchstens 50 je Tag,
   Zwischenspeicher `translations`. **Neue Stelle mit Nutzertext und Übersetzen: Text über `trEl`, danach `trBtn`; neuer Typ auch in `tr_source`.** Tests:
   `node tests/sprache-server.js`, `node tests/uebersetzen-db.js` (ohne Browser, je rund 2 s), `node tests/uebersetzen.js` (rund 20 s), `node tests/sprache-teilen.js` (rund 17 s).
+
+## Quiz „Grundbegriffe & Fibonacci“: Fragenpool, Rechenfragen, Reihenfolge (seit 19.12.2026, Lenny)
+- Neue feste Fragen (gb-13 … gb-49) stehen in `quiz/fragen.json` und `quiz/fragen.en.json` mit `"freigegeben": false` und sind erst nach Lennys Freigabe live
+  (`qReady` filtert sie heraus; Freigabe = Feld entfernen oder `true`). Prüfliste mit Frage, Antworten, richtiger Antwort und Stelle im Regelwerk:
+  [docs/quiz-grundbegriffe-neu.md](docs/quiz-grundbegriffe-neu.md). Nur Inhalte aus dem Regelwerk, Stufen Regel/Warnsignal/Faustregel wie dort.
+- Rechenfragen (sofort live, `qCalc`): ID `calc:<Vorlage>:<Seed>`, deterministisch (Spielstand, `?chart=`, Wiederholung). Vorlagen `QCALC`: Retracement
+  (`QRET`), Welle 3 aus Welle 1 (`QEXT3`), Welle C aus Welle A (`QEXTC`), je aufwärts und abwärts, runde Zahlen. Falsche Antworten aus typischen Fehlern:
+  falsche Richtung, falscher Bezugspunkt, Nachbar-Stufe. Texte als `t('… {0} …')` in lang/de.json und lang/en.json.
+- Reihenfolge (`qPick`, gespeichert in `.quiz` als Zähler `qn` und `last` je Frage, keine Listen wegen `_jmax`): zuerst die am längsten nicht gestellten
+  Fragen, also keine Wiederholung, bevor alle anderen dran waren; falsch beantwortete kommen nach `QGAP` (5) Fragen bevorzugt wieder (höchstens 2 je Runde).
+  Grundbegriffe je Runde 3 feste + 2 Rechenfragen, Gemischt 4 + 1. Rechenfragen zählen je Vorlage (`qKey`).
+- Meldung `#toast` steht in Bildschirmen mit Leiste unten über der Leiste und lässt Tipps durch (vorher schluckte die Rang-Meldung den Tipp auf „Runde auswerten“).
+- Test: `node tests/quiz-runden.js` (Playwright, Handy 390/PC × Deutsch/Englisch, drei Runden ohne Wiederholung, falsche kommen wieder, Rechenfragen in beiden
+  Richtungen nachgerechnet, nicht freigegebene nie, rund 8 min).
 
 ## „Mein Lernstand“ (seit 05.12.2026, Lenny)
 **Details: [docs/lernstand.md](docs/lernstand.md). Dafür muss Lenny schema.sql erneut ausführen und die Function `push-senden` neu deployen** (Tabelle `learn_results`,

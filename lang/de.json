@@ -2342,5 +2342,11 @@
  "Rückwirkend entfernt am {0}: {1} Tageseinträge von dir ({2} Geräte), {3} Beiträge, {4} Kommentare, {5} Prognosen.": "Rückwirkend entfernt am {0}: {1} Tageseinträge von dir ({2} Geräte), {3} Beiträge, {4} Kommentare, {5} Prognosen.",
  "Runden und geprüfte Charts aus der Zeit davor lassen sich keinem Konto zuordnen und bleiben.": "Runden und geprüfte Charts aus der Zeit davor lassen sich keinem Konto zuordnen und bleiben.",
  "Letzte 14 Tage": "Letzte 14 Tage",
- "Runden je Modus und aktive Nutzer pro Tag (deutsche Zeit).": "Runden je Modus und aktive Nutzer pro Tag (deutsche Zeit)."
+ "Runden je Modus und aktive Nutzer pro Tag (deutsche Zeit).": "Runden je Modus und aktive Nutzer pro Tag (deutsche Zeit).",
+ "Welle 1 läuft von {0} auf {1}. Bei welchem Kurs liegt das {2}-Retracement von Welle 1?": "Welle 1 läuft von {0} auf {1}. Bei welchem Kurs liegt das {2}-Retracement von Welle 1?",
+ "Welle 1 ist {0} Punkte lang, {1} davon sind {2} Punkte. Das Retracement läuft vom Ende der Welle 1 zurück: {3} {4} {2} = {5}.": "Welle 1 ist {0} Punkte lang, {1} davon sind {2} Punkte. Das Retracement läuft vom Ende der Welle 1 zurück: {3} {4} {2} = {5}.",
+ "Welle 1 läuft von {0} auf {1}, Welle 2 endet bei {2}. Wo liegt das Expansionsniveau {3} für Welle 3 (gezogen über Start und Ende von Welle 1 und das Ende von Welle 2)?": "Welle 1 läuft von {0} auf {1}, Welle 2 endet bei {2}. Wo liegt das Expansionsniveau {3} für Welle 3 (gezogen über Start und Ende von Welle 1 und das Ende von Welle 2)?",
+ "Welle 1 ist {0} Punkte lang, {1} davon sind {2} Punkte. Welle 3 startet am Ende von Welle 2: {3} {4} {2} = {5}.": "Welle 1 ist {0} Punkte lang, {1} davon sind {2} Punkte. Welle 3 startet am Ende von Welle 2: {3} {4} {2} = {5}.",
+ "Welle A läuft von {0} auf {1} ({2} Punkte), Welle B endet bei {3}. Wo endet Welle C, wenn sie {4} von Welle A lang ist (gemessen ab dem Ende von Welle B)?": "Welle A läuft von {0} auf {1} ({2} Punkte), Welle B endet bei {3}. Wo endet Welle C, wenn sie {4} von Welle A lang ist (gemessen ab dem Ende von Welle B)?",
+ "{0} von {1} Punkten sind {2} Punkte. Welle C startet am Ende von Welle B und läuft in die Richtung von Welle A: {3} {4} {2} = {5}.": "{0} von {1} Punkten sind {2} Punkte. Welle C startet am Ende von Welle B und läuft in die Richtung von Welle A: {3} {4} {2} = {5}."
 }

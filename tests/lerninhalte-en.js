@@ -99,7 +99,7 @@ function files() {
       for (let i = 0; i < 5; i++) {
         const q = await p.evaluate(() => { const t = document.querySelector('#view [lang=en] b'); return { t: t && t.textContent, n: document.querySelectorAll('[data-a]').length }; });
         ok(q.t && !/[äöü]/.test(q.t), name + ': Quizfrage nicht englisch: ' + q.t);
-        const right = await p.evaluate(() => { const T = document.querySelector('#view [lang=en] b').textContent, Q = QZ.find(x => x.frage === T); return Q ? Q.richtig : null; });
+        const right = await p.evaluate(() => { const T = document.querySelector('#view [lang=en] b').textContent, Q = QZNOW && QZNOW.frage === T ? QZNOW : QZ.find(x => x.frage === T); return Q ? Q.richtig : null; });
         ok(right !== null, name + ': Quizfrage nicht in QZ gefunden');
         const sel = i === 0 ? (right === 0 ? 1 : 0) : right; await p.waitForTimeout(500); // lockTap sperrt die Antworten 450 ms
         await A.tap('[data-a="' + sel + '"]'); await A.tap('#qg');
@@ -158,8 +158,8 @@ function files() {
     ok(await dp.evaluate(() => document.querySelector('.tut-h').textContent === "So geht's · Chart durchzählen" && document.querySelector('#tutTxt').lang === 'de'), 'Deutsch: Tutorial nicht deutsch');
     await dp.evaluate(() => document.querySelector('.gd-skip').click()); await dp.waitForTimeout(300);
     await dp.evaluate(() => { LEARN = PEEK = null; quizStart(null, true); }); await dp.waitForSelector('[data-a]');
-    const qde = await dp.evaluate(() => document.querySelector('#view [lang=de] b').textContent);
-    ok(js('quiz/fragen.json').some(x => x.frage === qde), 'Deutsch: Quizfrage nicht aus fragen.json: ' + qde);
+    const qde = await dp.evaluate(() => document.querySelector('#view [lang=de] b').textContent), qcalc = await dp.evaluate(() => !!(QZNOW && QZNOW.calc));
+    ok(qcalc && /^Welle/.test(qde) || js('quiz/fragen.json').some(x => x.frage === qde), 'Deutsch: Quizfrage nicht aus fragen.json: ' + qde);
     await dp.evaluate(() => { LEARN = PEEK = null; findSub('imp', 'schwer', 'IMP-3'); }); await dp.waitForSelector('#svg'); await dp.evaluate(() => document.querySelector('#dk').click());
     ok(await dp.evaluate(() => /Im Chart:.*Welle 4 (fällt unter das Hoch|steigt über das Tief) von Welle 1/.test(document.querySelector('#fb').textContent)
       && /Welle 4 darf nicht in den Preisbereich von Welle 1 hineinlaufen/.test(document.querySelector('#fb').textContent)), 'Deutsch: „Fehler finden“ Auflösung nicht deutsch');

@@ -80,7 +80,7 @@ function fbLoad(code){let o;try{o=JSON.parse(fbUnB64(code))}catch(_){toast('Char
   case 'daily':Math.random=seeded('chart '+a.d);try{recogHard(null,null,a.k)}finally{Math.random=FBRND}break; // wie dailyRound, ohne den Spielstand der Tagesaufgabe
   case 'sub':sub(a.k);break;
   case 'progn':case 'progn-schwer':progn(a.a,a.l);break;
-  case 'quiz':return qReady().then(ok=>{const q=ok&&QZ.find(x=>x.id===a.q);if(q)quizAsk({cat:a.c,qs:[q],i:0,res:[]})});
+  case 'quiz':return qReady().then(ok=>{const q=ok&&qById(a.q);if(q)quizAsk({cat:a.c,qs:[q],i:0,res:[]})});
   default:toast('Dieser Bildschirm lässt sich nicht nachbauen.');return}
  }finally{FBLOAD=null}
  set()}

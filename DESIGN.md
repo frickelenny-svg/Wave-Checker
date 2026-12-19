@@ -205,7 +205,7 @@ die Füllung des Labels).
   große Auswahlknöpfe (48 px), „Melden“ rot gefüllt (`--bad`). Fehler und Hinweise als Kasten in Warnfarben (`.cmerr`), Erfolg grün getönt (`.cmok`).
 - Moderation: je Inhalt eine Karte mit Art, Chat, Text/Bild, Gründen als Chips (Warnfarben, „Spam oder Werbung · 2“), Notizen, Autor mit
   Abzeichen und Gerät/Konto, Knöpfe Freigeben, Löschen (rot), Gerät bzw. Konto sperren, Rang zurücksetzen, Ansehen.
-- Meldungen (`#toast`) stehen in der Community über der Leiste unten und lassen Tipps durch.
+- Meldungen (`#toast`) stehen in der Community und in allen Bildschirmen mit Leiste unten (`.dock`, z. B. Quiz) über der Leiste und lassen Tipps durch.
 
 ## Freunde und Privatchats (seit 01.12.2026, nach der Vorlage „Freunde“ auf dem Design-Canvas)
 - Freunde-Symbol oben rechts in der Community (seit 02.12.2026 zwei Oberkörper als Strich-Icon statt Sprechblase, `aria-label` und Tooltip „Freunde“):

@@ -2342,5 +2342,11 @@
  "Rückwirkend entfernt am {0}: {1} Tageseinträge von dir ({2} Geräte), {3} Beiträge, {4} Kommentare, {5} Prognosen.": "Removed retroactively on {0}: {1} daily entries of yours ({2} devices), {3} posts, {4} comments, {5} forecasts.",
  "Runden und geprüfte Charts aus der Zeit davor lassen sich keinem Konto zuordnen und bleiben.": "Rounds and checked charts from before that cannot be linked to an account and remain.",
  "Letzte 14 Tage": "Last 14 days",
- "Runden je Modus und aktive Nutzer pro Tag (deutsche Zeit).": "Rounds per mode and active users per day (German time)."
+ "Runden je Modus und aktive Nutzer pro Tag (deutsche Zeit).": "Rounds per mode and active users per day (German time).",
+ "Welle 1 läuft von {0} auf {1}. Bei welchem Kurs liegt das {2}-Retracement von Welle 1?": "Wave 1 runs from {0} to {1}. At which price is the {2} retracement of wave 1?",
+ "Welle 1 ist {0} Punkte lang, {1} davon sind {2} Punkte. Das Retracement läuft vom Ende der Welle 1 zurück: {3} {4} {2} = {5}.": "Wave 1 is {0} points long, {1} of that is {2} points. The retracement runs back from the end of wave 1: {3} {4} {2} = {5}.",
+ "Welle 1 läuft von {0} auf {1}, Welle 2 endet bei {2}. Wo liegt das Expansionsniveau {3} für Welle 3 (gezogen über Start und Ende von Welle 1 und das Ende von Welle 2)?": "Wave 1 runs from {0} to {1}, wave 2 ends at {2}. Where is the {3} extension level for wave 3 (drawn over the start and end of wave 1 and the end of wave 2)?",
+ "Welle 1 ist {0} Punkte lang, {1} davon sind {2} Punkte. Welle 3 startet am Ende von Welle 2: {3} {4} {2} = {5}.": "Wave 1 is {0} points long, {1} of that is {2} points. Wave 3 starts at the end of wave 2: {3} {4} {2} = {5}.",
+ "Welle A läuft von {0} auf {1} ({2} Punkte), Welle B endet bei {3}. Wo endet Welle C, wenn sie {4} von Welle A lang ist (gemessen ab dem Ende von Welle B)?": "Wave A runs from {0} to {1} ({2} points), wave B ends at {3}. Where does wave C end if it is {4} of wave A long (measured from the end of wave B)?",
+ "{0} von {1} Punkten sind {2} Punkte. Welle C startet am Ende von Welle B und läuft in die Richtung von Welle A: {3} {4} {2} = {5}.": "{0} of {1} points is {2} points. Wave C starts at the end of wave B and runs in the direction of wave A: {3} {4} {2} = {5}."
 }

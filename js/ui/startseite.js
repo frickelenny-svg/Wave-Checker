@@ -7,7 +7,7 @@ function resumeCard(){const o=resLoad();if(!o)return '';
  const what=o.t==='quiz'?'Quiz '+esc(o.cat||'Gemischt')+' · Frage '+Math.min(o.i+1,o.ids.length)+' von '+o.ids.length:'Blitz-Erkennen '+esc(o.opt.name)+' · Chart '+(o.m.i+1)+' von '+BZN;
  return '<div class="card rsm"><p><b>Weitermachen?</b> '+what+'</p><p><button class="p" onclick="resume()">Weitermachen</button><button onclick="resDrop();home()">Verwerfen</button></p></div>'}
 async function resume(){const o=resLoad();if(!o)return home();
- if(o.t==='quiz'){if(!await qReady())return;const f=id=>QZ.find(q=>q.id===id),R={cat:o.cat,qs:o.ids.map(f).filter(Boolean),i:o.i,res:o.res.map(r=>({q:f(r.id),ok:r.ok})).filter(r=>r.q)};
+ if(o.t==='quiz'){if(!await qReady())return;const f=id=>qById(id),R={cat:o.cat,qs:o.ids.map(f).filter(Boolean),i:o.i,res:o.res.map(r=>({q:f(r.id),ok:r.ok})).filter(r=>r.q)};
   return R.i<R.qs.length?quizAsk(R):quizEnd(R)}
  blitz(o.opt,o.lvl,o);}
 function pathMark(id){const o=pLoad();if(o[id])return;o[id]=1;try{localStorage.setItem(PKEY,JSON.stringify(o))}catch(_){}} // erledigte Bereiche (früher Stationen am Pfad)
