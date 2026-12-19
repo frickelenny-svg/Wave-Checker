@@ -411,7 +411,9 @@ function progn(arg,lvl){
  // keepView: kein Verrutschen beim Punktsetzen, der Chart rückt innerhalb einer Runde nie nach oben (26.11.2026, Lenny)
  const render=fb=>FR?frRender(fb):keepView(m,()=>render0(fb)),render0=fb=>{fbLast=fb;
   {const cu=cur(),ws=waves();
-   const ltask=cu=>'Der Chart bricht nach Welle '+W2(CNT.cut)+' ab. Plane '+(ws.length>1?'die fehlenden Wellen '+ws.map(W2).join(', '):'die fehlende Welle '+W2(ws[0]))+' in der grauen Zone. '+
+   // Erster Satz als ganzer Satz über t() in eigenem span (19.12.2026, Lenny): vorher zerfiel er an den Wellen-Labels in Bruchstücke ohne Übersetzung,
+   // und das Ende verschmolz mit dem nächsten Satz („in der grauen Zone. Welle“)
+   const ltask=cu=>'<span>'+t(ws.length>1?'Der Chart bricht nach Welle {0} ab. Plane die fehlenden Wellen {1} in der grauen Zone.':'Der Chart bricht nach Welle {0} ab. Plane die fehlende Welle {1} in der grauen Zone.',W2(CNT.cut),ws.length>1?ws.map(W2).join(', '):W2(ws[0]))+'</span> '+
     (m.done?'':cu?(cu.needChar?'<b>Jetzt die Welle '+W2(cu.k)+'.</b> Wähle zuerst, wie sie sich unterteilt ('+SUBS+'), und tippe dann ihre Punkte in die graue Zone.':'Welle '+W2(cu.k)+' als '+PGK[cu.kind].t+': Setze ihre Teilwellen rechts der Grenze. Nächster Punkt <span class="nextpt">'+pgSubL(cu.kind,cu.have)+'</span>'+(cu.have===cu.n-1?', er ist zugleich das Ende von Welle '+W2(cu.k)+'.':'.')):'Alle Wellen gesetzt. Prüfe deine Planung.');
    $('#view').innerHTML='<p class="kick">Wie geht es weiter?'+(lvl==='schwer'?' · Schwer':'')+'</p><p class="task">'+ltask(cu)+'</p>'+
     '<div class="pgk" role="group" aria-label="Zählweise der Welle"'+(cu&&cu.needChar&&!m.done?stepAt(m,'zw'+cu.k):'')+'>'+Object.keys(PGK).map(k=>{const on=cu&&!cu.needChar&&cu.kind===k,ok=cu&&cu.needChar&&!m.done;return'<button data-ch="'+k+'"'+(on?' class="on" aria-pressed="true"':'')+(ok?'':' disabled')+'>'+PGK[k].t+'</button>'}).join('')+'</div>'+ // immer da, sonst ändert sich die Höhe über dem Chart (26.11.2026)
