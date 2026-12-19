@@ -43,7 +43,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Bausteine: `$`, `keepView`/`taskMin` (Seite bleibt stehen), Schritt-Fokus (`stepAt`, `stepFocus`, `stepGo`), Wischen auf dem Chart (`chTouch`), Icons (`ico`, `ICON`), `stufe`, `lvlNote`, `stats`, `isl`, `toast`, Weiter-Knopf in die Leiste | `js/ui/bausteine.js` |
 | Startseite Handy/PC, blauer Kasten Marathon + Tagesaufgabe (`heroHtml`), Tab-Leiste, Community-Vorschau, Fußbereich, Fortsetzen-Karte (`home`, `phoneStart`, `deskStart`, `NAVTAB`, `tabSync`, `startFuss`, `resume`) | `js/ui/startseite.js` |
 | Spielmodi-Ordner (`modes`, `MODI`, `moGo`) | `js/ui/spielmodi.js` |
-| Wegführer, Intro, Hintergrund-Chart, Fortschritt zurücksetzen (`resetDo`, `RSKEYS`; Knopf im Rang-Blatt `rkResetHtml`) | `js/ui/wegfuehrer.js` |
+| Wegführer = Einführung („Einführung erneut ansehen“, `GUIDE`, `guideList`, `guideStart`), Intro, Hintergrund-Chart, Fortschritt zurücksetzen (`resetDo`, `RSKEYS`; Knopf im Rang-Blatt `rkResetHtml`) | `js/ui/wegfuehrer.js` |
 | Musterwahl nach Stufen (`pick`, `go`, `STUFEN`) | `js/ui/menue.js` |
 | Kopfzeile: hell/dunkel (`themeBtn`), „Zurück zum Regelwerk“, „← Zurück“ (`SCR`, `backTarget`, `backSync`) | `js/ui/kopfzeile.js` |
 | Ränge anzeigen: Rang-Symbol (zugleich Konto-Knopf, `rkAcct`) und Rang-Blatt mit Konto (`rkBtn`, `rkOpen`, `rankSheet`, `rkAcctHtml`), `ranksOpen`, `rankUp`, `rnBadge`, `rnPop` | `js/ui/raenge.js` |
@@ -533,6 +533,11 @@ Gilt für alle Spielmodi, auch Marathon, Tagesaufgabe und „Gezielt üben“. G
   Bedienung eines Modus laufen lassen.
 
 ## Arbeitsweise
+- **Einführung (feste Regel, seit 19.12.2026, Lenny):** Jedes neue große Feature bekommt einen kurzen Schritt in der Einführung (DE und EN).
+  Schritt in `GUIDE` (`js/ui/wegfuehrer.js`, Ziel per `data-g` bzw. Selektor, `cm` = nur mit Community, `alt` = Ersatzziel), Text in lang/de.json und lang/en.json,
+  Erwartung in `WANT` in `tests/einfuehrung.js`. Stand 19.12.2026, zehn Schritte: EW-Marathon, Tagesaufgabe, Meine Charts & Prognosen, Lernen, Spielmodi, Community,
+  Freunde & Chats, Rang/Konto, Meine Ränge mit Krone, Gezielt üben (zeigt auf „Heute fällig“, sonst aufs Rang-Symbol). Schritte ohne sichtbares Ziel fallen beim Start weg.
+  Test: `node tests/einfuehrung.js` (Playwright, Handy 390/PC × Deutsch/Englisch, erster Besuch und „Einführung erneut ansehen“, rund 1 min).
 - **Zweisprachigkeit (feste Regel, seit 09.12.2026, Lenny):** Jede Änderung an sichtbaren Texten (neu, geändert, gelöscht) wird immer gleichzeitig in
   lang/de.json und lang/en.json gemacht, ebenso in den englischen Lerninhalten und Schlüsselwortlisten. Englische Fachbegriffe nach docs/glossar-de-en.md.
   Vor jedem Commit prüfen, dass kein Schlüssel nur in einer Sprache existiert: `node tests/sprache-schluessel.js` (ohne Browser, unter 1 s; prüft lang/,

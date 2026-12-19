@@ -3,23 +3,32 @@
 // ---- Wegführer (Guide) beim allerersten Besuch: dunkelt die Seite ab, hebt ein Modul hervor, Sprechblase daneben.
 // Kommt ein neues Modul dazu, bekommt es hier ebenfalls einen Schritt (t = Titel der Insel, s = CSS-Selektor).
 // Seit 30.11.2026 (neue Startseite): Ziele über data-g (Inseln am PC, Karten und Tab-Leiste am Handy, Rang-Symbol in der Kopfzeile).
+// Seit 19.12.2026 (Lenny): Schritte für EW-Marathon, Meine Charts & Prognosen, Freunde & Chats, Meine Ränge mit Krone und Gezielt üben.
+// Feste Regel: Jedes neue große Feature bekommt einen kurzen Schritt hier (Text Deutsch in GUIDE, Englisch in lang/en.json).
+// cm = nur mit Community (CM_ON), alt = Ersatzziel, x0 = Text ohne Community. Schritte ohne sichtbares Ziel fallen beim Start weg (Zähler stimmt).
 const GUIDE=[
- {s:'#view .daily',x:'Jeden Tag ein neuer Chart, für alle derselbe. Löse ihn und teile dein Ergebnis.'},
- {g:'own',x:'Lade einen Screenshot deines Charts hoch, zähle ihn selbst und lass die Zählung nach dem Regelwerk prüfen. Das Bild bleibt auf deinem Gerät.'},
+ {g:'marathon',cm:1,x:'Jede Woche der EW-Marathon: 12 Charts in 4 Etappen, für alle dieselben, mit Rangliste. Ein Versuch pro Woche, auch als Gast spielbar. Du findest ihn hier auf der Startseite.'},
+ {g:'daily',x:'Jeden Tag ein neuer Chart, für alle derselbe. Löse ihn und teile dein Ergebnis.'},
+ {g:'own',x:'Meine Charts & Prognosen: Lade einen Screenshot hoch, zähle ihn und lass die Zählung nach dem Regelwerk prüfen. Mit Konto speicherst du Charts und verfolgst eigene Prognosen.',
+  x0:'Lade einen Screenshot deines Charts hoch, zähle ihn selbst und lass die Zählung nach dem Regelwerk prüfen. Das Bild bleibt auf deinem Gerät.'},
  {g:'learn',x:'Hier findest du das komplette Regelwerk mit Beispielcharts und das Quiz. Lies es zuerst, dann fällt dir alles andere leichter.'},
  {g:'modes',x:'Sechs Spielmodi zum Üben: Charts durchzählen, Fehler finden, Muster erkennen, Subwellen, Prognose und Blitz.'},
- {g:'community',x:'Teile deine Zählungen, stell Fragen und sprich mit anderen darüber. Lesen geht ohne Anmeldung.'},
- {s:'#rkb',x:'Dein Rang, dein Level und dein Konto. Antippen zeigt Punkte, Serie, deine Ränge je Modus und dein Konto bzw. Anmelden.'}];
+ {g:'community',cm:1,x:'Teile deine Zählungen, stell Fragen und sprich mit anderen darüber. Lesen geht ohne Anmeldung.'},
+ {g:'community',cm:1,x:'Freunde & Chats: Mit Konto legst du einen @Namen an, fügst Freunde hinzu und schreibst ihnen privat. Das Freunde-Symbol steht oben in der Community.'},
+ {s:'#rkb',x:'Dein Rang, dein Level und dein Konto. Antippen zeigt Punkte, Serie, deine Ränge je Modus und dein Konto bzw. Anmelden.'},
+ {s:'#rkb',x:'Meine Ränge: Verdiene Ränge pro Muster und Spielmodus. Hol dir in allen 7 Kategorien Gold, dann gehört dir die Krone „Elliott-Meister“.'},
+ {g:'lsdue',alt:'#rkb',x:'Gezielt üben: Die App merkt sich deine Fehler und startet eine Serie mit deinem schwächsten Muster. Was zum Wiederholen fällig ist, steht unter „Heute fällig“ und in „Mein Lernstand“.'}];
 const GKEY='waveChecker.guide';let G=null;
 const guideSeen=()=>{try{return !!localStorage.getItem(GKEY)}catch(_){return false}};
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const gVis=e=>!!e&&e.getClientRects().length>0; // auch feste Elemente (Tab-Leiste)
-const guideTarget=st=>st.s?$(st.s):[...document.querySelectorAll('[data-g="'+st.g+'"],[data-g="tab-'+st.g+'"]')].find(gVis);
+const guideTarget=st=>(st.s?$(st.s):[...document.querySelectorAll('[data-g="'+st.g+'"],[data-g="tab-'+st.g+'"]')].find(gVis))||(st.alt?$(st.alt):null);
+const guideList=()=>GUIDE.filter(st=>(!st.cm||CM_ON)&&guideTarget(st)); // nur Schritte, deren Ziel gerade da ist
 function guideStart(){if(G||!($('.home')||$('.hstart')))return;
  const ov=document.createElement('div');ov.className='gd';
  ov.innerHTML='<div class="gd-catch"></div><div class="gd-spot"></div><div class="gd-bub" role="dialog" aria-modal="true" aria-labelledby="gdTxt"><span class="gd-arr"></span>'+
   '<p id="gdTxt"></p><div class="gd-row"><span class="gd-n"></span><button class="gd-skip">Überspringen</button><button class="p gd-next">Weiter</button></div></div>';
- document.body.appendChild(ov);G={i:0,ov,L:GUIDE};
+ document.body.appendChild(ov);G={i:0,ov,L:guideList()};if(!G.L.length){ov.remove();G=null;return}
  ov.querySelector('.gd-next').onclick=guideNext;ov.querySelector('.gd-skip').onclick=guideEnd;
  G.key=e=>{if(e.key==='Escape'){e.preventDefault();guideEnd()}else if(e.key==='Enter'){e.preventDefault();guideNext()}}; // Enter = Weiter, Esc = Überspringen
  G.pos=()=>guidePlace();document.addEventListener('keydown',G.key);addEventListener('resize',G.pos);addEventListener('scroll',G.pos,{passive:true});
@@ -27,8 +36,8 @@ function guideStart(){if(G||!($('.home')||$('.hstart')))return;
 function guideShow(){const st=G.L[G.i],el=guideTarget(st),b=G.ov.querySelector('.gd-bub'),nx=G.ov.querySelector('.gd-next');
  if(!el)return guideNext(); // Modul gerade nicht sichtbar
  b.classList.remove('in');G.el=el;el.scrollIntoView({block:'center'}); // sofort, damit „Weiter“ nicht unter dem Finger wegwandert
- G.ov.querySelector('#gdTxt').textContent=st.x;G.ov.querySelector('.gd-n').textContent=(G.i+1)+' / '+G.L.length;
- nx.textContent=G.i===G.L.length-1?'Los geht\'s':'Weiter';
+ G.ov.querySelector('#gdTxt').textContent=t(!CM_ON&&st.x0?st.x0:st.x);G.ov.querySelector('.gd-n').textContent=(G.i+1)+' / '+G.L.length;
+ nx.textContent=t(G.i===G.L.length-1?'Los geht\'s':'Weiter');
  guidePlace();requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('in')));nx.focus({preventScroll:true});}
 function guideNext(){if(!G)return;if(G.i>=G.L.length-1)return guideEnd();G.i++;guideShow()}
 function guideEnd(){if(!G)return;document.removeEventListener('keydown',G.key);removeEventListener('resize',G.pos);removeEventListener('scroll',G.pos);
