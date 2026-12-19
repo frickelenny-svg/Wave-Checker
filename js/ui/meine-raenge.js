@@ -117,7 +117,7 @@ const mrFocTxt=f=>f.k==='new'?'noch nicht geübt':f.x.lvl==='neu'?LSLV.neu.s:f.x
 function mrOpen(k){if(MRS)mrClose();const n=mrKey(k),mo=k.startsWith('mo:'),isRoot=!mo&&n.c===MRROOT,l=lsLoad().l,y=window.scrollY;
  const sec=(t,h)=>'<div class="mrsec"><p class="rkh">'+t+'</p>'+h+'</div>',none='<p class="mut">Noch keine Fehler erfasst.</p>';
  const errs=(E,multi)=>E.length?'<ol class="lsrl">'+E.map(r=>'<li><span>'+esc(r.name)+' <span class="mut">('+(multi?esc(lsTitle(r.p))+', ':'')+r.n+' ×)</span></span>'+whyLink(r.id,{p:r.p,from:'ls'})+'</li>').join('')+'</ol>':none;
- const row=x=>'<button class="lsrow" data-lsp="'+x.p+'"><span class="lsn"><b>'+lsTitle(x.p)+'</b><span class="mut">'+lsRunden(x.n)+'</span></span><span class="lsv">'+lsChip(x.lvl)+lsPctTxt(x)+lsTr(x.trend)+'</span></button>';
+ const row=x=>'<button class="lsrow" data-lsp="'+x.p+'"><span class="lsn"><b>'+lsTitle(x.p)+'</b><span class="mut">'+lsRunden(x.n)+'</span></span><span class="lsv">'+lsChip(x.lvl)+lsPctTxt(x)+lsTr(x.trend)+'</span>'+LSARR+'</button>';
  // Fortschritt zum nächsten Rang
  let h=sec(n.lv<4?'Bis '+RNAME[n.lv+1]:'Rang',n.lv<4?'<span class="rkbar" role="progressbar" aria-label="Fortschritt bis '+RNAME[n.lv+1]+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(n.prog*100)+'"><i class="r'+(n.lv+1)+'" style="width:'+Math.round(n.prog*100)+'%"></i></span>'+
   (n.open.length?(n.or&&n.open.length>1?'<p class="mut mrsm">Eins davon reicht:</p>':'')+'<ul class="mrol">'+n.open.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'')

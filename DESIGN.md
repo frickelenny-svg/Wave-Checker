@@ -386,6 +386,9 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
 - Serie „Gezielt üben“/„Heute fällig“: Leiste oben (`#lsub`, seit 07.12.2026 nicht mehr klebend, damit sie nie den Chart verdeckt, `--accent-soft`, Ecken 16 px) mit Text, Punkten je Runde (grün richtig, orange mit
   Tipps, rot falsch, blauer Rand = jetzt) und „Beenden“. Ende: Vorher → Nachher (zwei Spalten mit Chip und Prozent, Pfeil in `--muted`) bzw. bei „Heute fällig“
   eine Liste je Muster mit Ergebnis, „nächste Wiederholung in 3 Tagen“, Chip und Prozent.
+  Seit 19.12.2026 (Lenny) ist jede Zeile dieser Liste ein Knopf über die ganze Zeile (Chip und Prozent gehören zur Tippfläche, mind. 44 px, Hover ) mit
+  Pfeil › rechts (18 px, , ); Tipp startet „Gezielt üben“ für dieses Muster. Am Handy (bis 560 px) steht Chip/Prozent unter dem Namen, der Pfeil rechts
+  mittig. Dieselben Zeilen mit Pfeil im Blatt einer Kategorie in „Meine Ränge“ (dort öffnet der Tipp weiter das Detail des Musters mit „Dieses Muster üben“).
 - „Heute fällig“ (`.lsdue`): weiße Karte (Ecken 16 px, Rand `--line`), links Uhr-Icon + „HEUTE FÄLLIG“ (12 px Großbuchstaben `--accent-text`), fett „2 Muster
   wiederholen“, darunter die Muster in `--muted`; rechts blauer Knopf „Wiederholen“ mit „2 Runden“ klein darunter (44 px). Handy direkt unter der blauen
   Tagesaufgabe (weiß, damit sie sich davon abhebt), PC/iPad im Rang-Blatt über „Mein Lernstand“, außerdem im Lernstand. Nichts fällig = keine Karte.

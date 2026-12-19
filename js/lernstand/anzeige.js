@@ -7,6 +7,8 @@ const LSIC={neu:ico('<circle cx="12" cy="12" r="8" stroke-dasharray="3 3.2"/>'),
  lern:ico('<path d="M12 21v-9"/><path d="M12 12c0-4.4 3-7 8-7 0 4.4-3 7-8 7z"/><path d="M12 14.5c0-3.3-2.2-5.5-6.5-5.5 0 3.3 2.2 5.5 6.5 5.5z"/>'),
  sicher:ico('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'),
  gem:ico('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.8l6.1-.9z"/>')};
+// Pfeil am Ende antippbarer Muster-Zeilen (.lsrow), seit 19.12.2026 überall gleich („Wiederholung geschafft“, Blatt in „Meine Ränge“)
+const LSARR='<span class="lsar">'+ico('<path d="M9 6l6 6-6 6"/>')+'</span>';
 const lsChip=lv=>'<span class="lsch ls-'+lv+'">'+LSIC[lv]+LSLV[lv].t+'</span>';
 const LSTR={up:['besser','<path d="M12 19V5M6 11l6-6 6 6"/>'],eq:['gleich','<path d="M5 12h14M13 6l6 6-6 6"/>'],down:['schlechter','<path d="M12 5v14M6 13l6 6 6-6"/>']};
 const lsTr=t=>t?'<span class="lstr t-'+t+'" title="Trend der letzten '+LS_CFG.trendTage+' Tage">'+ico(LSTR[t][1])+LSTR[t][0]+'</span>':'';
@@ -112,9 +114,11 @@ function lsuEndMix(U,ok,tp){const l=lsLoad().l,R={e:'richtig',t:'mit Tipps',f:'n
  const when=d=>!d?'':d.in<=0?'heute':d.in===1?'morgen':'in '+d.in+' Tagen';
  $('#view').innerHTML='<div class="lsw lsue lsuem"><p class="kick">Heute fällig</p><h1 class="cmh1">Wiederholung geschafft</h1>'+
   '<p>'+ok+' von '+U.n+' Runden beim ersten Versuch richtig'+(tp?', '+tp+' mit Tipps':'')+'.</p>'+
-  '<div class="card"><ul class="lsmx">'+U.ps.map((p,i)=>{const x=lsPat(p,l),d=lsDue(p,l);return '<li><span class="lsn"><b>'+esc(lsTitle(p))+'</b><span class="mut">'+R[U.res[i]||'f']+
-   ' · nächste Wiederholung '+when(d)+'</span></span><span class="lsv">'+lsChip(x.lvl)+(x.lvl==='neu'?'':'<b class="lspc">'+x.pct+' %</b>')+'</span></li>'}).join('')+'</ul></div>'+
+  // Seit 19.12.2026 (Lenny) ist jede Zeile ein Knopf (ganze Zeile samt Stufe, Pfeil rechts) und startet „Gezielt üben“ für dieses Muster
+  '<div class="card"><ul class="lsmx">'+U.ps.map((p,i)=>{const x=lsPat(p,l),d=lsDue(p,l);return '<li><button class="lsrow" data-lsg="'+p+'" aria-label="'+esc(t('Gezielt üben: {0}',tx(lsTitle(p))))+'"><span class="lsn"><b>'+esc(lsTitle(p))+'</b><span class="mut">'+R[U.res[i]||'f']+
+   ' · nächste Wiederholung '+when(d)+'</span></span><span class="lsv">'+lsChip(x.lvl)+(x.lvl==='neu'?'':'<b class="lspc">'+x.pct+' %</b>')+'</span>'+LSARR+'</button></li>'}).join('')+'</ul></div>'+
   '<p>'+(left?'<button class="p" id="lsua">Weiter wiederholen ('+left+' fällig)</button>':'<span class="ok">Für heute ist nichts mehr fällig.</span><br>')+'<button id="lsub2">Zu meinen Rängen</button></p></div>';
+ $('#view').querySelectorAll('[data-lsg]').forEach(b=>b.onclick=()=>lsuStart(b.dataset.lsg));
  const a=$('#lsua');if(a)a.onclick=lsDueStart;$('#lsub2').onclick=()=>{window.scrollTo(0,0);lernstand()}}
 // Verlässt man die Serie (anderer Bildschirm), endet sie. Kurz warten: „Fehler finden – Schwer“ zeigt erst „Lädt …“, „Warum?“ öffnet das Regelwerk.
 const lsuOk=()=>{const v=$('#view');return !!(v.querySelector('.lsue')||v.querySelector('.tutbtn:not(.tpre)')&&FB&&/^(count|find|find-schwer)$/.test(FB.m)||PEEK&&PEEK.why&&v.querySelector('.learn')||/Lädt/.test(v.textContent.slice(0,200)))};

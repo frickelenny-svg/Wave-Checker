@@ -181,6 +181,8 @@ zeigt das Code-Feld, die Mail enthält aber nur den Link (Anmeldung per Link geh
   `cmMeSave`). „Fortschritt zurücksetzen“ leert auch den Lernstand. Datenschutzerklärung Abschnitt 4, Absatz „Lernstand“ (Text 1:1 von Lenny), `RECHT_STAND` 6. Dezember 2026.
 - Fehlersuche (06.12.2026, Lenny, Video: im Lernstand ließ sich angemeldet nicht runterscrollen): `lsPull` verglich auch den Abrufzeitpunkt `s.pt`, der nach
   jedem Abruf neu ist; jedes Neuzeichnen holte erneut ab und sprang nach oben (rund 200 Abrufe pro Sekunde). Jetzt Vergleich nur der Einträge (`lsSig`), Scrollposition bleibt.
+- „Wiederholung geschafft“ (19.12.2026, Lenny): jede Zeile der Ergebnisliste ist ein Knopf (`.lsrow` mit Pfeil `LSARR`, `data-lsg`) und startet `lsuStart(p)`;
+  die Muster-Zeilen im Blatt von „Meine Ränge“ haben denselben Pfeil (öffnen `lsShow`). Test: `node tests/wiederholung.js` (Handy 390/PC × Deutsch/Englisch, rund 15 s).
 - Tests: `node tests/lernstand-db.js` (ohne Browser, rund 2 s) und `node tests/lernstand.js` (Playwright, Handy/iPad/PC, rund 110 s). Nach Änderungen an Prüfungen
   oder Ergebnissen eines Modus, an `lsRec`, an Push oder am Konto zusammen mit `tests/push-db.js`, `tests/fortschritt.js` und `tests/konto.js`.
 

@@ -950,7 +950,11 @@ button.why:hover{color:var(--accent-dark);background:none}button.why.f{font-weig
 .lswg>div>span{font-size:.82rem}.lswg .lstv{font-size:1.1rem}@media(max-width:560px){.lswg{grid-template-columns:1fr 1fr}.lswg>div:last-child{grid-column:1/-1}}
 .lswu,.lswd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.lswu svg,.lswd svg{width:16px;height:16px;flex:none}
 .lswu svg{color:color-mix(in srgb,var(--ok) 75%,var(--text))}.lswd svg{color:color-mix(in srgb,var(--bad) 85%,var(--text))}.lswh{font-size:.82rem}
-.lsmx{list-style:none;margin:0;padding:0}.lsmx li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0}.lsmx li+li{border-top:1px solid var(--line-soft)}
+.lsmx{list-style:none;margin:0;padding:0}.lsmx li{display:block;padding:2px 0}.lsmx li+li{border-top:1px solid var(--line-soft)}.lsmx .lsrow{padding:10px 8px;border-radius:12px}
+/* Antippbare Muster-Zeilen mit Pfeil rechts (19.12.2026, Lenny): ganze Zeile samt Stufe ist die Tippfläche */
+.lsrow:has(.lsar){flex-wrap:nowrap;cursor:pointer}.lsrow:has(.lsar) .lsn{flex:1 1 auto}.lsrow:has(.lsar) .lsv{flex:0 0 auto;flex-wrap:nowrap}
+@media(max-width:560px){.lsrow:has(.lsar){display:grid;grid-template-columns:1fr auto;grid-template-areas:"n a" "v a";row-gap:6px}.lsrow:has(.lsar) .lsn{grid-area:n}.lsrow:has(.lsar) .lsv{grid-area:v;justify-content:flex-start;margin-left:0;flex-wrap:wrap}.lsrow:has(.lsar) .lsar{grid-area:a}}
+.lsar{flex:none;display:flex;align-items:center;color:var(--muted);margin-left:-2px}.lsar svg{width:18px;height:18px}.lsrow:hover .lsar{color:var(--accent-text)}
 /* Gegenzählung sichtbarer (07.12.2026, Lenny): Kasten unter dem Chart im Beitrag, Hinweis an Beiträgen mit Zählung im Feed */
 .glmbox{margin:12px 0 0;padding:12px 14px;border:1.5px solid var(--accent);border-radius:16px;background:var(--accent-soft)}
 .glmbox .glmh{margin:0;font-weight:700;color:var(--accent-text)}.glmbox .mut{margin:2px 0 0;font-size:13px}.glmbox .glmines{margin-top:10px}
