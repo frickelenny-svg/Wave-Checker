@@ -5,8 +5,8 @@
 //    falscher Bezugspunkt) kommen vor; gleiche id = gleiche Frage (Fortsetzen, ?chart=).
 // 2. Freigabe: Fragen mit "freigegeben": false fehlen; mit freigegebenen Fragen (fragen.json umgeschrieben) alle der Kategorie (Anzahl aus fragen.json).
 //    Seit 19.12.2026 abends sind alle freigegeben (Lenny hat 10 gestrichen, 36 feste Fragen); beide Durchläufe bleiben für künftige Freigaben.
-// 3. Handy 390 px und PC, Deutsch und Englisch: drei Runden hintereinander mit echten Tipps (alles richtig): keine Frage doppelt, je Runde 3 feste + 2 Rechenfragen,
-//    die 6 Vorlagen je einmal; mit freigegebenen Fragen ebenso; eine falsch beantwortete Frage kommt spätestens in Runde 3 wieder (nicht in derselben Runde),
+// 3. Handy 390 px und PC, Deutsch und Englisch: drei Runden hintereinander mit echten Tipps (alles richtig): keine Frage doppelt, je Runde höchstens 1 Rechenfrage (über 400 gezogene Runden: beides kommt vor, nie 2),
+//    keine Vorlage doppelt; mit freigegebenen Fragen ebenso; eine falsch beantwortete Frage kommt spätestens in Runde 3 wieder (nicht in derselben Runde),
 //    lange bevor alle anderen dran waren; „Gemischt“: 4 feste + 1 Rechenfrage.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -82,8 +82,10 @@ const RET = [23.6, 38.2, 50, 61.8, 78.6, 88.7], EXT = [38.2, 61.8, 100, 123.6, 1
     for (let r = 0; r < 3; r++) R.push(await play(CAT, -1));
     const keys = R.flat().map(x => x.key), fixed = R.flat().filter(x => !x.calc);
     ok(new Set(keys).size === 15, tag0 + ': Wiederholung in 3 Runden: ' + keys.join(' '));
-    ok(R.every(r => r.filter(x => x.calc).length === 2), tag0 + ': nicht je 2 Rechenfragen: ' + R.map(r => r.filter(x => x.calc).length));
-    ok(new Set(R.flat().filter(x => x.calc).map(x => x.calc)).size === 6, tag0 + ': nicht alle 6 Vorlagen');
+    ok(R.every(r => r.length === 5 && r.filter(x => x.calc).length <= 1), tag0 + ': mehr als 1 Rechenfrage: ' + R.map(r => r.filter(x => x.calc).length));
+    { const cv = R.flat().filter(x => x.calc).map(x => x.calc); ok(new Set(cv).size === cv.length, tag0 + ': Rechenfragen-Vorlagen wiederholt'); }
+    { const z = await page.evaluate(c => { const h = [0, 0, 0]; for (let i = 0; i < 400; i++) { const r = qPick(c); h[Math.min(2, r.filter(q => q.calc).length)]++; if (r.length !== 5) h[2] += 1000; } return h; }, CAT);
+      ok(z[0] > 100 && z[1] > 100 && z[2] === 0, tag0 + ': Verteilung Runden ohne/mit/mit 2+ Rechenfragen ' + z.join('/')); }
     ok(fixed.every(x => x.id.startsWith('gb-')), tag0 + ': fremde Kategorie');
     if (!frei && cnt <= 9) { const r4 = await play(CAT, -1); ok(r4.filter(x => !x.calc).every(x => fixed.some(f => f.id === x.id)), tag0 + ': Runde 4 ohne bekannte Frage?'); }
     if (frei) { // falsch beantwortete Frage kommt früher wieder
@@ -94,7 +96,7 @@ const RET = [23.6, 38.2, 50, 61.8, 78.6, 88.7], EXT = [38.2, 61.8, 100, 123.6, 1
       const all = [...R.flat(), ...w, ...later.flat()].filter(x => !x.calc && x.key !== wk).map(x => x.key);
       ok(new Set(all).size === all.length, tag0 + ': andere Frage wiederholt, bevor alle dran waren: ' + all.join(' '));
     }
-    const g = await play(null, -1); ok(g.filter(x => x.calc).length === 1 && g.filter(x => !x.calc).length === 4, tag0 + ': Gemischt ' + g.map(x => x.key));
+    const g = await play(null, -1); ok(g.length === 5 && g.filter(x => x.calc).length <= 1, tag0 + ': Gemischt ' + g.map(x => x.key));
     ok(await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('waveChecker.quiz')); return o.qn > 0 && Object.values(o.last).every(v => typeof v === 'number'); }), tag0 + ': Speicher qn/last');
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), tag0 + ': Seite zu breit');
     ok(!errs.length, tag0 + ': Konsole ' + errs.join(' | ')); await ctx.close();

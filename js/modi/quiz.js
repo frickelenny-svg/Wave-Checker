@@ -60,9 +60,11 @@ const qById=id=>QZ&&QZ.find(q=>q.id===id)||qCalc(id);
 // Falsch beantwortete (rep) kommen früher wieder: höchstens 2 je Runde, frühestens QGAP Fragen später (also nicht gleich in der nächsten Runde).
 // Je Runde gemischt: „Grundbegriffe & Fibonacci“ 3 feste + 2 Rechenfragen, „Gemischt“ 4 + 1, andere Kategorien 5 feste.
 const QGAP=5,qKey=q=>q.calc?'calc:'+q.calc:q.id;
+const QCALCP=.5; // Anteil der Runden mit (genau) einer Rechenfrage
 function qPick(cat){const o=qLoad(),L=o.last||{},n=o.qn||0,rep=o.rep||{},age=k=>L[k]==null?-1:L[k];
  const byAge=a=>shuffle(a).sort((x,y)=>age(x)-age(y)); // länger her zuerst, Gleichstand zufällig
- const nc=cat===QCAT?2:cat?0:1,nf=5-nc,pool=QZ.filter(q=>!cat||q.kategorie===cat).map(q=>q.id);
+ const nc=cat&&cat!==QCAT?0:Math.random()<QCALCP?1:0, // höchstens eine Rechenfrage je 5er-Runde, manche Runden ohne (Grundbegriffe und Gemischt; vorher Grundbegriffe 2, Lenny 19.12.2026)
+ nf=5-nc,pool=QZ.filter(q=>!cat||q.kategorie===cat).map(q=>q.id);
  const due=byAge(pool.filter(k=>rep[k]&&age(k)>=0&&n-age(k)>=QGAP)).slice(0,2);
  const fix=[...due,...byAge(pool.filter(k=>!due.includes(k)))].slice(0,nf).map(qById);
  const cd=byAge(QCALC.filter(k=>rep['calc:'+k]&&age('calc:'+k)>=0&&n-age('calc:'+k)>=QGAP).map(k=>'calc:'+k)).map(k=>k.slice(5)).slice(0,nc);

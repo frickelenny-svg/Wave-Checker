@@ -175,7 +175,7 @@ zeigt das Code-Feld, die Mail enthält aber nur den Link (Anmeldung per Link geh
   falsche Richtung, falscher Bezugspunkt, Nachbar-Stufe. Texte als `t('… {0} …')` in lang/de.json und lang/en.json.
 - Reihenfolge (`qPick`, gespeichert in `.quiz` als Zähler `qn` und `last` je Frage, keine Listen wegen `_jmax`): zuerst die am längsten nicht gestellten
   Fragen, also keine Wiederholung, bevor alle anderen dran waren; falsch beantwortete kommen nach `QGAP` (5) Fragen bevorzugt wieder (höchstens 2 je Runde).
-  Grundbegriffe je Runde 3 feste + 2 Rechenfragen, Gemischt 4 + 1. Rechenfragen zählen je Vorlage (`qKey`).
+  Grundbegriffe und Gemischt: höchstens eine Rechenfrage je 5er-Runde, mit Wahrscheinlichkeit `QCALCP` (0,5) eine, sonst 5 feste (seit 19.12.2026 abends, Lenny; vorher Grundbegriffe 3 + 2). Rechenfragen zählen je Vorlage (`qKey`).
 - Meldung `#toast` steht in Bildschirmen mit Leiste unten über der Leiste und lässt Tipps durch (vorher schluckte die Rang-Meldung den Tipp auf „Runde auswerten“).
 - Test: `node tests/quiz-runden.js` (Playwright, Handy 390/PC × Deutsch/Englisch, drei Runden ohne Wiederholung, falsche kommen wieder, Rechenfragen in beiden
   Richtungen nachgerechnet, nicht freigegebene nie, rund 8 min).
