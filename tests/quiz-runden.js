@@ -3,7 +3,8 @@
 // 1. Ohne Browser-Oberfläche (im Browser ausgewertet): je Vorlage und Richtung 300 Rechenfragen. Aus dem Fragetext (Deutsch und Englisch) unabhängig
 //    nachgerechnet; richtige Antwort stimmt, 3 verschiedene falsche, alle > 0, Niveaus nur aus dem Regelwerk, typische Fehler (falsche Richtung,
 //    falscher Bezugspunkt) kommen vor; gleiche id = gleiche Frage (Fortsetzen, ?chart=).
-// 2. Freigabe: Fragen mit "freigegeben": false fehlen; mit freigegebenen Fragen (fragen.json umgeschrieben) sind es mind. 40 in der Kategorie.
+// 2. Freigabe: Fragen mit "freigegeben": false fehlen; mit freigegebenen Fragen (fragen.json umgeschrieben) alle der Kategorie (Anzahl aus fragen.json).
+//    Seit 19.12.2026 abends sind alle freigegeben (Lenny hat 10 gestrichen, 36 feste Fragen); beide Durchläufe bleiben für künftige Freigaben.
 // 3. Handy 390 px und PC, Deutsch und Englisch: drei Runden hintereinander mit echten Tipps (alles richtig): keine Frage doppelt, je Runde 3 feste + 2 Rechenfragen,
 //    die 6 Vorlagen je einmal; mit freigegebenen Fragen ebenso; eine falsch beantwortete Frage kommt spätestens in Runde 3 wieder (nicht in derselben Runde),
 //    lange bevor alle anderen dran waren; „Gemischt“: 4 feste + 1 Rechenfrage.
@@ -66,12 +67,14 @@ const RET = [23.6, 38.2, 50, 61.8, 78.6, 88.7], EXT = [38.2, 61.8, 100, 123.6, 1
       for (let k = 0, y = -1; k < 20; k++) { await page.waitForTimeout(80); const r = await page.evaluate(s => { const e = document.querySelector(s); const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2, scrollY]; }, sel); if (Math.abs(r[1] + r[2] * 1000 - y) < 0.5) { b[0] = r[0]; b[1] = r[1]; break; } y = r[1] + r[2] * 1000; } if (touch) await page.touchscreen.tap(b[0], b[1]); else await page.mouse.click(b[0], b[1]); await page.waitForTimeout(160); };
     await page.evaluate(() => qReady());
     const cnt = await page.evaluate(c => QZ.filter(q => q.kategorie === c).length, CAT);
-    ok(frei ? cnt >= 40 : cnt === 9, tag0 + ': ' + cnt + ' feste Fragen in der Kategorie');
+    const QF = JSON.parse(fs.readFileSync(path.join(ROOT, 'quiz/fragen.json'), 'utf8')).filter(q => q.kategorie === CAT), want = frei ? QF.length : QF.filter(q => q.freigegeben !== false).length;
+    ok(cnt === want && cnt >= 30, tag0 + ': ' + cnt + ' feste Fragen in der Kategorie (erwartet ' + want + ')');
     // eine Runde spielen; wrongAt = Index der Frage, die falsch beantwortet wird
-    const play = async (cat, wrongAt) => { const got = []; let wd = false; await page.evaluate(c => quizRound(c), cat); await page.waitForSelector('[data-a]');
+    const play = async (cat, wrongAt) => { const got = []; let wd = false; await page.evaluate(c => quizRound(c), cat); await page.waitForSelector('#qg');
       for (let i = 0; i < 5; i++) { await page.waitForSelector('#qg', { timeout: 8000 }); await page.waitForTimeout(480); // lockTap sperrt die Antworten 450 ms
-        const q = await page.evaluate(() => ({ id: QZNOW.id, calc: QZNOW.calc || null, r: QZNOW.richtig, n: QZNOW.antworten.length }));
-        const wrong = wrongAt === 'fix' ? !q.calc && !wd : i === wrongAt; if (wrong) wd = true; const pick = wrong ? (q.r + 1) % q.n : q.r; await tap('[data-a="' + pick + '"]'); await tap('#qg');
+        const q = await page.evaluate(() => ({ id: QZNOW.id, calc: QZNOW.calc || null, r: QZNOW.richtig, n: QZNOW.antworten.length, lo: QZNOW.typ === 'folge' ? QZNOW.loesung : null }));
+        const wrong = wrongAt === 'fix' ? !q.calc && !wd : i === wrongAt; if (wrong) wd = true; if (q.lo) { await tap('#view input.qin'); await page.keyboard.type(q.lo.map((n, j) => wrong && !j ? n + 1 : n).join(' ')); await page.waitForTimeout(100); } // Typ „folge“: Zahlen tippen
+        else { const pick = wrong ? (q.r + 1) % q.n : q.r; await tap('[data-a="' + pick + '"]'); } await tap('#qg');
         ok(await page.evaluate(w => !!document.querySelector(w ? '.qbad' : '.qok') && !!document.querySelector('.ok,.bad'), wrong), tag0 + ': Rückmeldung fehlt');
         got.push({ ...q, key: q.calc ? 'calc:' + q.calc : q.id }); await page.waitForTimeout(480); await tap('#qn'); } // #qn ist ebenfalls 450 ms gesperrt (lockTap)
       await page.waitForSelector('#qnr', { timeout: 6000 }); return got; };
@@ -82,7 +85,7 @@ const RET = [23.6, 38.2, 50, 61.8, 78.6, 88.7], EXT = [38.2, 61.8, 100, 123.6, 1
     ok(R.every(r => r.filter(x => x.calc).length === 2), tag0 + ': nicht je 2 Rechenfragen: ' + R.map(r => r.filter(x => x.calc).length));
     ok(new Set(R.flat().filter(x => x.calc).map(x => x.calc)).size === 6, tag0 + ': nicht alle 6 Vorlagen');
     ok(fixed.every(x => x.id.startsWith('gb-')), tag0 + ': fremde Kategorie');
-    if (!frei) { const r4 = await play(CAT, -1); ok(r4.filter(x => !x.calc).every(x => fixed.some(f => f.id === x.id)), tag0 + ': Runde 4 ohne bekannte Frage?'); }
+    if (!frei && cnt <= 9) { const r4 = await play(CAT, -1); ok(r4.filter(x => !x.calc).every(x => fixed.some(f => f.id === x.id)), tag0 + ': Runde 4 ohne bekannte Frage?'); }
     if (frei) { // falsch beantwortete Frage kommt früher wieder
       const w = await play(CAT, 'fix'), wk = w.find(x => !x.calc).key, later = [];
       for (let r = 0; r < 2; r++) later.push(await play(CAT, -1));

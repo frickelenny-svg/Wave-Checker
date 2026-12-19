@@ -173,6 +173,10 @@ svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:n
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;pointer-events:none;z-index:60;background:var(--text);color:var(--bg);padding:12px 18px;border-radius:16px;font-weight:700;max-width:calc(100% - 32px);text-align:center;transition:.3s;box-shadow:var(--shadow)}#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .qlink{color:var(--accent-text);font-weight:700;text-underline-offset:3px}
 .qa{display:block;width:100%;text-align:left;margin:8px 0}.qa:disabled{opacity:1;cursor:default}.qok{border:2px solid var(--ok);color:var(--ok);font-weight:700}.qbad{border:2px solid var(--bad);color:var(--bad)} /* Quiz-Antworten */
+/* Quiz-Typ „folge“ (19.12.2026, Lenny): vorgegebene Zahlen, Eingabefelder für die fehlenden; 18 px, damit iOS nicht zoomt; Ergebnis mit ✓/✗ (nie nur Farbe) */
+.qseq{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px;font-size:18px;font-weight:700}.qseq>span{min-width:22px;text-align:center}
+.qseq .qin{width:64px;min-height:48px;box-sizing:border-box;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;text-align:center;padding:0 6px;display:inline-flex;align-items:center;justify-content:center}
+.qseq input.qin:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}.qseq span.qin{width:auto;min-width:64px}.qseq .qin.qok{border-color:var(--ok)}.qseq .qin.qbad{border-color:var(--bad)}
 /* Lernbereich: Text aus lernen/regelwerk-lernversion.md, am Handy ohne seitliches Scrollen */
 .learn{overflow-wrap:break-word}.learn h1{font-size:1.6rem;margin:12px 0 8px}.learn h2{margin:32px 0 8px;padding-top:12px;border-top:1px solid var(--line-soft);scroll-margin-top:64px}
 .learn ul,.learn ol{padding-left:22px}.learn li{margin:4px 0}

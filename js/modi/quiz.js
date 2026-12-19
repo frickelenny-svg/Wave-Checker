@@ -73,14 +73,21 @@ function quizRound(cat){const o=qLoad();o.seen=o.seen||{};if(cat)o.seen[cat]=tru
 const quizKeep=(R,i)=>resSave({t:'quiz',cat:R.cat,ids:R.qs.map(q=>q.id),i,res:R.res.map(x=>({id:x.q.id,ok:x.ok}))});
 function quizAsk(R){quizKeep(R,R.i);if(R.i===0)nsHit('r:quiz'); // Nutzungsstatistik: eine Quiz-Runde (05.12.2026)
  fbRound('quiz',{c:R.cat,q:R.qs[R.i].id},true);tutCtx('quiz',()=>{const o=resLoad();o&&o.t==='quiz'?resume():quizRound(R.cat)},{q:R.qs[R.i]});const q=QZNOW=R.qs[R.i],ord=q.typ==='mc'?shuffle(q.antworten.map((_,j)=>j)):q.antworten.map((_,j)=>j);let sel=null; // Multiple Choice: Antworten gemischt
+ // Typ „folge“ (19.12.2026, Lenny): Anfang vorgegeben (vorgabe), die fehlenden Zahlen (loesung) tippt man selbst ein; Leerzeichen, Komma, Enter = nächstes Feld
+ const fo=q.typ==='folge',val=fo?q.loesung.map(()=>''):null,foOk=j=>val[j]!==''&&+val[j]===q.loesung[j],foFull=()=>fo&&val.every(v=>v!=='');
+ const seq=done=>'<p class="qseq">'+q.vorgabe.map(n=>'<span>'+n+'</span>').join('')+q.loesung.map((n,j)=>done?'<span class="qin '+(foOk(j)?'qok':'qbad')+'">'+esc(val[j]||'–')+'</span>':
+  '<input class="qin" data-i="'+j+'" inputmode="numeric" autocomplete="off" maxlength="4" value="'+esc(val[j])+'" aria-label="'+t('Zahl {0}',j+1)+'">').join('')+'<span aria-hidden="true">…</span></p>';
  const render=fb=>{const done=fb!==undefined;
-  $('#view').innerHTML='<p class="kick">Quiz · '+(R.cat?esc(R.cat):'Gemischt')+' · Frage '+(R.i+1)+' von '+R.qs.length+'</p><div class="card"><div'+SPRLRN+'><p><b>'+esc(q.frage)+'</b></p>'+
-   ord.map(j=>'<button class="qa'+(done?(j===q.richtig?' qok':j===sel?' qbad':''):sel===j?' on':'')+'" data-a="'+j+'" '+(done?'disabled':'')+'>'+esc(q.antworten[j])+'</button>').join('')+'</div></div>'+ /* Fragen in der gewählten Sprache (fragen.en.json, 08.12.2026) */
+  $('#view').innerHTML='<p class="kick">Quiz · '+(R.cat?esc(R.cat):'Gemischt')+' · Frage '+(R.i+1)+' von '+R.qs.length+'</p><div class="card"><div'+SPRLRN+'><p><b>'+esc(q.frage)+'</b></p>'+(fo?seq(done):'')+
+   (fo?[]:ord).map(j=>'<button class="qa'+(done?(j===q.richtig?' qok':j===sel?' qbad':''):sel===j?' on':'')+'" data-a="'+j+'" '+(done?'disabled':'')+'>'+esc(q.antworten[j])+'</button>').join('')+'</div></div>'+ /* Fragen in der gewählten Sprache (fragen.en.json, 08.12.2026) */
    (done?'<div class="card">'+fb+'</div>':'')+
-   '<div class="dock">'+(done?'<button class="p" id="qn">'+(R.i<R.qs.length-1?'Weiter':'Runde auswerten')+'</button>':'<button class="p" id="qg" '+(sel===null?'disabled':'')+'>Antworten</button>')+'</div>';
+   '<div class="dock">'+(done?'<button class="p" id="qn">'+(R.i<R.qs.length-1?'Weiter':'Runde auswerten')+'</button>':'<button class="p" id="qg" '+((fo?!foFull():sel===null)?'disabled':'')+'>Antworten</button>')+'</div>';
   if(done){$('#qr').onclick=e=>{e.preventDefault();peek(q.abschnitt)};$('#qn').onclick=()=>{R.i++;R.i<R.qs.length?quizAsk(R):quizEnd(R)};return}
   document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{sel=+b.dataset.a;render()});
-  $('#qg').onclick=()=>{const ok=sel===q.richtig,o=qLoad();o.cats=o.cats||{};o.rep=o.rep||{};
+  if(fo){const ins=[...document.querySelectorAll('#view .qin')]; // ohne Neuaufbau beim Tippen (Fokus und Tastatur bleiben)
+   ins.forEach((e,j)=>{e.oninput=()=>{const v=e.value.replace(/\D/g,'');if(v!==e.value)e.value=v;val[j]=v;$('#qg').disabled=!foFull()};
+    e.onkeydown=ev=>{if(ev.key===' '||ev.key===','||ev.key==='Enter'){ev.preventDefault();if(ev.key==='Enter'&&foFull())$('#qg').click();else if(ins[j+1])ins[j+1].focus()}}})}
+  $('#qg').onclick=()=>{if(fo&&!foFull())return;const ok=fo?val.every((_,j)=>foOk(j)):sel===q.richtig,o=qLoad();o.cats=o.cats||{};o.rep=o.rep||{};
    const c=o.cats[q.kategorie]=o.cats[q.kategorie]||{answered:0,correct:0,last:[]};
    c.answered++;if(ok)c.correct++;c.last=c.last.concat(ok?1:0).slice(-30); // letzte 30 für die Ränge, die Schwäche nutzt die letzten 10
    const qk=qKey(q);o.qn=(o.qn||0)+1;o.last=o.last||{};o.last[qk]=o.qn; // Reihenfolge (19.12.2026, qPick)
@@ -90,7 +97,7 @@ function quizAsk(R){quizKeep(R,R.i);if(R.i===0)nsHit('r:quiz'); // Nutzungsstati
    render((ok?'<p class="ok">Richtig! +'+QPTS+' Punkte</p>':'<p class="bad">Leider falsch.</p><p>'+(q.typ==='rf'?'Die Aussage ist <b'+SPRLRN+'>'+esc(q.antworten[q.richtig]).toLowerCase()+'</b>.':'Richtig ist: <b'+SPRLRN+'>'+esc(q.antworten[q.richtig])+'</b>')+'</p>')+
     '<p'+SPRLRN+'>'+esc(q.erklaerung)+'</p><p><a href="#" id="qr" class="qlink">Im Regelwerk nachlesen →</a></p>');};
  };
- render();window.scrollTo(0,0);document.querySelectorAll('[data-a]').forEach(lockTap);}
+ render();window.scrollTo(0,0);document.querySelectorAll('[data-a]').forEach(lockTap);if(fo&&matchMedia('(hover:hover)').matches)$('#view .qin').focus({preventScroll:true});}
 // Rundenende. Schwäche: 2 Fehler einer Kategorie in dieser Runde oder unter 60 % in den letzten 10 Antworten (ab 5 Antworten)
 function quizEnd(R){resDrop();pathMark('quiz');const o=qLoad(),n=R.res.filter(x=>x.ok).length,wrong={};
  R.res.forEach(x=>{if(!x.ok)wrong[x.q.kategorie]=(wrong[x.q.kategorie]||0)+1});

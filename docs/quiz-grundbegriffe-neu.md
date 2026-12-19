@@ -1,11 +1,15 @@
-# Quiz „Grundbegriffe & Fibonacci“: neue Fragen zur Freigabe
+# Quiz „Grundbegriffe & Fibonacci“: neue Fragen (freigegeben)
+
+**Stand 19.12.2026 abends (Lenny):** Die Fragen Nr. 11, 12, 13, 14, 15, 23, 33, 34, 36 und 37 der ersten Liste (`gb-23`–`gb-27`, `gb-35`, `gb-45`, `gb-46`, `gb-48`, `gb-49`) sind gestrichen
+(aus `quiz/fragen.json` und `quiz/fragen.en.json` gelöscht), alle übrigen 27 sind freigegeben und live. Die Kategorie hat damit 36 feste Fragen plus die Rechenfragen.
+Die Nummern unten sind die der ersten Liste.
 
 Angelegt am 19.12.2026 (Claude, Auftrag Lenny). 37 neue feste Fragen (`gb-13` bis `gb-49`), zusammen mit den 9 bisherigen 46 Fragen in dieser Kategorie.
 Quelle nur das Regelwerk (KI-Fassung, Abschnitte 0–3, dazu W2-3/W3-4 für Mess- und Stufenfragen) bzw. die Lernversion in der App. Englische Fassung steht in `quiz/fragen.en.json`.
 
 **So gibst du frei:** In `quiz/fragen.json` steht bei jeder neuen Frage `"freigegeben":false`. Zum Freigeben den Wert auf `true` setzen oder das Feld löschen. Fragen mit `false` lädt die App nicht (Filter in `qReady`, `js/modi/quiz.js`). Willst du eine Frage ändern, bitte Deutsch und Englisch zusammen ändern (oder mir sagen, dann mache ich das).
 
-Bei Multiple Choice mischt die App die Antworten; bei Richtig/Falsch bleibt die Reihenfolge. Die Rechenfragen (Zufallszahlen) sind schon live, siehe Ende.
+Bei Multiple Choice mischt die App die Antworten; bei Richtig/Falsch bleibt die Reihenfolge. Typ „Zahlen eintippen“ (`"typ":"folge"`, Felder `vorgabe` und `loesung`): die vorgegebenen Zahlen stehen da, die fehlenden tippt man selbst ein. Die Rechenfragen (Zufallszahlen) sind schon live, siehe Ende.
 
 ## 1. Was sind Subwellen? (`gb-13`, Multiple Choice)
 
@@ -98,16 +102,18 @@ Bei Multiple Choice mischt die App die Antworten; bei Richtig/Falsch bleibt die 
 **Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
 **Englisch:** What is meant by alternation? → Wave 2 and wave 4 form different corrective patterns
 
-## 8. Die Fibonacci-Folge lautet 0, 1, 1, 2, 3, 5, 8, 13, 21 … (`gb-20`, Richtig/Falsch)
+## 8. Schreib die Fibonacci-Folge weiter: Welche vier Zahlen kommen als Nächstes? (`gb-20`, Zahlen eintippen)
 
-- Richtig ✅
-- Falsch
+Geändert am 19.12.2026 auf Lennys Wunsch: vorher Richtig/Falsch („Die Fibonacci-Folge lautet 0, 1, 1, 2, 3, 5, 8, 13, 21 …“), jetzt tippt man die Folge selbst.
 
-**Richtig:** Richtig  
-**Erklärung:** Richtig. Jede Zahl ist die Summe der beiden davor.  
+Angezeigt: **0 1 1 2 3** `[ ]` `[ ]` `[ ]` `[ ]` …  (vier Eingabefelder mit Ziffern-Tastatur; Leerzeichen, Komma oder Enter springen ins nächste Feld)
+
+**Richtig:** 5, 8, 13, 21 (jedes Feld wird einzeln mit ✓/✗ markiert, richtig nur, wenn alle vier stimmen)  
+**Erklärung:** Jede Zahl ist die Summe der beiden davor: 2 + 3 = 5, 3 + 5 = 8, 5 + 8 = 13, 8 + 13 = 21.  
 **Fundstelle:** KI-Fassung FIB-1; Lernversion „Grundbegriffe und Fibonacci“ (Absatz „Fibonacci“)  
 **Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
-**Englisch:** The Fibonacci sequence is 0, 1, 1, 2, 3, 5, 8, 13, 21 … → True
+**Englisch:** Continue the Fibonacci sequence: which four numbers come next? → 5, 8, 13, 21  
+**Hinweis:** Frage 9 (`gb-21`, „Welche Zahl folgt auf 8 und 13?“) fragt fast dasselbe ab. Vorschlag: `gb-21` nicht freigeben oder streichen.
 
 ## 9. Welche Zahl folgt in der Fibonacci-Folge auf 8 und 13? (`gb-21`, Multiple Choice)
 
@@ -134,69 +140,6 @@ Bei Multiple Choice mischt die App die Antworten; bei Richtig/Falsch bleibt die 
 **Fundstelle:** KI-Fassung FIB-2; Lernversion „Grundbegriffe und Fibonacci“ (Wichtige Retracement-Verhältnisse)  
 **Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
 **Englisch:** Which ratio is NOT one of the retracement ratios in the rulebook? → 66.6 %
-
-## 11. Welcher dieser Werte ist ein Expansionsniveau des Regelwerks? (`gb-23`, Multiple Choice)
-
-- A) 138,2 % ✅
-- B) 150 %
-- C) 175 %
-- D) 200 %
-
-**Richtig:** 138,2 %  
-**Erklärung:** Die Expansionsniveaus im Regelwerk sind 38,2 %, 61,8 %, 100 %, 123,6 %, 138,2 %, 161,8 % und 261,8 %.  
-**Fundstelle:** KI-Fassung FIB-5; Lernversion „Grundbegriffe und Fibonacci“ (Expansionsniveaus in diesem Regelwerk)  
-**Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
-**Englisch:** Which of these values is an extension level in the rulebook? → 138.2 %
-
-## 12. 88,7 % gehört zu den drei wichtigsten Retracement-Verhältnissen. (`gb-24`, Richtig/Falsch)
-
-- Richtig
-- Falsch ✅
-
-**Richtig:** Falsch  
-**Erklärung:** Am wichtigsten sind 38,2 %, 50 % und 61,8 %. 88,7 % ist eine Ergänzung.  
-**Fundstelle:** KI-Fassung FIB-2 und FIB-3; Lernversion „Grundbegriffe und Fibonacci“  
-**Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
-**Englisch:** 88.7 % is one of the three most important retracement ratios. → False
-
-## 13. An welchen Wörtern erkennst du eine Regel? (`gb-25`, Multiple Choice)
-
-- A) „muss“, „darf nie“, „niemals“ ✅
-- B) „mindestens“, „sollte“
-- C) „meist“, „oft“, „am häufigsten“
-- D) „in der Regel“, „häufig“
-
-**Richtig:** „muss“, „darf nie“, „niemals“  
-**Erklärung:** Eine Regel erkennst du an „muss“, „darf nie“ oder „niemals“. Ein Verstoß macht die Zählung falsch.  
-**Fundstelle:** KI-Fassung Abschnitt 0 „Lesehinweise“; Lernversion „So liest du dieses Regelwerk“ (Tabelle der Stufen)  
-**Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
-**Englisch:** Which words tell you that a statement is a rule? → “must”, “may never”, “never”
-
-## 14. An welchen Wörtern erkennst du ein Warnsignal? (`gb-26`, Multiple Choice)
-
-- A) „mindestens“, „sollte“ ✅
-- B) „muss“, „darf nie“
-- C) „meist“, „oft“
-- D) „niemals“, „immer“
-
-**Richtig:** „mindestens“, „sollte“  
-**Erklärung:** Ein Warnsignal erkennst du an „mindestens“ oder „sollte“. Die Zählung ist dann fragwürdig, aber nicht sicher falsch.  
-**Fundstelle:** KI-Fassung Abschnitt 0 „Harte Orientierung“; Lernversion „So liest du dieses Regelwerk“ (Tabelle der Stufen)  
-**Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
-**Englisch:** Which words tell you that a statement is a warning sign? → “at least”, “should”
-
-## 15. An welchen Wörtern erkennst du eine Faustregel? (`gb-27`, Multiple Choice)
-
-- A) „meist“, „oft“, „am häufigsten“, „in der Regel“ ✅
-- B) „muss“, „niemals“
-- C) „mindestens“, „sollte“
-- D) „darf nie“, „immer“
-
-**Richtig:** „meist“, „oft“, „am häufigsten“, „in der Regel“  
-**Erklärung:** Faustregeln erkennst du an „meist“, „oft“, „am häufigsten“ oder „in der Regel“. Sie zeigen nur, was typisch ist.  
-**Fundstelle:** KI-Fassung Abschnitt 0 „Orientierungswerte“; Lernversion „So liest du dieses Regelwerk“ (Tabelle der Stufen)  
-**Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
-**Englisch:** Which words tell you that a statement is a rule of thumb? → “mostly”, “often”, “most often”, “usually”
 
 ## 16. Was bedeutet ein Verstoß gegen eine Regel? (`gb-28`, Multiple Choice)
 
@@ -280,19 +223,6 @@ Bei Multiple Choice mischt die App die Antworten; bei Richtig/Falsch bleibt die 
 **Fundstelle:** KI-Fassung Abschnitt 0 „Richtung“; Lernversion „So liest du dieses Regelwerk“ (Absatz „Richtung“)  
 **Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
 **Englisch:** Corrections can also lead to rising prices. → True
-
-## 23. Für welche Kursrichtung sind Korrekturen im Regelwerk beschrieben? (`gb-35`, Multiple Choice)
-
-- A) Für fallende Kurse ✅
-- B) Für steigende Kurse
-- C) Für Seitwärtsbewegungen
-- D) Für beide Richtungen getrennt
-
-**Richtig:** Für fallende Kurse  
-**Erklärung:** Korrekturen sind für fallende Kurse beschrieben, Impulse und Diagonalen für steigende. Im umgekehrten Fall gilt alles spiegelbildlich.  
-**Fundstelle:** KI-Fassung Abschnitt 0 „Richtung“; Lernversion „So liest du dieses Regelwerk“ (Absatz „Richtung“)  
-**Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
-**Englisch:** For which price direction are corrections described in the rulebook? → For falling prices
 
 ## 24. Was sagen dir die Regeln, wenn du einen Chart zählst? (`gb-36`, Multiple Choice)
 
@@ -409,32 +339,6 @@ Bei Multiple Choice mischt die App die Antworten; bei Richtig/Falsch bleibt die 
 **Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
 **Englisch:** In the rulebook, 61.8 % is both a retracement ratio and an extension level. → True
 
-## 33. Welches ist das größte Expansionsniveau in der Liste des Regelwerks? (`gb-45`, Multiple Choice)
-
-- A) 261,8 % ✅
-- B) 161,8 %
-- C) 200 %
-- D) 423,6 %
-
-**Richtig:** 261,8 %  
-**Erklärung:** Die Liste reicht von 38,2 % bis 261,8 %.  
-**Fundstelle:** KI-Fassung FIB-5; Lernversion „Grundbegriffe und Fibonacci“ (Expansionsniveaus in diesem Regelwerk)  
-**Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
-**Englisch:** What is the largest extension level in the rulebook’s list? → 261.8 %
-
-## 34. Welches ist das kleinste Retracement-Verhältnis in der Liste des Regelwerks? (`gb-46`, Multiple Choice)
-
-- A) 23,6 % ✅
-- B) 38,2 %
-- C) 14,6 %
-- D) 11,8 %
-
-**Richtig:** 23,6 %  
-**Erklärung:** Die Retracement-Verhältnisse reichen von 23,6 % bis 88,7 %.  
-**Fundstelle:** KI-Fassung FIB-2; Lernversion „Grundbegriffe und Fibonacci“ (Wichtige Retracement-Verhältnisse)  
-**Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
-**Englisch:** What is the smallest retracement ratio in the rulebook’s list? → 23.6 %
-
 ## 35. Das Preisterritorium einer Welle hängt davon ab, wie lange die Welle dauert. (`gb-47`, Richtig/Falsch)
 
 - Richtig
@@ -445,32 +349,6 @@ Bei Multiple Choice mischt die App die Antworten; bei Richtig/Falsch bleibt die 
 **Fundstelle:** KI-Fassung Abschnitt 1 „Preisterritorium“; Lernversion „Grundbegriffe und Fibonacci“  
 **Stufe der Aussage:** Begriff bzw. Lesehinweis, keine Regel über ein Muster  
 **Englisch:** The price territory of a wave depends on how long the wave lasts. → False
-
-## 36. Welche Stufe hat die Aussage „Welle 2 läuft am häufigsten 50 %, 61,8 % oder 78,6 % von Welle 1 zurück“? (`gb-48`, Multiple Choice)
-
-- A) Faustregel ✅
-- B) Regel
-- C) Warnsignal
-- D) Gar keine, sie gehört nicht ins Regelwerk
-
-**Richtig:** Faustregel  
-**Erklärung:** „Am häufigsten“ kennzeichnet eine Faustregel: ein Hinweis, was typisch ist, kein Fehler bei anderen Werten.  
-**Fundstelle:** KI-Fassung W2-3 (Orientierung) und Abschnitt 0; Lernversion „So liest du dieses Regelwerk“  
-**Stufe der Aussage:** Faustregel (Orientierung)  
-**Englisch:** Which level does the statement “Wave 2 most often retraces 50 %, 61.8 % or 78.6 % of wave 1” have? → Rule of thumb
-
-## 37. Welche Stufe hat die Aussage „Welle 3 sollte mindestens 123,6 % von Welle 1 erreichen“? (`gb-49`, Multiple Choice)
-
-- A) Warnsignal ✅
-- B) Regel
-- C) Faustregel
-- D) Gar keine, sie gehört nicht ins Regelwerk
-
-**Richtig:** Warnsignal  
-**Erklärung:** „Mindestens“ und „sollte“ kennzeichnen ein Warnsignal: Ein Unterschreiten macht die Zählung fragwürdig, aber nicht sicher falsch.  
-**Fundstelle:** KI-Fassung W3-4 (Harte Orientierung: mindestens 123,6 %) und Abschnitt 0; Lernversion „So liest du dieses Regelwerk“  
-**Stufe der Aussage:** Warnsignal (harte Orientierung)  
-**Englisch:** Which level does the statement “Wave 3 should reach at least 123.6 % of wave 1” have? → Warning sign
 
 ## Rechenfragen (schon live)
 

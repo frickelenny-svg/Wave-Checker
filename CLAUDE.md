@@ -163,9 +163,13 @@ zeigt das Code-Feld, die Mail enthält aber nur den Link (Anmeldung per Link geh
   `node tests/sprache-server.js`, `node tests/uebersetzen-db.js` (ohne Browser, je rund 2 s), `node tests/uebersetzen.js` (rund 20 s), `node tests/sprache-teilen.js` (rund 17 s).
 
 ## Quiz „Grundbegriffe & Fibonacci“: Fragenpool, Rechenfragen, Reihenfolge (seit 19.12.2026, Lenny)
-- Neue feste Fragen (gb-13 … gb-49) stehen in `quiz/fragen.json` und `quiz/fragen.en.json` mit `"freigegeben": false` und sind erst nach Lennys Freigabe live
+- Neue feste Fragen (gb-13 … gb-49; am 19.12.2026 abends hat Lenny 10 gestrichen und die übrigen 27 freigegeben, die Kategorie hat 36 feste Fragen).
+  Künftige neue Fragen stehen in `quiz/fragen.json` und `quiz/fragen.en.json` mit `"freigegeben": false` und sind erst nach Lennys Freigabe live
   (`qReady` filtert sie heraus; Freigabe = Feld entfernen oder `true`). Prüfliste mit Frage, Antworten, richtiger Antwort und Stelle im Regelwerk:
   [docs/quiz-grundbegriffe-neu.md](docs/quiz-grundbegriffe-neu.md). Nur Inhalte aus dem Regelwerk, Stufen Regel/Warnsignal/Faustregel wie dort.
+- Fragetyp `folge` (seit 19.12.2026, Lenny: „selbst schreiben statt ja/nein“): Felder `vorgabe` (angezeigte Zahlen) und `loesung` (einzutippen), `antworten` = [Lösung als Text
+  „5, 8, 13, 21“], `richtig` 0; Eingabefelder `.qin` ohne Neuaufbau beim Tippen, Ergebnis je Feld ✓/✗. Erste Frage: `gb-20` (Fibonacci-Folge). Test: `node tests/quiz-folge.js`
+  (Playwright, Handy 390/PC × Deutsch/Englisch, echtes Tippen, rund 10 s).
 - Rechenfragen (sofort live, `qCalc`): ID `calc:<Vorlage>:<Seed>`, deterministisch (Spielstand, `?chart=`, Wiederholung). Vorlagen `QCALC`: Retracement
   (`QRET`), Welle 3 aus Welle 1 (`QEXT3`), Welle C aus Welle A (`QEXTC`), je aufwärts und abwärts, runde Zahlen. Falsche Antworten aus typischen Fehlern:
   falsche Richtung, falscher Bezugspunkt, Nachbar-Stufe. Texte als `t('… {0} …')` in lang/de.json und lang/en.json.
