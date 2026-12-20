@@ -221,13 +221,13 @@ function progn(arg,lvl){
     return false};
    if(dfs(0,0))return true}
   return false};
- const ocSub=(S,all)=>{const ps=S.ps,pr=ps.map(q=>q.p),last=ps.length-1,out=[];
-  const fams=Object.keys(PAT).filter(k=>PAT[k].labels.join()===frSeq(S.z).join()).map(k=>PAT[k]).filter(Q=>{const v=norm(Q,pr);
-   return Object.keys(Q.rules).every(id=>{const r=Q.rules[id];if(!r.hard||pgRuleMax(r)>last)return true;try{return r.ok(v)}catch(_){return true}})});
-  for(let k=1;k<=last;k++){
+ const ocSub=(S,all)=>{const o=frO(S),ps=S.ps,last=o+ps.length-1,out=[]; // Teil-Zählung (20.12.2026): Welle k liegt zwischen ps[k-1-o] und ps[k-o]
+  const fams=Object.keys(PAT).filter(k=>PAT[k].labels.join()===frSeq(S.z).join()).map(k=>PAT[k]).filter(Q=>{const P=frPv(S,Q);
+   return Object.keys(Q.rules).every(id=>{const r=Q.rules[id];if(!r.hard)return true;return frRule(r,P)!=='bad'})});
+  for(let k=o+1;k<=last;k++){
    if(all.some(C=>C.par===S&&C.pk===k&&C.ps&&C.ps.length>=2))continue; // selbst unterteilt: das prüft frCheck (nur der Start gesetzt zählt nicht, 26.11.2026)
    const allow=[...new Set(fams.flatMap(Q=>PGSUB[Q.key].flatMap(V=>V[k-1]||[])))];if(!allow.length)continue;
-   const a=ps[k-1],b=ps[k],ta=Math.round(a.t),tb=Math.round(b.t),d=Math.sign(b.p-a.p);if(tb-ta<8||!d)continue;
+   const a=ps[k-1-o],b=ps[k-o],ta=Math.round(a.t),tb=Math.round(b.t),d=Math.sign(b.p-a.p);if(tb-ta<8||!d)continue;
    const L=Math.abs(b.p-a.p),zf=ocZig(ta,tb,a.p,b.p,.04*L);if(zf.length-1<3)continue; /* ohne Gegenbewegung: nicht beurteilen */IMG.subJ++;
    if(ocFit(zf,allow,d,.08*L))continue;
    // Befund je Schwelle (23.11.2026, Lenny): Zahl der Teilwellen; ist sie für die Welle erlaubt, das am besten passende Teilmuster
@@ -246,10 +246,10 @@ function progn(arg,lvl){
    const wk=frHtml(S.lev,S.z,k),sub=(D,q,id)=>subRule(D,q,id,S.lev,wk);
    const tried=allow.map(key=>{const D=PAT[key],m=D.labels.length-1;let bb=null;ev.forEach(e=>{if(e.bad||e.n!==m)return;const q=e.z.map(x=>x.p),f=ocFails(D,q);if(!bb||f.length<bb.f.length)bb={f,q}});
     return{key,t:D.title,why:!bb?'keine '+m+' Teilwellen gefunden':bb.f.length?sub(D,bb.q,bb.f[0]):'nicht in einer Größenordnung'}});
-   if(rb){kind='regel';z=rb.z;rule=rb.best.f[0];txt2=': Die gefundenen '+rb.n+' Teilwellen verletzen eine Regel ('+sub(rb.best.D,rb.best.q,rule)+')'}
-   else if(other){kind=other.n===3?'drei':'fuenf';z=other.z;txt2=', sie wirkt eher '+(other.n===3?'dreiteilig':'fünfteilig')}
-   else{kind='unruhig';z=ev.filter(e=>!e.bad&&e.n>1).sort((x,y)=>Math.abs(x.n-(need||5))-Math.abs(y.n-(need||5)))[0];z=z?z.z:zf;txt2=', sie wirkt unruhiger, mit mehr Teilwellen'}
-   out.push({k,need,n:z.length-1,kind,rule,t0:a.t,t1:b.t,pts:z.map(q=>({t:q.t,p:q.p})),
+   let sh;if(rb){kind='regel';z=rb.z;rule=rb.best.f[0];sh=subRule(rb.best.D,rb.best.q,rule,S.lev,wk,1);txt2=': Die gefundenen '+rb.n+' Teilwellen verletzen eine Regel ('+sub(rb.best.D,rb.best.q,rule)+')'}
+   else if(other){kind=other.n===3?'drei':'fuenf';z=other.z;sh=other.n===3?'wirkt eher dreiteilig':'wirkt eher fünfteilig';txt2=', sie wirkt eher '+(other.n===3?'dreiteilig':'fünfteilig')}
+   else{kind='unruhig';z=ev.filter(e=>!e.bad&&e.n>1).sort((x,y)=>Math.abs(x.n-(need||5))-Math.abs(y.n-(need||5)))[0];z=z?z.z:zf;sh='wirkt unruhiger, mit mehr Teilwellen';txt2=', sie wirkt unruhiger, mit mehr Teilwellen'}
+   out.push({k,need,n:z.length-1,kind,rule,sh,t0:a.t,t1:b.t,pts:z.map(q=>({t:q.t,p:q.p})),
     tried,txt:'In Welle '+wk+' finde ich '+(five?'keine regelkonforme Fünfer-Unterteilung':three?'keine regelkonforme dreiteilige Unterteilung':'keine regelkonforme Unterteilung')+txt2+(tried.length>1||kind!=='regel'?'. Geprüft: '+tried.map(x=>'als '+x.t+' nicht ('+x.why+')').join('; '):'')+'. Prüf das mal genauer.'})}
   return out};
  const snapPt=(px,py,o)=>{o=o||{};const rad=o.touch?40:15,t=Tof(px),yc=Math.max(6,Math.min(H-BP-2,py));
@@ -293,8 +293,10 @@ function progn(arg,lvl){
   // Bild (Eigenen Chart prüfen): unverzerrt an Zeit und Preis gebunden, darüber eine weiße Fläche („Bild blasser“, seit 23.11.2026 0–100 %, Lenny;
   // bei 100 % ist die ganze Chartfläche weiß mit hellen Farben, Klasse .ocw). Beim Export (EXP) ohne Bild, das kommt direkt auf die Leinwand.
   if(IMG&&!EXP){const x0=X(-.5),y0=Y(IMG.h),iw=IMG.w*BW,ih=Y(0)-y0;s+='<g clip-path="url(#pgclip)"><image href="'+IMG.url+'" x="'+x0.toFixed(2)+'" y="'+y0.toFixed(2)+'" width="'+iw.toFixed(2)+'" height="'+ih.toFixed(2)+'" preserveAspectRatio="none" style="image-rendering:'+(BW>2.5?'pixelated':'auto')+'"/><rect id="ocfade" x="'+x0.toFixed(2)+'" y="'+y0.toFixed(2)+'" width="'+iw.toFixed(2)+'" height="'+ih.toFixed(2)+'" fill="#FFFFFF" opacity="'+IMG.fade+'"/></g>'}
-  if(IMG&&FR&&FR.done&&m.ew)m.ew.forEach(w=>{const a=X(w.t0),b=X(w.t1);s+='<rect class="pgeb" x="'+Math.min(a,b).toFixed(1)+'" y="0" width="'+Math.abs(b-a).toFixed(1)+'" height="'+(H-BP)+'"/>'}); // Welle mit Regelverstoß in ihrer Unterteilung (26.11.2026)
-  if(IMG&&FR&&FR.done&&m.zzw)m.zzw.forEach((w,i)=>{const a=X(w.t0),b=X(w.t1);s+='<rect class="pgwb" data-i="'+i+'" x="'+Math.min(a,b).toFixed(1)+'" y="0" width="'+Math.abs(b-a).toFixed(1)+'" height="'+(H-BP)+'"/>'}); // Welle mit Warnsignal zur Unterteilung
+  // Befunde (20.12.2026, Lenny): jede betroffene Welle in der Farbe ihres Befunds hinterlegt (Regelverstoß Rot, Warnsignal Orange/Gelb), der gewählte kräftiger
+  if(IMG&&FR&&FR.done&&m.F)m.F.forEach((x,i)=>{if(!x.band)return;const a=X(x.band[0]),b=X(x.band[1]),on=m.hf===i&&!EXP;
+   if(EXP){s+='<rect x="'+Math.min(a,b).toFixed(1)+'" y="'+Math.max(0,Y(IMG.h)-6).toFixed(1)+'" width="'+Math.max(2,Math.abs(b-a)).toFixed(1)+'" height="5" rx="2" style="fill:'+x.c+'"/>';return} // Export: Streifen über der Welle, Fläche bleibt frei
+   s+='<rect class="ocfb'+(x.zi!==undefined?' pgwb':'')+(x.ew?' pgeb':'')+(on?' on':'')+'" data-f="'+i+'"'+(x.zi!==undefined?' data-i="'+x.zi+'"':'')+' x="'+Math.min(a,b).toFixed(1)+'" y="0" width="'+Math.max(2,Math.abs(b-a)).toFixed(1)+'" height="'+(H-BP)+'" style="fill:'+x.c+';fill-opacity:'+(on?.26:.12)+'"/>'});
   const zx=Math.max(0,X(c0+.5)),zw=(IMG?Math.min(W,X(ZE+.5)):W)-zx;if(zw>0)s+='<rect x="'+zx+'" y="0" width="'+zw+'" height="'+(H-BP)+'" fill="var(--line)" opacity=".35"/>';
   const hl=EXP?null:focus();if(hl){const a=Math.max(0,X(hl[0])),b=Math.min(W,X(hl[1]));if(b>a)s+='<rect class="pgfoc" x="'+a+'" y="0" width="'+(b-a)+'" height="'+(H-BP)+'"/>'} // Welle, die gerade dran ist
   const cx=IMG?-1e9:X(c0+.5);if(cx>-2&&cx<W+2)s+='<line class="pgcut" x1="'+cx+'" x2="'+cx+'" y1="0" y2="'+(H-BP)+'"/>';
@@ -309,7 +311,12 @@ function progn(arg,lvl){
   s+=candles(fcAgg(fcNodes()),Math.max(gc+1,Math.floor(t0/tf)),Math.floor(t1/tf),'pgfc'); // Prognose: gestrichelte Kerzen
   if(m.shown)s+=candles(agg(true),gc+1,Math.floor(t1/tf),'pgcd fut'); // echter Verlauf darüber
   // Invalidierungslinien: gestrichelt ab dem Pivot nach rechts, kurzes Etikett an der Linie
-  m.lines.forEach(z=>{const x1=X(z.t),y=Y(z.p),x2=Math.max(x1+40,W);
+  // Eigenen Chart prüfen (20.12.2026, Lenny): dünn, ohne langen Text, nur die gewählte Wellengröße (m.lv, 0 = aus) bzw. die Linien des gewählten Befunds;
+  // kleines Kürzel (Welle) am Anfang, der Text als Tooltip und beim Antippen (ocHit)
+  m.LB=[];m.lines.forEach((z,i)=>{const x1=X(z.t),y=Y(z.p),x2=Math.max(x1+40,W);
+   if(IMG){const fz=z.f!==undefined&&m.F?m.F[z.f]:null;if(!(fz&&m.hf===z.f)&&(z.lev||1)!==m.lv)return;const col=fz?fz.cl:'var(--dn)';m.LB.push({x1,y,i});
+    s+='<g class="pgilg"><title>'+esc(tx(z.txt))+'</title><line class="pgil oc" x1="'+x1+'" x2="'+x2+'" y1="'+y+'" y2="'+y+'" style="stroke:'+col+'"/><circle cx="'+x1+'" cy="'+y+'" r="2.5" style="fill:'+col+'"/>'+
+     (z.lab?'<text class="pgilk" x="'+(x1+6)+'" y="'+(y+(z.below?11:-4))+'" style="fill:'+col+'">'+esc(z.lab)+'</text>':'')+'</g>';return}
    s+='<line class="pgil" x1="'+x1+'" x2="'+x2+'" y1="'+y+'" y2="'+y+'"/><circle cx="'+x1+'" cy="'+y+'" r="3.5" fill="var(--dn)"/>'+
     '<text class="lab pgilt" x="'+(x1+7)+'" y="'+(y+(z.below?14:-6))+'">'+esc(z.txt)+'</text>'});
   // Beschriftungen sammeln und so verschieben, dass sie sich nicht überlappen (nach außen, weg vom Punkt). c: Ebene 1 im Kreis.
@@ -360,8 +367,9 @@ function progn(arg,lvl){
     byT.forEach(q=>{const nb=byT.filter(o=>o.c===q.c&&o!==q).sort((a,b)=>Math.abs(a.t-q.t)-Math.abs(b.t-q.t))[0],up=!nb||q.p>=nb.p,k=key(q);if(q.i>0&&(!upK[k]||upK[k].lev>q.lev))upK[k]={lev:q.lev,up}});
     byT.forEach(q=>{const x=X(q.t),y=Y(q.p),er=FR.err[q.id],sl=FR.sel===q.id,big=vis[q.id];
      if(selC!==undefined&&q.c===selC&&!sl)s+='<circle cx="'+x+'" cy="'+y+'" r="8" fill="var(--accent)" opacity=".22"/>';
-     s+='<circle class="'+(er?'':'wpt'+Math.min(PGMAXL,q.lev||1))+'" cx="'+x+'" cy="'+y+'" r="'+(sl?7:big&&q.i?4.5:2.5)+'" fill="'+(er?'var(--dn)':'var(--accent)')+'" stroke="'+(sl?'var(--ink)':'var(--surface)')+'" stroke-width="'+(sl?2:1.5)+'"/>';
-     if(er)s+='<circle cx="'+x+'" cy="'+y+'" r="11" fill="none" stroke="var(--dn)" stroke-width="2"/>';
+     const ec=er&&FR.done&&m.pc&&m.pc[q.id]||'var(--dn)'; // Farbe des Befunds (20.12.2026)
+     s+='<circle class="'+(er?'':'wpt'+Math.min(PGMAXL,q.lev||1))+'" cx="'+x+'" cy="'+y+'" r="'+(sl?7:big&&q.i?4.5:2.5)+'" fill="'+(er?ec:'var(--accent)')+'" stroke="'+(sl?'var(--ink)':'var(--surface)')+'" stroke-width="'+(sl?2:1.5)+'"/>';
+     if(er)s+='<circle cx="'+x+'" cy="'+y+'" r="11" fill="none" stroke="'+ec+'" stroke-width="2"/>';
      if(!q.i)return; // Start einer Zählung: kein Label (0), nur der Punkt
      const k=key(q),up=upK[k]?upK[k].up:true;
      if(big||er)lab(x,y,up,frTxt(q.lev,q.z,q.i),(er?'fill:var(--dn);':'')+LFZ(q.lev),pgCirc(q.lev)?1:0,k,7-q.lev,[12,20],q.id,er?0:q.lev)})}
@@ -381,14 +389,40 @@ function progn(arg,lvl){
   if(IMG&&(IMG.fade>=1||!EXP&&(IMG.show!==false||IMG.trace)&&!FR.done))s+=ocCandles();
   if(IMG&&IMG.tmpl&&IMG.tmpl.on&&!EXP)s+=glTpl(IMG.tmpl.D,X,Y); // Vorlage: Zählung des Originals (04.12.2026), blass, nicht anklickbar
   if(IMG&&TRS&&TRS.length>1)s+='<polyline class="octrs" points="'+TRS.map(q=>X(q.t).toFixed(1)+','+Y(q.p).toFixed(1)).join(' ')+'"/>';
-  if(IMG&&FR.done&&m.zz)m.zz.forEach(z=>{s+='<polyline class="pgzz" points="'+z.map(q=>X(q.t).toFixed(1)+','+Y(q.p).toFixed(1)).join(' ')+'"/>'+z.slice(1,-1).map(q=>'<circle class="pgzzp" cx="'+X(q.t).toFixed(1)+'" cy="'+Y(q.p).toFixed(1)+'" r="3"/>').join('')}); // gefundene Wendepunkte (Warnsignal Unterteilung)
+  if(IMG&&FR.done&&m.zz)m.zz.forEach((z,i)=>{const fx=(m.F||[]).find(x=>x.zi===i),c=fx?' style="stroke:'+fx.cl+'"':'',cf=fx?' style="fill:'+fx.cl+'"':'';
+   s+='<polyline class="pgzz" points="'+z.map(q=>X(q.t).toFixed(1)+','+Y(q.p).toFixed(1)).join(' ')+'"'+c+'/>'+z.slice(1,-1).map(q=>'<circle class="pgzzp" cx="'+X(q.t).toFixed(1)+'" cy="'+Y(q.p).toFixed(1)+'" r="3"'+cf+'/>').join('')}); // gefundene Wendepunkte (Warnsignal Unterteilung)
   put();
+  if(IMG&&FR.done&&m.F)s+=ocBadges();
   s+=frSelBar(); // Größer/Kleiner/Löschen am gewählten Label (Auswählen)
   if(SNAPR&&!EXP)s+='<circle class="pgsnap" cx="'+X(SNAPR.t)+'" cy="'+Y(SNAPR.p)+'" r="10"/><circle cx="'+X(SNAPR.t)+'" cy="'+Y(SNAPR.p)+'" r="2.2" fill="var(--accent)"/>'; // Vorschau: hier rastet der Punkt ein
   // „Ab hier: deine Prognose“ an die erste Höhe, an der kein Label steht (sonst weglassen, die gestrichelte Linie bleibt)
   if(cx>-2&&cx<W+2){const right=cx+165<W,x0=right?cx+6:cx-150,lb=labs.filter(a=>a.w);for(let y=TP+44;y<H-BP-10;y+=20)if(!lb.some(a=>a.x+a.w/2+3>x0&&a.x-a.w/2-3<x0+146&&Math.abs(a.y-y)<(a.c?24:19))){
    s+='<text class="lab pgcutt" x="'+(right?cx+6:cx-6)+'" y="'+y+'"'+(right?'':' style="text-anchor:end"')+'>Ab hier: deine Prognose</text>';break}}
   return s+'</svg>';};
+ // Nummern der Befunde im Chart (20.12.2026, Lenny): Kreis in der Farbe des Befunds mit seiner Nummer; über der Welle oben im Chart (nebeneinander, bei
+ // Platzmangel eine Reihe tiefer), bei einem Punkt-Befund am Punkt. m.FB = Lage für den Tipp im Chart (ocHit).
+ const ocBadges=()=>{const B=[],y0=TP+14,r=10;let o='';m.FB=[];
+  m.F.forEach((x,i)=>{let bx,by,pt=null;if(x.pids&&x.pids.length){const q=FR.pts.find(p=>p.id===x.pids[x.pids.length-1]);if(q)pt=q}
+   if(!pt&&!x.band&&x.pt)pt=x.pt;
+   if(pt){bx=X(pt.t)+15;by=Y(pt.p)-17}else if(x.band){bx=(X(x.band[0])+X(x.band[1]))/2;by=y0}else return;
+   bx=Math.max(r+2,Math.min(W-r-2,bx));by=Math.max(TP+r,Math.min(H-BP-r-2,by));
+   for(let k=0;k<8&&B.some(b=>Math.hypot(b.x-bx,b.y-by)<2*r+3);k++)by+=2*r+4;B.push({x:bx,y:by,f:i});
+   const on=m.hf===i&&!EXP;o+='<g class="ocbg'+(on?' on':'')+'" data-f="'+i+'" role="img" aria-label="'+(x.k==='bad'?'Regelverstoß':'Warnsignal')+' '+x.n+'">'+(on?'<circle cx="'+bx.toFixed(1)+'" cy="'+by.toFixed(1)+'" r="'+(r+4)+'" fill="none" stroke="'+x.c+'" stroke-width="2"/>':'')+
+    '<circle cx="'+bx.toFixed(1)+'" cy="'+by.toFixed(1)+'" r="'+r+'" fill="'+x.c+'" stroke="#FFFFFF" stroke-width="1.5"/><text x="'+bx.toFixed(1)+'" y="'+(by+4).toFixed(1)+'" text-anchor="middle" font-size="12" font-weight="700" fill="'+x.tc+'">'+x.n+'</text></g>'});
+  m.FB=B;return o};
+ // Tipp im Chart nach dem Prüfen: Nummer bzw. Welle eines Befunds → Eintrag in der Liste; Grenzlinie → ihr Text als kurze Meldung
+ const ocHit=(px,py)=>{if(!m.F||!m.F.length&&!(m.LB||[]).length)return false;const b=(m.FB||[]).find(b=>Math.hypot(b.x-px,b.y-py)<18);if(b){ocFocus(b.f,true);return true}
+  const l=(m.LB||[]).find(l=>px>=l.x1-6&&Math.abs(l.y-py)<9);if(l){toast(tx(m.lines[l.i].txt));return true}
+  const bs=(m.F||[]).map((x,i)=>({x,i})).filter(o=>o.x.band&&px>=Math.min(X(o.x.band[0]),X(o.x.band[1]))&&px<=Math.max(X(o.x.band[0]),X(o.x.band[1]))).sort((a,b)=>Math.abs(a.x.band[1]-a.x.band[0])-Math.abs(b.x.band[1]-b.x.band[0]));
+  if(bs.length){ocFocus(bs[0].i,true);return true}return false};
+ // Befund i hervorheben: im Chart kräftiger mit Ring, in der Liste markiert; toList = zum Eintrag springen, sonst den Chart ins Bild holen
+ // Markierungen in der Liste sind keine neue Rückmeldung: sonst holte der Schritt-Fokus (stepSync) die Liste wieder ins Bild
+ const ocQuiet=()=>{const f=$('#fb');if(f&&typeof STEP!=='undefined')STEP.fb=f.innerHTML};
+ const ocFocus=(i,toList)=>{m.hf=i;const x=m.F[i];if(x&&x.band){const a=X(x.band[0]),b=X(x.band[1]);if(Math.max(a,b)<0||Math.min(a,b)>W){startView(1);saveV()}}const sv=$('#svg');if(sv)redraw(sv,pic());
+  document.querySelectorAll('#fb .ocf').forEach(el=>el.classList.toggle('on',+el.dataset.f===i));const el=document.querySelector('#fb .ocf[data-f="'+i+'"]');
+  if(toList&&el){el.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'});el.classList.remove('blink');void el.offsetWidth;el.classList.add('blink')}else if(el)el.classList.remove('blink');ocQuiet();
+  if(!toList){const pc=$('#pgc');requestAnimationFrame(()=>{if(pc.isConnected)pc.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'})}); /* nach dem Tipp (ein laufendes sanftes Scrollen schluckte den Sprung) */const g=document.querySelector('#svg .ocbg[data-f="'+i+'"]'),r=document.querySelector('#svg .ocfb[data-f="'+i+'"]');
+   [g,r].forEach(e=>{if(e){e.classList.remove('blink');void e.getBoundingClientRect();e.classList.add('blink')}})}};
  const zoneMsg='Setze den Punkt in die graue Zone, rechts vom vorherigen Punkt.';
  // Zeitbereich der Welle, die gerade dran ist (leicht hinterlegt): beim Zählen ab ihrem Startpunkt bis zum Ende des sichtbaren Teils,
  // beim Planen ab ihrem Start bis zum Ende der Zukunftszone
@@ -530,6 +564,7 @@ function progn(arg,lvl){
      if(FR&&!FR.done&&k>=0){ // auswählen; mehrere Punkte auf demselben Pivot: erst die kleinste Welle, erneutes Tippen wechselt zur nächstgrößeren
       const cur=gs.findIndex(q=>q.id===FR.sel),q=gs[(cur+1)%gs.length];
       FR.sel=q.id;FR.pw={c:q.c,k:Math.max(1,q.i)};return frRender(fbLast)}
+     if(IMG&&FR&&FR.done){ocHit(px,py);return} // nach dem Prüfen: Befunde und Grenzlinien antippen (20.12.2026)
      if(!m.done)tap(px,IMG?Math.min(py,H-BP-1):py,touch,ev.altKey)}};
    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);GEST=stop;stop.touch=touch;stop.pos=()=>({id,x:lx,y:ly})};
   // Zeitachse ziehen (alle Geräte): nach rechts strecken, nach links stauchen, um die Stelle, an der man ansetzt. Doppeltipp: zurücksetzen.
@@ -558,8 +593,10 @@ function progn(arg,lvl){
  const frSeq=z=>PAT[PGZL[z]].labels; // Labels 0..n einer Zählweise
  // Regelname eines Teilmusters mit Ebene (26.11.2026, Lenny): „Welle B überschreitet den Start von Welle A“ → „Teilwelle (b) in Welle B überschreitet
  // den Start von Teilwelle (a)“ (die erste Nennung mit der übergeordneten Welle)
- const subRule=(D,q,id,lev,wk)=>{if(id==='struct')return'die Richtungen der Teilwellen passen nicht';const fl=FLIP;FLIP=D.sign(q)<0;let first=true;
-  const t=mt(D.rules[id].name).replace(/Welle[\s\u00a0]+([A-Z]|\d)\d?(?![\w])/g,(m0,l)=>{const r='Teilwelle '+pgTxt(Math.min(PGMAXL,lev+1),l)+(first?' in Welle '+wk:'');first=false;return r});FLIP=fl;return t};
+ const subRule=(D,q,id,lev,wk,noIn)=>{if(id==='struct')return'die Richtungen der Teilwellen passen nicht';const fl=FLIP;FLIP=D.sign(q)<0;let first=true;
+  // Englisch (20.12.2026): Satz aus dem übersetzten Regelnamen bauen (das Dokument übersetzt sonst nur Bruchstücke wie „Subwave (4) überschneidet Teilwelle (1)“)
+  const en=LANG==='en',nm=mt(D.rules[id].name),t=(en?tx(nm):nm).replace(en?/\b([Ww])ave[\s\u00a0]+([A-Z]|\d)\d?(?![\w])/g:/(W)elle[\s\u00a0]+([A-Z]|\d)\d?(?![\w])/g,(m0,W,l,ix)=>{
+   const r=(en?(ix?'subwave ':'Subwave '):'Teilwelle ')+pgTxt(Math.min(PGMAXL,lev+1),l)+(first&&!noIn?(en?' in wave ':' in Welle ')+wk:'');first=false;return r});FLIP=fl;return t};
  const frTxt=(lev,z,i)=>pgTxt(lev,pgLab(PGZL[z],i)),frHtml=(lev,z,i)=>!i?'Start':pgCirc(lev)?C1(frTxt(lev,z,i)):frTxt(lev,z,i); // Start (0) ohne Label (seit 12.11.2026)
  const SIZE=PGSIZE; // Namen der sechs Wellengrößen
  // Zählungen mit Wellengröße. Je Zählung: own = eigene Punkte (nach Zeit), ps = Punkte ab Start 0 (fehlender Start bzw. fehlendes letztes Label
@@ -571,7 +608,7 @@ function progn(arg,lvl){
   const out=Object.keys(by).map(c=>{const pts=by[c].slice().sort((a,b)=>a.t-b.t||a.i-b.i),cm=FR.cm[c]||{lev:1};
    return{c:+c,z:pts[0].z,pts,own:pts.map(q=>({t:q.t,p:q.p,id:q.id})),par:null,pk:0,open:false,ps:null,endImpl:false,bad:null,lev:Math.max(1,Math.min(PGMAXL,cm.lev||1)),cm}});
   out.forEach(S=>{for(let j=1;j<S.pts.length;j++)if(S.pts[j].i!==S.pts[j-1].i+1){S.bad={a:S.pts[j-1],b:S.pts[j]};break}});
-  const P_=S=>S.ps||S.own,i0=S=>S.ps?0:S.pts[0].i,len=S=>{const a=P_(S);return a[a.length-1].t-a[0].t};
+  const P_=S=>S.ps||S.own,i0=S=>S.ps?(S.o||0):S.pts[0].i,len=S=>{const a=P_(S);return a[a.length-1].t-a[0].t};
   // Welle von S (Label-Index ihres Endes), in der C ganz liegt; 0 = keine. Beginnt C mit 0, darf C am Start der Welle beginnen, sonst danach.
   const waveOf=(C,S)=>{if(C===S)return 0;const P=P_(S),f=C.own[0].t,l=C.own[C.own.length-1].t,z0=C.pts[0].i===0;
    for(let j=1;j<P.length;j++){const a=P[j-1].t,b=P[j].t;if((z0?a<=f:a<f)&&l<=b&&(f>a||l<b||C.own.length>2))return i0(S)+j}return 0};
@@ -589,6 +626,8 @@ function progn(arg,lvl){
    const own=C.own,P=C.par&&P_(C.par),j=C.par&&C.pk-i0(C.par);let ps=null;
    if(C.pts[0].i===0)ps=own.slice();
    else if(C.pts[0].i===1&&C.par){const st=C.open?P[P.length-1]:P[j-1];if(st)ps=[{t:st.t,p:st.p,impl:1}].concat(own)}
+   // Teil-Zählung (20.12.2026, Lenny; nur im eigenen Bild): beginnt mit einer späteren Welle („Ende 2 → 3 → 4“), o = Label des ersten Punkts
+   if(!ps&&IMG&&!C.bad&&C.pts[0].i>=1){ps=own.slice();C.o=C.pts[0].i}
    // letztes Label weggelassen: Die Zählung endet am Ende der Welle darüber
    if(ps&&C.par&&!C.open&&!C.bad&&P[j]&&C.pts[C.pts.length-1].i===frSeq(C.z).length-2&&own[own.length-1].t<P[j].t){ps=ps.concat({t:P[j].t,p:P[j].p,impl:1});C.endImpl=true}
    C.ps=ps}));
@@ -628,12 +667,22 @@ function progn(arg,lvl){
   if(!FR.pts.length)return FR.md==='sel'?'Noch keine Punkte: Wähle links das Werkzeug Zeichnen (Fadenkreuz) und tippe auf den Chart, zuerst auf den Start.':'Noch keine Punkte: Tippe auf den Chart, zuerst auf den Start deiner Zählung.';
   return(n?'Setze noch '+(need===1?'mindestens ':'')+(nw[need]||need+' Labels')+' in deiner größten Zählung (Start und zwei Labels reichen zum Prüfen).':'Setze zuerst die große Zählung (Start und zwei Labels).')+(FR.md==='sel'?' Dafür links das Werkzeug Zeichnen (Fadenkreuz) wählen.':'')};
  const frReady=()=>FR.pts.length>0&&frSeries().some(S=>S.lev===1&&(IMG?S.pts.length>=3:S.pts.some(q=>q.t>c0+.5))); // Bild: eine Zählung mit mindestens drei Punkten
+ // Teil-Zählungen (20.12.2026, Lenny; nur „Eigenen Chart prüfen“): Eine Zählung darf mit einer späteren Welle beginnen, z. B. „Ende 2 → 3 → 4“ oder
+ // „Ende A → B → C“. frPv = Preise als volle Reihe (Lücken vorn undefined), normalisiert wie norm(): Richtung aus der ersten gezählten Welle (die Muster
+ // wechseln immer ab, Welle k läuft normalisiert in Richtung Q.sign([0,1]) · (−1)^(k−1)), Bezug = erster gezählter Punkt (alle Regeln vergleichen nur
+ // Abstände). frRule: 'ok' | 'bad' | 'na' (braucht Punkte vor dem ersten gezählten, nicht prüfbar) | 'later' (braucht noch nicht gezählte Punkte, kann noch gelten).
+ const frO=S=>S.o||0;
+ const frPv=(S,Q)=>{const o=frO(S),pr=Array(o).fill(undefined).concat(S.ps.map(q=>q.p));if(!o){const s=Q.sign(pr);return{pr,v:norm(Q,pr),s,base:pr[0],o,last:pr.length-1}}
+  const d=Math.sign(pr[o+1]-pr[o])||1,s=d*Q.sign([0,1])*(o%2?-1:1),base=pr[o];return{pr,v:pr.map(x=>x===undefined?undefined:s*(x-base)),s,base,o,last:pr.length-1}};
+ const frRule=(r,P)=>{const ix=pgRuleIdx(r);if(P.o&&(!ix||(ix.length&&ix[0]<P.o)))return'na';const mx=ix?(ix.length?ix[ix.length-1]:0):99;
+  try{if(mx<=P.last)return r.ok(P.v)?'ok':'bad';if(!r.hard||mx>=99)return'later';return pgCanHold(r,P.v.map(x=>x===undefined?0:x),P.last,mx)?'later':'bad'}catch(_){return'later'}};
  // Eine Zählung gegen das Regelwerk prüfen: null = regelkonform, sonst der Befund (pid = betroffener Punkt) der Musterart, die am weitesten kommt
  const frCheck=(S,all)=>{const lab=frSeq(S.z),n=lab.length-1,nm=j=>frHtml(S.lev,S.z,j);
   if(S.bad)return{st:0,pid:S.bad.b.id,msg:'In einer Zählung folgt auf '+nm(S.bad.a.i)+' nicht '+nm(S.bad.a.i+1)+', sondern '+nm(S.bad.b.i)+'. Benenne den Punkt um, setze das fehlende Label oder beginne eine neue Zählung (Zählweise antippen).'};
   if(!S.ps){const f=S.pts[0];return{st:0,pid:f.id,msg:f.i>1?'Die Zählung beginnt mit '+nm(f.i)+', davor fehlt '+nm(f.i-1)+'. Eine Zählung beginnt mit ihrem Startpunkt oder mit '+nm(1)+'.':'Vor '+nm(1)+' fehlt der Startpunkt: Setze den Start (Label „Start“ in der Leiste), oder unterteile damit eine Welle einer größeren Zählung (Welle antippen, dann Zählweise).'}}
-  const ps=S.ps,last=ps.length-1,pr=ps.map(q=>q.p),idOf=j=>ps[j].id||(ps[j+1]&&ps[j+1].id)||(ps[j-1]&&ps[j-1].id)||S.pts[0].id;
-  for(let j=1;j<=last;j++){const d=Math.sign(pr[j]-pr[j-1]);if(!d||(j>1&&d===Math.sign(pr[j-1]-pr[j-2])))return{st:1,pid:idOf(j),msg:'Bei '+nm(j)+' wechselt die Richtung nicht. Hoch und Tief müssen sich abwechseln.'}}
+  // Teil-Zählung (20.12.2026): o = Label des ersten Punkts, at(j) = Punkt mit Label j, pr volle Reihe mit Lücken vorn
+  const o=frO(S),ps=S.ps,last=o+ps.length-1,at=j=>ps[j-o],pr=Array(o).fill(undefined).concat(ps.map(q=>q.p)),idOf=j=>{j=Math.max(o,Math.min(last,j));const a=at(j),b=at(j+1),c=at(j-1);return a&&a.id||b&&b.id||c&&c.id||S.pts[0].id};
+  for(let j=o+1;j<=last;j++){const d=Math.sign(pr[j]-pr[j-1]);if(!d||(j>o+1&&d===Math.sign(pr[j-1]-pr[j-2])))return{st:1,pid:idOf(j),msg:'Bei '+nm(j)+' wechselt die Richtung nicht. Hoch und Tief müssen sich abwechseln.'}}
   // Jeder sichtbare Punkt ist das Hoch bzw. Tief seiner Umgebung (je ein Fünftel der angrenzenden Wellen). Weiter weg darf eine Teilwelle
   // überschießen (z. B. B eines Expanded Flat über den Start hinaus), das ist regelkonform.
   for(let j=0;j<=last&&!IMG;j++){const q=ps[j];if(q.impl||q.t>c0)continue;/* Bild: keine Kerzendaten, nur die Punkte zählen */const a=j?Math.floor(q.t-.2*(q.t-ps[j-1].t)):q.t,b=Math.min(c0+1,j<last?Math.ceil(q.t+.2*(ps[j+1].t-q.t))+1:q.t),peak=j?q.p>pr[j-1]:(last?q.p>pr[1]:true);
@@ -641,38 +690,38 @@ function progn(arg,lvl){
   // Unterteilungen der Welle k: Zählungen eine Wellengröße kleiner, die in Welle k liegen und an ihrem Start beginnen
   // Seit 26.11.2026 (Lenny): nur Unterteilungen mit mindestens einer Teilwelle (nach Welle antippen + Zählweise steht zuerst nur der Start; das ist
   // keine erste Teilwelle, die Richtungsprüfung meldete trotzdem „falsche Richtung“)
-  const kids=k=>all.filter(C=>C.par===S&&C.pk===k&&C.ps&&C.ps.length>=2&&ps[k-1]&&C.ps[0].t===ps[k-1].t).map(C=>({C,full:C.ps,complete:C.ps.length===frSeq(C.z).length}));
+  const kids=k=>all.filter(C=>C.par===S&&C.pk===k&&C.ps&&C.ps.length>=2&&at(k-1)&&C.ps[0].t===at(k-1).t).map(C=>({C,full:C.ps,complete:C.ps.length===frSeq(C.z).length}));
   const okKind=(V,k,z)=>V[k-1].some(d=>PGKOF[d]===z||(z==='ABC'&&PGKOF[d]==='WXY')||(z==='WXY'&&PGKOF[d]==='ABC'));
   const fam=Object.keys(PAT).filter(k=>PAT[k].labels.join()===lab.join()).map(k=>PAT[k]),Q0=PAT[PGZL[S.z]];let best=null,prim=null;
-  for(const Q of fam){const v=norm(Q,pr),s=Q.sign(pr);
+  for(const Q of fam){const PV=IMG?frPv(S,Q):null,v=PV?PV.v:norm(Q,pr),s=PV?PV.s:Q.sign(pr);
    for(const V of PGSUB[Q.key]){let e=null;
-    const f=Object.keys(Q.rules).filter(id=>{const r=Q.rules[id],mx=pgRuleMax(r);return r.hard&&(mx<=last?!r.ok(v):!pgCanHold(r,v,last,mx))});
+    const f=Object.keys(Q.rules).filter(id=>{const r=Q.rules[id];if(!r.hard)return false;if(PV)return frRule(r,PV)==='bad';const mx=pgRuleMax(r);return mx<=last?!r.ok(v):!pgCanHold(r,v,last,mx)});
     if(f.length){const w=Math.min(last,Q.waves.indexOf(Q.rules[f[0]].wave)+1||last);e={st:3,pid:idOf(w),Q,id:f[0],w,S}}
-    if(!e)for(const [w,b,id,must] of PGTER[Q.key]||[]){if(w>last)continue;const d=Math.sign(pr[w]-pr[w-1]);let ext;
-     if(ps[w].t<=c0&&!IMG){ext=pr[w];for(let t=Math.ceil(ps[w-1].t);t<=ps[w].t;t++)ext=d>0?Math.max(ext,R.h[t]):Math.min(ext,R.l[t])}
+    if(!e)for(const [w,b,id,must] of PGTER[Q.key]||[]){if(w>last||w-1<o||b<o)continue;const d=Math.sign(pr[w]-pr[w-1]);let ext;
+     if(!IMG&&at(w).t<=c0){ext=pr[w];for(let t=Math.ceil(at(w-1).t);t<=at(w).t;t++)ext=d>0?Math.max(ext,R.h[t]):Math.min(ext,R.l[t])}
      else{const pts=[pr[w-1],pr[w]].concat(...kids(w).map(x=>x.full.map(q=>q.p)));ext=d>0?Math.max(...pts):Math.min(...pts)}
-     if(!pgTerOk(Math.sign(v[w]-v[w-1]),s*(ext-pr[0]),v[b],must)){e={st:3,pid:idOf(w),Q,id,w,S};break}}
-    if(!e)for(let k=1;k<=Math.min(n,last+1)&&!e;k++)for(const x of kids(k)){const z=x.C.z,fp=x.full.map(q=>q.p),dk=k<=last?Math.sign(pr[k]-pr[k-1]):(last?-Math.sign(pr[last]-pr[last-1]):0);
+     if(!pgTerOk(Math.sign(v[w]-v[w-1]),s*(ext-(PV?PV.base:pr[0])),v[b],must)){e={st:3,pid:idOf(w),Q,id,w,S};break}}
+    if(!e)for(let k=o+1;k<=Math.min(n,last+1)&&!e;k++)for(const x of kids(k)){const z=x.C.z,fp=x.full.map(q=>q.p),dk=k<=last?Math.sign(pr[k]-pr[k-1]):(last>o?-Math.sign(pr[last]-pr[last-1]):0);
      const wn2=nm(k),pid=x.C.pts[0].id,hl={S,k,sub:x.C,pids:x.C.pts.map(q=>q.id)}; // hl: Welle k von S und ihre Teilwellen im Chart hervorheben (26.11.2026)
-     if(!okKind(V,k,z)){e={st:4,pid,msg:'Welle '+wn2+' kann sich nicht als '+PGK[z].t+' unterteilen.',rid:'SUB-K',unt:z,...hl};break}
-     if(dk&&Math.sign(fp[1]-fp[0])!==dk){e={st:4,pid,msg:'Die Unterteilung von Welle '+wn2+' beginnt in die falsche Richtung: Die erste Teilwelle läuft gegen die Welle. Sie muss in dieselbe Richtung laufen wie die Welle selbst.',rid:'IMP-4',...hl};break}
-     if(k<=last&&x.complete&&x.full[x.full.length-1].t!==ps[k].t){e={st:4,pid,msg:'Die Unterteilung von Welle '+wn2+' endet nicht am Ende dieser Welle.',...hl};break}
+     if(!okKind(V,k,z)){e={st:4,pid,msg:'Welle '+wn2+' kann sich nicht als '+PGK[z].t+' unterteilen.',sh:'Unterteilung als '+PGK[z].t+' nicht möglich',rid:'SUB-K',unt:z,...hl};break}
+     if(dk&&Math.sign(fp[1]-fp[0])!==dk){e={st:4,pid,msg:'Die Unterteilung von Welle '+wn2+' beginnt in die falsche Richtung: Die erste Teilwelle läuft gegen die Welle. Sie muss in dieselbe Richtung laufen wie die Welle selbst.',sh:'beginnt in die falsche Richtung',rid:'IMP-4',...hl};break}
+     if(k<=last&&x.complete&&x.full[x.full.length-1].t!==at(k).t){e={st:4,pid,msg:'Die Unterteilung von Welle '+wn2+' endet nicht am Ende dieser Welle.',sh:'endet nicht am Ende der Welle',...hl};break}
      // Seit 14.11.2026 (Lenny): Erreicht der letzte gesetzte Punkt einer Unterteilung das Ende der Welle darüber, muss sie vollständig sein
      // (alle Labels der Zählweise, z. B. ZZ-1/WC-1: Welle C fünfteilig). Hört sie vorher auf, bleibt sie als angefangene Zählung erlaubt.
      if(k<=last&&!x.complete){const lp=x.C.pts[x.C.pts.length-1],nC=frSeq(z).length-1,miss=[];for(let j=lp.i+1;j<=nC;j++)miss.push(frHtml(x.C.lev,z,j));
-      if(lp.t>=ps[k].t-1e-6&&miss.length){e={st:4,pid:lp.id,msg:(lp.t>ps[k].t+1e-6?'Die Unterteilung von Welle '+wn2+' läuft über das Ende dieser Welle hinaus und ist noch nicht vollständig: Es '+(miss.length>1?'fehlen':'fehlt'):'Welle '+wn2+' endet hier, ihre Unterteilung braucht noch')+' Welle '+miss.join(miss.length===2?' und ':', ').replace(/, ([^,]*)$/,' und $1')+'. Eine Welle, die als '+PGK[z].t+' gezählt wird, ist erst mit dem letzten Label fertig.',...hl,pid:lp.id};break}}
-     const lk=fp.length-1,cands=V[k-1].filter(d=>PGKOF[d]===z||(z==='ABC'&&PGKOF[d]==='WXY')),why=cands.map(d=>{const D=PAT[d],u=norm(D,fp),f=Object.keys(D.rules).find(id=>{const r=D.rules[id],mx=pgRuleMax(r);return r.hard&&(x.complete||mx<=lk?!r.ok(u):!pgCanHold(r,u,lk,mx))});return{t:D.title,f:f?subRule(D,fp,f,S.lev,wn2):null}}),good=why.some(q=>!q.f);
-     if(!good){e={st:4,pid,msg:'Die Unterteilung von Welle '+wn2+' als '+PGK[z].t+' verletzt eine harte Regel des Teilmusters: '+why.map(q=>'als '+q.t+' nicht ('+q.f+')').join('; ')+'.',...hl};break}} // seit 26.11.2026 jedes erlaubte Muster mit Grund
+      if(lp.t>=at(k).t-1e-6&&miss.length){e={st:4,pid:lp.id,sh:'unvollständig, noch offen: '+miss.join(', '),msg:(lp.t>at(k).t+1e-6?'Die Unterteilung von Welle '+wn2+' läuft über das Ende dieser Welle hinaus und ist noch nicht vollständig: Es '+(miss.length>1?'fehlen':'fehlt'):'Welle '+wn2+' endet hier, ihre Unterteilung braucht noch')+' Welle '+miss.join(miss.length===2?' und ':', ').replace(/, ([^,]*)$/,' und $1')+'. Eine Welle, die als '+PGK[z].t+' gezählt wird, ist erst mit dem letzten Label fertig.',...hl,pid:lp.id};break}}
+     const lk=fp.length-1,cands=V[k-1].filter(d=>PGKOF[d]===z||(z==='ABC'&&PGKOF[d]==='WXY')),why=cands.map(d=>{const D=PAT[d],u=norm(D,fp),f=Object.keys(D.rules).find(id=>{const r=D.rules[id],mx=pgRuleMax(r);return r.hard&&(x.complete||mx<=lk?!r.ok(u):!pgCanHold(r,u,lk,mx))});return{t:D.title,f:f?subRule(D,fp,f,S.lev,wn2):null,fs:f?subRule(D,fp,f,S.lev,wn2,1):null}}),good=why.some(q=>!q.f);
+     if(!good){e={st:4,pid,msg:'Die Unterteilung von Welle '+wn2+' als '+PGK[z].t+' verletzt eine harte Regel des Teilmusters: '+why.map(q=>'als '+q.t+' nicht ('+q.f+')').join('; ')+'.',sh:(why.find(q=>q.fs)||{}).fs,...hl};break}} // seit 26.11.2026 jedes erlaubte Muster mit Grund
     if(!e&&Q.key==='imp'){const a=kids(2).find(x=>x.complete),b=kids(4).find(x=>x.complete);
      if(a&&b){const r2=reads(V[1],a.C.z,a.full.map(q=>q.p)).filter(x=>x.s&&!x.f.length),r4=reads(V[3],b.C.z,b.full.map(q=>q.p)).filter(x=>x.s&&!x.f.length);
-      if(r2.length&&r4.length&&!r2.some(p=>r4.some(q=>p.D!==q.D)))e={st:5,pid:b.C.pts[0].id,msg:'Alternation: Welle '+nm(4)+' bildet dasselbe Korrekturmuster wie Welle '+nm(2)+'. Welle 4 muss ein anderes Muster sein.',rid:'W4-3'}}}
+      if(r2.length&&r4.length&&!r2.some(p=>r4.some(q=>p.D!==q.D)))e={st:5,pid:b.C.pts[0].id,msg:'Alternation: Welle '+nm(4)+' bildet dasselbe Korrekturmuster wie Welle '+nm(2)+'. Welle 4 muss ein anderes Muster sein.',sh:'Alternation: Welle 4 bildet dasselbe Korrekturmuster wie Welle 2',rid:'W4-3',S}}}
     if(!e){S.fitQ=Q;return null}if(Q===Q0&&(!prim||e.st>prim.st))prim=e;if(!best||e.st>best.st)best=e}}
   return prim||best};
  // Grenzlinien zu einem Regelbefund (Muster Q, Welle w) aus PGLINE
- const frLines=e=>{const S=e.S,ps=S.ps,pr=ps.map(q=>q.p),v=norm(e.Q,pr),s=e.Q.sign(pr),fl=FLIP;FLIP=s<0;
-  const o=(PGLINE[e.Q.key]||[]).filter(z=>z.w===e.w).map(z=>{let p=null;try{p=z.j!==undefined?pr[z.j]:(z.f(v)===null?null:pr[0]+s*z.f(v))}catch(_){}
-   if(p===null||isNaN(p)||!ps[z.j!==undefined?z.j:z.w-1])return null;return{t:ps[z.j!==undefined?z.j:z.w-1].t,p,txt:mt(z.t),below:Math.sign(pr[z.w]-pr[z.w-1])<0}}).filter(Boolean);
-  FLIP=fl;return o};
+ const frLines=e=>{const S=e.S,o=frO(S),ps=S.ps,at=j=>ps[j-o],PV=IMG?frPv(S,e.Q):null,pr=PV?PV.pr:ps.map(q=>q.p),v=PV?PV.v:norm(e.Q,pr),s=PV?PV.s:e.Q.sign(pr),base=PV?PV.base:pr[0],fl=FLIP;FLIP=s<0;
+  const out=(PGLINE[e.Q.key]||[]).filter(z=>z.w===e.w).map(z=>{const j=z.j!==undefined?z.j:z.w-1;let p=null;try{p=z.j!==undefined?pr[z.j]:(z.f(v)===null?null:base+s*z.f(v))}catch(_){}
+   if(p===null||p===undefined||isNaN(p)||!at(j))return null;return{t:at(j).t,p,txt:mt(z.t),below:Math.sign(pr[z.w]-pr[z.w-1])<0,lev:S.lev,lab:frTxt(S.lev,S.z,z.w)}}).filter(Boolean);
+  FLIP=fl;return out};
  const frName=S=>{const a=S.pts[0],b=S.pts[S.pts.length-1];return frHtml(S.lev,S.z,a.i)+(b!==a?'–'+frHtml(S.lev,S.z,b.i):'')};
  const frErrs=all=>{const errs=[];
   // Zuordnung nicht eindeutig: freundlich darauf hinweisen, nicht raten
@@ -685,63 +734,100 @@ function progn(arg,lvl){
   const lv=new Set(all.map(S=>S.lev)).size,gain=Math.min(40,4+FR.pts.length+3*(lv-1))-(m.failed?3:0);
   m.done=FR.done=true;if(!m.failed)st.streak++;st.pts+=gain;stats();exSolved(key,FR.tips||0);m.ls=lsRec({id:m.ls,p:P.key,r:m.failed||FR.tips?'t':'e',fin:true})||m.ls;pathMark('progn');
   frRender('<p class="ok">Regelkonform! +'+gain+' Punkte</p><p>Deine Zählung: '+FR.pts.length+' Punkte in '+(lv>1?lv+' Wellengrößen':'einer Wellengröße')+'. Mehr korrekt gezählte Wellen und feinere Unterteilungen geben mehr Punkte. Generiert wurde übrigens: <b>'+P.title+'</b>.</p>')};
- // ---- Eigenen Chart prüfen (20.11.2026, Lenny): alle Befunde auf einmal, ohne Tipps, Punkte, Serie oder Ränge. Harte Regeln = Fehler
- // (rot markiert, Grenzlinien), Warnsignale und Faustregeln = Hinweise. Formulierung: regelkonform bzw. verstößt gegen, nie „richtige Zählung“.
- const plainName=S=>PGK[S.z].t+' ('+SIZE[S.lev]+')';
- const imgFaust=(Q,v,last)=>{const o=[],fr=(ok,txt)=>{if(!ok)o.push(txt)};
-  if(Q.key==='imp'){if(last>=3){const r=L(v,3)/L(v,1);fr(r>=1.618-.02&&r<=2.618+.02,'Welle 3 erreicht '+pct(r)+' von Welle 1. Am häufigsten sind 161,8 % bis 261,8 %.')}
-   if(last>=4){const r=L(v,4)/L(v,3);fr(Math.abs(r-.382)<=.02||Math.abs(r-.5)<=.02,'Welle 4 läuft '+pct(r)+' von Welle 3 zurück. Am häufigsten sind 38,2 % oder 50 %.')}
-   if(last>=5){const r=L(v,5)/Math.abs(v[3]-v[0]);fr(r>=.618-.02&&r<=2.618+.02,'Welle 5 erreicht '+pct(r)+' (gemessen über Start von Welle 1 bis Ende von Welle 3). Am häufigsten sind 61,8 % bis 261,8 %.')}}
-  if(Q.key==='zig'&&last>=3){const r=L(v,3)/L(v,1);fr(r>=.618-.02&&r<=1.618+.02,'Welle C erreicht '+pct(r)+' von Welle A. Üblich sind 61,8 % bis 161,8 %, am häufigsten 100 %.')}
+ // ---- Eigenen Chart prüfen (20.11.2026, Lenny): alle Befunde auf einmal, ohne Tipps, Punkte, Serie oder Ränge. Formulierung: regelkonform bzw.
+ // verstößt gegen, nie „richtige Zählung“.
+ // Neu am 20.12.2026 (Lenny: zum Prüfen fremder Zählungen auf X war das Ergebnis zu lang, z. B. Gold mit Double Zigzag: 7 Zeilen „verletzt keine harte
+ // Regel“, 10 Faustregeln, lange Texte an den Grenzlinien): oben eine Zusammenfassung („✓ Keine Regel verletzt · 2 Warnsignale“), darunter nur
+ // Regelverstöße und Warnsignale, je ein kurzer Satz mit Nummer und eigener Farbe (OCFB kräftige Rottöne, OCFW Orange/Gelb). Dieselbe Nummer und Farbe
+ // steht im Chart an der betroffenen Welle; Tipp auf einen Eintrag hebt ihn im Chart hervor, Tipp auf die Nummer im Chart springt zum Eintrag.
+ // Faustregeln, geprüfte Muster und nicht prüfbare Regeln (Teil-Zählungen) stehen eingeklappt unter „Details (Faustregeln)“.
+ const OCFB=[['#C62828','#FFFFFF'],['#8E1B3A','#FFFFFF'],['#AD1457','#FFFFFF'],['#B23A12','#FFFFFF']],OCFW=[['#E67700','#1F1300','#B35A00'],['#E0B000','#1F1A00','#8A6A00'],['#A85A00','#FFFFFF','#A85A00'],['#F59E42','#1F1300','#B86E00']]; // dritte Farbe: Linien (≥ 3:1 auf Weiß)
+ const ocPlain=h=>String(h==null?'':h).replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+ const imgFaust=(Q,v,last)=>{const o=[],fr=(ok,txt)=>{if(!ok)o.push(txt)},d=(...k)=>k.every(i=>i<=last&&v[i]!==undefined); // Teil-Zählung: nur mit allen Punkten
+  if(Q.key==='imp'){if(d(0,1,2,3)){const r=L(v,3)/L(v,1);fr(r>=1.618-.02&&r<=2.618+.02,'Welle 3 erreicht '+pct(r)+' von Welle 1. Am häufigsten sind 161,8 % bis 261,8 %.')}
+   if(d(2,3,4)){const r=L(v,4)/L(v,3);fr(Math.abs(r-.382)<=.02||Math.abs(r-.5)<=.02,'Welle 4 läuft '+pct(r)+' von Welle 3 zurück. Am häufigsten sind 38,2 % oder 50 %.')}
+   if(d(0,3,4,5)){const r=L(v,5)/Math.abs(v[3]-v[0]);fr(r>=.618-.02&&r<=2.618+.02,'Welle 5 erreicht '+pct(r)+' (gemessen über Start von Welle 1 bis Ende von Welle 3). Am häufigsten sind 61,8 % bis 261,8 %.')}}
+  if(Q.key==='zig'&&d(0,1,2,3)){const r=L(v,3)/L(v,1);fr(r>=.618-.02&&r<=1.618+.02,'Welle C erreicht '+pct(r)+' von Welle A. Üblich sind 61,8 % bis 161,8 %, am häufigsten 100 %.')}
   return o};
- // Grenzlinien des passenden Musters für eine regelkonforme große Zählung: alle Wellen bis zur nächsten, noch nicht gezählten
- const imgLines=(S,Q)=>{const ps=S.ps,pr=ps.map(q=>q.p),last=pr.length-1,v=norm(Q,pr),s=Q.sign(pr),fl=FLIP;FLIP=s<0;
-  const dn=w=>w<=last?Math.sign(pr[w]-pr[w-1])<0:last>0&&Math.sign(pr[last]-pr[last-1])>0;
-  const o=(PGLINE[Q.key]||[]).filter(z=>z.w<=last+1&&z.w<=Q.waves.length).map(z=>{const j=z.j!==undefined?z.j:z.w-1;if(!ps[j])return null;let p=null;
-   try{p=z.j!==undefined?pr[z.j]:(z.f(v)===null?null:pr[0]+s*z.f(v))}catch(_){}if(p===null||isNaN(p))return null;return{t:ps[j].t,p,txt:mt(z.t),below:dn(z.w)}}).filter(Boolean);
-  FLIP=fl;return o};
- const imgVerify=()=>{const all=frSeries(),errs=frErrs(all);FR.err={};m.lines=[];m.ew=[];
+ // Grenzlinien des passenden Musters für eine regelkonforme Zählung: alle Wellen bis zur nächsten, noch nicht gezählten (seit 20.12.2026 jede Wellengröße,
+ // angezeigt wird nur die gewählte, m.lv; Teil-Zählungen über frPv)
+ const imgLines=(S,Q)=>{const o=frO(S),ps=S.ps,at=j=>ps[j-o],P=frPv(S,Q),pr=P.pr,last=P.last,v=P.v,s=P.s,fl=FLIP;FLIP=s<0;
+  const dn=w=>w<=last?Math.sign(pr[w]-pr[w-1])<0:last>o&&Math.sign(pr[last]-pr[last-1])>0;
+  const out=(PGLINE[Q.key]||[]).filter(z=>z.w<=last+1&&z.w<=Q.waves.length).map(z=>{const j=z.j!==undefined?z.j:z.w-1;if(!at(j))return null;let p=null;
+   try{p=z.j!==undefined?pr[z.j]:(z.f(v)===null?null:P.base+s*z.f(v))}catch(_){}if(p===null||p===undefined||isNaN(p))return null;
+   return{t:at(j).t,p,txt:mt(z.t),below:dn(z.w),lev:S.lev,lab:frTxt(S.lev,S.z,z.w)}}).filter(Boolean);
+  FLIP=fl;return out};
+ const imgVerify=()=>{const all=frSeries(),errs=frErrs(all);FR.err={};m.lines=[];m.ew=[];m.zz=[];m.zzw=[];m.hf=null;IMG.trace=false;IMG.subJ=0;
   const fam=S=>Object.keys(PAT).filter(k=>PAT[k].labels.join()===frSeq(S.z).join()).length;
-  const eH=[],eT=[];errs.forEach(e=>{(e.pids||[e.pid]).forEach(id=>FR.err[id]=1);
-   // Befund zu einer selbst gezählten Unterteilung (26.11.2026): die Welle rot hinterlegen, ihre Teilwellen-Punkte sind über pids markiert
-   if(e.sub&&e.S&&e.S.ps&&e.S.ps[e.k-1]){const a=e.S.ps[e.k-1].t,b=e.S.ps[e.k]?e.S.ps[e.k].t:e.sub.ps[e.sub.ps.length-1].t;m.ew.push({t0:a,t1:Math.max(b,e.sub.ps[e.sub.ps.length-1].t)})}
-   if(e.Q){m.lines.push(...frLines(e));const r=e.Q.rules[e.id],fl=FLIP;FLIP=e.Q.sign(e.S.ps.map(q=>q.p))<0;
-    eH.push('<p class="rnote">'+stufe('regel')+'<b>'+frName(e.S)+'</b> verstößt als '+e.Q.title+' gegen „'+mt(r.name)+'“. '+mt(r.ex)+(()=>{const p=[tag(e.Q,e.id),fam(e.S)>1?'auch als anderes Muster mit dieser Beschriftung nicht regelkonform':''].filter(Boolean).join('; ');return p?' <span class="mut">('+p+')</span>':''})()+whyLink(e.id,{Q:e.Q})+'</p>');
-    eT.push(plainName(e.S)+': verstößt gegen „'+mt(r.name)+'“');FLIP=fl}
-   else{eH.push('<p class="rnote">'+stufe('regel')+e.msg+whyLink(e.rid)+'</p>');eT.push(e.msg.replace(/<[^>]*>/g,'').replace(/\s+/g,' '))}});
+  const band=(S,w)=>{if(!S||!S.ps||!w)return null;const o=frO(S),a=S.ps[w-1-o],b=S.ps[w-o];return a&&b?[a.t,b.t]:null};
+  const inner=(S,k)=>'Welle '+frTxt(S.lev,S.z,k)+', innen'; // Ort eines Befunds in einer Unterteilung, z. B. „Welle 3, innen“
+  // 1) Regelverstöße (harte Regeln, Aufbau, Unterteilungen)
+  const bad=errs.map(e=>{(e.pids||[e.pid]).forEach(id=>FR.err[id]=1);const x={k:'bad',pids:e.pids||[e.pid],rid:e.id||e.rid||'',lev:e.S?e.S.lev:1,S:e.S||null};
+   if(e.sub&&e.S&&e.S.ps){const o=frO(e.S),a=e.S.ps[e.k-1-o],b=e.S.ps[e.k-o];if(a){const t1=Math.max(b?b.t:a.t,e.sub.ps[e.sub.ps.length-1].t);x.band=[a.t,t1];x.ew=true;m.ew.push({t0:a.t,t1})}
+    x.who=inner(e.S,e.k);x.txt=e.sh||ocPlain(e.msg)}
+   else if(e.Q){const fl=FLIP;FLIP=frPv(e.S,e.Q).s<0;x.who=frName(e.S);x.txt=mt(e.Q.rules[e.id].name);FLIP=fl;x.Q=e.Q;x.band=band(e.S,e.w);x.lines=frLines(e);
+}
+   else{x.who=e.S?frName(e.S):'';x.txt=e.sh||ocPlain(e.msg);if(e.rid==='W4-3')x.band=band(e.S,4)}
+   return x});
   const okS=all.filter(S=>S.fitQ&&S.ps&&!errs.some(e=>e.S===S||(e.pids||[e.pid]).some(id=>S.pts.some(q=>q.id===id))));
-  // Hinweise sortiert (23.11.2026): Unterteilung zuerst, dann andere Warnsignale, dann Faustregeln (harte Fehler stehen davor, eH)
-  const subN=[],warnN=[],faustN=[],oT=[],sub=[],subW=[];m.zz=[];m.zzw=[];IMG.trace=false;IMG.subJ=0;
-  okS.forEach(S=>{const Q=S.fitQ,pr=S.ps.map(q=>q.p),last=pr.length-1,v=norm(Q,pr),fl=FLIP;FLIP=Q.sign(pr)<0;
-   oT.push(plainName(S)+': keine harte Regel verletzt ('+Q.title+')');
-   Object.keys(Q.rules).forEach(id=>{const r=Q.rules[id];if(r.hard||pgRuleMax(r)>last)return;let bad=false;try{bad=!r.ok(v)}catch(_){}
-    if(bad){const f=r.lvl==='o';(f?faustN:warnN).push('<p class="rnote '+(f?'f':'w')+'">'+stufe(f?'faust':'warn')+'<b>'+frName(S)+'</b>: '+mt(r.ex)+tagIn(Q,id,' <span class="mut">(',')</span>')+whyLink(id,{Q,lv:f?'f':'w'})+'</p>')}});
-   imgFaust(Q,v,last).forEach(t=>faustN.push('<p class="rnote f">'+stufe('faust')+'<b>'+frName(S)+'</b>: '+t+'</p>'));
-   FLIP=fl;if(S.lev===1)m.lines.push(...imgLines(S,Q));
-   ocSub(S,all).forEach(x=>{const i=m.zz.length;subN.push('<p class="rnote w ocsubn" data-zz="'+i+'" role="button" tabindex="0" title="Welle im Chart zeigen">'+stufe('warn')+x.txt+' <span class="mut">(Automatisch erkannt, kein Regelverstoß. Gestrichelt: die gefundenen Wendepunkte. Antippen zeigt die Welle im Chart.)</span>'+whyLink(x.kind==='regel'&&x.rule?x.rule:x.need===3?'SUB-3':'SUB-5',{lv:'w'})+'</p>');
-    sub.push({c:S.c,k:x.k,need:x.need,n:x.n,kind:x.kind,rule:x.rule,txt:x.txt.replace(/<[^>]*>/g,'')});subW.push({h:frHtml(S.lev,S.z,x.k),p:frTxt(S.lev,S.z,x.k)});m.zz.push(x.pts);m.zzw.push({t0:x.t0,t1:x.t1})})});
-  const notes=subN.concat(warnN,faustN),wl=a=>a.length>1?a.slice(0,-1).join(', ')+' und '+a[a.length-1]:a[0];
-  // Überschrift: harter Verstoß rot (Vorrang), sonst bei Warnsignalen zur Unterteilung orange „Prüfe die Subwellen“, nur ohne sie grün
-  const ok=!errs.length,state=!ok?'bad':sub.length?'warn':'ok',subS='Die Hauptwellen sind regelkonform, aber in Welle ';
-  // Je Zählung eine Zeile (03.12.2026, Lenny): für die Ergebnis-Karte geteilter Zählungen in der Community (statt eines langen Fließtexts)
+  // 2) Warnsignale: zuerst die Unterteilung (automatisch erkannt), dann die übrigen; Faustregeln und nicht prüfbare Regeln in die Details
+  const subF=[],warnF=[],faust=[],na=[],fit=[];
+  okS.forEach(S=>{const Q=S.fitQ,P=frPv(S,Q),fl=FLIP,miss={};FLIP=P.s<0;fit.push({S,Q});
+   Object.keys(Q.rules).forEach(id=>{const r=Q.rules[id],st=frRule(r,P);
+    if(st==='na'){if(id==='IMP-4')return;const ix=pgRuleIdx(r),w=frTxt(S.lev,S.z,Math.max(1,ix&&ix.length?ix[0]:1));(miss[w]=miss[w]||[]).push(mt(r.name));return} // Teil-Zählung: Punkte fehlen
+    if(r.hard||st!=='bad')return;
+    if(r.lvl==='o')faust.push({S,txt:mt(r.ex),id,Q,tg:tagIn(Q,id,' <span class="mut">(',')</span>')});
+    else{const wi=Q.waves.indexOf(r.wave)+1;warnF.push({k:'warn',who:frName(S),txt:mt(r.name),rid:id,Q,lv:'w',band:band(S,wi),pids:[],lev:S.lev,S})}});
+   Object.keys(miss).forEach(w=>na.push({S,w,list:miss[w]}));
+   imgFaust(Q,P.v,P.last).forEach(t=>faust.push({S,txt:t}));
+   FLIP=fl;m.lines.push(...imgLines(S,Q));
+   ocSub(S,all).forEach(x=>subF.push({k:'warn',auto:true,who:inner(S,x.k),txt:x.sh,rid:x.kind==='regel'&&x.rule?x.rule:x.need===3?'SUB-3':'SUB-5',lv:'w',band:[x.t0,x.t1],zz:x.pts,pids:[],lev:S.lev,S,
+    sub:{c:S.c,k:x.k,need:x.need,n:x.n,kind:x.kind,rule:x.rule,txt:ocPlain(x.txt)},subW:{h:frHtml(S.lev,S.z,x.k),p:frTxt(S.lev,S.z,x.k)}}))});
+  // Nummern und Farben: Regelverstöße zuerst
+  const F=bad.concat(subF,warnF);let nb=0,nw=0;m.pc={};
+  F.forEach((x,i)=>{x.n=i+1;const c=x.k==='bad'?OCFB[nb++%OCFB.length]:OCFW[nw++%OCFW.length];x.c=c[0];x.tc=c[1];x.cl=c[2]||c[0];x.pids.forEach(id=>{if(!m.pc[id])m.pc[id]=x.c});
+   if(x.zz){x.zi=m.zz.length;m.zz.push(x.zz);m.zzw.push({t0:x.band[0],t1:x.band[1]})}
+   if(x.lines){x.lines.forEach(l=>{l.f=i});m.lines.push(...x.lines)}
+   if(!x.band&&!x.pids.length&&x.S&&x.S.ps)x.pt=x.S.ps[x.S.ps.length-1]}); // ohne Welle und Punkt: Nummer am Ende der Zählung
+  m.F=F;m.lv=m.lines.length?Math.min(...m.lines.map(l=>l.lev||1)):1; // Grenzlinien: zuerst die größte Wellengröße
+  const sub=subF.map(x=>x.sub),subW=subF.map(x=>x.subW),wl=a=>a.length>1?a.slice(0,-1).join(', ')+' und '+a[a.length-1]:a[0];
+  const ok=!errs.length,state=!ok?'bad':sub.length?'warn':'ok',nB=bad.length,nW=subF.length+warnF.length;
+  // Zusammenfassung: je Teil ein eigenes Element (Übersetzung je Textknoten)
+  const sumP=[ok?'Keine Regel verletzt':(nB===1?'1 Regelverstoß':nB+' Regelverstöße'),nW?(nW===1?'1 Warnsignal':nW+' Warnsignale'):'keine Warnsignale'];
+  // Je Zählung eine Zeile (03.12.2026, Lenny): für die Ergebnis-Karte geteilter Zählungen in der Community; m = Muster der Zählung (Titel in „Meine Charts“, 20.12.2026)
   const rows=all.filter(S=>S.pts.some(q=>q.i>0)).sort((a,b)=>a.lev-b.lev||a.pts[0].t-b.pts[0].t).map(S=>{const a=S.pts[0],b=S.pts[S.pts.length-1],
     n='Welle '+frTxt(S.lev,S.z,Math.max(1,a.i))+(b.i>Math.max(1,a.i)?'–'+frTxt(S.lev,S.z,b.i):'')+' ('+SIZE[S.lev]+')',
-    e=errs.find(e=>e.S===S||(e.pids||[e.pid]).some(id=>S.pts.some(q=>q.id===id)));
-   if(e){let t;if(e.Q){const fl=FLIP;FLIP=e.Q.sign(e.S.ps.map(q=>q.p))<0;t='verstößt gegen „'+mt(e.Q.rules[e.id].name)+'“';FLIP=fl}else t=String(e.msg||'');
-    return{n,s:'bad',t:t.replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim().slice(0,160),r:e.id||e.rid||'',p:e.Q?whyKey(e.Q):''}}
-   const w=sub.filter(x=>x.c===S.c);if(w.length)return{n,s:'warn',t:'Subwellen in Welle '+wl([...new Set(w.map(x=>frTxt(S.lev,S.z,x.k)))])+' prüfen',r:w[0].kind==='regel'&&w[0].rule?w[0].rule:w[0].need===3?'SUB-3':'SUB-5'};
-   return S.fitQ?{n,s:'ok',t:'regelkonform als '+S.fitQ.title}:{n,s:'',t:'nicht geprüft (zu wenige Punkte)'}});
-  IMG.res={rows,ok,state,head:state==='bad'?'Deine Zählung verstößt gegen das Regelwerk.':state==='warn'?'Prüfe die Subwellen.':'Deine Zählung ist regelkonform.',
-   lines:(state==='warn'?[subS+wl([...new Set(subW.map(x=>x.p))])+' passt die innere Struktur nicht sicher.']:[]).concat(ok?oT:eT,notes.length?['Hinweise: '+notes.length+' (Warnsignale und Faustregeln)']:[])};
-  PGS.res={ok,state,errs:errs.map(e=>e.id||'msg'),notes:notes.length,lines:m.lines.length,sub,subJ:IMG.subJ};
+    e=errs.find(e=>e.S===S||(e.pids||[e.pid]).some(id=>S.pts.some(q=>q.id===id))),mm=e&&e.Q?e.Q.title:S.fitQ?S.fitQ.title:PAT[PGZL[S.z]].title;
+   if(e){let t;if(e.Q){const fl=FLIP;FLIP=frPv(e.S,e.Q).s<0;t='verstößt gegen „'+mt(e.Q.rules[e.id].name)+'“';FLIP=fl}else t=String(e.sh||e.msg||'');
+    return{n,s:'bad',t:ocPlain(t).slice(0,160),r:e.id||e.rid||'',p:e.Q?whyKey(e.Q):'',m:mm}}
+   const w=sub.filter(x=>x.c===S.c);if(w.length)return{n,s:'warn',t:'Subwellen in Welle '+wl([...new Set(w.map(x=>frTxt(S.lev,S.z,x.k)))])+' prüfen',r:w[0].kind==='regel'&&w[0].rule?w[0].rule:w[0].need===3?'SUB-3':'SUB-5',m:mm};
+   return S.fitQ?{n,s:'ok',t:'regelkonform als '+S.fitQ.title,m:mm}:{n,s:'',t:'nicht geprüft (zu wenige Punkte)',m:mm}});
+  IMG.res={rows,ok,state,sum:sumP,head:(ok?'✓ ':'✗ ')+sumP.join(' · '),
+   lines:F.map(x=>x.n+'. '+(x.who?ocPlain(x.who)+': ':'')+ocPlain(x.txt)),
+   F:F.map(x=>({n:x.n,k:x.k,c:x.c,tc:x.tc,who:ocPlain(x.who),txt:ocPlain(x.txt),lev:x.lev}))};
+  PGS.res={ok,state,errs:errs.map(e=>e.id||'msg'),notes:subF.length+warnF.length+faust.length,warn:subF.length+warnF.length,faust:faust.length,na:na.length,lines:m.lines.length,sub,subJ:IMG.subJ,
+   F:IMG.res.F,share:()=>ocShareText()};
   FR.done=true;FR.sel=null;FR.pw=null;pathMark('own');
   // Lernstand (05.12.2026): je geprüfter Zählung ein Eintrag mit Gewicht LS_CFG.gewichtEigen; erneutes Prüfen ersetzt ihn (gleiche ID je Zählung)
   m.lsown=m.lsown||lsId();all.forEach(S=>{const e=errs.find(e=>e.S===S&&e.Q),p=e?e.Q.key:S.fitQ&&S.fitQ.key;if(!p||!S.ps)return;
    lsRec({id:m.lsown+'-'+S.c,m:'own',p,r:e?'f':'e',xs:true,...(e?lsErrs([e]):{})})});
-  frRender((ok?(state==='warn'?'<p class="ocwarn">'+ICON.warn+'<span>Prüfe die Subwellen</span></p><p>'+subS+wl([...new Set(subW.map(x=>x.h))])+' passt die innere Struktur nicht sicher.</p>':'<p class="ok">Deine Zählung ist regelkonform.</p>')+okS.map(S=>'<p><b>'+frName(S)+'</b> ('+PGK[S.z].t+', '+SIZE[S.lev]+') verletzt keine harte Regel des Musters „'+S.fitQ.title+'“'+(fam(S)>1?' (oder eines anderen Musters mit dieser Beschriftung)':'')+'.</p>').join('')
-    :'<p class="bad">Deine Zählung verstößt gegen das Regelwerk.</p>'+eH.join('')+(okS.length?'<p class="mut">Regelkonform: '+okS.map(S=>frName(S)+' ('+S.fitQ.title+')').join(', ')+'.</p>':''))+
-   (notes.length?'<p><b>Hinweise</b> <span class="mut">(kein Fehler)</span></p>'+notes.join(''):ok?'<p class="mut">Keine Warnsignale, und die geprüften Wellen liegen in den Faustregel-Bereichen.</p>':'')+
-   (m.lines.length?'<p class="mut">Gestrichelte Linien: Grenzen aus den harten Regeln. Läuft der Kurs darüber hinaus, gilt die Zählung nicht mehr.</p>':'')+OCNOTE)};
+  const li=x=>'<li class="ocf '+(x.k==='bad'?'b':'w')+' rnote'+(x.k==='bad'?'':' w')+(x.auto?' ocsubn':'')+'" id="ocf'+x.n+'" data-f="'+(x.n-1)+'"'+(x.zi!==undefined?' data-zz="'+x.zi+'"':'')+' role="button" tabindex="0" title="Im Chart zeigen">'+
+   '<span class="ocfn" style="background:'+x.c+';color:'+x.tc+'" aria-label="'+(x.k==='bad'?'Regelverstoß':'Warnsignal')+' '+x.n+'">'+x.n+'</span><span class="ocft">'+(x.who?'<b>'+x.who+'</b> ':'')+'<span>'+x.txt+'</span>'+
+   (x.auto?' <span class="ocfa">Automatisch erkannt</span>':'')+(x.tag?' <span class="mut ocftg">('+x.tag+')</span>':'')+'</span>'+(x.rid?whyLink(x.rid,x.Q?{Q:x.Q,lv:x.lv}:{lv:x.lv}):'')+'</li>';
+  const sumH='<p class="ocsum '+(ok?'y':'n')+'" role="status"><span class="ocsm">'+(ok?'✓':'✗')+'</span> <span>'+sumP[0]+'</span> <span class="mut" aria-hidden="true">·</span> <span class="'+(nW?'ocsw':'mut')+'">'+sumP[1]+'</span></p>';
+  const levs=[...new Set(m.lines.map(l=>l.lev||1))].sort((a,b)=>a-b);
+  const glH=m.lines.length?'<p class="ocgl" role="group" aria-label="Grenzlinien"><span class="mut">Grenzlinien:</span>'+levs.map(l=>'<button data-gl="'+l+'" aria-pressed="'+(m.lv===l)+'" class="'+(m.lv===l?'on':'')+'">'+SIZE[l]+'</button>').join('')+'<button data-gl="0" aria-pressed="false">aus</button></p>':'';
+  const det=faust.map(x=>'<p class="rnote f">'+stufe('faust')+'<b>'+frName(x.S)+'</b>: '+x.txt+(x.tg||'')+(x.id?whyLink(x.id,{Q:x.Q,lv:'f'}):'')+'</p>').join('')+
+   na.map(x=>'<p class="ocna"><b>'+frName(x.S)+'</b> <span>Nicht prüfbar ohne Welle '+x.w+':</span> '+x.list.map(n=>'<span>'+n+'</span>').join(', ')+'</p>').join('')+
+   fit.map(x=>'<p class="ocfit"><b>'+frName(x.S)+'</b> <span>'+(frO(x.S)?'Teil-Zählung, geprüft als '+x.Q.title:'Geprüft als '+x.Q.title)+'</span></p>').join('');
+  frRender(sumH+(F.length?'<ol class="ocfl" aria-label="Befunde">'+F.map(li).join('')+'</ol>':'')+glH+
+   (det?'<details class="ocdet"><summary>Details (Faustregeln)</summary>'+det+'</details>':'')+OCNOTE)};
+ // Kurzfassung zum Teilen (20.12.2026, Lenny): in der Sprache der App, ohne Link und Regel-IDs, höchstens rund 250 Zeichen
+ const ocShareText=()=>{const r=IMG.res;if(!r||!r.F)return'';const one=x=>(x.k==='bad'?'✗ ':'⚠ ')+(x.who?tx(x.who)+': ':'')+tx(x.txt);
+  const mainOk=!r.F.some(x=>x.k==='bad'&&x.lev===1);let s=t('Regelcheck:')+' '+(mainOk?t('Hauptwellen regelkonform')+' ✓':t('Hauptwellen verletzen eine Regel')+' ✗'),n=0;
+  if(!r.F.length)return s+' · '+t('keine Warnsignale');
+  for(const x of r.F){const add=' · '+one(x),rest=r.F.length-n-1;if((s+add).length>(rest?238:250))break;s+=add;n++}
+  if(n<r.F.length)s+=' · '+t('+{0} weitere',r.F.length-n);return s};
  // Ergebnis als Bild (PNG): Bild in voller Ansicht, darüber Labels, Punkte und Linien (SVG mit eingesetzten Stilen), unten kurzes Fazit und „Wave Checker“
  const ocPng=()=>new Promise((res,rej)=>{const sv={BW,sc,yr:yr.slice(),SNAPR};SNAPR=null;startView(1);EXP=true;const str=pic();EXP=false;
   const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-99999px;top:0;visibility:hidden';tmp.innerHTML=str;$('#pgc').appendChild(tmp);
@@ -754,14 +840,18 @@ function progn(arg,lvl){
   const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n).trim(),k=Math.max(2,Math.min(3,IMG.w/iw)),T0=Math.max(0,Math.floor(y0-44)),PH=Math.min(H-BP,Math.ceil(y0+ih+8))-T0;
   const cv=document.createElement('canvas'),g=cv.getContext('2d'),F='"DM Sans",system-ui,sans-serif';
   // Fazit umbrechen (Breite W − 32)
-  const wrap=(t,f)=>{g.font=f;const out=[];let ln='';t.split(' ').forEach(wd=>{const s=ln?ln+' '+wd:wd;if(g.measureText(s).width>W-32&&ln){out.push(ln);ln=wd}else ln=s});if(ln)out.push(ln);return out};
-  const r=IMG.res||{ok:true,head:'',lines:[]},rst=r.state||(r.ok?'ok':'bad'),head=wrap((rst==='ok'?'✓ ':rst==='warn'?'! ':'✗ ')+tx(r.head),'700 16px '+F),body=[].concat(...r.lines.slice(0,4).map(t=>wrap(tx(t),'14px '+F))).slice(0,6), // tx: Bild in der Sprache des Teilenden (09.12.2026)
-   disc=wrap(t('Prüfung nach dem Regelwerk, keine Kursprognose oder Anlageempfehlung.'),'11px '+F),FH=18+head.length*21+6+body.length*19+14+disc.length*15+24;
+  const wrap=(t,f,mw)=>{g.font=f;const out=[];let ln='';t.split(' ').forEach(wd=>{const s=ln?ln+' '+wd:wd;if(g.measureText(s).width>(mw||W-32)&&ln){out.push(ln);ln=wd}else ln=s});if(ln)out.push(ln);return out};
+  // Seit 20.12.2026 (Lenny): Zusammenfassung und dieselben farbigen Nummern wie in der Liste, höchstens 6 Befunde (Rest „+N weitere“)
+  const r=IMG.res||{ok:true,head:'',lines:[],F:[]},rst=r.ok?'ok':'bad',head=wrap((r.ok?'✓ ':'✗ ')+(r.sum?r.sum.map(x=>tx(x)).join(' · '):tx(r.head)),'700 16px '+F), // tx: Bild in der Sprache des Teilenden (09.12.2026)
+   FL=(r.F||[]).slice(0,6),body=[];FL.forEach(x=>wrap((x.who?tx(x.who)+': ':'')+tx(x.txt),'14px '+F,W-56).slice(0,2).forEach((ln,j)=>body.push({ln,x:j?null:x})));
+  if((r.F||[]).length>6)body.push({ln:t('+{0} weitere',r.F.length-6),x:null});
+  const disc=wrap(t('Prüfung nach dem Regelwerk, keine Kursprognose oder Anlageempfehlung.'),'11px '+F),FH=18+head.length*21+6+body.length*20+14+disc.length*15+24;
   cv.width=Math.round(W*k);cv.height=Math.round((PH+FH)*k);g.scale(k,k);g.fillStyle=col('--surface');g.fillRect(0,0,W,PH+FH);
   g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.translate(0,-T0);g.drawImage(IMG.cv,x0,y0,iw,ih);g.globalAlpha=IMG.fade;g.fillStyle='#FFFFFF';g.fillRect(x0,y0,iw,ih);g.restore();if(IMG.fade>=1){g.fillStyle='#FFFFFF';g.fillRect(0,0,W,PH)}
   const im=new Image();im.onload=()=>{g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.translate(0,-T0);g.drawImage(im,0,0,W,H);g.restore();g.fillStyle=col('--line');g.fillRect(0,PH,W,1);
    let y=PH+18;g.textBaseline='alphabetic';g.font='700 16px '+F;g.fillStyle=rst==='ok'?col('--ok'):rst==='warn'?col('--warn-text'):col('--bad');head.forEach(t=>{y+=21;g.fillText(t,16,y)});y+=6;
-   g.font='14px '+F;g.fillStyle=col('--text');body.forEach(t=>{y+=19;g.fillText(t,16,y)});y+=14;
+   body.forEach(b=>{y+=20;if(b.x){g.fillStyle=b.x.c;g.beginPath();g.arc(25,y-5,8.5,0,7);g.fill();g.font='700 11px '+F;g.textAlign='center';g.fillStyle=b.x.tc;g.fillText(String(b.x.n),25,y-1);g.textAlign='left'}
+    g.font='14px '+F;g.fillStyle=col('--text');g.fillText(b.ln,40,y)});y+=14;
    g.font='11px '+F;g.fillStyle=col('--muted');disc.forEach(t=>{y+=15;g.fillText(t,16,y)});
    g.font='700 12px '+F;g.fillStyle=col('--accent-text');g.textAlign='right';g.fillText('Wave Checker',W-16,PH+FH-9);
    cv.toBlob(b=>b?res(b):rej(new Error('png')),'image/png')};
@@ -772,14 +862,22 @@ function progn(arg,lvl){
  // Seit 04.12.2026 auch vor dem Prüfen (Galerie „Speichern“ jederzeit): dann ohne Befunde und ohne Prüfergebnis (res null)
  const ocData=()=>{const lev={},r1=v=>Math.round(v*10)/10,tx=v=>String(v||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(),dn=FR.done&&IMG.res;frSeries().forEach(S=>lev[S.c]=S.lev);
   return{v:1,w:IMG.w,h:IMG.h,pts:FR.pts.map(q=>[q.id,q.c,q.z,q.i,r1(q.t),r1(q.p)]),lev,err:dn?Object.keys(FR.err).map(Number):[],
-   lines:dn?m.lines.map(z=>({t:r1(z.t),p:r1(z.p),txt:tx(z.txt).slice(0,90),below:!!z.below})):[],ew:dn?(m.ew||[]).map(w=>[r1(w.t0),r1(w.t1)]):[],
+   lines:dn?m.lines.map(z=>({t:r1(z.t),p:r1(z.p),txt:tx(z.txt).slice(0,90),below:!!z.below,lev:z.lev||1})):[],ew:dn?(m.ew||[]).map(w=>[r1(w.t0),r1(w.t1)]):[],
    zzw:dn?(m.zzw||[]).map(w=>[r1(w.t0),r1(w.t1)]):[],zz:dn?(m.zz||[]).map(z=>z.map(q=>[r1(q.t),r1(q.p)])):[],
-   res:dn?{state:IMG.res.state,rows:(IMG.res.rows||[]).map(x=>({n:tx(x.n).slice(0,80),s:x.s,t:tx(x.t).slice(0,160),r:x.r||undefined,p:x.p||undefined}))}:null}};
+   res:dn?{state:IMG.res.state,rows:(IMG.res.rows||[]).map(x=>({n:tx(x.n).slice(0,80),s:x.s,t:tx(x.t).slice(0,160),r:x.r||undefined,p:x.p||undefined,m:x.m||undefined}))}:null}}; // m: Muster der Zählung (Titel in „Meine Charts“, 20.12.2026)
  const ocRaw=()=>new Promise((res,rej)=>IMG.cv.toBlob(b=>b?res(b):rej(new Error('png')),'image/png')); // Bild ohne Labels
  const ocFile=b=>new File([b],'wave-checker-zaehlung.png',{type:'image/png'});
- const ocCanShare=()=>{try{return!!(navigator.canShare&&navigator.share&&matchMedia('(pointer:coarse)').matches&&navigator.canShare({files:[ocFile(new Blob(['x'],{type:'image/png'}))]}))}catch(_){return false}};
  const ocSave=async()=>{try{const b=await ocPng(),u=URL.createObjectURL(b),a=document.createElement('a');PGS.lastPng=b;a.href=u;a.download='wave-checker-zaehlung.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){toast('Das Bild ließ sich nicht erzeugen.')}};
- const ocShare=async()=>{try{const b=await ocPng();PGS.lastPng=b;await navigator.share({files:[ocFile(b)],title:'Wave Checker'})}catch(e){if(e&&e.name==='AbortError')return;ocSave()}};
+ // Teilen (20.12.2026, Lenny): Bild und Kurzfassung (ocShareText) zusammen, ohne Link. Kann das Gerät Datei und Text teilen, geht beides ins Teilen-Menü;
+ // die Kurzfassung kommt zusätzlich in die Zwischenablage (manche Apps übernehmen beim Teilen nur das Bild). Sonst (PC): Bild speichern, Text kopiert.
+ // Kopiert wird sofort im Klick (Safari erlaubt die Zwischenablage nur dort), das Bild entsteht danach.
+ const ocCopy=txt=>{try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(txt).then(()=>true,()=>ocCopy0(txt))}catch(_){}return Promise.resolve(ocCopy0(txt))};
+ const ocCopy0=txt=>{try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok}catch(_){return false}};
+ const ocShare=async()=>{const txt=ocShareText();PGS.lastShare={text:txt,via:null};const cp=ocCopy(txt);
+  try{const b=await ocPng();PGS.lastPng=b;const fl=ocFile(b);let can=false;try{can=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[fl],text:txt}))}catch(_){}
+   if(can){PGS.lastShare.via='share';try{await navigator.share({files:[fl],text:txt,title:'Wave Checker'})}catch(e){if(e&&e.name==='AbortError')return}if(await cp)toast('Text kopiert');return}
+   PGS.lastShare.via='save';const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='wave-checker-zaehlung.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+   toast((await cp)?'Bild gespeichert · Text kopiert':'Bild gespeichert')}catch(e){toast((await cp)?'Text kopiert':'Das Bild ließ sich nicht erzeugen.')}};
  // Befunde mit gestuften Tipps (Regelbefunde: Hinweis, Regelname, Quelle)
  const frTips=()=>{const e=FR.errs[0],more=FR.errs.length-1,lines=[e.msg||('Diese Zählung verletzt eine Regel'+(e.Q?' des Musters „'+e.Q.title+'“':'')+'.')];
   if(e.Q){const rl=e.Q.rules[e.id];if(FR.tips>=1)lines.push('Tipp 1: '+mt(rl.hint));if(FR.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(rl.name)+'“.');if(FR.tips>=3)lines.push('Tipp 3: '+tagIn(e.Q,e.id,'','. ')+mt(rl.ex)+whyLink(e.id,{Q:e.Q}))}
@@ -791,13 +889,15 @@ function progn(arg,lvl){
  // Seit 13.11.2026 (Lenny): Eine laufende Zählung vergibt die Labels strikt in ihrer Reihenfolge und nur vorwärts. Liegt der Punkt nicht
  // rechts vom letzten Punkt der Zählung, wird nichts gesetzt (vorher begann still eine neue Zählung, daher sprangen die Labels).
  const FRTOO='Mehr als sechs Wellengrößen werden nicht unterstützt. Die feinste Zählung hat vorläufig die kleinste Größe.';
+ // Höchstes Label, mit dem eine neue Zählung beginnen darf: Start bzw. 1, im eigenen Bild jede Welle außer der letzten (Teil-Zählung, 20.12.2026)
+ const frImax=z=>IMG?frSeq(z).length-2:1;
  const frLast=()=>{if(FR.ac===null)return null;const a=FR.pts.filter(q=>q.c===FR.ac);return a.length?a.reduce((x,y)=>y.i>x.i?y:x):null};
  const frAdd=(...a)=>frDo(()=>frAdd0(...a)),frAdd0=(z,i,t,p,c,hl)=>{if(typeof c!=='number'){
    // Seit 14.11.2026 (Lenny): Das Label einer laufenden Zählung ist immer genau das nächste (lst.i+1), unabhängig von FR.i. Vorher galt
    // max(FR.i, lst.i+1): Stand die Leiste weiter vorn (Knopf der Label-Leiste, auch durch einen nachlaufenden Click nach einem Tipp, wenn
    // die Seite beim Neuaufbau verrutscht), wurden Labels übersprungen und die Zählung galt als fertig. Eine neue Zählung beginnt mit Start oder 1.
    if(c!=='neu'&&FR.ac!==null){const lst=frLast();if(lst){if(!(t>lst.t+1e-6)){toast('Punkte bitte von links nach rechts setzen.');return null}z=lst.z;i=lst.i+1}else i=Math.min(i,1);c=FR.ac}
-   else{c=++FR.cn;i=Math.min(i,1)}}
+   else{c=++FR.cn;i=Math.min(i,frImax(z))}}
   // Seit 26.11.2026 (Lenny, Video): Ein Punkt wird immer gesetzt. Die Größen werden danach neu berechnet (frRelevel); bräuchte die Verschachtelung
   // mehr als sechs Größen, kommt nur ein Hinweis, die feinste Zählung bekommt vorläufig Größe 6.
   if(!FR.cm[c]){const mt=frMeta(t);if(mt.over){toast(FRTOO);delete mt.over}FR.cm[c]=mt}
@@ -847,12 +947,12 @@ function progn(arg,lvl){
  addEventListener('keyup',onKeyUp);addEventListener('blur',()=>{SPK=false});
  // Leiste: Zählweise (antippen = neue Zählung beginnen bzw. die ausgewählte Welle unterteilen) und nächstes Label.
  // Während eine Zählung läuft: kleiner Knopf „Zählung beenden“.
- const frBar=()=>{{const l=frLast();if(l)FR.i=l.i+1;else if(FR.i>1)FR.i=FR.ac!==null?1:0} // die Leiste zeigt immer genau das nächste Label
+ const frBar=()=>{{const l=frLast();if(l)FR.i=l.i+1;else if(FR.i>(FR.ac===null?frImax(FR.z):1))FR.i=FR.ac!==null?1:0} // die Leiste zeigt immer genau das nächste Label
   const all=frSeries(),S=FR.ac!==null&&all.find(x=>x.c===FR.ac),lv=S?S.lev:(FR.ac!==null&&FR.cm[FR.ac]?FR.cm[FR.ac].lev:0),cont=S&&S.z===FR.z&&S.pts[S.pts.length-1].i===FR.i-1,
    pw=FR.pw&&all.find(x=>x.c===FR.pw.c),lb=i=>!i?'Start':lv?frHtml(lv,FR.z,i):pgLab(PGZL[FR.z],i);
-  const stx=pw?'Zählweise antippen: unterteilt Welle '+frHtml(pw.lev,pw.z,FR.pw.k)+(pw.lev<PGMAXL?' ('+SIZE[pw.lev+1]+')':''):cont?'setzt die Zählung '+frName(S)+' fort ('+SIZE[lv]+')':FR.ac!==null&&lv?'neue Unterteilung ('+SIZE[lv]+')':'beginnt eine neue Zählung';
+  const stx=pw?'Zählweise antippen: unterteilt Welle '+frHtml(pw.lev,pw.z,FR.pw.k)+(pw.lev<PGMAXL?' ('+SIZE[pw.lev+1]+')':''):cont?'setzt die Zählung '+frName(S)+' fort ('+SIZE[lv]+')':FR.ac!==null&&lv?'neue Unterteilung ('+SIZE[lv]+')':IMG&&FR.i>1?'Teil-Zählung: beginnt am Ende von Welle '+lb(FR.i):'beginnt eine neue Zählung';
   return'<div class="pgbar"><div class="pgk" role="group" aria-label="Zählweise (antippen beginnt eine neue Zählung)">'+Object.keys(PGK).map(z=>'<button data-fz="'+z+'" class="'+(FR.z===z&&!pw?'on':'')+'" aria-pressed="'+(FR.z===z)+'">'+PGK[z].t+'</button>').join('')+'</div>'+
-  '<div class="pgk pgnx" role="group" aria-label="Nächstes Label"><span class="mut">Nächstes Label:</span>'+frSeq(FR.z).map((_,i)=>'<button data-fi="'+i+'" class="'+(FR.i===i?'on':'')+'" aria-pressed="'+(FR.i===i)+'"'+((frLast()?i!==FR.i:i>1)?' disabled':'')+'>'+lb(i)+'</button>').join('')+
+  '<div class="pgk pgnx" role="group" aria-label="Nächstes Label"><span class="mut">'+(IMG&&!frLast()?'Beginnt mit:':'Nächstes Label:')+'</span>'+frSeq(FR.z).map((_,i)=>'<button data-fi="'+i+'" class="'+(FR.i===i?'on':'')+'" aria-pressed="'+(FR.i===i)+'"'+((frLast()?i!==FR.i:i>frImax(FR.z))?' disabled':'')+'>'+lb(i)+'</button>').join('')+
   '<span class="mut pgst">'+stx+'</span>'+(FR.ac!==null?' <button id="fend" class="pgendc" title="Esc">Zählung beenden</button>':'')+'</div></div>'};
  // Ausgewählte Welle (oder die Welle über der laufenden Unterteilung): Zeitbereich für die Hervorhebung im Chart
  const frBand=()=>{if(!FR||FR.done)return null;const all=frSeries();let S,k;
@@ -907,10 +1007,11 @@ function progn(arg,lvl){
  const toolBar=()=>FR.done?'':'<div class="pgtool" role="group" aria-label="Werkzeug">'+[['draw','Zeichnen (C)','<path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>'],['sel','Auswählen (V)','<path d="M6 3l12 9-5.5 1.2L15.5 20l-2.6 1.1-2.6-6.6L6 18z"/>']]
   .map(([md,t,ic])=>'<button data-md="'+md+'" class="'+(FR.md===md?'on':'')+'" aria-pressed="'+(FR.md===md)+'" title="'+t+'" aria-label="'+t+'"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ic+'</svg></button>').join('')+
   (IMG?'<span class="pgtsep" aria-hidden="true"></span>'+urBtns():'')+'</div>';
- const frRender=fb=>keepView(m,()=>frRender0(fb)),frRender0=fb=>{fbLast=fb;const ready=frReady();
+ // Ergebnis „Eigenen Chart prüfen“ (20.12.2026): eigener Schlüssel, sonst hielt der Abstandshalter über dem Chart den Platz des langen Zähl-Texts (leere Fläche)
+ const frRender=fb=>keepView(IMG&&FR.done?(m.kvd=m.kvd||{}):m,()=>frRender0(fb)),frRender0=fb=>{fbLast=fb;const ready=frReady();
   $('#view').innerHTML='<p class="kick">'+(IMG?'Eigenen Chart prüfen':'Wie geht es weiter? · Schwer')+'</p><p class="task">'+(FR.done?(IMG?'Geprüft. Du kannst die Zählung weiter ändern oder das Ergebnis als Bild speichern.':'Geprüft.'):IMG&&IMG.trace?'<b>Verlauf nachzeichnen.</b> Fahre mit dem Finger oder der Maus den Kursverlauf entlang: Was du zeichnest, ersetzt dort den erkannten Verlauf, zum Nachbessern fährst du einfach noch einmal über die Stelle. Verschieben: Leertaste oder rechte Maustaste halten und ziehen, am Handy zwei Finger; der Streifen unten streckt und staucht. Verzeichnet? „Rückgängig“ oben am Chart.':IMG&&!FR.pts.length?'<b>Zähle deinen Chart.</b> Die blaue Linie zeigt den erkannten Kursverlauf, darauf rasten die Punkte ein. Passt sie nicht, zeichne den Verlauf nach. Wähle eine Zählweise und tippe auf den Chart: Das markierte Label wird gesetzt, der Punkt rastet am Docht-Hoch bzw. -Tief in der Nähe ein'+(mob?'':' (mit gedrückter Alt-Taste frei)')+'. Die Wellengröße ergibt sich aus der Verschachtelung, in beliebiger Reihenfolge: Liegt eine Zählung in einer Welle einer anderen, ist sie eine Größe kleiner. Du kannst also auch erst die Teilwellen und dann die Welle darüber zählen.':FR.md==='sel'?'<b>Auswählen.</b> Tippe einen Punkt an: Seine Zählung wird hervorgehoben, du kannst ihn verschieben, umbenennen oder die Zählung löschen. Für eine Unterteilung wähle die übergeordnete Welle (ihren Endpunkt) und dann die Zählweise.':FR.ac!==null?'<b>Zeichnen, Zählung läuft.</b> Jeder Tipp setzt das nächste Label (im sichtbaren Teil am nächsten Hoch oder Tief), ein Tipp auf einen bestehenden Punkt setzt es genau auf diesen Pivot.':FR.pts.length?'<b>Zeichnen.</b> Der nächste Tipp beginnt eine neue Zählung, auch genau auf einem bestehenden Pivot. Sie ist so groß wie die Zählung, an die sie anschließt, und wird größer, sobald eine bestehende Zählung ganz in einer ihrer Wellen liegt. Für eine Unterteilung wechsle zu Auswählen, tippe die übergeordnete Welle an und dann die Zählweise.':'<b>Zähle frei und plane die Fortsetzung.</b> Wähle eine Zählweise und tippe auf den Chart: Das markierte Label wird gesetzt, danach springt die Leiste weiter. Im sichtbaren Teil rastet der Punkt am nächsten Hoch oder Tief ein, in der grauen Zone setzt du frei. Die Wellengröße ergibt sich aus der Verschachtelung, in beliebiger Reihenfolge: Liegt eine Zählung in einer Welle einer anderen, ist sie eine Größe kleiner. Du kannst also auch erst die Teilwellen und dann die Welle darüber zählen.')+'</p>'+
    (FR.done?'':IMG?frBar():frBar().replace('<div class="pgbar"','<div class="pgbar"'+stepAt(m,'fr')))+(FR.done||mhSeen()?'':'<p class="pgmh card"><span>Zwei Werkzeuge links am Chart: <b>Zeichnen</b> (Fadenkreuz) setzt mit jedem Tipp einen Punkt, <b>Auswählen</b> (Pfeil) wählt Punkte zum Verschieben, Umbenennen und Löschen.</span><button id="pgmhok">OK</button></p>')+'<div class="chart pgc'+(IMG?' ocimg'+(IMG.fade>=1?' ocw':''):'')+'" id="pgc"></div>'+frConfNote()+(IMG&&(IMG.tmpl||IMG.gal&&IMG.gal.counter)?'<p class="ocfd gltb">'+(IMG.gal&&IMG.gal.counter?'<span class="mut">Gegenzählung zu „'+esc(IMG.gal.origin||'Beitrag')+'“: Nach dem Prüfen hängt „Gegenzählung posten“ sie an den Beitrag.</span>':'')+(IMG.tmpl?'<button id="chtpl" class="pssw glsw" role="switch" aria-checked="'+!!IMG.tmpl.on+'"><span>'+(IMG.tmpl.by?'Zählung von @'+esc(IMG.tmpl.by):'Zählung des Originals')+' als Vorlage einblenden</span><i aria-hidden="true"></i></button>':'')+'</p>':'')+(IMG?'<p class="ocfd"><label for="ocfr">Bild blasser</label><input type="range" id="ocfr" min="0" max="100" step="5" value="'+Math.round(IMG.fade*100)+'" aria-valuetext="'+Math.round(IMG.fade*100)+' %"><output id="ocfv" for="ocfr">'+Math.round(IMG.fade*100)+' %</output></p>'+(FR.done?'':'<p class="ocfd ocpt"><label><input type="checkbox" id="ocsh"'+(IMG.show!==false||IMG.trace||IMG.fade>=1?' checked':'')+(IMG.trace?' disabled':'')+'> Erkannten Verlauf zeigen</label><button id="octr" class="'+(IMG.trace?'on':'')+'" aria-pressed="'+!!IMG.trace+'">'+(IMG.trace?'Nachzeichnen beenden':'Verlauf nachzeichnen')+'</button>'+(IMG.path.man.some(v=>v)?'<button id="ocrs">Erkannten Verlauf wiederherstellen</button>':'')+'</p>'+ocQS(IMG)):'')+legend+(IMG&&!FR.done&&IMG.q&&IMG.q.low?'<p class="ocq" role="note">'+ICON.warn+'<span>Viele Zeichnungen im Bild, die Erkennung ist unsicher. Tipp: In TradingView vorher alle Zeichnungen ausblenden (Augen-Symbol links) und nur den Chart abfotografieren. Passt der erkannte Verlauf an einer Stelle nicht, zeichne ihn dort nach.</span></p>':'')+(IMG&&!FR.done?OCNOTE:'')+(FR.sel&&!FR.done?frSelUI():'')+
-   '<div class="dock">'+(FR.done&&IMG?'<button class="p" id="ocsave">Als Bild speichern</button>'+(CM_ON?'<button id="ocgal" aria-label="'+(IMG.gal&&IMG.gal.counter?'Gegenzählung posten':'In „Meine Charts“ speichern')+'">'+(IMG.gal&&IMG.gal.counter?'Gegenzählung posten':'Speichern')+'</button>':'')+(ocCanShare()?'<button id="ocshare">Teilen</button>':'')+(CM_ON?'<button id="ocfc">Als Prognose speichern</button><button id="occm">In Community teilen</button>':'')+'<button id="ocedit">Zählung ändern</button><button id="ocnew">Neues Bild</button>':FR.done?'<button class="p" id="real" '+(m.shown?'disabled':'')+'>Tatsächlichen Verlauf zeigen</button><button class="p" id="nxt">Nächster Chart</button>':
+   '<div class="dock">'+(FR.done&&IMG?'<button class="p" id="ocsave">Als Bild speichern</button>'+(CM_ON?'<button id="ocgal" aria-label="'+(IMG.gal&&IMG.gal.counter?'Gegenzählung posten':'In „Meine Charts“ speichern')+'">'+(IMG.gal&&IMG.gal.counter?'Gegenzählung posten':'Speichern')+'</button>':'')+'<button id="ocshare">Teilen</button>'+(CM_ON?'<button id="ocfc">Als Prognose speichern</button><button id="occm">In Community teilen</button>':'')+'<button id="ocedit">Zählung ändern</button><button id="ocnew">Neues Bild</button>':FR.done?'<button class="p" id="real" '+(m.shown?'disabled':'')+'>Tatsächlichen Verlauf zeigen</button><button class="p" id="nxt">Nächster Chart</button>':
     '<button class="p" id="fchk" '+(ready?'':'disabled')+'>Prüfen</button>'+(IMG?'':'<button id="idk">'+(MT?'Überspringen':'Ich weiß nicht')+'</button>')+(IMG&&CM_ON?'<button id="ocgal" aria-label="In „Meine Charts“ speichern">Speichern</button>':'')+'<button id="ftrash" class="pgtrash" '+(FR.sel&&FR.md==='sel'?'':'disabled')+' aria-label="Ausgewählte Zählung löschen" title="Ausgewählte Zählung löschen (Entf)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+(IMG?'':urBtns())+'<button id="frst">Neu setzen</button>'+(ready?'':'<p class="mut pghint" id="pgwhy">'+(IMG?ocWhy():'Prüfen geht, sobald mindestens die nächste Welle deiner größten Zählung in der grauen Zone steht.')+'</p>'))+'</div>'+
    '<div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
   initView();$('#pgc').innerHTML=pic()+tfBar()+toolBar()+'<button id="pgend" class="pgend" hidden>Zum Ende springen</button>';bindChart();
@@ -925,21 +1026,20 @@ function progn(arg,lvl){
    const fv=$('#ocfv');if(fv)fv.textContent=ofr.value+' %';ofr.setAttribute('aria-valuetext',ofr.value+' %');
    if(w0!==(IMG.fade>=1)){$('#pgc').classList.toggle('ocw',IMG.fade>=1);const sh=$('#ocsh');if(IMG.fade>=1&&sh&&!sh.checked){sh.checked=true;IMG.show=true}redraw($('#svg'),pic())}
    try{localStorage.setItem('waveChecker.ocFade',ofr.value)}catch(_){}};
-  if(FR.done&&IMG)document.querySelectorAll('#fb [data-zz]').forEach(el=>{const go=()=>{const i=+el.dataset.zz,w=m.zzw[i];if(!w)return;
-    if(X(w.t0)<0||X(w.t1)>W){sc=clampSc(((w.t0+w.t1)/2+.5)*BW/tf-W/2);redraw($('#svg'),pic())}
-    $('#pgc').scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'});const r=document.querySelector('#svg .pgwb[data-i="'+i+'"]');
-    if(r){r.classList.remove('blink');void r.getBoundingClientRect();r.classList.add('blink');setTimeout(()=>r.classList.remove('blink'),1700)}};
-   el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+  // Befunde (20.12.2026, Lenny): Tipp auf einen Eintrag hebt Welle und Nummer im Chart hervor; Grenzlinien je Wellengröße bzw. aus
+  if(FR.done&&IMG){document.querySelectorAll('#fb .ocf').forEach(el=>{const go=e=>{if(e&&e.target.closest('[data-why],a'))return;ocFocus(+el.dataset.f,false)};
+    el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});if(m.hf!==null&&m.hf!==undefined){const el=document.querySelector('#fb .ocf[data-f="'+m.hf+'"]');if(el)el.classList.add('on')}
+   document.querySelectorAll('#fb [data-gl]').forEach(bt=>{bt.onclick=()=>{m.lv=+bt.dataset.gl;document.querySelectorAll('#fb [data-gl]').forEach(x=>{const on=+x.dataset.gl===m.lv;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});ocQuiet();redraw($('#svg'),pic())}})}
   if(FR.done&&IMG){$('#ocsave').onclick=ocSave;const ofc=$('#ocfc');if(ofc)ofc.onclick=()=>mcFcFromCheck(IMG,ocData()); // private Prognose mit Chart (05.12.2026 abends)
    const cmb=$('#occm');if(cmb)cmb.onclick=async()=>{try{cmShareCount(await ocPng(),IMG.res,{raw:await ocRaw(),data:ocData(),path:glPathOut(IMG)})}catch(e){toast('Das Bild ließ sich nicht erzeugen.')}}; // Community (30.11.2026): Zählung mit Prüfergebnis teilen
-  const sh=$('#ocshare');if(sh)sh.onclick=ocShare;$('#ocedit').onclick=()=>{FR.done=false;FR.err={};m.lines=[];FR.md='sel';frRender()};$('#ocnew').onclick=()=>ownChart();return}
+  const sh=$('#ocshare');if(sh)sh.onclick=ocShare;$('#ocedit').onclick=()=>{FR.done=false;FR.err={};m.lines=[];m.F=null;m.kvd=null;m.hf=null;m.pc={};FR.md='sel';frRender()};$('#ocnew').onclick=()=>ownChart();return}
   if(FR.done){$('#real').onclick=()=>{m.shown=true;frRender(fb+'<p class="mut">Darübergelegt: der tatsächliche Verlauf mit der erzeugten Zählung der großen Welle. Gestrichelt darunter: deine Prognose. Nur zum Vergleich: Punkte gibt es für regelkonformes Zählen, nicht für Treffer.</p>')};$('#nxt').onclick=()=>tutNext(()=>progn(arg,lvl));return}
   document.querySelectorAll('[data-fz]').forEach(b=>b.onclick=()=>{if(FR.pw)frStartSub(b.dataset.fz);else{FR.z=b.dataset.fz;FR.ac=null;FR.i=0;FR.sel=null}FR.md='draw';frRender(fbLast)}); // Zählweise wählen: immer Zeichnen // Unterteilung der ausgewählten Welle bzw. neue Zählung
   const fe=$('#fend');if(fe)fe.onclick=()=>{frEnd();FR.md='sel';frRender(fbLast)};
   document.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>frMode(b.dataset.md));
   document.querySelectorAll('[data-ur]').forEach(b=>b.onclick=()=>b.dataset.ur==='u'?frUndo():frRedo());
   const hk=$('#pgmhok');if(hk)hk.onclick=()=>{try{localStorage.setItem(MHKEY,'1')}catch(_){}hk.parentNode.remove()};
-  document.querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>{const v=+b.dataset.fi;if(frLast()||v>1)return;FR.i=v;frRender(fbLast)}); // läuft eine Zählung, zeigt die Leiste nur an (kein Springen); sonst Start oder 1
+  document.querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>{const v=+b.dataset.fi;if(frLast()||v>frImax(FR.z))return;FR.i=v;frRender(fbLast)}); // läuft eine Zählung, zeigt die Leiste nur an (kein Springen); sonst Start oder 1
   const q=FR.pts.find(x=>x.id===FR.sel);
   if(q){
    const fc=$('#fcont');if(fc)fc.onclick=()=>{const top=FR.pts.filter(x=>x.c===q.c).reduce((a,b)=>Math.max(a,b.i),0);FR.ac=q.c;FR.z=q.z;FR.i=top+1;FR.sel=null;FR.pw=null;FR.md='draw';frRender(fbLast)};

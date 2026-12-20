@@ -139,4 +139,8 @@ const PGLINE={
 const pgCanHold=(rule,v,last,mx)=>{if(mx>=99||last<1)return true;const ref=Math.max(...v.slice(1).map((x,i)=>Math.abs(x-v[i])))||1,F=[.03,.4,.9,1.4,2.5,5];
  const rec=(u,i)=>{if(i>mx)return rule.ok(u);const d=-Math.sign(u[i-1]-u[i-2])||1;for(const f of F){u[i]=u[i-1]+d*f*ref;if(rec(u,i+1))return true}return false};
  return rec(v.slice(0,last+1),last+1)};
+// Punkt-Indizes, die eine Regel liest (Teil-Zählungen in „Eigenen Chart prüfen“, 20.12.2026, Lenny): aus dem Quelltext (u[3], L(u,4) = Punkte 3 und 4)
+// bzw. aus r.ix (Regeln aus Fabriken wie WX-2, deren Indizes Variablen sind). null = nicht erkennbar (dann nur mit ganzer Zählung prüfbar).
+const pgRuleIdx=r=>{if(r.ix)return r.ix;if(r._ix!==undefined)return r._ix;const s=String(r.ok),re=/\b[uv]\[(\d)\]|L\([uv],(\d)\)/g,o=new Set();let mm;
+ while((mm=re.exec(s))){if(mm[1])o.add(+mm[1]);else{o.add(+mm[2]);o.add(+mm[2]-1)}}return r._ix=o.size?[...o].sort((a,b)=>a-b):null};
 const pgRuleMax=r=>{if(r._mx!==undefined)return r._mx;const s=String(r.ok),re=/\b[uv]\[(\d)\]|L\([uv],(\d)\)/g;let mx=-1,mm;while((mm=re.exec(s)))mx=Math.max(mx,+(mm[1]||mm[2]));return r._mx=mx<0?99:mx};

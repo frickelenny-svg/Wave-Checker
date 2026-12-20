@@ -8,6 +8,7 @@
 //  hart     Welle 4 läuft ins Gebiet von Welle 1         → rot „verstößt gegen …“ (Vorrang vor allem anderen)
 // Außerdem: Reihenfolge der Hinweise (Unterteilung → andere Warnsignale → Faustregeln), Welle im Chart orange hinterlegt, Antippen eines
 // Warnsignals bringt den Chart ins Bild und lässt die Welle blinken, Export-Bild mit „Prüfe die Subwellen“, keine Fehler in der Konsole.
+// Seit 20.12.2026 (Lenny, kurzes Ergebnis): statt der Überschriften die Zusammenfassung („✓ Keine Regel verletzt · 1 Warnsignal“ bzw. „✗ 1 Regelverstoß …“), nummerierte Liste, Faustregeln eingeklappt.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), PORT = 8793, N = +process.argv[2] || 2;
@@ -48,15 +49,16 @@ const MKC = o => { const hard = o.fall === 'hart';
         if (best) PGS.fadd('N', k, best.x, I.h - best.v - .5); }); return PGS.FR().pts.length === piv.length; }, G.piv);
       if (!set) { fail('Zählung nicht gesetzt: ' + d); continue; }
       await page.evaluate(() => document.querySelector('#fchk').click()); await page.waitForTimeout(100); n++;
-      const res = await page.evaluate(() => { const fb = document.querySelector('#fb'), notes = [...fb.querySelectorAll('.rnote')].map(e => e.classList.contains('ocsubn') ? 'sub' : e.querySelector('.s-regel') ? 'regel' : e.querySelector('.s-warn') ? 'warn' : 'faust');
-        return { ...PGS.res, html: fb.textContent, head: (fb.querySelector('.ocwarn,.ok,.bad') || {}).className, notes, wb: [...document.querySelectorAll('#svg .pgwb')].map(e => +e.dataset.i) }; });
+      // Seit 20.12.2026 (kurzes Ergebnis): Zusammenfassung .ocsum, nummerierte Liste (Regelverstoß .b, Warnsignal zur Unterteilung .ocsubn, andere Warnsignale), Faustregeln eingeklappt
+      const res = await page.evaluate(() => { const fb = document.querySelector('#fb'), notes = [...fb.querySelectorAll('.ocf')].map(e => e.classList.contains('b') ? 'regel' : e.classList.contains('ocsubn') ? 'sub' : 'warn');
+        if (fb.querySelector('details.ocdet .rnote.f')) notes.push('faust');
+        return { ...PGS.res, html: fb.textContent, sum: (fb.querySelector('.ocsum') || {}).textContent || '', notes, wb: [...document.querySelectorAll('#svg .pgwb')].map(e => +e.dataset.i) }; });
       // Überschrift
       const st = fall === 'hart' ? 'bad' : fall === 'sauber' ? 'ok' : 'warn';
       if (res.state !== st) fail(d + ': Zustand ' + res.state + ' statt ' + st + ' ' + JSON.stringify(res.sub));
-      if (st === 'warn' && !(res.head === 'ocwarn' && /Prüfe die Subwellen/.test(res.html) && /Die Hauptwellen sind regelkonform, aber in Welle 3 passt die innere Struktur nicht sicher\./.test(res.html))) fail(d + ': Überschrift „Prüfe die Subwellen“ fehlt oder falsch');
-      if (st === 'warn' && /Deine Zählung ist regelkonform/.test(res.html)) fail(d + ': grünes „regelkonform“ trotz Warnsignal');
-      if (st === 'ok' && !(res.head === 'ok' && !res.sub.length)) fail(d + ': grünes „regelkonform“ fehlt');
-      if (st === 'bad' && !(res.head === 'bad' && !/Prüfe die Subwellen/.test(res.html))) fail(d + ': roter Regelverstoß hat keinen Vorrang');
+      if (st === 'warn' && !(/Keine Regel verletzt · \d Warnsignal/.test(res.sum) && /Welle 3, innen/.test(res.html))) fail(d + ': Zusammenfassung mit Warnsignal fehlt oder falsch: ' + res.sum);
+      if (st === 'ok' && !(/Keine Regel verletzt/.test(res.sum) && !res.sub.length)) fail(d + ': „Keine Regel verletzt“ fehlt: ' + res.sum);
+      if (st === 'bad' && !(/^✗ \d Regelverstoß/.test(res.sum) && res.notes[0] === 'regel')) fail(d + ': roter Regelverstoß hat keinen Vorrang: ' + res.sum);
       // Text je Befund, nur Welle 3
       if (EXP[fall]) { const w3 = res.sub.filter(x => x.k === 3); if (w3.length !== 1 || !EXP[fall].test(w3[0].txt)) fail(d + ': Text passt nicht: ' + JSON.stringify(res.sub.map(x => x.txt)));
         if (res.sub.some(x => x.k !== 3)) fail(d + ': Warnsignal in einer anderen Welle: ' + JSON.stringify(res.sub.map(x => x.k)));
@@ -67,7 +69,7 @@ const MKC = o => { const hard = o.fall === 'hart';
       // Hervorhebung und Antippen
       if (st === 'warn') { if (res.wb.length !== res.sub.length) fail(d + ': Welle nicht orange hinterlegt');
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(150);
-        const el = await page.$('#fb .ocsubn'); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(450); if (touch) { const b = await el.boundingBox(); await page.touchscreen.tap(b.x + 20, b.y + b.height / 2); } else await el.click();
+        const el = await page.$('#fb .ocsubn'); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(450); if (touch) { const b = await el.boundingBox(); await page.touchscreen.tap(b.x + 20, b.y + b.height / 2); } else await el.click({ position: { x: 40, y: 14 } }); /* nicht mitten auf „Warum?“ */
         await page.waitForTimeout(700);
         const v = await page.evaluate(() => { const r = document.querySelector('#svg .pgwb.blink'), c = document.querySelector('#pgc').getBoundingClientRect(); return { blink: !!r, inView: c.top < innerHeight && c.bottom > 0 }; });
         if (!v.blink || !v.inView) fail(d + ': Antippen des Warnsignals zeigt die Welle nicht (' + JSON.stringify(v) + ')');

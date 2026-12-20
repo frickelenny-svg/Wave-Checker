@@ -669,6 +669,15 @@ Gilt für „Chart durchzählen“, „Muster erkennen – Schwer“, Tagesaufga
   Testzugriff: `TUTS()` (Schritt, Handlung, Hand-Punkt), `TUTLAST`, `TUTCONT`. Nach Änderungen an Tutorials, an `tutorials.json` oder an
   Bedienelementen eines Modus laufen lassen.
 
+## „Eigenen Chart prüfen“: kurzes Ergebnis, Teil-Zählungen, Teilen mit Kurzfassung (seit 20.12.2026, Lenny)
+**Details: [docs/eigener-chart.md](docs/eigener-chart.md), Abschnitt „Kurzes Ergebnis, Teil-Zählungen, Teilen“; Gestaltung DESIGN.md „Eigenen Chart prüfen“.**
+- Anlass: fremde Zählungen auf X prüfen, das Ergebnis war zu lang (z. B. Gold mit Double Zigzag: 7 Zeilen „verletzt keine harte Regel“, 10 Faustregeln, lange Linientexte).
+- Oben Zusammenfassung („✓ Keine Regel verletzt · 2 Warnsignale“), darunter nur Regelverstöße und Warnsignale mit Nummer und eigener Farbe (`OCFB`/`OCFW`), gleiche Nummer
+  im Chart (`ocBadges`), Tipp Liste ↔ Chart (`ocFocus`, `ocHit`); Faustregeln, geprüfte Muster und „Nicht prüfbar ohne Welle …“ eingeklappt; Grenzlinien dünn ohne Text,
+  je Wellengröße (`m.lv`). Teil-Zählungen (`S.o`, `frPv`, `frRule`, `pgRuleIdx`; **neue Regel mit Hilfsgrößen statt `u[i]`: Feld `ix` mit den gelesenen Punkten**).
+  „Teilen“ = Bild + Kurzfassung (`ocShareText`, `ocCopy`). Vorschauen als Ganzes verkleinert (`zlFill`), Galerie-Titel aus der größten Zählung (`glTitle`).
+- Test: `node tests/ergebnis-kurz.js`; angepasst: `tests/subwellen.js`, `tests/unterteilung-muster.js`, `tests/unterteilung-richtung.js`.
+
 ## „Eigenen Chart prüfen“ (seit 20.11.2026, Funktionen `ownChart`, `ocCrop`, `progn({img})`)
 Kein Spielmodus: keine Punkte, keine Serie, keine Ränge, kein Tutorial. Ohne KI und ohne Server, Grundlage nur das Regelwerk.
 **Übersicht zum Weiterarbeiten (Ablauf, Erkennung, probierte Ansätze, Testbilder, offene Probleme): [docs/eigener-chart.md](docs/eigener-chart.md).**

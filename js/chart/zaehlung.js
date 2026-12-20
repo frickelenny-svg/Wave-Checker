@@ -43,8 +43,9 @@ function zlSvg(D,o){const sx=o.sx||o.s,sy=o.sy||o.s,W=o.W,H=o.H,X=t=>o.ox+(t+.5)
  const band=(a,c)=>(a||[]).forEach(w=>{const x0=X(Math.min(w[0],w[1])),x1=X(Math.max(w[0],w[1]));g+='<rect class="'+c+'" x="'+f1(x0)+'" y="'+f1(o.oy)+'" width="'+f1(Math.max(1,x1-x0))+'" height="'+f1(ih)+'"/>'});
  band(D.ew,'pgeb');band(D.zzw,'pgwb');
  (D.zz||[]).forEach(z=>{g+='<polyline class="pgzz" points="'+z.map(q=>f1(X(q[0]))+','+f1(Y(q[1]))).join(' ')+'"/>'});
- (D.lines||[]).forEach(z=>{const x1=X(z.t),y=Y(z.p);g+='<line class="pgil" x1="'+f1(x1)+'" x2="'+f1(Math.max(x1+30,o.ox+iw))+'" y1="'+f1(y)+'" y2="'+f1(y)+'"/><circle cx="'+f1(x1)+'" cy="'+f1(y)+'" r="3.5" fill="var(--dn)"/>';
-  if(o.lt)g+='<text class="lab pgilt" x="'+f1(x1+7)+'" y="'+f1(y+(z.below?14:-6))+'">'+esc(z.txt)+'</text>'});
+ // Grenzlinien (20.12.2026, Lenny): dünn und dezent, ohne Text (der steht als Tooltip daran); nur die größte Wellengröße (lev, ältere Daten ohne lev: alle)
+ const LS=D.lines||[],l0=Math.min(...LS.map(z=>z.lev||1));
+ LS.filter(z=>(z.lev||1)===l0).forEach(z=>{const x1=X(z.t),y=Y(z.p);g+='<g><title>'+esc(tx(z.txt))+'</title><line class="pgil oc" x1="'+f1(x1)+'" x2="'+f1(Math.max(x1+30,o.ox+iw))+'" y1="'+f1(y)+'" y2="'+f1(y)+'"/><circle cx="'+f1(x1)+'" cy="'+f1(y)+'" r="2.5" fill="var(--dn)"/></g>'});
  const L=c=>Math.max(1,Math.min(PGMAXL,(D.lev||{})[c]||1)),err={},by={};(D.err||[]).forEach(i=>err[i]=1);
  const P=(D.pts||[]).map(a=>({id:a[0],c:a[1],z:a[2],i:a[3],t:+a[4],p:+a[5],lev:L(a[1])})).filter(q=>PGZL[q.z]);P.forEach(q=>(by[q.c]=by[q.c]||[]).push(q));
  // Sichtbarkeit je Zählung: Größe 1–ZLTOP immer (die drei größten), kleinere nur gezoomt, breit genug und mit sichtbarer Größe darüber
@@ -74,9 +75,14 @@ function zlSvg(D,o){const sx=o.sx||o.s,sy=o.sy||o.s,W=o.W,H=o.H,X=t=>o.ox+(t+.5)
  return g+'</svg>'}
 // Platzhalter füllen: ganzes Bild, Seitenverhältnis bleibt, oben und unten Platz für Labels; Übersicht höchstens 380 px hoch
 const ZLPAD=26;
-function zlFill(root){(root||document).querySelectorAll('.zl[data-zl]').forEach(el=>{const z=ZLD[el.dataset.zl];if(!z)return;const D=z.D,W=Math.max(120,el.clientWidth||300),
-  mh=el.classList.contains('zlbig')?Math.max(260,Math.min(innerHeight*.7,760)):el.classList.contains('zlsm')?200:380,s=Math.min(W/D.w,(mh-2*ZLPAD)/D.h),H=Math.round(D.h*s+2*ZLPAD);
- el.innerHTML=zlSvg(D,{W,H,s,ox:(W-D.w*s)/2,oy:ZLPAD,url:z.url,all:false,lt:el.classList.contains('zlbig')});el.dataset.w=W})}
+// Vorschau (Feed, Galerie, seit 20.12.2026, Lenny): wie die große Ansicht gezeichnet (Bezugsbreite RW) und als Ganzes verkleinert, damit Labels auf ihren Punkten
+// bleiben und Schrift, Kreise und Linien mitschrumpfen (vorher volle Schriftgröße auf kleiner Fläche: zu groß, überlappend, über den Rand). Nichts ragt hinaus.
+function zlFill(root){(root||document).querySelectorAll('.zl[data-zl]').forEach(el=>{const z=ZLD[el.dataset.zl];if(!z)return;const D=z.D,W=Math.max(120,el.clientWidth||300),big=el.classList.contains('zlbig'),
+  mh=big?Math.max(260,Math.min(innerHeight*.7,760)):el.classList.contains('zlsm')?200:380,s=Math.min(W/D.w,(mh-2*ZLPAD)/D.h),H=Math.round(D.h*s+2*ZLPAD),
+  k=big?1:W/Math.max(W,Math.min(720,W*2.2)),RW=W/k,RH=H/k;
+ let g=zlSvg(D,{W:RW,H:RH,s:s/k,ox:(RW-D.w*s/k)/2,oy:ZLPAD/k,url:z.url,all:false});
+ if(k<1)g=g.replace(/^<svg class="zlsvg" width="[^"]*" height="[^"]*"/,'<svg class="zlsvg zlpre" width="'+W+'" height="'+H+'" overflow="hidden"');
+ el.innerHTML=g;el.dataset.w=W})}
 addEventListener('resize',()=>{clearTimeout(zlFill.t);zlFill.t=setTimeout(()=>document.querySelectorAll('.zl[data-zl]').forEach(el=>{if(+el.dataset.w!==el.clientWidth)zlFill(el.parentNode)}),150)});
 // Vollbild-Ansicht (nur ansehen, keine Bearbeitung). Steuerung wie „Eigenen Chart prüfen“ (zoomX/zoomAt/clampSc), siehe Kopfkommentar.
 function zlOpen(id){const z=ZLD[id];if(!z)return;zlClose();const D=z.D,ov=document.createElement('div');ov.className='zlv';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Zählung im Vollbild');

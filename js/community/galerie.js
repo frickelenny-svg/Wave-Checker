@@ -98,9 +98,12 @@ async function glDel(id){const c=glById(id);if(!c||!confirm('„'+c.title+'“ w
  try{const p=await cmRpc('chart_delete',{p_id:id});await glUnload(p);GLS.list=GLS.list.filter(x=>x.id!==id);glRender();toast('Chart gelöscht')}catch(e){toast(glErr(e))}}
 
 // ---------------------------------------------------------------- Speichern (aus „Eigenen Chart prüfen“)
-// Titelvorschlag: Muster der größten geprüften Zählung und Datum, sonst „Chart vom …“
-function glTitle(D){const r=D&&D.res&&D.res.rows&&D.res.rows.find(x=>/ als /.test(x.t||'')),d=new Date().toLocaleDateString(LOC,{day:'numeric',month:'short'});
- return r?(r.t.split(' als ').pop()+' · '+d).slice(0,80):'Chart vom '+d}
+// Titelvorschlag: Muster der größten Zählung (Wellengröße 1) und Datum, sonst „Chart vom …“. Seit 20.12.2026 (Lenny: „Impuls · 19. Dez.“, obwohl oben ein
+// Double Zigzag gezählt war): vorher die erste Zeile mit „als“, das konnte eine kleinere Zählung sein. Jetzt Feld m der größten Zeile bzw. die Zählweise der größten Zählung.
+function glTitle(D){const d=new Date().toLocaleDateString(LOC,{day:'numeric',month:'short'}),rows=D&&D.res&&D.res.rows||[];let m=rows[0]&&rows[0].m;
+ if(!m&&D&&D.pts&&D.pts.length){const lv=c=>(D.lev||{})[c]||1,q=D.pts.slice().sort((a,b)=>lv(a[1])-lv(b[1])||a[4]-b[4])[0];if(q&&PGZL[q[2]])m=PAT[PGZL[q[2]]].title}
+ if(!m){const r=rows.find(x=>/ als /.test(x.t||''));if(r)m=r.t.split(' als ').pop()}
+ return m?(tx(m)+' · '+d).slice(0,80):t('Chart vom {0}',d)}
 async function glSave(IMG,D,ask){let s=null;try{s=await glAcct()}catch(_){}
  if(!s)return glLogin('Melde dich an, um Charts zu speichern.');
  if(!D.pts.length)return toast('Setz zuerst mindestens einen Punkt.');

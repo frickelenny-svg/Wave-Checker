@@ -54,14 +54,14 @@ const MKC = C => { const W = C.W, P = [W[0][0]], main = [0]; W.forEach(w => { w.
         const leg = [...document.querySelectorAll('.pglg .wlg')].map(e => getComputedStyle(e).backgroundColor);
         const c1 = document.querySelector('#svg circle.pgc1.wlv1'), t1 = document.querySelector('#svg text.lab.wt1'), cls = '', c1f = c1 && getComputedStyle(c1).fill, t1f = t1 && getComputedStyle(t1).fill; // vor dem Prüfen lesen (danach wird neu gezeichnet)
         document.querySelector('#fchk').click(); const fb = document.querySelector('#fb'), rn = [...fb.querySelectorAll('.rnote')];
-        return { state: PGS.res.state, errs: PGS.res.errs, sub: rn.filter(e => e.classList.contains('ocsubn')).map(e => e.textContent), regel: rn.filter(e => e.querySelector('.s-regel')).map(e => e.textContent),
-          hin: fb.innerHTML.indexOf('Hinweise'), pos: rn.filter(e => e.classList.contains('ocsubn')).map(e => fb.innerHTML.indexOf(e.outerHTML)), leg,
+        // Seit 20.12.2026 (kurzes Ergebnis): langer Text in PGS.res.sub, in der Liste ein kurzer Satz (li.ocf, Warnsignal .w, Regelverstoß .b)
+        return { state: PGS.res.state, errs: PGS.res.errs, sub: PGS.res.sub.map(x => x.txt), li: [...fb.querySelectorAll('.ocf.ocsubn')].map(e => ({ t: e.textContent, w: e.classList.contains('w') })), regel: [...fb.querySelectorAll('.ocf.b')].map(e => e.textContent), leg,
           cls, c1: c1f, t1: t1f }; }, [G.piv, C.z]);
       const d = name + ' ' + fall;
       ok(!r.errs.length && !r.regel.length, d + ': harte Regel statt Warnsignal: ' + r.regel.join(' | '));
       if (!C.warn) ok(!r.sub.length && r.state === 'ok', d + ': Warnsignal, obwohl ein erlaubtes Muster passt: ' + r.sub.join(' | '));
       else { ok(r.sub.some(t => C.warn.test(t)), d + ': erwarteter Text fehlt: ' + r.sub.join(' | '));
-        ok(r.sub.every(t => /Automatisch erkannt/.test(t)) && r.pos.every(p => p > r.hin), d + ': Warnsignal nicht als „Automatisch erkannt“ unter „Hinweise“');
+        ok(r.li.length === r.sub.length && r.li.every(x => /Automatisch erkannt/.test(x.t) && x.w), d + ': Warnsignal nicht als „Automatisch erkannt“ in der Liste der Warnsignale');
         ok(!r.sub.some(t => /\(Welle \d überschneidet|Welle B überschreitet den Start von Welle A/.test(t)), d + ': Regel ohne Ebene genannt'); }
       if (fall === 'gleich') { ok(r.leg.join() === 'rgb(30, 94, 255),rgb(74, 125, 255),rgb(111, 150, 255),rgb(147, 176, 255),rgb(181, 201, 255),rgb(212, 225, 255)', d + ': Legende ohne Farben der Wellengrößen (' + r.leg.join(' / ') + ')');
         ok(r.c1 === 'rgb(30, 94, 255)' && r.t1 === 'rgb(255, 255, 255)', d + ': große Welle nicht #1E5EFF mit weißer Schrift (' + r.c1 + ' / ' + r.t1 + ') ' + r.cls); }

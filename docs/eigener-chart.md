@@ -69,6 +69,25 @@ Weitere Filter (26.11.2026): Farbsaum (Kerzenpixel, umgeben von mehr als dreimal
 - `ocCandles` zeichnet jede Kerze genau einmal; Zoom/Strecken ändern nur Breite und Abstand. Rückfall (keine Kerzen, Linienchart) und Nachgezeichnetes: Spaltengruppen mit fester Breite `ocG()` = `IMG.G0`.
 - `imgSnap` setzt einen Treffer in einer erkannten Kerze auf deren Docht und Hoch/Tief.
 
+## Kurzes Ergebnis, Teil-Zählungen, Teilen (seit 20.12.2026, Lenny: fremde Zählungen auf X prüfen)
+
+- **Befunde (`imgVerify`):** Liste `m.F` = Regelverstöße (aus `frErrs`), dann Warnsignale zur Unterteilung (`ocSub`, Feld `sh` = kurzer Satz), dann andere
+  Warnsignale; je Befund Nummer `n`, Farbe (`OCFB` bzw. `OCFW`), Welle `band` [t0, t1], Punkte `pids`, Grenzlinien. Kurze Sätze: `e.sh` aus `frCheck`
+  (Unterteilung), Regelname bei harten Regeln, `subRule(…, noIn=1)` bei Teilwellen. Faustregeln (`lvl:'o'`, `imgFaust`), geprüfte Muster und nicht prüfbare
+  Regeln stehen in „Details (Faustregeln)“. Chart: `ocBadges` (Lage in `m.FB`), Tipp im Chart nach dem Prüfen `ocHit` (Nummer, Grenzlinie → Meldung, Welle),
+  `ocFocus(i, zurListe)`; `ocQuiet` verhindert, dass der Schritt-Fokus die Liste nach dem Markieren wieder ins Bild holt. Grenzlinien je Wellengröße (`m.lv`).
+  `IMG.res` = {rows (mit Muster `m`), ok, state, sum, head, lines, F}; `PGS.res` zusätzlich `warn`, `faust`, `na`, `F`, `share()`.
+- **Teil-Zählungen:** Eine Zählung im Bild darf mit jedem Label bis zum vorletzten beginnen (`frImax`, Leiste „Beginnt mit:“). `frSeries` setzt `S.o` = Label
+  des ersten Punkts (Punkte `ps` ab dort), `frPv` normiert mit der Richtung der ersten gezählten Welle und dem ersten Punkt als Bezug (`v[j]` undefined vor `o`).
+  `frRule`: Regel mit gelesenem Punkt vor `o` = „nicht prüfbar“ (`na`). Gelesene Punkte je Regel `pgRuleIdx` (aus dem Code der Regel, bei Regeln mit
+  Hilfsgrößen Feld `ix`, z. B. WX-2 in `js/regeln/kombination.js`). Gilt für alle Muster und Wellengrößen; das Spiel („Wie geht es weiter?“) bleibt unverändert.
+  Beispiel: Ende A → B → C mit C ohne neues Extrem ist als Running Flat möglich, also kein Fehler.
+- **Teilen (`ocShare`):** Kurzfassung `ocShareText` (Sprache der App, ohne Link und Regel-IDs, höchstens 250 Zeichen), sofort im Klick in die Zwischenablage
+  (`ocCopy`), dann Bild; mit `navigator.canShare({files, text})` Teilen-Menü mit beidem, sonst Bild speichern. Testzugriff `PGS.lastShare`.
+- **Vorschauen (`zlFill`):** Bezugsbreite `min(720, 2,2 × Breite)`, als Ganzes verkleinert; Grenzlinien ohne Text (Tooltip), nur die größte Wellengröße.
+  Galerie-Titel (`glTitle`): Muster der größten Zählung (`rows[0].m`, sonst Zählweise der größten Zählung).
+- Test: `node tests/ergebnis-kurz.js` (Handy 390/PC × Deutsch/Englisch, rund 70 s).
+
 ## Prüfung von Unterteilungen (Stand 26.11.2026)
 
 - **Selbst gezählt (`frCheck`):** Unterteilungen, die nur aus dem Start bestehen (Welle antippen + Zählweise, dann nichts), werden nicht geprüft; vorher meldeten sie „beginnt in die falsche Richtung“. Text der Richtungsprüfung: „Die erste Teilwelle läuft gegen die Welle. Sie muss in dieselbe Richtung laufen wie die Welle selbst.“ Befunde markieren die Welle rot (`.pgeb`, `m.ew`) und alle Punkte der Unterteilung. Bei einem Regelbruch werden alle erlaubten Teilmuster mit Grund genannt.

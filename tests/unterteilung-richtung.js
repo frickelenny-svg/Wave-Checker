@@ -43,8 +43,8 @@ const BIG = [[447, 'h'], [811, 'l'], [1091, 'h'], [1510, 'l']], SW = [[522, 'l']
         sub(big, 3, 'WXY'); SY.forEach((q, k) => add('WXY', k + 1, at(...q)));
         document.querySelector('#fchk').click();
         const fb = document.querySelector('#fb'), rn = [...fb.querySelectorAll('.rnote')];
-        return { counts: Object.keys(PGS.levels()).length, html: fb.textContent, regel: rn.filter(e => e.querySelector('.s-regel')).map(e => e.textContent), sub: rn.filter(e => e.classList.contains('ocsubn')).map(e => e.textContent),
-          hinweisAb: fb.innerHTML.indexOf('Hinweise'), subPos: rn.filter(e => e.classList.contains('ocsubn')).map(e => fb.innerHTML.indexOf(e.outerHTML)),
+        return { counts: Object.keys(PGS.levels()).length, html: fb.textContent, regel: [...fb.querySelectorAll('.ocf.b')].map(e => e.textContent), sub: [...fb.querySelectorAll('.ocf.ocsubn')].map(e => e.textContent), // seit 20.12.2026 kurze Liste
+          subW: [...fb.querySelectorAll('.ocf.ocsubn')].every(e => e.classList.contains('w')),
           eb: document.querySelectorAll('#svg .pgeb').length, errPts: Object.keys(FR.err).length, state: PGS.res.state };
       }, [BIG, SW, SX, SY, fall]);
       await page.waitForTimeout(150);
@@ -55,11 +55,11 @@ const BIG = [[447, 'h'], [811, 'l'], [1091, 'h'], [1510, 'l']], SW = [[522, 'l']
         ok(!res.regel.some(t => /Unterteilung/.test(t)), d + ': harte Regel zu einer Unterteilung: ' + res.regel.join(' | '));
         ok(!res.regel.some(t => /automatisch/i.test(t)), d + ': automatisch erkannte Teilwellen als harte Regel');
         ok(res.sub.every(t => /Automatisch erkannt/.test(t)), d + ': Warnsignal zur Unterteilung ohne „Automatisch erkannt“');
-        ok(res.subPos.every(p => p > res.hinweisAb), d + ': Warnsignal zur Unterteilung nicht unter „Hinweise“');
+        ok(res.subW, d + ': Warnsignal zur Unterteilung nicht als Warnsignal markiert');
         ok(res.eb === 0, d + ': rote Hinterlegung ohne Befund');
         console.log(d + ': Zustand ' + res.state + ', harte Regeln ' + res.regel.length + ', Warnsignale zur Unterteilung ' + res.sub.length);
       } else {
-        ok(res.regel.some(t => /Die Unterteilung von Welle X beginnt in die falsche Richtung: Die erste Teilwelle läuft gegen die Welle\. Sie muss in dieselbe Richtung laufen wie die Welle selbst\./.test(t)), d + ': Meldung zur falschen Richtung fehlt: ' + res.regel.join(' | '));
+        ok(res.regel.some(t => /Welle X, innen\s*beginnt in die falsche Richtung/.test(t)), d + ': Meldung zur falschen Richtung fehlt: ' + res.regel.join(' | ')); // kurzer Satz seit 20.12.2026
         ok(!/läuft wie die Welle selbst/.test(res.html), d + ': alter, falscher Text');
         ok(res.eb >= 1, d + ': Welle X nicht rot hinterlegt');
         ok(res.errPts >= 4, d + ': Punkte der Unterteilung nicht markiert (' + res.errPts + ')');

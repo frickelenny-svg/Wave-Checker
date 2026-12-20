@@ -152,6 +152,20 @@ die Füllung des Labels).
 - Bild-Export (PNG, 2- bis 3-fach): Bild mit Labels und Linien, darunter Trennlinie, Fazit fett in `--ok` bzw. `--bad` mit ✓/✗,
   bis 6 Zeilen Details (14 px), Hinweis 11 px `--muted`, rechts unten „Wave Checker“ (12 px fett, `--accent-text`).
 - Seit 30.11.2026 im Ergebnis zusätzlich „In Community teilen“ (nur solange die Community über `?community=1` läuft).
+- **Kurzes Ergebnis (seit 20.12.2026, Lenny; ersetzt Überschrift, Hinweise und Reihenfolge oben):** oben eine Zeile `.ocsum` („✓ Keine Regel verletzt · 2 Warnsignale“
+  bzw. „✗ 1 Regelverstoß · 1 Warnsignal“, ✓ in `--ok`, ✗ und Verstöße in `--bad`, Warnsignale in `--warn-text`), darunter nur Regelverstöße und Warnsignale als
+  nummerierte Liste `.ocfl` (je `li.ocf` mit Kreis `.ocfn` 24 px in der Farbe des Befunds, fett der Ort „Welle 3, innen“ bzw. die Zählung, dann ein kurzer Satz,
+  bei automatisch gefundenen Teilwellen klein „Automatisch erkannt“, darunter „Warum? Regel ansehen →“). Farben je Befund: Regelverstöße kräftige Rottöne
+  (#C62828, #8E1B3A, #AD1457, #B23A12, Schrift weiß), Warnsignale Orange/Gelb (#E67700, #E0B000, #A85A00, #F59E42, Schrift dunkel); Farbe nie allein, immer mit Nummer.
+  Im Chart dieselbe Nummer (Kreis 20 px, weißer Rand) über der Welle oben bzw. am Punkt, die Welle in der Farbe mit 12 % Deckkraft hinterlegt, Fehlerpunkte in der Farbe
+  umrandet. Tipp auf einen Eintrag: Welle kräftiger (26 %), Ring um die Nummer, Chart ins Bild, kurzes Aufleuchten; Tipp auf Nummer oder Welle im Chart: Eintrag
+  markiert (Rand `--accent`) und ins Bild geholt. Grenzlinien dünn (1 px, Strich 4/4) ohne Text, nur kleines Kürzel (Welle, 10 px) am Anfang, Text als Tooltip und
+  beim Antippen als Meldung; Umschalter „Grenzlinien: <Wellengröße> … aus“ (nur eine Größe sichtbar, zuerst die größte). Faustregeln, geprüfte Muster und „Nicht prüfbar
+  ohne Welle …“ (Teil-Zählungen) eingeklappt in „Details (Faustregeln)“ (`details.ocdet`). Hinweis „Die App prüft …“ einmal klein am Ende. Export-Bild: dieselbe
+  Zusammenfassung und dieselben farbigen Nummern mit kurzem Satz (höchstens 6, „+N weitere“). „Teilen“ immer (Handy Teilen-Menü mit Bild und Kurzfassung, PC Bild
+  speichern und Kurzfassung kopieren, Meldung „Text kopiert“).
+- Vorschauen geteilter Zählungen (Feed, Galerie, seit 20.12.2026): wie die große Ansicht gezeichnet (Bezugsbreite bis 720 px) und als Ganzes verkleinert; Grenzlinien
+  dünn ohne Text, nur die größte Wellengröße.
 
 ## Community (seit 30.11.2026, nach dem Prototyp „Community · Prototyp“ auf dem Design-Canvas)
 - Einstieg: Insel unten rechts (PC/iPad) bzw. Reiter in der Tab-Leiste (Handy), siehe „Startseite“.

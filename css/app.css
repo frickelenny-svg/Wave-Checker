@@ -1170,3 +1170,18 @@ body.ewm-on .tutbtn{display:none!important}
 /* Meldung (#toast) über der Leiste unten statt darauf (19.12.2026, Lenny/Test quiz-runden.js: „Neuer Rang: Bronze …“ lag am Handy über „Runde auswerten“
    und verschluckte den Tipp). Tipps gehen durch die Meldung hindurch, wie in der Community. */
 body:has(#view .dock) #toast{bottom:calc(96px + env(safe-area-inset-bottom))}body:has(#view .dock) #toast.show{pointer-events:none}
+/* Eigenen Chart prüfen: kurzes Ergebnis (20.12.2026, Lenny). Zusammenfassung, nummerierte Befunde in eigener Farbe (Regelverstoß Rot, Warnsignal Orange/Gelb;
+   Farbe kommt aus OCFB/OCFW in js/modi/prognose.js), dieselbe Nummer im Chart, Faustregeln eingeklappt, Grenzlinien dünn und je Wellengröße */
+.ocsum{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:0 0 8px;font-weight:700;font-size:1.05rem}.ocsum.y .ocsm{color:var(--ok)}.ocsum.n .ocsm{color:var(--bad)}.ocsum.n>span:nth-child(2){color:var(--bad)}.ocsw{color:var(--warn-text)}
+.ocfl{list-style:none;margin:0;padding:0}.ocf{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;cursor:pointer;margin:6px 0;border-color:var(--bad)}.ocf.w{border-color:var(--warn-line)}
+.ocf:hover,.ocf:focus-visible,.ocf.on{box-shadow:0 0 0 2px var(--accent-soft);border-color:var(--accent)}.ocf.blink{animation:whyhl 1.6s ease-out}.ocft{flex:1;min-width:0;line-height:1.4}
+.ocfn{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-weight:700;font-size:13px;border:1.5px solid #FFFFFF;box-shadow:0 0 0 1px var(--line)}
+.ocfa{font-size:12px;color:var(--muted);white-space:nowrap}.ocf .why{flex-basis:100%;margin-left:32px}
+.ocgl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 4px;font-size:13px}.ocgl button{min-height:36px;padding:4px 10px;font-size:13px}.ocgl button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
+.ocdet{margin:10px 0 4px;border:1px solid var(--line-soft);border-radius:14px;padding:6px 12px}.ocdet summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:600;color:var(--muted)}
+.ocdet .rnote{margin:6px 0}.ocna,.ocfit{font-size:14px;margin:6px 0;color:var(--muted)}.ocna b,.ocfit b{color:var(--text)}
+.ocfb{opacity:1}.ocfb.blink{animation:ocfbl .42s ease-in-out 4 alternate}@keyframes ocfbl{to{fill-opacity:.42}}
+.ocbg{cursor:pointer}.ocbg.blink{animation:ocbgl .42s ease-in-out 4 alternate}@keyframes ocbgl{to{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.ocfb.blink,.ocbg.blink,.ocf.blink{animation:none}}
+.pgil.oc{stroke-width:1;stroke-dasharray:4 4;opacity:.85}.pgilk{font-size:10px;font-weight:700;paint-order:stroke;stroke:var(--surface);stroke-width:3px}.pgilg{cursor:pointer}
+.ochelp{margin:8px 2px;font-size:14px}.ochelp summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}.ochelp ul{margin:4px 0 0;padding-left:20px}.ochelp li{margin:3px 0}

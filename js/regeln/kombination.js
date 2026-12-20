@@ -4,13 +4,13 @@
 const WXW='Regelwerk, Abschnitt Welle X';
 const wx2=(a,b,wave,name,wname)=>({page:null,where:WXW,hard:1,wave,name,hint:'Schau, wie weit '+name.split(' retraced')[0].replace(/^Die/,'die')+' gegen '+wname+' zurückläuft.',
  ex:'Welle X muss unter 100 % der vorangegangenen Welle bleiben. Eine überschießende Welle X lässt das Regelwerk nicht zu. Bis knapp unter 100 % (z. B. 99,9 %) ist erlaubt, aber ein starkes Warnsignal.',
- ok:u=>L(u,a)/L(u,b)<1});
+ ok:u=>L(u,a)/L(u,b)<1,ix:[b-1,b,a]}); // ix: gelesene Punkte (Teil-Zählungen, 20.12.2026)
 // Starkes Warnsignal (kein Regelbruch): X läuft fast bis zum Start der Vorwelle zurück. Grenze 88,7 % laut WX-2 (von Lenny bestätigt).
 const wx2w=(a,b,wave,name)=>({page:null,where:WXW,hard:0,wave,name,hint:'Schau, wie nah Welle X am Start der vorangegangenen Welle endet.',
- ex:'Starkes Warnsignal: Ein Rücklauf von Welle X über 88,7 % bis knapp unter 100 % ist erlaubt, spricht aber deutlich gegen die Zählung. Das ist kein sicherer Fehler.',ok:u=>L(u,a)/L(u,b)<=.887});
+ ex:'Starkes Warnsignal: Ein Rücklauf von Welle X über 88,7 % bis knapp unter 100 % ist erlaubt, spricht aber deutlich gegen die Zählung. Das ist kein sicherer Fehler.',ok:u=>L(u,a)/L(u,b)<=.887,ix:[b-1,b,a]});
 const wx3=(a,b,wave,name)=>({page:null,hard:0,wave,name,hint:'Vergleiche die Länge der Welle X mit der vorangegangenen Welle.',
  ex:'Harte Orientierung: Welle X sollte mindestens 38,2 % der vorangegangenen Welle erreichen. Das ist eine Warnung, kein sicherer Fehler.',
- ok:u=>L(u,a)/L(u,b)>=.382});
+ ok:u=>L(u,a)/L(u,b)>=.382,ix:[b-1,b,a]});
 const CXR={
  dz:{'WX-2':wx2(2,1,'X','Welle X retraced 100 % oder mehr der Welle W','Welle W'),'WX-2w':wx2w(2,1,'X','Welle X retraced über 88,7 % der Welle W'),'WX-3':wx3(2,1,'X','Welle X erreicht weniger als 38,2 % der Welle W')},
  tz:{'WX-2':wx2(2,1,'X1','Die erste Welle X retraced 100 % oder mehr der Welle W','Welle W'),
@@ -21,7 +21,7 @@ const CXR={
 };
 // Regel auf Ebene der Teilmuster (nur im Modus „Fehler finden“, dort sind die Muster der Teile im Chart beschriftet). ok ist hier immer wahr, geprüft wird über nameFails.
 const DRE1={page:50,hard:1,wave:'W',name:'Dreieck in Welle W',hint:'Schau, welches Muster in Welle W steht. Gibt es ein Muster, das dort nie vorkommt?',
- ex:'Dreiecke treten niemals in Welle 2, C und W auf.',ok:()=>true};
+ ex:'Dreiecke treten niemals in Welle 2, C und W auf.',ok:()=>true,ix:[]};
 CXR.dz['DRE-1']=DRE1;CXR.tz['DRE-1']=DRE1;
 // Welle Z darf (selten) ein Dreieck sein (WZ-1, Lenny 10.11.2026, Regelwerk Version 15). Die Regel „Dreieck in Welle Z“ vom 20.10.2026 entfällt.
 // Fortschritt (KOM-4): Y sollte unter W enden, Z unter Y. Seit 22.10.2026 nur harte Orientierung (Lenny: in seltenen Fällen
