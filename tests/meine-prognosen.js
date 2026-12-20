@@ -77,7 +77,7 @@ const MKC = PV => { const T = [0]; for (let i = 1; i < PV.length; i++) T.push(T[
       await page.addInitScript(() => { if (!sessionStorage.getItem('mpt')) { sessionStorage.setItem('mpt', '1'); localStorage.clear(); localStorage.setItem('waveChecker.guide', '1'); localStorage.setItem('waveChecker.pgTools', '1'); }
         sessionStorage.setItem('waveChecker.intro', '1'); });
       const center = async loc => { await loc.first().waitFor({ state: 'visible', timeout: 6000 }); await loc.first().evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(80); const b = await loc.first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
-      const tap = async (sel, o) => { const loc = typeof sel === 'string' ? page.locator(sel, o) : sel; const [x, y] = await center(loc); if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await page.waitForTimeout(250); };
+      const tap = async (sel, o) => { if (typeof sel === 'string') { const mb = await page.evaluate(s => { const e = document.querySelector(s), p = e && e.closest('.ocpop[hidden]'); return p ? '#' + p.id.slice(0, -1) : null; }, sel); if (mb) await tap(mb); } /* Eintrag einer Auswahl der Leiste (seit 20.12.2026): erst die Auswahl öffnen */ const loc = typeof sel === 'string' ? page.locator(sel, o) : sel; const [x, y] = await center(loc); if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await page.waitForTimeout(250); };
       const type = async (sel, txt) => { await tap(sel); await page.fill(sel, ''); await page.locator(sel).pressSequentially(txt, { delay: 10 }); await page.waitForTimeout(100); };
       const txt = sel => page.locator(sel).first().innerText({ timeout: 4000 }).then(t => t || '', () => '');
       const wait = (fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms || 8000 }).then(() => true, () => false);
@@ -142,7 +142,7 @@ const MKC = PV => { const T = [0]; for (let i = 1; i < PV.length; i++) T.push(T[
       ok(+(await q1('select count(*) n from public.posts'))[0].n === 0, 'kein Beitrag angelegt');
       // ---- 3) Chart prüfen → „Als Prognose speichern“
       const G = await C.upload(); ok(await C.count(G, [0, 1, 2, 3, 4, 5]), 'Punkte gesetzt');
-      await C.tap('#fchk'); await C.page.waitForSelector('#ocfc');
+      await C.tap('#fchk'); await C.page.waitForSelector('#ocfc', { state: 'attached' });
       await C.tap('#ocfc'); await C.page.waitForSelector('.fpw .fpchart', { timeout: 8000 });
       const chTitle = (await q1('select title from public.charts where user_id = $1', [carl]))[0].title;
       ok((await C.txt('.fpchart')).includes(chTitle), 'Formular mit angehängtem Chart „' + chTitle + '“');

@@ -697,6 +697,13 @@ Gilt für „Chart durchzählen“, „Muster erkennen – Schwer“, Tagesaufga
   je Wellengröße (`m.lv`). Teil-Zählungen (`S.o`, `frPv`, `frRule`, `pgRuleIdx`; **neue Regel mit Hilfsgrößen statt `u[i]`: Feld `ix` mit den gelesenen Punkten**).
   „Teilen“ = Bild + Kurzfassung (`ocShareText`, `ocCopy`). Vorschauen als Ganzes verkleinert (`zlFill`), Galerie-Titel aus der größten Zählung (`glTitle`).
 - Test: `node tests/ergebnis-kurz.js`; angepasst: `tests/subwellen.js`, `tests/unterteilung-muster.js`, `tests/unterteilung-richtung.js`.
+- **Seit 20.12.2026 (Lenny; Details docs/eigener-chart.md „Markierungen, unsichere Subwellen-Erkennung, Leiste, Wischen“):** Markierungen als Fähnchen „!1“ in einer Reihe
+  oben mit gestrichelter Linie zur Welle (`ocBadges`, auch im Bild). Subwellen-Erkennung: ZigZag nie innerhalb einer Kerze (`ocCix`), unruhige Wellen zusätzlich
+  geglättet (`ocSmooth`, `ocNoise`); unsicher (`OCNZ`) = neutraler Hinweis „Teilstruktur von Welle 3 nicht sicher erkennbar. Zum Prüfen nachzeichnen?“ mit Knopf,
+  nicht im Bild, in der Kurzfassung oder der Zahl der Warnsignale. Leiste: „Speichern ▾“ · „Teilen ▾“ · „Zählung ändern“ (`ocDock`, Einträge mit den alten ids in
+  `.ocpop`; **Tests tippen erst den Auswahl-Knopf**), „Neues Bild“ nur ungespeichert unter dem Ergebnis. Wischen am Ende des Charts scrollt die Seite weiter
+  (`ocPage`, `ocFling`). Test: `node tests/ergebnis-markierung.js` (Gold-Nachbau `tests/faelle/gold-ews.js`); angepasst: `galerie.js`, `meine-prognosen.js`,
+  `zaehlung-teilen.js`, `eigener-chart.js`, `subwellen.js`, `ergebnis-kurz.js`.
 
 ## „Eigenen Chart prüfen“ (seit 20.11.2026, Funktionen `ownChart`, `ocCrop`, `progn({img})`)
 Kein Spielmodus: keine Punkte, keine Serie, keine Ränge, kein Tutorial. Ohne KI und ohne Server, Grundlage nur das Regelwerk.

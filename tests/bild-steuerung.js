@@ -53,7 +53,7 @@ const ST = () => { const I = PGS.img, v = PGS.view(), im = document.querySelecto
       ok(s.wk !== null && Math.abs(s.wk - s.Y) < .8, was + ': Kerze und Bild verrutscht (' + s.wk + ' / ' + s.Y.toFixed(1) + ')');
       const xy = await page.evaluate(() => PGS.FR().pts.map(q => [PGS.X(q.t), PGS.Y(q.p)]));
       ok(xy.every(([x, y]) => s.circ.some(c => Math.hypot(c[0] - x, c[1] - y) < 1)), was + ': Punkte und Achsen verrutscht'); return s; };
-    const drag = async (x1, y1, x2, y2) => { const b = await box(); x1 += b.x; x2 += b.x; y1 += b.y; y2 += b.y;
+    const drag = async (x1, y1, x2, y2) => { await page.evaluate(() => { const b = document.querySelector('#svg').getBoundingClientRect(); if (b.top < 0 || b.bottom > innerHeight) document.querySelector('#svg').scrollIntoView({ block: 'center' }); }); /* Bild ins Bild holen (am Ende scrollt Wischen die Seite, 20.12.2026) */ const b = await box(); x1 += b.x; x2 += b.x; y1 += b.y; y2 += b.y;
       if (touch) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x1, y: y1 }] }); for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x1 + (x2 - x1) * i / 8, y: y1 + (y2 - y1) * i / 8 }] });
         for (let i = 0; i < 3; i++) { await page.waitForTimeout(40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x2, y: y2 }] }); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(450); return; }
       await page.mouse.move(x1, y1); await page.mouse.down(); await page.mouse.move(x2, y2, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(120); };
@@ -80,7 +80,7 @@ const ST = () => { const I = PGS.img, v = PGS.view(), im = document.querySelecto
     // Ziehen verschiebt in beide Richtungen, ohne Punkt; Seite scrollt nicht
     a = await st(); await drag(cx, cy, cx - 90, cy + 60); s = await deck('Ziehen');
     ok(Math.abs(s.sc - a.sc - 90) < 3, 'Ziehen verschiebt nicht waagerecht (' + (s.sc - a.sc).toFixed(1) + ')'); ok(Math.abs(s.yr[0] - a.yr[0]) > 1, 'Ziehen verschiebt nicht senkrecht');
-    ok(s.n === a.n, 'nach dem Verschieben wurde ein Punkt gesetzt'); ok(Math.abs(s.scrollY - a.scrollY) < 2, 'Ziehen scrollt die Seite');
+    ok(s.n === a.n, 'nach dem Verschieben wurde ein Punkt gesetzt'); ok(Math.abs(s.scrollY - a.scrollY) < 2 || (touch && Math.abs(s.img[1] - s.TP) < .6), 'Ziehen scrollt die Seite, bevor das Bild am Rand ist'); /* seit 20.12.2026: am oberen bzw. unteren Ende scrollt dieselbe Bewegung die Seite weiter */
     // kleine Bewegung = Klick bzw. Tipp setzt einen Punkt
     a = s; if (touch) await tap(cx, cy); else { const b = await box(); await page.mouse.move(b.x + cx, b.y + cy); await page.mouse.down(); await page.mouse.move(b.x + cx + 3, b.y + cy + 1); await page.mouse.up(); await page.waitForTimeout(450); }
     s = await deck('Klick'); ok(s.n === a.n + 1, (touch ? 'Tipp' : 'Klick mit 3 px Bewegung') + ' setzt keinen Punkt');

@@ -73,7 +73,7 @@ const MKC = o => { const hard = o.fall === 'hart';
         await page.waitForTimeout(700);
         const v = await page.evaluate(() => { const r = document.querySelector('#svg .pgwb.blink'), c = document.querySelector('#pgc').getBoundingClientRect(); return { blink: !!r, inView: c.top < innerHeight && c.bottom > 0 }; });
         if (!v.blink || !v.inView) fail(d + ': Antippen des Warnsignals zeigt die Welle nicht (' + JSON.stringify(v) + ')');
-        if (r === 0 && fall === 'drei') { await page.waitForTimeout(450); const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), page.click('#ocsave')]);
+        if (r === 0 && fall === 'drei') { await page.waitForTimeout(450); const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), page.evaluate(() => document.querySelector('#ocsave').click())]);
           if (!dl) fail('Bild-Export fehlt'); else { const f = path.join(require('os').tmpdir(), 'wc-subwellen-' + name + '.png'); await dl.saveAs(f); console.log('   Bild gespeichert: ' + f); } } }
     }
     console.log(name + ': ' + n + ' Charts geprüft'); n = 0;

@@ -2488,5 +2488,8 @@
  "A · Noch nie gemacht": "A · Never done it",
  "B · Leichte Kenntnisse": "B · Some knowledge",
  "C · Ich kenne die Regeln": "C · I know the rules",
- "D · Profi": "D · Pro"
+ "D · Profi": "D · Pro",
+ "Teilstruktur von Welle {0} nicht sicher erkennbar. Zum Prüfen nachzeichnen?": "Substructure of wave {0} not clearly recognisable. Trace it to check?",
+ "Nachzeichnen": "Trace",
+ "Zeichne den Verlauf der Welle nach, dann „Prüfen“.": "Trace the path of the wave, then tap “Check”."
 }

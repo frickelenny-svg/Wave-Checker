@@ -117,7 +117,7 @@ async function glSave(IMG,D,ask){let s=null;try{s=await glAcct()}catch(_){}
  const go=async()=>{const b=$('#glsavego'),t=$('#glname').value.trim();if(!t)return glSheetErr('Gib einen Titel ein.');if(b.disabled)return;b.disabled=true;glSheetErr('');let p=null;
   try{p=await glUpload(await new Promise((res,rej)=>IMG.cv.toBlob(x=>x?res(x):rej(new Error('bild')),'image/jpeg',.85)),s);
    const r=await cmRpc('chart_save',{p_id:null,p_title:t,p_image:p,p_count:D,p_path:path,p_state:st});p=null;
-   IMG.gal={id:r.id,title:t,counter:null};glSheetClose();GLS.list=null;
+   IMG.gal={id:r.id,title:t,counter:null};glSheetClose();const onw=$('#ocnew');if(onw)onw.hidden=true; // gespeichert: kein „Neues Bild“ mehr (20.12.2026)GLS.list=null;
    toast(r.n>=GL_MAX?'Gespeichert. „Meine Charts“ ist jetzt voll ('+GL_MAX+').':r.n>=GL_WARN?'Gespeichert. Noch '+(GL_MAX-r.n)+' Plätze frei.':'Gespeichert in „Meine Charts“')}
   catch(e){if(p)glUnload(p);b.disabled=false;glSheetErr(glErr(e))}};
  $('#glsavego').onclick=go;$('#glname').onkeydown=e=>{if(e.key==='Enter')go()}}

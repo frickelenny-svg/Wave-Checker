@@ -57,7 +57,7 @@ const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .
       return page.evaluate(() => { const fb = document.querySelector('#fb'), li = [...fb.querySelectorAll('.ocf')];
         return { res: PGS.res, text: fb.textContent, sum: (fb.querySelector('.ocsum') || {}).textContent || '', li: li.map(e => ({ n: e.querySelector('.ocfn').textContent, bg: e.querySelector('.ocfn').style.background, fg: e.querySelector('.ocfn').style.color, t: e.textContent, b: e.classList.contains('b') })),
           det: !!fb.querySelector('details.ocdet'), detOpen: !!fb.querySelector('details.ocdet[open]'), detText: (fb.querySelector('details.ocdet') || {}).textContent || '', notes: document.querySelectorAll('#view .ocnote').length,
-          badges: [...document.querySelectorAll('#svg .ocbg')].map(g => ({ f: +g.dataset.f, c: g.querySelector('circle:last-of-type').getAttribute('fill'), n: g.querySelector('text').textContent })),
+          badges: [...document.querySelectorAll('#svg .ocbg')].map(g => ({ f: +g.dataset.f, c: g.querySelector('.ocmk').getAttribute('fill'), n: g.querySelector('text').textContent.replace('!', '') })),
           bands: [...document.querySelectorAll('#svg .ocfb')].map(r => ({ f: +r.dataset.f, fill: r.style.fill })), lineTxt: document.querySelectorAll('#svg .pgilt').length, lines: [...document.querySelectorAll('#svg .pgil')].length,
           gl: [...fb.querySelectorAll('[data-gl]')].map(b => b.textContent) }; }); };
     const hx = c => { const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(c); return m ? '#' + [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, '0')).join('').toUpperCase() : String(c).toUpperCase(); };
@@ -81,7 +81,7 @@ const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .
     await tap('#fb .ocf[data-f="1"] .ocft'); await page.waitForTimeout(1000);
     let h = await page.evaluate(() => ({ on: [...document.querySelectorAll('#svg .ocfb.on')].map(r => +r.dataset.f), li: [...document.querySelectorAll('#fb .ocf.on')].map(e => +e.dataset.f), view: (() => { const b = document.querySelector('#pgc').getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0; })() }));
     if (h.on.join() !== '1' || !h.view) fail('gold: Tipp auf Eintrag 2 hebt nicht im Chart hervor ' + JSON.stringify(h));
-    const bp = await page.evaluate(() => { const g = document.querySelector('#svg .ocbg[data-f="0"] circle:last-of-type'), b = g.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+    const bp = await page.evaluate(() => { const g = document.querySelector('#svg .ocbg[data-f="0"] .ocmk'), b = g.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
     if (touch) await page.touchscreen.tap(bp.x, bp.y); else await page.mouse.click(bp.x, bp.y); await page.waitForTimeout(900);
     h = await page.evaluate(() => { const e = document.querySelector('#fb .ocf.on'), b = e && e.getBoundingClientRect(); return { li: e ? +e.dataset.f : -1, vis: !!b && b.top >= 0 && b.bottom <= innerHeight }; });
     if (h.li !== 0 || !h.vis) fail('gold: Tipp auf Nummer ① im Chart springt nicht zum Eintrag ' + JSON.stringify(h));
@@ -91,7 +91,7 @@ const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .
 
     // ---- teilen (mit dem gold-Ergebnis)
     const before = await page.evaluate(() => window.__sh.length); const dlP = touch ? null : page.waitForEvent('download', { timeout: 8000 }).catch(() => null);
-    await tap('#ocshare'); await page.waitForTimeout(1200); const dl = dlP && await dlP;
+    await tap('#ocshm'); await tap('#ocshare'); await page.waitForTimeout(1200); const dl = dlP && await dlP;
     const sh = await page.evaluate(async () => { let clip = null; try { clip = await navigator.clipboard.readText(); } catch (e) { clip = 'ERR ' + e.message; } return { last: PGS.lastShare, calls: window.__sh, clip, toast: (document.querySelector('#toast') || {}).textContent }; });
     const txt = sh.last && sh.last.text || '';
     if (!(en ? /^Rule check: Main waves follow the rules ✓/ : /^Regelcheck: Hauptwellen regelkonform ✓/).test(txt)) fail('teilen: Kurzfassung beginnt falsch: ' + txt);

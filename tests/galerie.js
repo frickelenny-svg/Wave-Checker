@@ -96,7 +96,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
     const H = P => {
       const page = P.page;
       const center = async loc => { await loc.first().waitFor({ state: 'visible', timeout: 6000 }); await loc.first().evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(80); const b = await loc.first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
-      const tap = async (sel, o) => { const loc = typeof sel === 'string' ? page.locator(sel, o) : sel; const [x, y] = await center(loc); if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await page.waitForTimeout(250); };
+      const tap = async (sel, o) => { if (typeof sel === 'string') { const mb = await page.evaluate(s => { const e = document.querySelector(s), p = e && e.closest('.ocpop[hidden]'); return p ? '#' + p.id.slice(0, -1) : null; }, sel); if (mb) await tap(mb); } /* Eintrag einer Auswahl der Leiste (seit 20.12.2026): erst die Auswahl öffnen */ const loc = typeof sel === 'string' ? page.locator(sel, o) : sel; const [x, y] = await center(loc); if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await page.waitForTimeout(250); };
       const txt = sel => page.locator(sel).first().textContent({ timeout: 3000 }).then(t => t || '', () => '');
       const idle = () => page.waitForFunction(() => !document.querySelector('.cmload') && !(window.CMS && CMS.busy) && !(window.GLS && GLS.busy), null, { timeout: 10000 }).catch(() => fail(P.who + ': lädt zu lange'));
       const wait = (fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms || 8000 }).then(() => true, () => false);
@@ -121,8 +121,8 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       // ---- 1) Gast: Speichern verlangt Anmeldung
       await a.page.goto(base); await a.page.waitForSelector('#view');
       const G = await a.upload(); ok(await a.count(G, [0, 1, 2, 3, 4, 5]), 'Anna: Punkte nicht gesetzt');
-      await a.tap('#fchk'); await a.page.waitForSelector('#ocgal');
-      ok((await a.txt('#ocgal')) === 'Speichern', 'Knopf „Speichern“ nach dem Prüfen fehlt: ' + await a.txt('#ocgal'));
+      await a.tap('#fchk'); await a.page.waitForSelector('#ocgal', { state: 'attached' });
+      ok((await a.txt('#ocgal')) === 'In „Meine Charts“ speichern', 'Eintrag „In Meine Charts speichern“ nach dem Prüfen fehlt: ' + await a.txt('#ocgal'));
       await a.tap('#ocgal'); await a.page.waitForSelector('.glsheet');
       ok((await a.txt('.glsheet')).includes('Melde dich an, um Charts zu speichern'), 'Gast-Hinweis beim Speichern: ' + await a.txt('.glsheet'));
       await a.tap('.glsheet button', { hasText: 'Später' }); ok(!(await a.page.$('.glsheet')), 'Blatt nicht geschlossen');
@@ -195,7 +195,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       if (tp) { const hit = await b.page.evaluate(() => { const t = document.querySelector('#svg .gltpl text'), r = t.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!(e && e.closest('.gltpl')); }); ok(!hit, 'Vorlage ist anklickbar'); }
       ok(b.count && await b.count(G, [0, 1, 2, 3, 4, 5]), 'Ben: Punkte (mit Vorlage)');
       await b.tap('#chtpl'); ok(!(await b.page.$('#svg .gltpl')), 'Vorlage lässt sich nicht ausblenden');
-      await b.tap('#fchk'); await b.page.waitForSelector('#ocgal'); await b.tap('#ocgal'); await b.page.waitForTimeout(500);
+      await b.tap('#fchk'); await b.page.waitForSelector('#ocgal', { state: 'attached' }); await b.tap('#ocgal'); await b.page.waitForTimeout(500);
       bc = (await q1('select * from public.charts where user_id = $1', [ben]))[0];
       ok(!(await b.page.$('.glsheet')) && bc.count_data.pts.length === 6 && bc.check_state, 'Bens Zählung gespeichert (ohne Blatt, gleicher Chart)');
       // zweiter Weg: Knopf direkt in der Chat-Karte (ohne Vorlage, Schalter aus)
@@ -221,7 +221,7 @@ const FAKE = `(()=>{const K='waveChecker.commAuth',L=[];const get=()=>{try{retur
       ok(mi.ocp === 0 && mi.c === post.id && mi.by === 'Anna_EW' && /Gegenzählung zu „BTC Tageschart“/.test(mi.note), 'Gegenzählung vorbereitet: ' + JSON.stringify(mi));
       ok(await b.count(G, [0, 1, 2, 3, 4, 5]), 'Ben: Gegenzählung zählen');
       await b.page.evaluate(() => { const F = PGS.FR(); F.pts.filter(q => q.i === 4).forEach(q => q.p += 3); }); // etwas andere Zählung
-      await b.tap('#fchk'); await b.page.waitForSelector('#ocgal');
+      await b.tap('#fchk'); await b.page.waitForSelector('#ocgal', { state: 'attached' });
       ok((await b.txt('#ocgal')) === 'Gegenzählung posten', 'Knopf heißt „Gegenzählung posten“');
       await b.tap('#ocgal'); await b.page.waitForSelector('.cmart .cmtabs'); await b.idle();
       const pc = await q1('select * from public.post_counts where post_id = $1', [post.id]);

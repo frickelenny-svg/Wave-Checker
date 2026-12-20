@@ -1226,3 +1226,15 @@ body:has(#view .dock) #toast{bottom:calc(96px + env(safe-area-inset-bottom))}bod
 .einall{width:100%;margin:0;min-height:44px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--text);font-weight:700}
 .einh0 .hreset{margin:0;text-align:center}
 @media(min-width:700px){.einc{padding-top:24px;gap:12px}.einh{font-size:34px}.einm{padding:22px 24px}.einmt{font-size:26px}.eins{padding:18px 22px}}
+/* Eigenen Chart prüfen (20.12.2026, Lenny): Leiste nach dem Prüfen in einer Zeile, „Speichern“ und „Teilen“ mit Auswahl, Hinweis „nicht sicher erkennbar“, Markierungen */
+.dock.ocdock{flex-wrap:nowrap;gap:8px}.ocdock>button,.ocdock>.ocmw{flex:1 1 auto;min-width:0}
+@media(max-width:839px){.dock.ocdock{padding-left:12px;padding-right:12px}}.ocdock button{font-size:.95rem;min-height:48px;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}.ocdock button.p{min-height:48px;font-size:.95rem}
+.ocmw{position:relative;display:flex}.ocmw>.ocmb{flex:1 1 auto;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px}.ocmb svg{width:12px;height:12px;flex:none}.ocmb>span{overflow:hidden;text-overflow:ellipsis}.ocmb[aria-expanded="true"] svg{transform:rotate(180deg)}
+.ocpop{position:absolute;bottom:calc(100% + 10px);left:0;min-width:236px;max-width:calc(100vw - 32px);background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(11,27,58,.22);padding:6px;display:flex;flex-direction:column;gap:2px;z-index:40}
+.ocpop[hidden]{display:none}.ocdock .ocpop button{border:0;border-radius:11px;background:none;color:var(--text);text-align:left;justify-content:flex-start;min-height:46px;padding:0 14px;font-weight:600;white-space:normal}
+.ocdock .ocpop button:hover,.ocdock .ocpop button:focus-visible{background:var(--accent-soft);color:var(--accent-text)}
+
+.ochint{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0;padding:10px 12px;border:1px dashed var(--line);border-radius:14px;background:var(--chip);color:var(--text);font-size:.95rem}
+.ochint>span{flex:1 1 220px}.ochint .ochb{margin:0;min-height:40px;padding:6px 14px;font-weight:700;color:var(--accent-text);border-color:var(--accent)}
+.octrw{fill:var(--accent);opacity:.08}.ocnewp{margin:10px 0 0}.ocnewp button{margin:0}
+.ocbg{cursor:pointer}.ocbg text{pointer-events:none}

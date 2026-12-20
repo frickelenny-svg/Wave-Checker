@@ -88,6 +88,35 @@ Weitere Filter (26.11.2026): Farbsaum (Kerzenpixel, umgeben von mehr als dreimal
   Galerie-Titel (`glTitle`): Muster der größten Zählung (`rows[0].m`, sonst Zählweise der größten Zählung).
 - Test: `node tests/ergebnis-kurz.js` (Handy 390/PC × Deutsch/Englisch, rund 70 s).
 
+## Markierungen, unsichere Subwellen-Erkennung, Leiste, Wischen (seit 20.12.2026, Lenny)
+
+- **Markierungen (`ocBadges`):** Die Kreise ①②③ sahen aus wie Teil der Zählung. Jetzt Fähnchen (abgerundetes Rechteck `OCMW` × `OCMH` mit Spitze nach unten,
+  Text „!1“) in der Farbe des Befunds, alle in einer Reihe auf derselben Höhe (`ocMarkY` = TP + 5), je über der Mitte der Welle bzw. über dem Punkt. Von jedem führt eine
+  gestrichelte Linie `.ocml` (Farbe `cl`) senkrecht bis knapp über den Kurs (oberster Kurspunkt der Spalte in der Wellenmitte) bzw. den Punkt; die Hervorhebung der
+  Welle bleibt. Überlappen sich Fähnchen, rücken sie seitlich auseinander (Mindestabstand Breite + 4, danach ins Bild geschoben), die Linie knickt kurz unter dem
+  Fähnchen zur Stelle ab. Im Bild zum Teilen (`ocPng`, `EXP`) dieselben Fähnchen. Tipp auf ein Fähnchen: `ocHit` über `m.FB`.
+- **Unsichere Erkennung (Anlass: Gold-Chart von ElliottWaveSpot, Fünfer-Unterteilung in Welle 3 nicht gefunden, nachgezeichnet schon; das Bild liegt nicht im
+  Projekt, Nachbau `tests/faelle/gold-ews.js`):** Ursache: `ocZig` arbeitet je Bildspalte. Bei vielen dünnen Kerzen mit großer Spanne (Kerze ≥ rund 2 % der Welle)
+  sah er schon innerhalb einer Kerze bzw. von Kerze zu Kerze Gegenbewegungen in der Größe der echten Wellen ii/iv; dann passte keine Fünfer-Unterteilung (alter Stand
+  im Nachbau: „Welle 3 wirkt eher dreiteilig“). Labels, Kanal und Wasserzeichen störten im Nachbau kaum. Jetzt:
+  1. `ocZig` wendet nie innerhalb der Kerze, die das Extrem gesetzt hat (`ocCix` = Kerze je Spalte aus `IMG.cdl`; nachgezeichnete Spalten einzeln).
+  2. Unruhige Welle (`ocNoise`: Median der Kerzenspanne ≥ 1,2 % der Welle, nicht überwiegend nachgezeichnet): zweiter Versuch auf dem geglätteten Verlauf
+     (`ocSmooth`: Mitte je Spalte, gleitendes Mittel über rund 3 Kerzen, wie ein nachgezeichneter Strich).
+  3. Passt dann noch nichts und ist der Verlauf unsicher (Kerzenspanne ≥ `OCNZ` = 2 % der Welle, ≥ 15 % unsichere bzw. ergänzte Spalten, weniger als 4 Kerzen je
+     Teilwelle oder `IMG.q.low`; nachgezeichnet = sicher): kein Warnsignal, sondern der neutrale Hinweis „Teilstruktur von Welle 3 nicht sicher erkennbar. Zum Prüfen
+     nachzeichnen?“ (`.ochint`, Feld `uns` in `ocSub`, `m.hint`, `PGS.res.hint`). Ohne Nummer, ohne Markierung, nicht in der Zusammenfassung, im Bild, in
+     der Kurzfassung und in `rows`. „Nachzeichnen“ (`data-ocnz`) öffnet die Zählung wieder mit dem Werkzeug Nachzeichnen, die Welle ist hinterlegt (`m.trw`, `.octrw`).
+  Liniencharts (ohne `IMG.cdl`) gelten als ruhig (die Spanne einer Spalte ist dort nur die Strichstärke).
+- **Leiste nach dem Prüfen (`ocDock`, `ocMenuBind`):** vorher sieben Knöpfe (am Handy fast die halbe Höhe). Jetzt eine Zeile: „Speichern ▾“ (In „Meine Charts“
+  speichern bzw. Gegenzählung posten · Als Bild speichern · Als Prognose speichern), „Teilen ▾“ (Teilen · In Community teilen), „Zählung ändern“. Ohne Community
+  ist der Knopf direkt „Als Bild speichern“ bzw. „Teilen“. Die Einträge behalten ihre ids (`ocgal`, `ocsave`, `ocfc`, `ocshare`, `occm`) und liegen in
+  `.ocpop` (`role=menu`, Knopf `aria-expanded`), schließen mit Esc, Tipp daneben bzw. Auswahl, bleiben im Bild (`translateX`). „Neues Bild“ (`#ocnew`) steht unter
+  dem Ergebnis und nur bei einem noch nicht gespeicherten Chart (kein `IMG.gal`; nach dem Speichern in `glSave` ausgeblendet).
+- **Wischen (`ocPage`, `ocFling`):** Ein Finger verschiebt das Bild in alle Richtungen (`touch-action:none`); was `imClamp` senkrecht nicht mehr zulässt, scrollt
+  in derselben Bewegung die Seite (`scrollBy`), beim Loslassen mit Schwung (Geschwindigkeit der letzten 100 ms, Abklingen 0,995 je ms, nicht bei reduzierter
+  Bewegung). Nicht hineingezoomt scrollt senkrechtes Wischen also sofort die Seite. Waagerecht bleibt Zeitachse, Maus unverändert.
+- Test: `node tests/ergebnis-markierung.js` (Handy 390/PC, rund 50 s; `SHOTS=Ordner`).
+
 ## Prüfung von Unterteilungen (Stand 26.11.2026)
 
 - **Selbst gezählt (`frCheck`):** Unterteilungen, die nur aus dem Start bestehen (Welle antippen + Zählweise, dann nichts), werden nicht geprüft; vorher meldeten sie „beginnt in die falsche Richtung“. Text der Richtungsprüfung: „Die erste Teilwelle läuft gegen die Welle. Sie muss in dieselbe Richtung laufen wie die Welle selbst.“ Befunde markieren die Welle rot (`.pgeb`, `m.ew`) und alle Punkte der Unterteilung. Bei einem Regelbruch werden alle erlaubten Teilmuster mit Grund genannt.

@@ -69,7 +69,7 @@ if (require.main === module) (async () => {
       if (res.sub.length && res.zz !== res.sub.length) fail('gefundene Wendepunkte nicht gestrichelt gezeichnet');
       if (mut) { st.mut++; const w3 = res.sub.find(x => x.k === 3); if (res.subJ) st.mj++; if (w3) st.mw++; else if (process.env.DBG) console.log('   nicht erkannt', name, desc, JSON.stringify(res.sub)); res.sub.filter(x => x.k !== 3).forEach(x => { st.fa++; if (process.env.DBG) console.log('   Fehlalarm', name, desc, 'Welle', x.k, 'Muster', G.kids[x.k - 1], 'n=' + x.n); }); }
       else res.sub.forEach(x => { st.fa++; if (process.env.DBG) console.log('   Fehlalarm', name, desc, 'Welle', x.k, 'Muster', G.kids[x.k - 1], 'n=' + x.n, 'tf', G.tf, 'Kerzen', G.n); });
-      if (res.sub.length && !/finde ich keine regelkonforme/.test(res.html)) fail('Text des Warnsignals fehlt');
+      if (res.sub.length && !/innen/.test(res.html)) fail('Text des Warnsignals fehlt'); /* seit 20.12.2026 kurzes Ergebnis: „Welle 3, innen …“ */
     }
     const judgedNorm = st.judged; // beurteilte Wellen (inkl. manipulierter Charts, deren Welle 3 als Treffer zählt)
     const faRate = st.fa / Math.max(1, judgedNorm), jRate = st.judged / Math.max(1, st.waves), sens = st.mw / Math.max(1, st.mut);

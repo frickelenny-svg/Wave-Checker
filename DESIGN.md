@@ -152,6 +152,13 @@ die Füllung des Labels).
 - Bild-Export (PNG, 2- bis 3-fach): Bild mit Labels und Linien, darunter Trennlinie, Fazit fett in `--ok` bzw. `--bad` mit ✓/✗,
   bis 6 Zeilen Details (14 px), Hinweis 11 px `--muted`, rechts unten „Wave Checker“ (12 px fett, `--accent-text`).
 - Seit 30.11.2026 im Ergebnis zusätzlich „In Community teilen“ (nur solange die Community über `?community=1` läuft).
+- **Markierungen im Chart (seit 20.12.2026, Lenny):** Fähnchen statt Kreisen (Kreise sind Wellen-Labels): abgerundetes Rechteck 30 × 20 px mit kleiner Spitze
+  nach unten, weißer Rand, Text „!1“ 12 px fett in der Schriftfarbe des Befunds, Füllung in der Farbe der Liste. Alle in einer Reihe am oberen Rand der Chartfläche,
+  je über der Stelle, bei Überlappung seitlich auseinander (gleiche Höhe). Dünne gestrichelte Linie (1,25 px, „4 3“) in der Linienfarbe des Befunds senkrecht zur Welle;
+  die Welle bleibt hinterlegt. Gewählt: Ring um das Fähnchen, Linie 2 px. Gilt auch im Bild zum Teilen.
+- **Unsichere Erkennung:** neutraler Kasten `.ochint` (gestrichelter Rand, `--chip`), kein Warnsignal, keine Nummer, Knopf „Nachzeichnen“ mit Akzentfarbe.
+- **Leiste nach dem Prüfen:** eine Zeile mit höchstens 3 Knöpfen (Handy: Schrift 0,95 rem, Rand 12 px): „Speichern ▾“ (primär), „Teilen ▾“, „Zählung ändern“.
+  Auswahl als Karte über dem Knopf (`.ocpop`, Radius 16, Schatten, Einträge 46 px hoch). „Neues Bild“ unter dem Ergebnis, nur bei ungespeichertem Chart.
 - **Kurzes Ergebnis (seit 20.12.2026, Lenny; ersetzt Überschrift, Hinweise und Reihenfolge oben):** oben eine Zeile `.ocsum` („✓ Keine Regel verletzt · 2 Warnsignale“
   bzw. „✗ 1 Regelverstoß · 1 Warnsignal“, ✓ in `--ok`, ✗ und Verstöße in `--bad`, Warnsignale in `--warn-text`), darunter nur Regelverstöße und Warnsignale als
   nummerierte Liste `.ocfl` (je `li.ocf` mit Kreis `.ocfn` 24 px in der Farbe des Befunds, fett der Ort „Welle 3, innen“ bzw. die Zählung, dann ein kurzer Satz,

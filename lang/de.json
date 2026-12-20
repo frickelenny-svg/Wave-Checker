@@ -2488,5 +2488,8 @@
  "A · Noch nie gemacht": "A · Noch nie gemacht",
  "B · Leichte Kenntnisse": "B · Leichte Kenntnisse",
  "C · Ich kenne die Regeln": "C · Ich kenne die Regeln",
- "D · Profi": "D · Profi"
+ "D · Profi": "D · Profi",
+ "Teilstruktur von Welle {0} nicht sicher erkennbar. Zum Prüfen nachzeichnen?": "Teilstruktur von Welle {0} nicht sicher erkennbar. Zum Prüfen nachzeichnen?",
+ "Nachzeichnen": "Nachzeichnen",
+ "Zeichne den Verlauf der Welle nach, dann „Prüfen“.": "Zeichne den Verlauf der Welle nach, dann „Prüfen“."
 }

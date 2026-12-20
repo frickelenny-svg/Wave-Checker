@@ -233,7 +233,7 @@ if (require.main === module) (async () => {
       if (!/keine Kursprognose oder Anlageempfehlung/.test(got.html)) fail('Hinweistext fehlt im Ergebnis');
       if (!o.log && P.pr && want.ok && !got.lines && P.z === 'N') fail('keine Invalidierungslinien');
       // ---- 5) Ergebnis als Bild ----
-      if (!pngDone) { const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), page.waitForTimeout(450).then(() => page.click('#ocsave'))]);
+      if (!pngDone) { const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), page.waitForTimeout(450).then(() => page.evaluate(() => document.querySelector('#ocsave').click()))]);
         if (!dl) fail('Als Bild speichern: kein Download'); else { const f = path.join(DL, name + '.png'); await dl.saveAs(f); const b = fs.readFileSync(f);
           if (b.length < 20000 || b.readUInt32BE(0) !== 0x89504e47) fail('PNG fehlerhaft (' + b.length + ' Byte)'); else { const w = b.readUInt32BE(16), h = b.readUInt32BE(20); if (w < 600) fail('PNG zu klein: ' + w + '×' + h); console.log('   Bild gespeichert: ' + f + ' (' + w + '×' + h + ')'); }
           pngDone = true; } }
