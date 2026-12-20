@@ -27,11 +27,11 @@ function recognize(){
 // Nächster Schritt: Kasten ins Bild holen und kurz aufleuchten lassen (15.12.2026)
 // Seit 17.12.2026 über die zentrale Hilfe stepGo (js/ui/bausteine.js)
 const rgStep=sel=>stepGo(sel);
-function recogNormal(k0){ // k0: festes Muster (Tutorial)
+function recogNormal(k0){ // k0: festes Muster (Tutorial) bzw. Liste von Mustern (Einsteiger, Einstieg 20.12.2026: nur diese als Chart und als Antwort)
  fbRound('recog',{}); // Startwert der Runde (Feedback, 30.11.2026)
- const keys=Object.keys(PAT).filter(k=>!PAT[k].noRecog),P=PAT[typeof k0==='string'&&PAT[k0]?k0:keys[Math.floor(Math.random()*keys.length)]],R=makeRound(P,null),m={sel:null};tutCtx('recog',recogNormal,{P,m});
+ const pool=Array.isArray(k0)?k0.filter(k=>PAT[k]):null,keys=pool&&pool.length?pool:Object.keys(PAT).filter(k=>!PAT[k].noRecog),P=PAT[typeof k0==='string'&&PAT[k0]?k0:keys[Math.floor(Math.random()*keys.length)]],R=makeRound(P,null),m={sel:null};tutCtx('recog',recogNormal,{P,m});
  const render=(fb)=>{
-  $('#view').innerHTML='<p class="kick">Muster erkennen · Normal</p><p class="task">Welches Muster zeigt dieser Chart? Achte auf die Teilbewegungen und die Wendepunkte und wähle das Muster unten aus.</p><div class="chart">'+draw(R,[],!!fb,fb&&P.tri?R.piv:null)+'</div>'+(fb&&P.tri?'<p class="mut">Gestrichelt: die Trendlinien des Musters.</p>':'')+
+  $('#view').innerHTML='<p class="kick">'+(pool?t('Muster erkennen · Einsteiger'):'Muster erkennen · Normal')+'</p><p class="task">Welches Muster zeigt dieser Chart? Achte auf die Teilbewegungen und die Wendepunkte und wähle das Muster unten aus.</p><div class="chart">'+draw(R,[],!!fb,fb&&P.tri?R.piv:null)+'</div>'+(fb&&P.tri?'<p class="mut">Gestrichelt: die Trendlinien des Musters.</p>':'')+
   // Hauptknopf zeigt den nächsten Schritt (15.12.2026, Lenny, wie „Fehler finden“): ohne Auswahl „Muster wählen ↓“ (holt die Liste ins Bild), dann „Antworten“
   '<div class="card ffs rgk'+(!fb&&!m.sel?' now':'')+'"'+(fb?'':stepAt(m,'muster'))+'><b>Muster</b><br>'+keys.map(k=>'<button data-k="'+k+'" class="'+(m.sel===k?'on':'')+'" '+(fb?'disabled':'')+'>'+PAT[k].title+'</button>').join('')+
   '</div><div class="dock">'+(fb?fb.v+'<button class="p" id="nxt">Nächster Chart</button>':'<button class="p" id="go">'+(m.sel?'Antworten':'Muster wählen ↓')+'</button>')+'</div>'+(fb?'<div class="card" id="fb">'+fb.d+'</div>':'');
@@ -42,7 +42,7 @@ function recogNormal(k0){ // k0: festes Muster (Tutorial)
    lsRec({p:P.key,r:ok?'e':'f',g:ok?null:m.sel,c:ok?null:lsMini(R.pr,R.piv,P.labels),fin:true}); // Lernstand (05.12.2026): gewählt vs. richtig
    render({v:same?'<p class="ok">Richtig! +10 Punkte</p>':ok?'<p class="ok">Richtig! +10 Punkte. Alternativ passt auch: '+P.title+'.</p>':'<p class="bad">Nicht ganz. Das war ein '+P.title+'.</p>',
     d:(same?'':'<p>'+(ok?diffMsg(P,Q):why)+'</p>')+'<p>'+P.recog+'</p>'+(same?'':'<p class="mut">Deine Wahl war: '+Q.recog+'</p>')});
-   $('#nxt').onclick=()=>tutNext(recogNormal);};
+   $('#nxt').onclick=()=>tutNext(()=>recogNormal(pool));};
  };
  fbReg({k:P.key,get:()=>m.sel,set:a=>{m.sel=a;render()},txt:()=>m.sel?'gewählt: '+PAT[m.sel].title:''}); // Feedback (30.11.2026)
  render();

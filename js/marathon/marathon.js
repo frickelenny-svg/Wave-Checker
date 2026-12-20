@@ -70,7 +70,8 @@ function ewmStart(){ewmHeadOff();const d=EWM.s,l=ewmLoc();
  $('#ewmar').onclick=ewmArchive;ewmBoardLoad()}
 
 // ---- Bereit-Seite vor jeder Etappe (Pause, so lange man will; die Zeit läuft erst ab der ersten Runde)
-function ewmReady(){ewmHeadOff();const run=EWM.s.run,s=run.stage,e=MT_CFG.etappen[s],prev=s?MT_CFG.etappen[s-1]:null;
+function ewmReady(){if(typeof einMtReady==='function'&&einMtReady())return; // erste Runde nach der Einstufung D: nach Etappe 1 die Karte „erste Runde geschafft“ (20.12.2026)
+ ewmHeadOff();const run=EWM.s.run,s=run.stage,e=MT_CFG.etappen[s],prev=s?MT_CFG.etappen[s-1]:null;
  $('#view').innerHTML=ewmHead('ready')+'<div class="ewm"><div class="card ewmrd">'+(prev?'<p class="ok ewmdone">'+t('✓ Etappe {0} geschafft: {1}',s,t(EWMMODE[prev.m][0]))+'</p>':'')+
   '<p class="kick">'+t('ETAPPE {0} VON {1}',s+1,MT_CFG.etappen.length)+'</p><h2>'+t(EWMMODE[e.m][0])+'</h2><p class="mut">'+t(EWMMODE[e.m][1])+' · '+ewmSize(e)+'</p>'+
   '<p class="ewmsofar">'+t('Bisher: {0} Punkte',ewmFmt(run.points))+'</p><p class="mut">'+t('Nimm dir eine Pause, so lange du willst. Die Zeit läuft erst, wenn du bereit bist.')+'</p>'+

@@ -44,6 +44,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Startseite Handy/PC, blauer Kasten Marathon + Tagesaufgabe (`heroHtml`), Tab-Leiste, Community-Vorschau, Fußbereich, Fortsetzen-Karte (`home`, `phoneStart`, `deskStart`, `NAVTAB`, `tabSync`, `startFuss`, `resume`) | `js/ui/startseite.js` |
 | Spielmodi-Ordner (`modes`, `MODI`, `moGo`) | `js/ui/spielmodi.js` |
 | Wegführer = Einführung („Einführung erneut ansehen“, `GUIDE`, `guideList`, `guideStart`), Intro, Hintergrund-Chart, Fortschritt zurücksetzen (`resetDo`, `RSKEYS`; Knopf im Rang-Blatt `rkResetHtml`) | `js/ui/wegfuehrer.js` |
+| Erster Besuch (seit 20.12.2026): Einstufung (`einFrage`, `einPick`, `EINGO`), Karte nach der ersten Runde (`einDone`, `EINNEXT`), reduzierte Startseite (`einStart`, `einLvl`, `einHome`), Start (`einBoot`), Community erst ab dem 2. Besuch (`einCmOk`) | `js/ui/einstieg.js` |
 | Musterwahl nach Stufen (`pick`, `go`, `STUFEN`) | `js/ui/menue.js` |
 | Kopfzeile: hell/dunkel (`themeBtn`), „Zurück zum Regelwerk“, „← Zurück“ (`SCR`, `backTarget`, `backSync`) | `js/ui/kopfzeile.js` |
 | Ränge anzeigen: Rang-Symbol (zugleich Konto-Knopf, `rkAcct`) und Rang-Blatt mit Konto (`rkBtn`, `rkOpen`, `rankSheet`, `rkAcctHtml`), `ranksOpen`, `rankUp`, `rnBadge`, `rnPop` | `js/ui/raenge.js` |
@@ -98,7 +99,7 @@ localStorage-Schlüssel (nie umbenennen, sonst gehen Spielstände verloren): `wa
 `.guide`, `.intro` (`js/ui/wegfuehrer.js`), `.tutSeen`, `.tutLast` (zuletzt gewählte Einstellung je Modus, seit 05.12.2026; beide `js/ui/tutorial.js`), `.pgTools`, `.ocFade` (`js/modi/prognose.js`, `eigener-chart.js`),
 `.theme` (`index.html`, `js/ui/kopfzeile.js`), `.lang` (Sprachwahl `{de, en}` mit Zeitpunkt, die jüngere gilt; `js/sprache.js`, seit 08.12.2026), `.commNick` (Spitzname der Gäste), `.commAuth` (Supabase-Sitzung, auch die Gast-ID), `.commSeen` (letzter Besuch je Chat `{t, i}`, seit 04.12.2026; vorher Anzahl je Kanal; `js/community/daten.js`), `.zlFade` („Original ausblenden“ im Vollbild; `js/chart/zaehlung.js`), `.commMe` (eigenes Konto für das Rang-Symbol: id, @Name, nächste Änderung, E-Mail; `js/community/community.js`, gelesen in `js/ui/raenge.js`),
 `.pushAsk` („Später“ bzw. „Alle aus“), `.pushEp` (Adresse des eigenen Push-Abos auf diesem Gerät; beide `js/community/mitteilungen.js`),
-`.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`), `.lernstand` („Mein Lernstand“: Ergebnisse je Runde, Konto, Warteschlange; `js/lernstand/erfassung.js`, seit 05.12.2026), `.statDev` (zufällige Geräte-Kennung der Statistik), `.statDay` (Tag und Konto des letzten „aktiv“), `.statQ` (noch nicht geschickte Zähler), `.statOff` (Gerät nicht zählen, seit 18.12.2026; alle vier `js/community/erfassung.js`), `.marathon` (EW-Marathon dieser Woche: Lauf offen, Punkte, Gast-Schlüssel zum Eintragen; `js/marathon/marathon.js`, seit 09.12.2026). Die Galerie speichert nichts im localStorage (nur Supabase).
+`.progSync` (Konto, mit dem dieses Gerät den Fortschritt schon zusammengeführt hat; `js/community/fortschritt.js`), `.lernstand` („Mein Lernstand“: Ergebnisse je Runde, Konto, Warteschlange; `js/lernstand/erfassung.js`, seit 05.12.2026), `.statDev` (zufällige Geräte-Kennung der Statistik), `.statDay` (Tag und Konto des letzten „aktiv“), `.statQ` (noch nicht geschickte Zähler), `.statOff` (Gerät nicht zählen, seit 18.12.2026; alle vier `js/community/erfassung.js`), `.einstieg` (Erster Besuch: neues Gerät `n`, Besuche `v`, Einstufung `lvl` A–D/u, erste Runde geschafft `r1`, über einen Link gekommen `skip`; auch im Konto über FSKEYS; `js/ui/einstieg.js`, seit 20.12.2026). sessionStorage (verfällt mit dem Tab): `waveChecker.besuch` (Besuch schon gezählt, `js/ui/einstieg.js`), `waveChecker.visit` (Besuchs-ID und aktive Zeit je Bereich, `js/community/erfassung.js`), `.marathon` (EW-Marathon dieser Woche: Lauf offen, Punkte, Gast-Schlüssel zum Eintragen; `js/marathon/marathon.js`, seit 09.12.2026). Die Galerie speichert nichts im localStorage (nur Supabase).
 
 Test-Server: Die Playwright-Tests liefern Dateien mit dem Typ aus `tests/typ.js` aus (JS und CSS brauchen den richtigen Typ, sonst lädt der
 Browser die Styles nicht). Neue Tests verwenden `'Content-Type': require('./typ')(p)`.
@@ -139,6 +140,25 @@ zeigt das Code-Feld, die Mail enthält aber nur den Link (Anmeldung per Link geh
 - Danach `cmAfterLogin` (derselbe Weg wie nach dem Link, aus dem Beobachter in `community()`): Profil laden → `cmMeSave` übernimmt Fortschritt, Lernstand, Marathon-Ergebnis
   (`ewmClaimSoon`), Frage nach dem @Namen.
 - Test: `node tests/anmelde-code.js` (Playwright, Handy 390/PC, Englisch, dazu echtes supabase-js gegen nachgebaute Auth-Antworten, rund 75 s).
+
+## Erster Besuch: Einstufung, erste Runde, reduzierte Startseite (seit 20.12.2026, Lenny; Vorlage „Erster Besuch · Einstufung (klickbar)“ auf dem Design-Canvas, project/Einstieg.dc.html)
+**Dafür muss Lenny schema.sql erneut ausführen** (Spalte `stat_active.runde`, Tabelle `stat_visit`, Funktion `stat_visit`, Zähler `ein:a` … `ein:u`, `admin_stats` mit `first`, `einstieg` in `progress_save`).
+Ohne das: alles im Browser geht, die Statistik zeigt „noch nicht eingerichtet“. Gestaltung: DESIGN.md „Erster Besuch“.
+- Anlass: 7 Gäste an einem Tag, nur 3 Runden; die volle Startseite führte in keine erste Runde.
+- Neues Gerät (`EIN_NEU` in `js/konfig.js`: noch kein Schlüssel `waveChecker.*` außer theme/lang), nicht angemeldet (`rkAcct`), nicht über einen Link (`einDeep`: jeder Adressparameter
+  außer `lang`, jeder #Anker): statt der Startseite die Frage „Wie gut kennst du Elliott-Wellen?“. Ein Tipp startet sofort die erste Runde: A Chart durchzählen · Impuls,
+  B Muster erkennen · Einsteiger (`recogNormal(liste)`, nur 5 Muster), C Blitz-Erkennen · Mittel als kurze Runde (5 Charts, `blitz({…, n})`), D EW-Marathon (gleich Etappe 1;
+  geht das nicht: Muster erkennen · Schwer). „Erst mal umschauen“ = reduzierte Startseite. Kein Knopf zum Ändern; `einLvl` hebt die Empfehlung mit dem Lernstand an.
+- Erste Runde geschafft (`einDone`): abgefangen „Nächster Chart“ (`#nxt`, Klick in der Capture-Phase), Ende der Blitz-Runde (`blitz.js`), im Marathon die Bereit-Seite nach Etappe 1 (`ewmReady` → `einMtReady`).
+- Reduzierte Startseite bis zum 3. Besuch bzw. bis zur Anmeldung (`EIN_CFG`), Besuch = Tab-Sitzung. Community-Karte und -Insel erst ab dem 2. Besuch.
+  „Fehler finden“ hat keine Stufe Mittel: für C steht in „Oder probier“ „Fehler finden · Leicht“ mit Flats, Dreiecken und Diagonalen.
+- Die Einführung startet für neue Nutzer nicht mehr von selbst („Einführung ansehen“); erster Schritt „Für dich“ (`data-g="fuerdich"`, nur auf der reduzierten Startseite).
+- Tests mit `navigator.webdriver` gelten als bekanntes Gerät (alte Tests sehen die volle Startseite), außer mit `window.EIN_TEST`.
+- Statistik: Zähler `ein:*`, Gäste mit mindestens einer Runde (`stat_active.runde`), Verweildauer je Besuch (`stat_visit`: zufällige Besuchs-ID aus sessionStorage, aktive
+  Zeit nur bei sichtbarem Tab, nach 2 min ohne Tippen/Scrollen/Klicken Pause, Bereiche und Lernkapitel; nach 90 Tagen gelöscht). Datenschutzerklärung Abschnitt 4 ergänzt,
+  `RECHT_STAND` 20. Dezember 2026. Details docs/community.md „Statistik“.
+- Tests: `node tests/einstieg-db.js` (ohne Browser, rund 2 s) und `node tests/einstieg.js` (Playwright, Handy 390/PC, jede Wahl mit echten Tipps, Besuche 2–4, Link,
+  Konto, Englisch, Statistik, rund 3,5 min).
 
 ## Englische Version (seit 08.12.2026, Lenny; Etappe 1: Grundgerüst und Oberfläche, Etappe 2: Lerninhalte, Etappe 3: Server, Teilen, Formate, DeepL)
 **Details: [docs/sprache.md](docs/sprache.md), Glossar zum Prüfen: [docs/glossar-de-en.md](docs/glossar-de-en.md). Dafür muss Lenny schema.sql erneut ausführen**

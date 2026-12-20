@@ -6,7 +6,7 @@
    (Serie von diesem Gerät, sie darf enden); erste Anmeldung eines Kontos auf diesem Gerät (waveChecker.progSync ≠ Konto) → 'merge' mit Hinweis
    „Dein Fortschritt wurde zusammengeführt.“, wenn beide Seiten etwas hatten und sich unterschieden; „Fortschritt zurücksetzen“ → 'reset'.
    Nie während eines Tutorials (die Übungsrunde rechnet in einer Sandbox). */
-const FSKEYS=['progress','ranks','daily','rankNew','quiz','lang'] // 'lang' = Sprachwahl {de, en: Zeitpunkt}, die jüngere gilt (08.12.2026, js/sprache.js)
+const FSKEYS=['progress','ranks','daily','rankNew','quiz','lang','einstieg'] // 'lang' = Sprachwahl {de, en: Zeitpunkt}, die jüngere gilt (08.12.2026, js/sprache.js); 'einstieg' = Einstufung beim ersten Besuch (20.12.2026, js/ui/einstieg.js)
 ,FSFLAG='waveChecker.progSync';
 let FST=null,FSB=false,FSQ=null,FSA=false; // Zeitgeber, läuft gerade, wartender Modus, Übernahme läuft (dann kein neues Speichern)
 const fsMe=()=>{try{const m=JSON.parse(localStorage.getItem('waveChecker.commMe'));return m&&m.id?m:null}catch(_){return null}};
@@ -14,8 +14,8 @@ const fsOff=()=>!CM_ON||!fsMe()||FSA||(typeof TUT!=='undefined'&&TUT);
 const fsLocal=()=>{const o={};FSKEYS.forEach(k=>{try{const v=JSON.parse(localStorage.getItem('waveChecker.'+k));if(v&&typeof v==='object')o[k]=v}catch(_){}});
  if(o.quiz){o.quiz={...o.quiz};delete o.quiz.rep}return o};
 const fsStr=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((a,y)=>(a[y]=x[y],a),{}):x);
-const fsHas=o=>!!(o.progress&&(o.progress.pts>0||o.progress.streak>0))||Object.keys(o).some(k=>k!=='progress'&&k!=='lang'&&Object.keys(o[k]||{}).length);
-const fsNoLang=o=>{const r={...(o||{})};delete r.lang;return r};
+const fsHas=o=>!!(o.progress&&(o.progress.pts>0||o.progress.streak>0))||Object.keys(o).some(k=>k!=='progress'&&k!=='lang'&&k!=='einstieg'&&Object.keys(o[k]||{}).length);
+const fsNoLang=o=>{const r={...(o||{})};delete r.lang;delete r.einstieg;return r};
 function fsApply(d){FSA=true;try{FSKEYS.forEach(k=>{if(!d[k]||typeof d[k]!=='object')return;let v=d[k];if(k==='quiz'){const q=qLoad();v={...v};if(q.rep)v.rep=q.rep}
   try{localStorage.setItem('waveChecker.'+k,JSON.stringify(v))}catch(_){}});
  if(d.progress){st.pts=Math.max(0,+d.progress.pts||0);st.streak=Math.max(0,+d.progress.streak||0)}stats()}finally{FSA=false}

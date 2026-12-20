@@ -300,6 +300,16 @@ die Füllung des Labels).
 - Fußbereich (`.rfuss`): klein (0,85 rem), mittig, Links in `--muted` unterstrichen (Hover `--accent-text`), je 44 px hoch für Touch; unter allen
   anderen Inhalten der Startseite, am Ende des Lernbereichs und der Chat-Liste. Hinweise in der Community als `.cmsmall` mit Links im Satz.
 
+## Erster Besuch (seit 20.12.2026, Lenny; Vorlage „Erster Besuch · Einstufung (klickbar)“, project/Einstieg.dc.html)
+- Alle drei Ansichten (Frage, Karte nach der ersten Runde, reduzierte Startseite) über dem blassen Hintergrund-Chart der Startseite (`.hbg`), Spalte höchstens 680 px.
+- Frage: Überschrift Bricolage 800 28 px (PC 34), Satz 14 px `--muted`. Vier Karten `.einl` (weiß, Rand 1,5 px `--line`, Radius 18, mind. 64 px hoch): Buchstabe im Quadrat
+  40 px (Radius 12, `--accent-soft`, `--accent-text`), Titel 16 px fett, „Start: …“ 12 px `--muted`, Pfeil →. Darunter „Erst mal umschauen“ als unterstrichener Link (44 px).
+- Karte nach der ersten Runde: weiße Karte mit grünem Haken im Kreis, „Stark, erste Runde geschafft!“ 22 px, Punkte in `--accent-text`, Konto-Hinweis; Überschrift
+  „So geht es für dich weiter“ (12 px, Versalien, `--muted`), zwei Knöpfe wie die Karten, der erste blau gefüllt (`.einn.on`), darunter „Zur Startseite“.
+- Reduzierte Startseite: blaue Karte „Für dich · <Stufe>“ (Verlauf wie der blaue Kasten, Radius 20, Titel 22 px, weißer Knopf „Los geht's“ 44 px, Radius 12), weiße Karte
+  „Oder probier“ (Rand 1,5 px `--line`, blasse Welle rechts unten, Knopf „Spielen“ blau umrandet), drei Kacheln (72 px, Radius 16), ab dem 2. Besuch Community-Karte
+  gestrichelt `--accent` „Neu für dich“, „Alle Bereiche anzeigen“ (44 px, Rand `--line`, durchsichtig). Hover: Fläche `--surface-hover`, Schrift bleibt (nicht blau gefüllt).
+
 ## Startseite (neu seit 30.11.2026, Vorlagen „StartC“ und „DesktopNeu“ auf dem Design-Canvas)
 - Handy (unter 700 px): „Hallo! Was steht heute an?“ (Bricolage 800, 28 px); Tagesaufgabe als blaue Zeile (Ecken 16 px, „Tagesaufgabe #40“ 11 px
   Großbuchstaben, „Ein Chart. Drei Versuche.“, weißer Knopf „Lösen“); Karte „Eigenen Chart prüfen“ (Rand 2 px `--accent`, Ecken 22 px, blaues Icon-Feld

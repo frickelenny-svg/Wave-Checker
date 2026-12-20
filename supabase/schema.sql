@@ -1747,7 +1747,7 @@ begin
     elsif p_mode = 'pull' and old #> '{progress,streak}' is not null then n := jsonb_set(n, '{progress,streak}', old #> '{progress,streak}');
     end if;
   end if;
-  n := (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(n) e where e.key in ('progress','ranks','daily','rankNew','quiz','lang')); -- 'lang': Sprachwahl (08.12.2026)
+  n := (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(n) e where e.key in ('progress','ranks','daily','rankNew','quiz','lang','einstieg')); -- 'lang': Sprachwahl (08.12.2026); 'einstieg': Einstufung beim ersten Besuch (20.12.2026)
   insert into public.progress (user_id, data, updated_at) values (me.id, n, now())
   on conflict (user_id) do update set data = excluded.data, updated_at = now();
   return jsonb_build_object('data', n, 'had', had);
@@ -2405,6 +2405,22 @@ create table if not exists public.stat_daily (                         -- nach 9
   day date primary key, users int not null, accts int not null, guests int not null, h int not null, t int not null, p int not null
 );
 
+-- Gäste mit mindestens einer Runde (20.12.2026): stat_ping setzt runde, sobald an diesem Tag ein Rundenzähler r:… von diesem Gerät kommt
+alter table public.stat_active add column if not exists runde boolean not null default false;
+-- Verweildauer (20.12.2026, Lenny): je Besuch (zufällige Besuchs-ID aus sessionStorage, verfällt mit dem Tab, kein Bezug zu Gerät oder Konto) die aktive
+-- Zeit in Sekunden, gesamt und je Bereich (a:start|lern|modi|mt|own|cm) bzw. Lernseite (l:k5 = Kapitel 5 des Regelwerks, l:quiz); konto = angemeldet.
+-- Geschrieben nur über stat_visit, gelesen nur über admin_stats. Nach 90 Tagen gelöscht (stat_rollup).
+create table if not exists public.stat_visit (
+  id    text primary key check (id ~ '^[a-z0-9-]{8,40}$'),
+  day   date not null,
+  konto boolean not null default false,
+  secs  int not null default 0 check (secs between 0 and 43200),
+  areas jsonb not null default '{}'::jsonb
+);
+create index if not exists stat_visit_day on public.stat_visit (day);
+alter table public.stat_visit enable row level security;
+revoke all on public.stat_visit from anon, authenticated;
+
 alter table public.stat_active enable row level security;
 alter table public.stat_count  enable row level security;
 alter table public.stat_daily  enable row level security;
@@ -2473,7 +2489,7 @@ language plpgsql security definer set search_path = public as $$
 declare
   u uuid := auth.uid();
   a boolean := false;
-  k text; v jsonb; n int; i int := 0;
+  k text; v jsonb; n int; i int := 0; rd boolean := false;
 begin
   if p_dev is null or p_dev !~ '^[a-z0-9-]{8,40}$' then raise exception 'bad_dev'; end if;
   if p_typ is null or p_typ not in ('h','t','p') then raise exception 'bad_typ'; end if;
@@ -2503,11 +2519,41 @@ begin
   if p_hits is not null and jsonb_typeof(p_hits) = 'object' then
     for k, v in select * from jsonb_each(p_hits) loop
       i := i + 1; exit when i > 30;
-      continue when k !~ '^(chart|r:(count|find|recog|daily|sub|blitz|progn|quiz|marathon))$' or jsonb_typeof(v) <> 'number';
+      continue when k !~ '^(chart|r:(count|find|recog|daily|sub|blitz|progn|quiz|marathon)|ein:(a|b|c|d|u))$' or jsonb_typeof(v) <> 'number'; -- ein:… = Einstufung (20.12.2026)
       n := least(greatest(floor((v #>> '{}')::numeric)::int, 0), 200);
-      if n > 0 then perform public._stat_add(k, n); end if;
+      if n > 0 then perform public._stat_add(k, n); if k like 'r:%' then rd := true; end if; end if;
+    end loop;
+    if rd then update public.stat_active set runde = true where day = public._stat_day() and dev = p_dev and not runde; end if; -- Gäste mit Runde (20.12.2026)
+  end if;
+  return jsonb_build_object('skip', false);
+end $$;
+
+-- Verweildauer eines Besuchs (20.12.2026): Browser schickt die bisherigen Summen (Sekunden gesamt und je Bereich), der Server behält je Wert den höheren.
+-- p_dev nur für die Prüfung „Admin zählt nicht“ (wie stat_ping), wird nicht gespeichert. Nie stable (schreibt).
+create or replace function public.stat_visit(p_id text, p_dev text, p_secs int, p_areas jsonb default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  u uuid := auth.uid();
+  a boolean := false;
+  ar jsonb := '{}'::jsonb; k text; v jsonb; i int := 0;
+begin
+  if p_id is null or p_id !~ '^[a-z0-9-]{8,40}$' then raise exception 'bad_id'; end if;
+  if p_dev is null or p_dev !~ '^[a-z0-9-]{8,40}$' then raise exception 'bad_dev'; end if;
+  if u is not null then select not coalesce(x.is_anonymous, true) into a from auth.users x where x.id = u; a := coalesce(a, false); end if;
+  if public._stat_nostat(u) or (not a and exists (select 1 from public.stat_skip s where s.kind = 'dev' and s.id = p_dev)) then
+    return jsonb_build_object('skip', true);
+  end if;
+  if p_areas is not null and jsonb_typeof(p_areas) = 'object' then
+    for k, v in select * from jsonb_each(p_areas) loop
+      i := i + 1; exit when i > 40;
+      continue when k !~ '^(a:(start|lern|modi|mt|own|cm)|l:(k[0-9]{1,2}|quiz))$' or jsonb_typeof(v) <> 'number';
+      ar := ar || jsonb_build_object(k, least(greatest(floor((v #>> '{}')::numeric)::int, 0), 43200));
     end loop;
   end if;
+  insert into public.stat_visit (id, day, konto, secs, areas)
+  values (p_id, public._stat_day(), a, least(greatest(coalesce(p_secs, 0), 0), 43200), ar)
+  on conflict (id) do update set secs = greatest(public.stat_visit.secs, excluded.secs), konto = public.stat_visit.konto or excluded.konto,
+    areas = public._jmax(public.stat_visit.areas, excluded.areas);
   return jsonb_build_object('skip', false);
 end $$;
 
@@ -2553,6 +2599,7 @@ begin
   on conflict (day) do nothing;
   delete from public.stat_active where day < lim;
   get diagnostics n = row_count;
+  delete from public.stat_visit where day < lim; -- Verweildauer: nach 90 Tagen weg (20.12.2026)
   return n;
 end $$;
 
@@ -2598,7 +2645,7 @@ language plpgsql security definer set search_path = public as $$
 declare
   d date := public._stat_day();
   sel date := least(greatest(coalesce(p_day, d), d - 89), d);
-  per jsonb; days jsonb; rounds jsonb; devs jsonb; weeks jsonb; cl jsonb;
+  per jsonb; days jsonb; rounds jsonb; devs jsonb; weeks jsonb; cl jsonb; fv jsonb;
 begin
   perform public._admin();
   perform public.stat_rollup();
@@ -2612,15 +2659,36 @@ begin
     left join public._stat_act() s on s.day > d - z.n and s.day <= d
     group by z.k) x;
   -- je Tag der letzten 90 Tage: aktive Nutzer (ältere aus stat_daily) und Runden je Modus
+  -- seit 20.12.2026 auch: gr = Gäste mit mindestens einer Runde, e = Einstufungen (ein:a …), vg/va = Verweildauer je Besuch (Gäste/angemeldet: n, med, avg in s)
   select coalesce(jsonb_agg(jsonb_build_object('d', g.day, 'n', coalesce(a.n, sd.users, 0), 'a', coalesce(a.a, sd.accts, 0), 'g', coalesce(a.g, sd.guests, 0),
-      'r', coalesce(r.r, '{}'::jsonb)) order by g.day), '[]')
+      'r', coalesce(r.r, '{}'::jsonb), 'gr', coalesce(a.gr, 0), 'e', coalesce(e.e, '{}'::jsonb),
+      'vg', jsonb_build_object('n', coalesce(v.gn, 0), 'med', v.gm, 'avg', v.ga), 'va', jsonb_build_object('n', coalesce(v.kn, 0), 'med', v.km, 'avg', v.ka)) order by g.day), '[]')
     into days
   from generate_series(d - 89, d, interval '1 day') g0(t)
   cross join lateral (select g0.t::date as day) g
   left join (select day, count(distinct coalesce(acct::text, dev)) n, count(distinct coalesce(acct::text, dev)) filter (where konto) a,
-               count(*) filter (where not konto) g from public._stat_act() group by day) a on a.day = g.day
+               count(*) filter (where not konto) g, count(*) filter (where not konto and runde) gr from public._stat_act() group by day) a on a.day = g.day
   left join (select day, jsonb_object_agg(substr(k, 3), n) r from public.stat_count where k like 'r:%' and n > 0 group by day) r on r.day = g.day
+  left join (select day, jsonb_object_agg(substr(k, 5), n) e from public.stat_count where k like 'ein:%' and n > 0 group by day) e on e.day = g.day
+  left join (select day, count(*) filter (where not konto) gn, round(percentile_cont(0.5) within group (order by secs) filter (where not konto)) gm,
+               round(avg(secs) filter (where not konto)) ga, count(*) filter (where konto) kn,
+               round(percentile_cont(0.5) within group (order by secs) filter (where konto)) km, round(avg(secs) filter (where konto)) ka
+             from public.stat_visit where secs > 0 group by day) v on v.day = g.day
   left join public.stat_daily sd on sd.day = g.day;
+  -- Erster Besuch und Verweildauer (20.12.2026): 7 Tage bis zum gewählten Tag. g/gr = Gast-Geräte gesamt bzw. mit mindestens einer Runde,
+  -- vg/va = Verweildauer je Besuch (Gäste/angemeldet), ein = Einstufungen, areas = je Bereich bzw. Lernseite Sekunden (s) und Besuche mit Zeit dort (n)
+  select jsonb_build_object(
+    'g', (select count(distinct s.dev) from public._stat_act() s where not s.konto and s.day > sel - 7 and s.day <= sel),
+    'gr', (select count(distinct s.dev) from public._stat_act() s where not s.konto and s.runde and s.day > sel - 7 and s.day <= sel),
+    'vg', (select jsonb_build_object('n', count(*), 'med', round(percentile_cont(0.5) within group (order by x.secs)), 'avg', round(avg(x.secs)))
+           from public.stat_visit x where not x.konto and x.secs > 0 and x.day > sel - 7 and x.day <= sel),
+    'va', (select jsonb_build_object('n', count(*), 'med', round(percentile_cont(0.5) within group (order by x.secs)), 'avg', round(avg(x.secs)))
+           from public.stat_visit x where x.konto and x.secs > 0 and x.day > sel - 7 and x.day <= sel),
+    'ein', coalesce((select jsonb_object_agg(substr(c.k, 5), c.s) from (select k, sum(n) s from public.stat_count where k like 'ein:%' and day > sel - 7 and day <= sel group by k) c), '{}'::jsonb),
+    'areas', coalesce((select jsonb_object_agg(z.k, jsonb_build_object('s', z.s, 'n', z.n)) from (select e.key k, sum((e.value #>> '{}')::numeric) s, count(*) n
+           from public.stat_visit x, jsonb_each(x.areas) e where x.day > sel - 7 and x.day <= sel and jsonb_typeof(e.value) = 'number' and (e.value #>> '{}')::numeric > 0
+           group by e.key) z), '{}'::jsonb))
+    into fv;
   -- Runden je Modus und Gerätetypen (Geräte je Typ) für den gewählten Tag, 7 und 30 Tage bis dahin
   select jsonb_object_agg(z.k, coalesce((select jsonb_object_agg(substr(c.k, 3), c.s) from (select k, sum(n) s from public.stat_count
            where k like 'r:%' and day > sel - z.n and day <= sel group by k) c), '{}')),
@@ -2636,13 +2704,13 @@ begin
                sum(n) filter (where k = 'comment') comment, sum(n) filter (where k = 'fc') fc, sum(n) filter (where k = 'chart') chart
              from public.stat_count group by 1) c on c.wk = w.wk;
   select to_jsonb(c) - 'id' into cl from public.stat_cleanup c where c.id = 1;
-  return jsonb_build_object('today', d, 'day', sel, 'active', per, 'days', days, 'rounds', rounds, 'devices', devs, 'weeks', weeks, 'clean', cl);
+  return jsonb_build_object('today', d, 'day', sel, 'active', per, 'days', days, 'rounds', rounds, 'devices', devs, 'weeks', weeks, 'clean', cl, 'first', fv);
 end $$;
 
 revoke all on function public._stat_day(), public._stat_add(text, int), public._stat_trg(), public.stat_rollup(), public.stat_ping(text, text, jsonb, boolean),
-  public.admin_stats(date), public._stat_nostat(uuid), public._stat_cleanup(), public._stat_act(), public.stat_skip_off(text) from public, anon, authenticated;
+  public.admin_stats(date), public._stat_nostat(uuid), public._stat_cleanup(), public._stat_act(), public.stat_skip_off(text), public.stat_visit(text, text, int, jsonb) from public, anon, authenticated;
 grant execute on function public._stat_day(), public._stat_day_at(timestamptz) to anon, authenticated;
-grant execute on function public.stat_ping(text, text, jsonb, boolean) to anon, authenticated;
+grant execute on function public.stat_ping(text, text, jsonb, boolean), public.stat_visit(text, text, int, jsonb) to anon, authenticated;
 grant execute on function public.admin_stats(date), public.stat_skip_off(text) to authenticated;
 
 do $$ begin

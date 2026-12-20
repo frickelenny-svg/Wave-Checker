@@ -18,6 +18,7 @@ Object.entries({pick:'sel',recognize:'sel',pathBlitz:'sel',pickSub:'sel',count:'
 window.TUTS=()=>TUT&&{key:TUT.ctx.key,i:TUT.i,id:TUT.c&&TUT.c.s.id,act:!!(TUT.c&&TUT.c.act),seen:!!(TUT.c&&TUT.c.seen),done:!!(TUT.c&&TUT.c.done),ids:TUT.ids.slice(),
  hand:TUT.c&&TUT.c.seen&&TUT.c.d.hand?tutPt(TUT.c.d.hand):null,steps:TUT.L.map(s=>s.id)}; // Testzugriff (tests/tutorial.js)
 tutLoad();
+einBoot(); // erster Besuch: Einstufung (js/ui/einstieg.js, 20.12.2026)
 tabInit();stats();home();rankCheck();nsStart(); // Nutzungsstatistik (05.12.2026)
  // bisherige Quiz-Daten zählen mit
 if(CM_ON&&(CM_DIRECT||CM_AUTHERR))community(pushDeep()); // &dm=…, &post=…, &freunde=… aus einer Push-Mitteilung (02.12.2026) öffnen genau diese Stelle // ?community=1 öffnet die Community direkt (Anmelde-Link aus der E-Mail); seit 30.11.2026 freigeschaltet, Insel im Hauptmenü

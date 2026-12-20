@@ -580,6 +580,17 @@ im Browser `nsToday` mit `Europe/Berlin`). Runden im Marathon zählen seit 18.12
   zählt nicht, Neuladen ohne zweiten Aufruf, Admin über Moderation und Rang-Blatt (echte Tipps): Kacheln, Online, Linie 30/90 mit Fadenkreuz, Balken 7/30, Geräte, Woche, Handy ohne
   waagerechte Scrollleiste, Ben sieht nichts, Datenschutz-Absatz; `SHOTS=Ordner` speichert Bildschirmfotos hell/dunkel.
 
+**Erster Besuch und Verweildauer** (seit 20.12.2026, Lenny; App-Teil siehe CLAUDE.md „Erster Besuch“). **Dafür muss schema.sql erneut laufen.**
+- Einstufung: Zähler `ein:a`, `ein:b`, `ein:c`, `ein:d`, `ein:u` (`stat_count`, über `stat_ping`), einmal je Gerät beim Tipp auf die Frage.
+- Gäste mit Runde: `stat_ping` setzt `stat_active.runde`, sobald ein Zähler `r:…` kommt. Kachel „Gäste mit Runde“ (Tag und 7 Tage, Anzahl und Anteil).
+- Verweildauer: Tabelle `stat_visit` (id = zufällige Besuchs-ID aus sessionStorage `waveChecker.visit`, Tag, `konto` ja/nein, `secs` bis 12 h, `areas` = Sekunden und
+  Anzahl je `a:start|lern|modi|mt|own|cm` und `l:k<Kapitel>|quiz`). Keine Geräte-Kennung, keine Konto-ID, keine IP. Geschickt alle 60 s bei Änderung und beim
+  Verbergen/Verlassen (keepalive), der Server nimmt je Besuch den höchsten Stand. Aktive Zeit nur bei sichtbarem Tab, nach 2 min ohne Tippen/Scrollen/Klicken/Taste Pause.
+  Admin-Konten und Geräte mit `stat_skip` zählen nicht. `stat_rollup` löscht Einträge nach 90 Tagen.
+- `admin_stats` liefert je Tag zusätzlich `gr`, `e` (Einstufungen), `vg`/`va` (Median, Durchschnitt, Anzahl für Gäste/angemeldet) und `first` (7 Tage bis zum gewählten Tag:
+  `g`, `gr`, `vg`, `va`, `ein`, `areas`). Seite: Bereich „Erster Besuch und Verweildauer“ (`nsFirstHtml`), Lernkapitel mit Namen aus den ##-Überschriften der Lernversion.
+- Datenschutzerklärung Abschnitt 4 ergänzt (von Claude, 20.12.2026), `RECHT_STAND` 20. Dezember 2026. Tests: `tests/einstieg-db.js`, `tests/einstieg.js`.
+
 ## Mein Lernstand und Wochenrückblick (seit 05.12.2026, Lenny)
 Alles Weitere: [docs/lernstand.md](lernstand.md). Server-Teil: Tabelle `learn_results` (nur eigene Zeilen lesbar, schreiben über `learn_save`, Abruf `learn_list`,
 `learn_reset`; Funktionen nie `stable`), Push-Art `wk` mit Schalter `push_prefs.wk` (anfangs aus, `push_prefs_set(…, p_wk)`, `push_state` liefert `wk`),

@@ -4,7 +4,7 @@
    Tagesaufgabe, Hintergrund-Chart. Fortsetzen-Karte (resume), Fußbereich Impressum · Datenschutz · Feedback (startFuss).
    Bis 30.11.2026 Handy-Wellen-Pfad mit Stationen (STN, wpDraw) und eine Insel je Modus; der Schlüssel waveChecker.path (pathMark) bleibt. */
 function resumeCard(){const o=resLoad();if(!o)return '';
- const what=o.t==='quiz'?'Quiz '+esc(o.cat||'Gemischt')+' · Frage '+Math.min(o.i+1,o.ids.length)+' von '+o.ids.length:'Blitz-Erkennen '+esc(o.opt.name)+' · Chart '+(o.m.i+1)+' von '+BZN;
+ const what=o.t==='quiz'?'Quiz '+esc(o.cat||'Gemischt')+' · Frage '+Math.min(o.i+1,o.ids.length)+' von '+o.ids.length:'Blitz-Erkennen '+esc(o.opt.name)+' · Chart '+(o.m.i+1)+' von '+(o.opt.n||BZN);
  return '<div class="card rsm"><p><b>Weitermachen?</b> '+what+'</p><p><button class="p" onclick="resume()">Weitermachen</button><button onclick="resDrop();home()">Verwerfen</button></p></div>'}
 async function resume(){const o=resLoad();if(!o)return home();
  if(o.t==='quiz'){if(!await qReady())return;const f=id=>qById(id),R={cat:o.cat,qs:o.ids.map(f).filter(Boolean),i:o.i,res:o.res.map(r=>({q:f(r.id),ok:r.ok})).filter(r=>r.q)};
@@ -32,7 +32,8 @@ const OWNPV='<span class="ownpv" aria-hidden="true"><svg viewBox="0 0 300 70" pr
 let CMNEU=0;
 function cmTeaseHtml(r){const p=r.post,c=r.chan;if(!p)return '';
  return '<span class="cmzby"><b>'+esc(p.author||'')+'</b> '+(p.author_anon?'<span class="cmzg">Gast</span>':p.rank?'<span class="cmzr r'+p.rank+'">'+RNAME[p.rank]+'</span>':'')+' · # '+esc(c.label||'')+'</span><span class="cmzt">'+esc(p.title||'')+'</span>'}
-function cmTeaseFill(){if(!CM_ON)return;cmTeaser().then(r=>{CMNEU=cmUnSum(r.u);tabDot();const h=cmTeaseHtml(r);
+// Community erst ab dem 2. Besuch eines neuen Geräts (einCmOk, js/ui/einstieg.js, 20.12.2026)
+function cmTeaseFill(){if(!CM_ON||!einCmOk())return;cmTeaser().then(r=>{CMNEU=cmUnSum(r.u);tabDot();const h=cmTeaseHtml(r);
   const z=$('#view .hstart #cmz');if(z&&h){z.innerHTML='<p class="hsec">Neu in der Community</p><button class="cmzc" onclick="community();cmPost('+(+r.post.id)+')">'+h+'</button>';z.hidden=false}
   const i=$('#view .home .icm');if(i){const pv=i.querySelector('.cmpv'),nb=i.querySelector('.cmnb');if(h){pv.innerHTML=h;pv.hidden=false}if(CMNEU){nb.textContent=CMNEU+' neu';nb.hidden=false}
    i.setAttribute('aria-label','Community'+(CMNEU?', '+CMNEU+' neue Beiträge':'')+(r.post?'. Neuester Beitrag: '+r.post.title:''))}
@@ -42,22 +43,23 @@ function phoneStart(){
   lsDueHtml()+resumeCard()+ // „Heute fällig“ (Mein Lernstand, 05.12.2026): nur wenn etwas fällig ist
   '<button class="ownc" data-g="own" onclick="ownChart()"><span class="ownh"><span class="ownic">'+ICON.scan+'</span><b>'+(CM_ON?'Meine Charts &amp; Prognosen':'Eigenen Chart prüfen')+'</b></span>'+OWNPV+'<span class="mut">'+(CM_ON?'Chart prüfen, speichern, Prognosen verfolgen':'Lade einen Screenshot hoch und lass deine Zählung prüfen.')+'</span></button>'+
   '<div id="cmz" class="cmz" hidden></div>'+
-  '<p class="hreset"><button class="lnk" onclick="guideStart()">Einführung erneut ansehen</button></p>'+startFuss()+'</section>'; // „Fortschritt zurücksetzen“ seit 05.12.2026 im Rang-Blatt (rkResetAsk)
+  '<p class="hreset"><button class="lnk" onclick="guideStart()">'+t(guideSeen()?'Einführung erneut ansehen':'Einführung ansehen')+'</button></p>'+startFuss()+'</section>'; // „Fortschritt zurücksetzen“ seit 05.12.2026 im Rang-Blatt (rkResetAsk)
  cmTeaseFill();intro();}
 function deskStart(){
  $('#view').innerHTML='<section class="home hnew"><div class="hbg">'+bgChart()+'</div>'+
   '<div class="hc"><p class="hkick">Elliott-Wellen</p><h1 class="lead">Lies den Markt wie ein Profi.</h1>'+heroHtml(false)+resumeCard()+
-   '<p class="hreset"><button class="lnk" onclick="guideStart()">Einführung erneut ansehen</button></p></div>'+
+   '<p class="hreset"><button class="lnk" onclick="guideStart()">'+t(guideSeen()?'Einführung erneut ansehen':'Einführung ansehen')+'</button></p></div>'+
   '<div class="hl"><button class="isl" data-g="learn" onclick="learn()"><span class="ico">'+ICON.book+'</span><b>Elliott-Wellen lernen</b><span class="d">Regelwerk, Beispielcharts und Quiz</span></button></div>'+
   '<div class="hrr"><button class="isl ismo" data-g="modes" onclick="modes()"><span class="ismh"><span class="ico">'+ICON.pad+'</span><span><b>Spielmodi</b><span class="d">6 Modi zum Üben</span></span></span>'+
    '<span class="tags">'+MODI.map(m=>'<span>'+MONAME[m.id]+'</span>').join('')+'</span></button></div>'+
   '<div class="hb"><button class="isl iown" data-g="own" onclick="ownChart()"><span class="iownk">'+ICON.scan+'Kostenlos · ohne KI</span><b>'+(CM_ON?'Meine Charts &amp; Prognosen':'Eigenen Chart prüfen')+'</b>'+ // Bereich seit 05.12.2026 abends (Lenny)
    '<span class="d">'+(CM_ON?'Chart prüfen, speichern, Prognosen verfolgen':'Screenshot hochladen, Wellen setzen, das Regelwerk prüft deine Zählung.')+'</span><span class="iownb">Chart hochladen</span>'+
    '<svg class="iownc" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="3" points="0,110 40,70 60,85 110,30 130,55 170,40 210,75 250,20 300,5"/></svg></button>'+
-   (CM_ON?'<button class="isl icm" data-g="community" onclick="community()" aria-label="Community"><span class="icmh"><span class="icmi">'+ICON.users+'</span><b>Community</b><span class="cmnb" hidden></span></span>'+
+   (CM_ON&&einCmOk()?'<button class="isl icm" data-g="community" onclick="community()" aria-label="Community"><span class="icmh"><span class="icmi">'+ICON.users+'</span><b>Community</b><span class="cmnb" hidden></span></span>'+
    '<span class="d">Zählungen teilen und besprechen</span><span class="cmpv" hidden></span></button>':'')+'</div></section>'+startFuss();
  cmTeaseFill();intro();}
-function home(){isPath()?phoneStart():deskStart();rnPop()}
+function home(){if(typeof einHome==='function'&&einHome())return; // erster Besuch: Einstufung bzw. reduzierte Startseite (js/ui/einstieg.js, 20.12.2026)
+ isPath()?phoneStart():deskStart();rnPop()}
 // ---- Tab-Leiste am Handy (Vorlage „Vorschlag C“): nur auf Übersichtsseiten, in Spielrunden ausgeblendet (dort braucht die Leiste unten den Platz).
 // NAVTAB setzt js/start.js beim Aufruf der Bereichs-Funktionen (home, learn, quizMenu, modes, pick …, community).
 let NAVTAB='start';
@@ -68,7 +70,7 @@ function tabInit(){const t=$('#tabs');if(!t)return;
  t.innerHTML=TABS.filter(x=>x[0]!=='community'||CM_ON).map(([k,n,ic,act])=>'<button data-tab="'+k+'" data-g="tab-'+k+'" onclick="'+act+'">'+ico(ic)+'<span>'+n+'</span>'+(k==='community'?'<i class="tdot" hidden></i>':'')+'</button>').join('');
  let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;tabSync()})}).observe($('#view'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});tabSync()}
 function tabSync(){if(typeof backSync==='function')backSync();const t=$('#tabs');if(!t)return; // backSync: „← Zurück“ in der Kopfzeile (02.12.2026; js/ui/kopfzeile.js lädt später, tabSync kann schon beim Laden laufen)
- const game=!!$('#view .tutbtn:not(.tpre),#view #pgc,#view .dock,#view #bz,#view .rku,#view .cmcw,#view .cmdm')||$('#view').classList.contains('fft-typing');
+ const game=!!$('#view .einq,#view .eind,#view .tutbtn:not(.tpre),#view #pgc,#view .dock,#view #bz,#view .rku,#view .cmcw,#view .cmdm')||$('#view').classList.contains('fft-typing');
  const on=isPath()&&!game&&['start','learn','modes','community'].includes(NAVTAB);
  if(t.hidden===on)t.hidden=!on;document.body.classList.toggle('tabs-on',on);
  t.querySelectorAll('[data-tab]').forEach(b=>{const a=b.dataset.tab===NAVTAB;b.classList.toggle('on',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}

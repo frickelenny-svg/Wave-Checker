@@ -7,6 +7,7 @@
 // Feste Regel: Jedes neue große Feature bekommt einen kurzen Schritt hier (Text Deutsch in GUIDE, Englisch in lang/en.json).
 // cm = nur mit Community (CM_ON), alt = Ersatzziel, x0 = Text ohne Community. Schritte ohne sichtbares Ziel fallen beim Start weg (Zähler stimmt).
 const GUIDE=[
+ {g:'fuerdich',x:'Für dich: Hier startest du mit dem Modus, der zu deiner Einstufung passt. Die Empfehlung wächst mit deinem Lernstand mit.'}, // nur auf der reduzierten Startseite für Neue (20.12.2026)
  {g:'marathon',cm:1,x:'Jede Woche der EW-Marathon: 12 Charts in 4 Etappen, für alle dieselben, mit Rangliste. Ein Versuch pro Woche, auch als Gast spielbar. Du findest ihn hier auf der Startseite.'},
  {g:'daily',x:'Jeden Tag ein neuer Chart, für alle derselbe. Löse ihn und teile dein Ergebnis.'},
  {g:'own',x:'Meine Charts & Prognosen: Lade einen Screenshot hoch, zähle ihn und lass die Zählung nach dem Regelwerk prüfen. Mit Konto speicherst du Charts und verfolgst eigene Prognosen.',
@@ -24,7 +25,7 @@ const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const gVis=e=>!!e&&e.getClientRects().length>0; // auch feste Elemente (Tab-Leiste)
 const guideTarget=st=>(st.s?$(st.s):[...document.querySelectorAll('[data-g="'+st.g+'"],[data-g="tab-'+st.g+'"]')].find(gVis))||(st.alt?$(st.alt):null);
 const guideList=()=>GUIDE.filter(st=>(!st.cm||CM_ON)&&guideTarget(st)); // nur Schritte, deren Ziel gerade da ist
-function guideStart(){if(G||!($('.home')||$('.hstart')))return;
+function guideStart(){if(G||!($('.home')||$('.hstart')||$('.einh0')))return; // .einh0 = reduzierte Startseite für Neue (20.12.2026)
  const ov=document.createElement('div');ov.className='gd';
  ov.innerHTML='<div class="gd-catch"></div><div class="gd-spot"></div><div class="gd-bub" role="dialog" aria-modal="true" aria-labelledby="gdTxt"><span class="gd-arr"></span>'+
   '<p id="gdTxt"></p><div class="gd-row"><span class="gd-n"></span><button class="gd-skip">Überspringen</button><button class="p gd-next">Weiter</button></div></div>';
@@ -56,11 +57,12 @@ function guidePlace(){if(!G||!G.el)return;
  b.style.left=x+'px';b.style.top=y+'px';a.className='gd-arr '+side;
  if(side==='l'||side==='r'){a.style.top=Math.max(16,Math.min(bh-16,r.top+r.height/2-y))+'px';a.style.left=''}
  else{a.style.left=Math.max(18,Math.min(bw-18,r.left+r.width/2-x))+'px';a.style.top=''}}
+// Seit 20.12.2026 (Lenny) startet die Einführung auf neuen Geräten (Einstufung, js/ui/einstieg.js) nicht mehr von selbst, nur über „Einführung ansehen“.
 // Einflug nur beim ersten Öffnen der Startseite in einer Sitzung (nicht bei jeder Rückkehr aus einem Modus)
 let INTRO=false;
 function intro(){let first=!INTRO;INTRO=true;
  try{first=!sessionStorage.getItem('waveChecker.intro');sessionStorage.setItem('waveChecker.intro','1')}catch(_){}
- if(!guideSeen())setTimeout(()=>{if(($('.home')||$('.hstart'))&&!G)guideStart()},first&&!calm()?1700:300); // Guide startet nach dem Einflug
+ if(!guideSeen()&&!(EIN&&EIN.o&&EIN.o.n))setTimeout(()=>{if(($('.home')||$('.hstart'))&&!G)guideStart()},first&&!calm()?1700:300); // Guide startet nach dem Einflug
  if(!first)return;
  const h0=$('.home');if(!h0)return; // Handy: kein Einflug
  const h=$('.home'),mn=document.querySelector('main'),vis=s=>[...h.querySelectorAll(s)].filter(e=>e.offsetParent);

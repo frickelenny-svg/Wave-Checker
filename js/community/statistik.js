@@ -55,6 +55,7 @@ function nsHtml(){const D=NSS.d,adm=CMS.me&&CMS.me.admin;
   nsBars(rows,v=>nsNum(v))+
   '<h2 class="nsh2">Geräte</h2><p class="mut nsnote">Geräte, die die App in diesem Zeitraum genutzt haben</p>'+
   nsBars(NSTYP.map(([k,l])=>[l,+T[k]||0]),v=>tot?Math.round(v/tot*100)+' %':'0 %',v=>nsNum(v)+' Geräte')+nsDaysHtml(D,sel)+'</section>';
+ h+=nsFirstHtml(D); // Erster Besuch und Verweildauer (20.12.2026)
  h+='<section class="card nsbox"><h2>Pro Woche</h2><div class="nstw"><table class="nstab"><thead><tr><th scope="col">Woche ab</th><th scope="col">Neue Konten</th><th scope="col">Beiträge</th>'+
   '<th scope="col">Kommentare</th><th scope="col">Prognosen</th><th scope="col">Geprüfte Charts</th></tr></thead><tbody>'+
   (D.weeks||[]).map(w=>'<tr><th scope="row">'+nsDate(w.w,{day:'numeric',month:'short',year:'2-digit'})+'</th>'+['konto','post','comment','fc','chart'].map(k=>'<td>'+nsNum(w[k])+'</td>').join('')+'</tr>').join('')+
@@ -96,8 +97,8 @@ function nsMtHtml(){const M=NSS.mt;
 
 // Balken (eine Reihe, eine Farbe): Name, Balken, Wert; Tooltip über title
 function nsBars(rows,val,tip){const mx=Math.max(1,...rows.map(r=>r[1]));
- return '<div class="nsbars">'+rows.map(([l,v])=>'<div class="nsbar" title="'+esc(l)+': '+(tip?tip(v):nsNum(v))+'"><span class="nsbl">'+esc(l)+'</span><span class="nsbt"><i style="width:'+
-  (v?Math.max(2,v/mx*100):0).toFixed(1)+'%"></i></span><b class="nsbv">'+val(v)+'</b></div>').join('')+'</div>'}
+ return '<div class="nsbars">'+rows.map(([l,v],i)=>'<div class="nsbar" title="'+esc(l)+': '+(tip?tip(v,i):nsNum(v))+'"><span class="nsbl">'+esc(l)+'</span><span class="nsbt"><i style="width:'+
+  (v?Math.max(2,v/mx*100):0).toFixed(1)+'%"></i></span><b class="nsbv">'+val(v,i)+'</b></div>').join('')+'</div>'}
 
 // Linie: täglich aktive Nutzer, Fadenkreuz mit Datum und Wert (Maus und Finger); Breite fest im viewBox, skaliert mit der Karte
 function nsLine(L){if(!L.length)return '<p class="mut">Noch keine Daten.</p>';
@@ -117,3 +118,45 @@ function nsLineBind(){const S=NSS.line,svg=$('.nsline svg'),tip=$('#nstip'),xh=$
   const tx=px/S.W*r.width,tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.width-tw,tx-tw/2))+'px';tip.style.top=Math.max(0,py/S.H*r.height-tip.offsetHeight-12)+'px'};
  const hide=()=>{tip.hidden=xh.hidden=dot.hidden=true};
  svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',hide)}
+
+// ---- Erster Besuch und Verweildauer (20.12.2026, Lenny; admin_stats → first und days[].gr/e/vg/va). Bezug: gewählter Tag (Datum oben bei „Runden je Modus“)
+// und die 7 Tage bis dahin. Gäste mit mindestens einer Runde, Einstufungen A–D und „umschauen“, Verweildauer je Besuch (Median, Durchschnitt; Gast/angemeldet),
+// Zeit je Bereich, die 10 Lernseiten mit der meisten Zeit, Tabelle der letzten 14 Tage.
+const NSAREA=[['start','Startseite'],['lern','Lernen'],['modi','Spielmodi'],['mt','EW-Marathon'],['own','Eigenen Chart prüfen'],['cm','Community']];
+const NSEIN=[['a','A · Noch nie gemacht'],['b','B · Leichte Kenntnisse'],['c','C · Ich kenne die Regeln'],['d','D · Profi'],['u','Erst mal umschauen']];
+const nsDur=s=>{if(s==null)return '–';s=Math.round(+s||0);if(s<60)return t('{0} s',s);const m=Math.floor(s/60);
+ return m<60?t('{0}:{1} min',m,String(s%60).padStart(2,'0')):t('{0} h {1} min',Math.floor(m/60),String(m%60).padStart(2,'0'))};
+const nsPct=(a,b)=>b?Math.round((+a||0)/b*100)+' %':'–';
+let NSLRN=null; // Kapitel des Regelwerks k1 … (Überschriften ## der deutschen Lernversion), einmal geladen
+function nsLrnLoad(){if(NSLRN)return;NSLRN={};fetch('lernen/regelwerk-lernversion.md').then(r=>r.text()).then(md=>{let i=0;
+ md.split('\n').forEach(l=>{const m=/^## (.+)/.exec(l);if(m)NSLRN['k'+(++i)]=m[1].trim()});if(CMS.v==='stats')cmRender()}).catch(()=>{})}
+const nsLrnName=k=>k==='quiz'?t('Quiz'):k==='k0'?t('Regelwerk: Anfang und Inhalt'):NSLRN&&NSLRN[k]?t('Regelwerk: {0}',NSLRN[k]):t('Kapitel {0}',k.slice(1));
+function nsFirstHtml(D){const F=D.first;let h='<section class="card nsbox nsfirst" id="nsfirst"><h2>'+t('Erster Besuch und Verweildauer')+'</h2>';
+ if(!F)return h+'<p class="mut">'+t('Diese Zahlen sind auf dem Server noch nicht eingerichtet (schema.sql erneut ausführen).')+'</p></section>';
+ nsLrnLoad();const sel=D.day||D.today,day=(D.days||[]).find(x=>x.d===sel)||{},de=day.e||{},vg=day.vg||{},va=day.va||{};
+ h+='<p class="mut nsnote">'+esc(t('Tag = {0}, 7 Tage = bis dahin. Ohne Admin-Konto und Admin-Geräte.',nsDate(sel,{weekday:'short',day:'numeric',month:'short'})))+'</p>';
+ const tile=(id,l,big,sub)=>'<div class="card nstile" id="'+id+'"><span class="nstl">'+l+'</span><b class="nstn">'+big+'</b><span class="nsts mut">'+sub+'</span></div>';
+ h+='<div class="nstiles">'+tile('nsgr1',t('Gäste mit Runde · Tag'),nsPct(day.gr,day.g),t('{0} von {1} Gästen',nsNum(day.gr),nsNum(day.g)))+
+  tile('nsgr7',t('Gäste mit Runde · 7 Tage'),nsPct(F.gr,F.g),t('{0} von {1} Gästen',nsNum(F.gr),nsNum(F.g)))+
+  tile('nsvg',t('Verweildauer Gäste'),nsDur(F.vg&&F.vg.med),t('Median 7 Tage · Ø {0}',nsDur(F.vg&&F.vg.avg)))+
+  tile('nsva',t('Verweildauer angemeldet'),nsDur(F.va&&F.va.med),t('Median 7 Tage · Ø {0}',nsDur(F.va&&F.va.avg)))+'</div>';
+ const vr=(l,d,w)=>'<tr><th scope="row">'+l+'</th><td>'+nsDur(d.med)+'</td><td>'+nsDur(d.avg)+'</td><td>'+nsNum(d.n)+'</td><td>'+nsDur(w.med)+'</td><td>'+nsDur(w.avg)+'</td><td>'+nsNum(w.n)+'</td></tr>';
+ h+='<h2 class="nsh2">'+t('Verweildauer je Besuch')+'</h2><p class="mut nsnote">'+t('Aktive Zeit: nur solange der Tab sichtbar ist, ohne Pausen über 2 Minuten.')+'</p>'+
+  '<div class="nstw"><table class="nstab" id="nsvis"><thead><tr><th scope="col"></th><th scope="col">'+t('Median Tag')+'</th><th scope="col">'+t('Ø Tag')+'</th><th scope="col">'+t('Besuche Tag')+'</th>'+
+  '<th scope="col">'+t('Median 7 Tage')+'</th><th scope="col">'+t('Ø 7 Tage')+'</th><th scope="col">'+t('Besuche 7 Tage')+'</th></tr></thead><tbody>'+
+  vr(t('Gäste'),vg,F.vg||{})+vr(t('Angemeldet'),va,F.va||{})+'</tbody></table></div>';
+ const ein=F.ein||{},en=NSEIN.reduce((s,[k])=>s+(+ein[k]||0),0);
+ h+='<h2 class="nsh2">'+t('Einstufung beim ersten Besuch')+'</h2><p class="mut nsnote">'+t('7 Tage, {0} Antworten; in Klammern der gewählte Tag.',nsNum(en))+'</p><div id="nsein">'+
+  nsBars(NSEIN.map(([k,l])=>[t(l),+ein[k]||0]),(v,i)=>nsNum(v)+' ('+nsNum(de[NSEIN[i][0]])+')')+'</div>';
+ const A=F.areas||{},area=NSAREA.map(([k,l])=>[t(l),A['a:'+k]?+A['a:'+k].s:0]);
+ h+='<h2 class="nsh2">'+t('Zeit pro Bereich')+'</h2><p class="mut nsnote">'+t('Summe der aktiven Zeit in 7 Tagen, alle Besuche.')+'</p><div id="nsarea">'+
+  nsBars(area,v=>nsDur(v),(v,i)=>nsDur(v)+', '+t('{0} Besuche',nsNum((A['a:'+NSAREA[i][0]]||{}).n)))+'</div>';
+ const L=Object.keys(A).filter(k=>k.startsWith('l:')).map(k=>[nsLrnName(k.slice(2)),+A[k].s||0,A[k].n]).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ h+='<h2 class="nsh2">'+t('Lernseiten: Top 10')+'</h2><p class="mut nsnote">'+t('Kapitel des Regelwerks und Quiz, nach aktiver Zeit in 7 Tagen.')+'</p><div id="nslrn">'+
+  (L.length?nsBars(L,v=>nsDur(v),(v,i)=>nsDur(v)+', '+t('{0} Besuche',nsNum(L[i][2]))):'<p class="mut">'+t('Noch keine Daten.')+'</p>')+'</div>';
+ const D14=(D.days||[]).filter(x=>x.d<=sel).slice(-14).reverse();
+ h+='<h2 class="nsh2">'+t('Letzte 14 Tage')+'</h2><div class="nstw"><table class="nstab nsfd"><thead><tr><th scope="col">'+t('Tag')+'</th><th scope="col">'+t('Gäste')+'</th><th scope="col">'+t('mit Runde')+'</th>'+
+  '<th scope="col">'+t('Anteil')+'</th><th scope="col">'+t('Median Gäste')+'</th><th scope="col">'+t('Median angemeldet')+'</th>'+NSEIN.map(([k])=>'<th scope="col">'+k.toUpperCase()+'</th>').join('')+'</tr></thead><tbody>'+
+  D14.map(x=>'<tr data-d="'+esc(x.d)+'"'+(x.d===sel?' class="on"':'')+'><th scope="row">'+nsDate(x.d,{weekday:'short',day:'numeric',month:'short'})+'</th><td>'+nsNum(x.g)+'</td><td>'+nsNum(x.gr)+'</td><td>'+nsPct(x.gr,x.g)+'</td>'+
+   '<td>'+nsDur((x.vg||{}).med)+'</td><td>'+nsDur((x.va||{}).med)+'</td>'+NSEIN.map(([k])=>'<td data-k="'+k+'">'+nsNum((x.e||{})[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ return h+'<p class="mut nsnote">'+t('Anonym: zufällige Besuchs-ID, die mit dem Tab verfällt, keine IP-Adresse, kein Fingerabdruck. Nach 90 Tagen gelöscht.')+'</p></section>'}

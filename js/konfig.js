@@ -13,6 +13,9 @@ const APP_CFG={
  // Steht in der Datenschutzerklärung (Abschnitt 4). false = nichts wird erfasst.
  statistik:true
 };
+// Erster Besuch (20.12.2026, Lenny): Gerät ist neu, wenn beim Laden noch kein Schlüssel waveChecker.* da ist (Design und Sprache ausgenommen,
+// die schon beim Laden gesetzt werden können). Hier im ersten Skript, bevor irgendein anderes etwas speichert. Verwendet in js/ui/einstieg.js.
+const EIN_NEU=(()=>{try{return !Object.keys(localStorage).some(k=>/^waveChecker\./.test(k)&&!/^waveChecker\.(theme|lang)$/.test(k))}catch(_){return false}})();
 // „Mein Lernstand“ (05.12.2026, Lenny): Werte der Bewertung, hier anpassen. Verwendet in js/lernstand/erfassung.js (lsStats) und js/lernstand/anzeige.js.
 const LS_CFG={
  punkte:{e:1,t:.5,f:0},  // Punktwert je Ergebnis: e = richtig beim 1. Versuch, t = richtig mit Tipps bzw. nach Fehlversuch, f = falsch

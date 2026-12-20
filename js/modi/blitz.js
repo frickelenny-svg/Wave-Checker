@@ -24,8 +24,8 @@ const BZLV={leicht:{name:'Leicht',start:7,min:3,max:10,fb:0,txt:'Chart 7 Sekunde
  mittel:{name:'Mittel',start:4,min:1.5,max:5,fb:1.2,txt:'Chart 4 Sekunden, wird schneller, wenn du gut bist.'},
  schwer:{name:'Schwer',start:2.5,min:1,max:3.5,fb:.8,txt:'Chart 2,5 Sekunden, bis hinunter zu 1 Sekunde.'}};
 function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
- const NB=MT?MT_CFG.blitzN:BZN; // Charts je Durchgang: im EW-Marathon MT_CFG.blitzN (seit 11.12.2026 10, Lenny), sonst BZN = 20
  if(typeof opt==='string')opt=opt==='easy'?{id:'einsteiger',name:'Einsteiger',keys:['imp','zig','fr','fe','fru']}:{id:'alle',name:'Alle Muster',keys:Object.keys(PAT).filter(k=>!PAT[k].noRecog)};
+ const NB=MT?MT_CFG.blitzN:opt.n||BZN; // Charts je Durchgang: im EW-Marathon MT_CFG.blitzN (seit 11.12.2026 10, Lenny), kurze Runde opt.n (Einstieg, 20.12.2026), sonst BZN = 20
  if(!BZLV[lvl]){ // zuerst die Schwierigkeit wählen
   $('#view').innerHTML='<div class="card tutpre"><p class="kick">Blitz-Erkennen · '+esc(opt.name)+'</p><h2>Wie schwer?</h2>'+
    Object.entries(BZLV).map(([k,l])=>'<p><button class="p" data-lv="'+k+'">'+l.name+'</button> <span class="mut">'+l.txt+'</span></p>').join('')+'</div>';
@@ -33,7 +33,7 @@ function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
   tutPre('blitz',()=>blitz(opt));window.scrollTo(0,0);return} // „So geht's“ in der Vorstufe (05.12.2026, Lenny)
  const LV=BZLV[lvl],bid=opt.id+(lvl==='mittel'?'':'-'+lvl); // Bestleistung je Stufe („Mittel“ behält die bisherigen Werte)
  const run=++BZ,pool=opt.keys,pick=a=>a[Math.floor(Math.random()*a.length)],q=saved?saved.q:[];
- if(MT)q.push(...mtBzQ(MT.X));else if(!saved)for(let i=0;i<BZN;i++){let k;do k=pick(pool);while(pool.length>1&&k===q[i-1]);q.push(k)} // nie zweimal dasselbe direkt hintereinander
+ if(MT)q.push(...mtBzQ(MT.X));else if(!saved)for(let i=0;i<NB;i++){let k;do k=pick(pool);while(pool.length>1&&k===q[i-1]);q.push(k)} // nie zweimal dasselbe direkt hintereinander
  const m=saved?{...saved.m,forced:new Set(saved.m.forced)}:{i:0,dur:LV.start,row:0,ok:0,pts:0,times:[],minDur:LV.start,conf:{},forced:new Set(),sels:[]};
  const alive=()=>run===BZ&&$('#bz');
  const head=()=>'<div id="bz"><div class="bzhead"><span class="kick">'+esc(opt.name)+' · '+LV.name+' · Chart '+(m.i+1)+'/'+NB+' · Anzeige '+String(m.dur).replace('.',',')+' s</span>'+(MT?'':'<button id="bzx">Abbrechen</button>')+'</div><div class="bar"><i style="width:'+(m.i/NB*100)+'%"></i></div>';
@@ -70,13 +70,14 @@ function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
   else{$('.bzans').insertAdjacentHTML('beforeend','<button class="p" id="bzn">Weiter</button>');$('#bzn').onclick=next;lockTap($('#bzn'));stepFocus($('#bzn'))} // Leicht: bleibt, bis man tippt
  };
  // Bestleistung: zuerst die Zahl der richtigen Antworten, bei gleicher Zahl entscheiden die Punkte (also das Tempo)
- const end=()=>{resDrop();pathMark('blitz');const o=bzLoad();o.best=o.best||{};const b=o.best[bid],acc=m.ok/BZN,avg=m.times.reduce((a,c)=>a+c,0)/m.times.length,
-   bOk=b?(b.ok!==undefined?b.ok:Math.round(b.acc*BZN)):0,more=!b||m.ok>bOk,faster=b&&m.ok===bOk&&m.pts>b.pts,isBest=more||faster;
-  const bestTxt=!b?'Deine erste Bestleistung in „'+esc(opt.name)+' · '+LV.name+'“.':more?'Neue Bestleistung: '+m.ok+' von '+BZN+' richtig (vorher '+bOk+').':
-   faster?'Neue Bestleistung: gleich viele richtig, aber schneller ('+m.pts+' statt '+b.pts+' Punkte).':'Bestleistung „'+esc(opt.name)+'“: '+bOk+' von '+BZN+' richtig, '+b.pts+' Punkte.';
-  if(isBest){o.best[bid]={ok:m.ok,pts:m.pts,acc,minDur:m.minDur};bzSave(o);if(b)toast(bestTxt)}
+ const end=()=>{resDrop();pathMark('blitz');const o=bzLoad();o.best=o.best||{};const b=o.best[bid],acc=m.ok/NB,avg=m.times.reduce((a,c)=>a+c,0)/m.times.length,
+   bOk=b?(b.ok!==undefined?b.ok:Math.round(b.acc*NB)):0,more=!b||m.ok>bOk,faster=b&&m.ok===bOk&&m.pts>b.pts,isBest=more||faster;
+  const bestTxt=!b?'Deine erste Bestleistung in „'+esc(opt.name)+' · '+LV.name+'“.':more?'Neue Bestleistung: '+m.ok+' von '+NB+' richtig (vorher '+bOk+').':
+   faster?'Neue Bestleistung: gleich viele richtig, aber schneller ('+m.pts+' statt '+b.pts+' Punkte).':'Bestleistung „'+esc(opt.name)+'“: '+bOk+' von '+NB+' richtig, '+b.pts+' Punkte.';
+  if(isBest&&!opt.n){o.best[bid]={ok:m.ok,pts:m.pts,acc,minDur:m.minDur};bzSave(o);if(b)toast(bestTxt)}
   const kap=k=>(UEBEN.find(e=>e[1].includes(k))||[])[0],list=Object.entries(m.conf).sort((a,c)=>c[1].n-a[1].n);
-  $('#view').innerHTML='<div class="card"><h2>Blitz-Runde geschafft</h2><p class="'+(acc>=.8?'ok':'')+'">'+m.ok+' von '+BZN+' richtig ('+Math.round(acc*100)+' %) · +'+m.pts+' Punkte</p>'+
+  if(typeof einDone==='function'&&einDone({pts:m.pts}))return; // erste Runde nach der Einstufung: „Stark, erste Runde geschafft!“ (20.12.2026)
+  $('#view').innerHTML='<div class="card"><h2>Blitz-Runde geschafft</h2><p class="'+(acc>=.8?'ok':'')+'">'+m.ok+' von '+NB+' richtig ('+Math.round(acc*100)+' %) · +'+m.pts+' Punkte</p>'+
    '<p>Durchschnittliche Antwortzeit: '+avg.toFixed(1).replace('.',',')+' s · Kürzeste Anzeigedauer: '+String(m.minDur).replace('.',',')+' s</p>'+
    '<p class="'+(isBest&&b?'ok':'mut')+'">'+bestTxt+'</p></div>'+
    (list.length?'<div class="card"><b>Verwechselt</b>'+list.map(([c,v])=>'<p>'+c+': '+v.n+'× '+(kap(v.k)?'<a href="#" class="qlink" data-kap="'+kap(v.k)+'">Kapitel lesen →</a>':'')+'</p>').join('')+'</div>':'')+

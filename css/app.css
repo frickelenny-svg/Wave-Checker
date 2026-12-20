@@ -1185,3 +1185,44 @@ body:has(#view .dock) #toast{bottom:calc(96px + env(safe-area-inset-bottom))}bod
 @media(prefers-reduced-motion:reduce){.ocfb.blink,.ocbg.blink,.ocf.blink{animation:none}}
 .pgil.oc{stroke-width:1;stroke-dasharray:4 4;opacity:.85}.pgilk{font-size:10px;font-weight:700;paint-order:stroke;stroke:var(--surface);stroke-width:3px}.pgilg{cursor:pointer}
 .ochelp{margin:8px 2px;font-size:14px}.ochelp summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}.ochelp ul{margin:4px 0 0;padding-left:20px}.ochelp li{margin:3px 0}
+/* ===== Erster Besuch (20.12.2026, Lenny; Vorlage „Erster Besuch · Einstufung (klickbar)“, DESIGN.md „Erster Besuch“): Frage, Karte nach der ersten Runde, reduzierte Startseite ===== */
+.ein{position:relative;min-height:calc(100vh - 70px);min-height:calc(100svh - 70px);overflow:hidden}
+.ein .hbg{opacity:.55}
+.einc{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:8px 0 16px;display:flex;flex-direction:column;gap:10px}
+.einh{font:800 28px/1.1 "Bricolage Grotesque",system-ui,sans-serif;margin:6px 0 0;letter-spacing:-.01em;text-wrap:balance}
+.einsub{font-size:14px;margin:0 0 6px}
+.einl,.einn{width:100%;margin:0;padding:14px;border:1.5px solid var(--line);border-radius:18px;background:var(--surface);color:var(--text);text-align:left;display:flex;align-items:center;gap:12px;min-height:64px}
+.eink{width:40px;height:40px;flex:none;border-radius:12px;background:var(--accent-soft);color:var(--accent-text);display:flex;align-items:center;justify-content:center;font:800 18px/1 "Bricolage Grotesque",system-ui,sans-serif}
+.einx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.einx b{font-size:16px;font-weight:700}.einx span{font-size:12px;color:var(--muted)}
+.einar{flex:none;font-size:20px;color:var(--accent-text)}
+.einbk{margin:4px 0 0;text-align:center}
+.einn.on{background:var(--accent);border-color:var(--accent);color:#fff}.einn.on .einx span,.einn.on .einar{color:#fff}
+@media(hover:hover){
+ .ein button.einl:not(:disabled):hover,.ein button.einn:not(.on):not(:disabled):hover,.ein button.eintl:not(:disabled):hover,.ein button.einc2:not(:disabled):hover,.ein button.einall:not(:disabled):hover{background:var(--surface-hover);color:var(--text);border-color:var(--accent)}
+ .ein button.einn.on:not(:disabled):hover{background:var(--accent-dark);color:#fff;border-color:var(--accent-dark)}
+ .ein button.einmb:not(:disabled):hover{background:#fff;color:var(--accent-dark);border-color:#fff}
+ .ein button.einsb:not(:disabled):hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+}
+/* Karte nach der ersten Runde */
+.eindh{text-align:center;border-radius:18px;padding:20px 16px;margin:6px 0 4px}.eindh p{margin:6px 0 0}.eindh .einh{font-size:22px}
+.einok{display:inline-flex;width:48px;height:48px;border-radius:50%;background:color-mix(in srgb,var(--ok) 16%,var(--surface));color:var(--ok);align-items:center;justify-content:center}.einok svg{width:26px;height:26px}
+.einpts{color:var(--accent-text)}
+.einh2{margin:8px 0 0;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+/* reduzierte Startseite */
+.einh0 .hk{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:0}
+.einm{border-radius:20px;padding:18px;background:linear-gradient(135deg,#1E5EFF 0%,#1238C9 100%);color:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.einm .hk{opacity:.92}.einmt{font:800 22px/1.15 "Bricolage Grotesque",system-ui,sans-serif;margin:2px 0 0}.einms{font-size:14px;margin:0 0 8px;opacity:.95}
+.einmb{margin:0;min-height:44px;border-radius:12px;background:#fff;color:#1E5EFF;border-color:#fff;font-weight:700;min-width:170px}
+.eins{position:relative;overflow:hidden;border:1.5px solid var(--line);border-radius:20px;padding:16px;background:var(--surface);display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.eins>*{position:relative}.eins .hk{color:var(--accent-text)}
+.einsw{position:absolute!important;right:0;bottom:0;width:55%;height:70%;opacity:.14}
+.einst{font:700 18px/1.2 "Bricolage Grotesque",system-ui,sans-serif;margin:0}.einss{font-size:13px;color:var(--muted);margin:0 0 8px}
+.einsb{margin:0;min-height:44px;border-radius:12px;border:1.5px solid var(--accent);color:var(--accent-text);background:var(--surface);font-weight:700;min-width:120px}
+.eint{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.eintl{margin:0;min-height:72px;padding:10px 8px;border:1px solid var(--line-soft);border-radius:16px;background:var(--surface);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.eintl .ico svg{width:22px;height:22px;stroke:var(--accent-text)}.eintl b{font-size:13px;line-height:1.2}.eintl>span:last-child{font-size:11px;color:var(--muted)}
+.einc2{width:100%;margin:0;padding:12px 14px;border:1.5px dashed var(--accent);border-radius:16px;background:var(--surface);color:var(--text);text-align:left;display:flex;flex-direction:column;gap:3px}
+.einc2 .hk{color:var(--accent-text)}.einc2 b{font-size:15px}.einc2 .mut{font-size:13px}
+.einall{width:100%;margin:0;min-height:44px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--text);font-weight:700}
+.einh0 .hreset{margin:0;text-align:center}
+@media(min-width:700px){.einc{padding-top:24px;gap:12px}.einh{font-size:34px}.einm{padding:22px 24px}.einmt{font-size:26px}.eins{padding:18px 22px}}
