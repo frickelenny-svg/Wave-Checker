@@ -21,6 +21,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Bereich | Datei |
 |---|---|
 | Gerüst (Kopfzeile, `#view`), Design sofort setzen, Liste der Skripte | `index.html` |
+| Admin-Testmodus (seit 21.12.2026), allererstes Skript: Ersatzspeicher (`tmStore`), Umleitung aller Serveraufrufe (`tmFetch`, `TMFN`), Balken, Start/Ende (`TM`, `tmBtn`, `tmSheetHtml`, `tmStart`, `tmEnd`) | `js/testmodus.js` |
 | Schalter der App (`APP_CFG`, z. B. `feedback` für Tally), Werte „Mein Lernstand“ (`LS_CFG`), erstes Skript | `js/konfig.js` |
 | Sprache (seit 08.12.2026): `LANG`, `LOC`, `t()`, `tx()`, Übersetzung beim Einfügen ins Dokument, Nutzertexte `SPR_USER`, nicht übersetzen `SPRDE`, Lerninhalte `SPRLRN`, Hinweis `sprNoteLegal`, Umschalter `sprPickHtml`; Texte in `lang/en.json` (Schlüssel = deutscher Text), zweites Skript | `js/sprache.js`, `lang/` |
 | Schriften (woff2, Latin, OFL-Lizenz), `@font-face` oben in `css/app.css` | `fonts/` |
@@ -159,6 +160,14 @@ Ohne das: alles im Browser geht, die Statistik zeigt „noch nicht eingerichtet�
   `RECHT_STAND` 20. Dezember 2026. Details docs/community.md „Statistik“.
 - Tests: `node tests/einstieg-db.js` (ohne Browser, rund 2 s) und `node tests/einstieg.js` (Playwright, Handy 390/PC, jede Wahl mit echten Tipps, Besuche 2–4, Link,
   Konto, Englisch, Statistik, rund 3,5 min).
+
+## Admin-Testmodus (seit 21.12.2026, Lenny)
+**Details: [docs/testmodus.md](docs/testmodus.md). Dafür muss Lenny schema.sql erneut ausführen** (`test_sessions`, `test_guests`, `test_start`, `test_rpc`, `test_guest`, `test_end`; keine Function neu deployen).
+- „Testmodus starten“ in der Moderation und auf der Seite „Statistik“ (nur Admin, Prüfung auf dem Server): „Wie ein neuer Besucher“ oder „Mit meinem Konto“. Nur dieser Tab, Balken oben, „Beenden“ verwirft alles.
+- Unterhalb der App: Ersatzspeicher statt localStorage/sessionStorage, jeder RPC über `test_rpc` (echt ausgeführt, dann zurückgenommen), Marathon über einen Wegwerf-Gast. Neue
+  Datenbank-Funktionen und Schlüssel sind damit automatisch dabei. **Neue Edge Function → `TMFN` in `js/testmodus.js` (sonst im Test gesperrt); neue Vollbild-Ansicht →
+  `var(--tmh)` in css/app.css; keine anderen Browser-Speicher (IndexedDB, Cookies).** Kein Schritt in der Einführung (nur Admin), Datenschutzerklärung unverändert (keine Daten von Nutzern).
+- Test: `node tests/testmodus.js` (Datenbank und Playwright, Handy 390/PC, rund 2,5 min). Nach Änderungen an Statistik, Anmeldung oder `js/testmodus.js` laufen lassen.
 
 ## Englische Version (seit 08.12.2026, Lenny; Etappe 1: Grundgerüst und Oberfläche, Etappe 2: Lerninhalte, Etappe 3: Server, Teilen, Formate, DeepL)
 **Details: [docs/sprache.md](docs/sprache.md), Glossar zum Prüfen: [docs/glossar-de-en.md](docs/glossar-de-en.md). Dafür muss Lenny schema.sql erneut ausführen**

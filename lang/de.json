@@ -2491,5 +2491,15 @@
  "D · Profi": "D · Profi",
  "Teilstruktur von Welle {0} nicht sicher erkennbar. Zum Prüfen nachzeichnen?": "Teilstruktur von Welle {0} nicht sicher erkennbar. Zum Prüfen nachzeichnen?",
  "Nachzeichnen": "Nachzeichnen",
- "Zeichne den Verlauf der Welle nach, dann „Prüfen“.": "Zeichne den Verlauf der Welle nach, dann „Prüfen“."
+ "Zeichne den Verlauf der Welle nach, dann „Prüfen“.": "Zeichne den Verlauf der Welle nach, dann „Prüfen“.",
+ "Testmodus · wird nicht gezählt": "Testmodus · wird nicht gezählt",
+ "Testmodus starten": "Testmodus starten",
+ "Nichts wird gezählt, deine echten Daten bleiben unberührt. Beim Beenden wird alles aus dem Test verworfen.": "Nichts wird gezählt, deine echten Daten bleiben unberührt. Beim Beenden wird alles aus dem Test verworfen.",
+ "Wie ein neuer Besucher": "Wie ein neuer Besucher",
+ "Erster Besuch mit Einstufungsfrage, nicht angemeldet": "Erster Besuch mit Einstufungsfrage, nicht angemeldet",
+ "Mit meinem Konto": "Mit meinem Konto",
+ "Angemeldet, mit einer Kopie deines Fortschritts": "Angemeldet, mit einer Kopie deines Fortschritts",
+ "Gilt nur für diesen Tab. Beiträge, Nachrichten und gespeicherte Charts werden im Testmodus nicht angelegt.": "Gilt nur für diesen Tab. Beiträge, Nachrichten und gespeicherte Charts werden im Testmodus nicht angelegt.",
+ "Im Testmodus wird nichts auf dem Server gespeichert.": "Im Testmodus wird nichts auf dem Server gespeichert.",
+ "Der Testmodus ist abgelaufen.": "Der Testmodus ist abgelaufen."
 }

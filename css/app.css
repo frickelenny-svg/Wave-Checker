@@ -884,7 +884,7 @@ button.fcopt:not(.on):active,button.fcsugi:active{background:var(--accent-soft);
 .hnew .hb .isl{border-bottom:1px solid var(--line);border-radius:30px;padding-bottom:18px}
 .hnew .hb .isl.iown{border-bottom-color:#0B1B3A}.hnew .hb .isl.icm{border-bottom:2px solid var(--accent)}
 .hnew~.sfuss{margin:4px 0 8px}
-@media(min-width:1000px){.home.hnew{min-height:calc(100vh - 146px);min-height:calc(100svh - 146px)}}
+@media(min-width:1000px){.home.hnew{min-height:calc(100vh - 146px - var(--tmh,0px));min-height:calc(100svh - 146px - var(--tmh,0px))}}
 @media(min-width:1200px){.hnew~.sfuss{position:static;margin:4px 0 8px;height:auto;display:block;pointer-events:auto}}
 @media(hover:hover){.hnew .hb .isl{transform-origin:center}}
 .rkrs{margin-top:14px;padding-top:10px;border-top:1px solid var(--line-soft);text-align:center}.rkrs .lnk{color:var(--muted)}.rkrsq{margin:4px 0;font-weight:700}.rkrs .rkbtns{justify-content:center} /* 05.12.2026 */
@@ -1238,3 +1238,16 @@ body:has(#view .dock) #toast{bottom:calc(96px + env(safe-area-inset-bottom))}bod
 .ochint>span{flex:1 1 220px}.ochint .ochb{margin:0;min-height:40px;padding:6px 14px;font-weight:700;color:var(--accent-text);border-color:var(--accent)}
 .octrw{fill:var(--accent);opacity:.08}.ocnewp{margin:10px 0 0}.ocnewp button{margin:0}
 .ocbg{cursor:pointer}.ocbg text{pointer-events:none}
+
+/* Admin-Testmodus (21.12.2026, Lenny; js/testmodus.js, DESIGN.md „Testmodus-Balken“): Balken oben über allem, --tmh = seine Höhe (nur im Test gesetzt).
+   Vollbild-Ansichten beginnen darunter. Neue Vollbild-Ansicht (position:fixed, oben 0): hier eintragen. */
+.tmbar{position:fixed;left:0;right:0;top:0;z-index:2000;box-sizing:border-box;height:calc(36px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0 14px;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--text);color:var(--bg);font-size:13px;font-weight:700;line-height:1.2}
+.tmbar button{position:relative;min-height:28px;margin:0;padding:3px 12px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font-size:13px;font-weight:700}
+.tmbar button::after{content:"";position:absolute;inset:-8px -8px} /* Tippfläche 44 px */
+html.tm{padding-top:calc(env(safe-area-inset-top) + var(--tmh));scroll-padding-top:var(--tmh)}
+html.tm .toc{top:var(--tmh)}
+html.tm .zlv,html.tm .bv,html.tm .lb,html.tm .fbo{top:calc(env(safe-area-inset-top) + var(--tmh))}
+html.tm .lb .lbx{top:calc(env(safe-area-inset-top) + var(--tmh) + 12px)}
+@media(max-width:699px){html.tm .cmcw,html.tm .cmdm{top:calc(var(--cvt,0px) + var(--tmh));height:calc(var(--cvh,100vh) - var(--tmh));height:calc(var(--cvh,100dvh) - var(--tmh))}}
+button.tmopt{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:60px;padding:10px 16px;border:2px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);text-align:left}
+.tmopt span{color:var(--muted);font-size:14px;font-weight:400}

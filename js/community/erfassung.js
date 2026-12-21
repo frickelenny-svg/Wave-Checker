@@ -10,12 +10,13 @@
      Mit '1' schickt stat_ping p_off (Server merkt das Gerät und Gast-Anmeldungen darauf, zählt nichts), „Gerade online“ meldet das Gerät nicht an.
      Runden im EW-Marathon zählen als r:marathon (ewmPlay), nicht als Runden der Modi (fbRound).
    Einstufung beim ersten Besuch (20.12.2026): Zähler ein:a … ein:d, ein:u (js/ui/einstieg.js). Verweildauer je Besuch und Bereich: unten (nsVis…).
+   Im Admin-Testmodus (21.12.2026, js/testmodus.js) ist NS_ON aus: nichts wird gesammelt oder geschickt.
    Anzeige: js/community/statistik.js. Übersicht: docs/community.md, Abschnitt „Statistik“. */
 const NS_DEV='waveChecker.statDev',NS_DAY='waveChecker.statDay',NS_Q='waveChecker.statQ',NS_OFF='waveChecker.statOff';
-const NS_ON=()=>!!(APP_CFG.statistik&&CM_CFG.url&&(window.NS_TEST||!/^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname)));
+const NS_ON=()=>!!(!TM.on&&APP_CFG.statistik&&CM_CFG.url&&(window.NS_TEST||!/^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname)));
 const NS={ch:null,online:null,sync:null,t:0,uid:'',tok:null,offU:null}; // Presence-Kanal, Anzahl online, Rückruf der Statistik-Seite, Zeitgeber, Anmeldung, gemeldete Gast-Anmeldung
 // Gerätevermerk „nicht zählen“: nsOff() = an; nsOffSet('1'|'0') von Hand, nsOffAuto() nur, solange nichts gesetzt ist (eine Wahl von Hand bleibt)
-const nsOffV=()=>{try{return localStorage.getItem(NS_OFF)}catch(_){return null}},nsOff=()=>nsOffV()==='1';
+const nsOffV=()=>{try{return localStorage.getItem(NS_OFF)}catch(_){return null}},nsOff=()=>TM.on||nsOffV()==='1'; // TM.on: Admin-Testmodus (21.12.2026, js/testmodus.js)
 function nsOffSet(v){try{localStorage.setItem(NS_OFF,v)}catch(_){}if(v==='1'&&NS.ch&&NS.ch.untrack)try{NS.ch.untrack()}catch(_){}}
 function nsOffAuto(){if(nsOffV()==null)nsOffSet('1')}
 function nsDev(){let d=null;try{d=localStorage.getItem(NS_DEV)}catch(_){}

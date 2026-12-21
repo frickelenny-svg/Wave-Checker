@@ -38,7 +38,7 @@ async function nsOffToggle(){const on=!nsOff();
 function nsHtml(){const D=NSS.d,adm=CMS.me&&CMS.me.admin;
  let h='<div class="cmtop"><button class="pill bk" onclick="cmAdmin()">← Moderation</button>'+cmMeBtn()+'</div><h1 class="cmh1">Statistik</h1>'+
   '<p class="mut cmsub">Nur für dich als Admin sichtbar. Ohne Cookies, ohne IP-Adressen, ohne Seitenverlauf.</p>'+cmErrBox();
- if(adm)h+=nsOffHtml(D);
+ if(adm)h+=tmBtn()+nsOffHtml(D); // Admin-Testmodus (21.12.2026)
  if(!D)return h+(CMS.err?(adm?'<button onclick="statistik()">Noch einmal versuchen</button>':''):cmLoading);
  const A=D.active||{},tile=(id,l,o,sub)=>'<div class="card nstile"><span class="nstl">'+l+'</span><b class="nstn"'+(id?' id="'+id+'"':'')+'>'+o+'</b><span class="nsts mut">'+sub+'</span></div>',
   part=x=>nsNum(x&&x.acct)+' angemeldet · '+nsGast(x&&x.guest);

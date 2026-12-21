@@ -96,7 +96,9 @@ function cmErrText(e,me){const m=String(e&&(e.message||e.error_description||e)||
   too_long:'Die Nachricht ist zu lang (höchstens 2000 Zeichen).',file_big:'Die Datei ist größer als 5 MB.',file_type:'Nur Bilder (PNG, JPG, WebP) und PDF-Dateien.',
   bad_file:'Die Datei ließ sich nicht zuordnen. Bitte noch einmal senden.',upload_denied:'Die Datei ließ sich nicht hochladen. Höchstens 50 Dateien am Tag, nur an Freunde.',not_self:'Das geht nicht mit dir selbst.',
   // Emoji-Reaktionen (07.12.2026)
-  limit_react:'Du reagierst sehr schnell. Warte kurz (höchstens 60 Reaktionen pro Minute).',no_target:'Darauf kann man gerade nicht reagieren.',bad_emoji:'Diese Reaktion gibt es nicht.'};
+  limit_react:'Du reagierst sehr schnell. Warte kurz (höchstens 60 Reaktionen pro Minute).',no_target:'Darauf kann man gerade nicht reagieren.',bad_emoji:'Diese Reaktion gibt es nicht.',
+  // Admin-Testmodus (21.12.2026)
+  test_mode:'Im Testmodus wird nichts auf dem Server gespeichert.',test_expired:'Der Testmodus ist abgelaufen.'};
  for(const k in T)if(m.includes(k))return T[k];
  if(cmMissing(e))return 'Diese Funktion ist auf dem Server noch nicht eingerichtet. Versuch es später noch einmal.';
  if(/anonymous sign-ins are disabled/i.test(m))return 'Gastbeiträge sind gerade nicht möglich. Melde dich per E-Mail-Link an.';

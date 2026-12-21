@@ -196,7 +196,7 @@ function cmAdminHtml(){const A=CMS.admin,tab=CMS.admTab||'rep',B=CMS.banned;
   // Reiter Meldungen · Gesperrt (02.12.2026, Lenny)
   '<div class="dmtabs cmatabs" role="tablist" aria-label="Moderation">'+[['rep','Meldungen'],['ff','Wertungen'+ffBadge(CMS.ffOpen)],['ban','Gesperrt'+(B&&B.length?' ('+B.length+')':'')]].map(([k,l])=> // Wertungen: „Wertung falsch?“ aus „Fehler finden“ (08.12.2026)
    '<button role="tab" id="cmat-'+k+'" aria-selected="'+(tab===k)+'" class="'+(tab===k?'on':'')+'" onclick="cmAdmTab(\''+k+'\')">'+l+'</button>').join('')+'</div>'+
-  '<button class="cmadm nsgo" onclick="statistik()">'+ICON.chart+'Statistik</button>'+ // Nutzungsstatistik (05.12.2026)
+  '<button class="cmadm nsgo" onclick="statistik()">'+ICON.chart+'Statistik</button> '+tmBtn()+ // Nutzungsstatistik (05.12.2026)
   (tab==='ban'?'<p class="mut cmsub">Gesperrte Konten und Geräte können nichts mehr posten, kommentieren, melden oder schreiben.</p>':tab==='ff'?'<p class="mut cmsub">Gemeldete Wertungen aus „Fehler finden – Schwer“ („Wertung falsch?“). Neue kommen auch als Mitteilung.</p>':'<p class="mut cmsub">Gemeldete Inhalte. Ab 3 Meldungen sind sie ausgeblendet, bis du entscheidest.</p>')+cmErrBox();
  if(tab==='ban')return h+cmBannedHtml();
  if(tab==='ff')return h+ffAdmHtml();
@@ -229,6 +229,7 @@ function cmSheetHtml(){const S=CMS.sheet;if(!S)return '';const m=CMS.me;let h=''
   '<label class="cmlab" for="cmmail">E-Mail-Adresse</label><input id="cmmail" type="email" autocomplete="email" inputmode="email" value="'+esc(S.mail||'')+'">'+
   '<button class="p" id="cmmailgo">Anmelde-Mail schicken</button><p class="mut cmsmall">Du bekommst einen Link und einen 6-stelligen Code. Den Code kannst du auf jedem Gerät eingeben, zum Beispiel hier, auch wenn du die Mail woanders liest.</p><p class="mut cmsmall">Mit der Anmeldung akzeptierst du die '+rechtA('community-regeln')+' und die '+rechtA('datenschutz')+'.</p>')+'<button class="cmtx" onclick="cmSheet()">'+(S.sent?'Schließen':'Später')+'</button>';
  else if(S.t==='discard')h='<h2>Beitrag verwerfen?</h2><p class="mut">Dein Entwurf geht verloren.</p><div class="cmrow"><button id="cmkeepw" onclick="cmSheet()">Weiter schreiben</button><button class="cmdn p" id="cmdisc" onclick="cmDiscard()">Verwerfen</button></div>';
+ else if(S.t==='test')h=tmSheetHtml(S); // Admin-Testmodus (21.12.2026, js/testmodus.js)
  else if(S.t==='dmrep')h=dmSheetHtml(S);
  else if(S.t==='user')h=cmUserHtml(S);
  else if(S.t==='fcp')h=fcProfileHtml(S); // Profil mit Trefferquote (05.12.2026)

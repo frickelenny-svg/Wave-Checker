@@ -120,7 +120,7 @@ async function showLearn(kap){pathMark('learn');const v=$('#view');
 let LGT=0;
 function learnGo(id){const el=document.getElementById(id);if(!el)return;const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const want=()=>{const bar=$('.learn .toc'),bh=bar?bar.getBoundingClientRect().height:0,max=document.documentElement.scrollHeight-innerHeight;
-  return Math.max(0,Math.min(max,Math.round(el.getBoundingClientRect().top+window.scrollY-bh-12)))};
+  return Math.max(0,Math.min(max,Math.round(el.getBoundingClientRect().top+window.scrollY-bh-12-(TM.on?TM.H:0))))};
  const go=()=>window.scrollTo({top:want(),behavior:rm?'auto':'smooth'});
  clearInterval(LGT);go();el.setAttribute('tabindex','-1');el.focus({preventScroll:true});
  let last=-1,still=0,n=0;const t0=Date.now(),stop=()=>{clearInterval(LGT);['wheel','touchstart','keydown'].forEach(e=>removeEventListener(e,stop,true))};

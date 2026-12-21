@@ -50,7 +50,7 @@ function stepBottom(){let b=innerHeight;document.querySelectorAll('.dock,#ewmbar
 // o.force: auch kurz nach eigenem Scrollen (Knopf „… wählen ↓“). Liefert die Verschiebung in px.
 function stepFocus(el,o={}){if(!el||!el.isConnected||!el.getClientRects().length)return 0;
  if(!o.force&&(performance.now()-STEP.u<STEPU||typeof TUT!=='undefined'&&TUT))return 0;
- const top=8,bot=stepBottom()-8,av=bot-top,r=el.getBoundingClientRect(),c=o.chart===false?null:o.chart||$('#view .chart');
+ const top=8+(TM.on?TM.H:0),bot=stepBottom()-8,av=bot-top,r=el.getBoundingClientRect(),c=o.chart===false?null:o.chart||$('#view .chart');
  let a=r.top,b=r.bottom;
  if(c&&c!==el&&!c.contains(el)&&!el.contains(c)&&c.getClientRects().length){const q=c.getBoundingClientRect(),A=Math.min(a,q.top),B=Math.max(b,q.bottom);
   // Passt es, auch Chip „Gezählt als …“ und Anweisung über dem Chart mit ins Bild (18.12.2026, Lenny: im Marathon war der Chip oben aus dem Bild gescrollt)

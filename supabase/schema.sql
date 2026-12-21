@@ -2471,11 +2471,27 @@ alter table public.stat_meta enable row level security;
 revoke all on public.stat_meta from anon, authenticated;
 insert into public.stat_meta (k) values ('admin_aus') on conflict (k) do nothing;
 
--- zählt dieser Nutzer nicht? Admin-Konto oder Gast-Anmeldung auf einem Admin-Gerät
+-- Admin-Testmodus (21.12.2026, Lenny; Funktionen am Ende dieser Datei): laufende Testsitzungen des Admins und ihre Wegwerf-Gäste (anonyme
+-- Supabase-Nutzer, nur für den EW-Marathon im Testmodus). Beides wird beim Beenden gelöscht. Steht hier, weil _stat_nostat die Tabelle liest.
+create table if not exists public.test_sessions (
+  token   uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  until   timestamptz not null default now() + interval '24 hours'
+);
+create table if not exists public.test_guests (
+  uid   uuid primary key references auth.users(id) on delete cascade,
+  token uuid not null references public.test_sessions(token) on delete cascade
+);
+alter table public.test_sessions enable row level security;
+alter table public.test_guests enable row level security;
+revoke all on public.test_sessions, public.test_guests from anon, authenticated;
+
+-- zählt dieser Nutzer nicht? Admin-Konto, Gast-Anmeldung auf einem Admin-Gerät oder Gast aus dem Testmodus (21.12.2026)
 create or replace function public._stat_nostat(p_uid uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select p_uid is not null and (coalesce((select p.is_admin from public.profiles p where p.id = p_uid), false)
-    or exists (select 1 from public.stat_skip s where s.kind = 'uid' and s.id = p_uid::text))
+    or exists (select 1 from public.stat_skip s where s.kind = 'uid' and s.id = p_uid::text)
+    or exists (select 1 from public.test_guests g where g.uid = p_uid))
 $$;
 
 -- Aus dem Browser: „aktiv“ (einmal pro Tag und Gerät; ein späterer Aufruf mit Anmeldung ergänzt das Konto) und gesammelte Zähler.
@@ -3350,6 +3366,7 @@ declare r public.marathon_runs;
 begin
   select * into r from public.marathon_runs where claim = p_claim and guest for update;
   if not found then raise exception 'mt_claim'; end if;
+  if exists (select 1 from public.test_guests g where g.uid = r.user_id) then raise exception 'mt_claim'; end if; -- Lauf aus dem Testmodus: nie in die Rangliste (21.12.2026)
   if r.week <> public._mt_week() then raise exception 'mt_week'; end if;
   if r.state = 'run' then raise exception 'mt_running'; end if;
   if r.claimed_by is not null and r.claimed_by <> p_uid then raise exception 'mt_claim'; end if;
@@ -3423,6 +3440,84 @@ do $$ begin
     $c$select public.marathon_week_kick() where extract(hour from now() at time zone 'Europe/Berlin') >= 8$c$);
 exception when others then raise notice 'Zeitplan für den EW-Marathon nicht angelegt: %', sqlerrm;
 end $$;
+
+-- =====================================================================================================================
+-- Admin-Testmodus (21.12.2026, Lenny). Details: docs/testmodus.md. Browser: js/testmodus.js.
+-- Im Testmodus schickt der Browser JEDEN Funktionsaufruf über test_rpc: Die Funktion läuft echt (gleiche Rechte, gleiche Antwort), danach wird
+-- alles, was sie geschrieben hat, zurückgenommen. Darum zählt nichts und nichts ändert sich, auch bei künftigen Funktionen, ohne Eintrag hier.
+-- Schlüssel (token) gibt es nur für das Admin-Konto (test_start), gültig 24 Stunden, auch wenn man im Test abgemeldet ist.
+create or replace function public._test_ok(p_token uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.test_sessions s join public.profiles p on p.id = s.user_id
+                 where s.token = p_token and s.until > now() and p.is_admin)
+$$;
+-- Testsitzung samt Wegwerf-Gästen löschen (mit dem Nutzer verschwinden seine Marathon-Läufe)
+create or replace function public._test_drop(p_token uuid) returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  delete from auth.users u using public.test_guests g where g.token = p_token and u.id = g.uid and u.is_anonymous;
+  delete from public.test_sessions where token = p_token;
+end $$;
+-- Testmodus starten (nur Admin); räumt abgelaufene Sitzungen weg (Tab ohne „Beenden“ geschlossen)
+create or replace function public.test_start() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.test_sessions;
+begin
+  perform public._admin();
+  perform public._test_drop(s.token) from public.test_sessions s where s.until < now();
+  insert into public.test_sessions (user_id) values (auth.uid()) returning * into r;
+  return jsonb_build_object('token', r.token, 'user', r.user_id);
+end $$;
+-- Wegwerf-Gast der Testsitzung anmelden (Aufruf mit der Anmeldung des Gasts): zählt nie, kommt nie in die Rangliste
+create or replace function public.test_guest(p_token uuid) returns boolean
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  if not public._test_ok(p_token) then raise exception 'test_expired'; end if;
+  if not coalesce((select u.is_anonymous from auth.users u where u.id = auth.uid()), false) then raise exception 'not_guest'; end if;
+  insert into public.test_guests (uid, token) values (auth.uid(), p_token) on conflict (uid) do nothing;
+  return true;
+end $$;
+create or replace function public.test_end(p_token uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._test_drop(p_token); return true;
+end $$;
+-- Funktion ausführen, Antwort merken, alles zurücknehmen. Bewusst KEIN security definer: Es gelten genau die Rechte des Aufrufers.
+create or replace function public.test_rpc(p_token uuid, p_fn text, p_args jsonb default '{}') returns jsonb
+language plpgsql set search_path = public as $$
+declare f record; a jsonb := coalesce(p_args, '{}'::jsonb); names text := ''; cols text := ''; q text; r jsonb; i int; nm text;
+begin
+  if not public._test_ok(p_token) then raise exception 'test_expired'; end if;
+  -- passende Funktion wie bei PostgREST: alle geschickten Parameter bekannt, alle ohne Standardwert geschickt
+  select p.* into f from pg_catalog.pg_proc p
+  where p.pronamespace = 'public'::regnamespace and p.proname = p_fn and p.prokind = 'f' and p.prorettype <> 'trigger'::regtype
+    and not exists (select 1 from jsonb_object_keys(a) k where k <> all (coalesce(p.proargnames[1:p.pronargs], '{}'::text[])))
+    and not exists (select 1 from generate_series(1, p.pronargs - p.pronargdefaults) j where not a ? p.proargnames[j])
+  order by p.pronargs limit 1;
+  if not found then raise exception 'Could not find the function public.% in the schema cache', p_fn; end if;
+  for i in 1 .. f.pronargs loop
+    nm := f.proargnames[i];
+    if a ? nm then
+      names := names || case when names = '' then '' else ', ' end || format('%I => _.%I', nm, nm);
+      cols := cols || case when cols = '' then '' else ', ' end || format('%I %s', nm, format_type(f.proargtypes[i - 1], null));
+    end if;
+  end loop;
+  q := format('public.%I(%s)', p_fn, names);
+  q := case when f.proretset then
+         'select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from ' || case when cols = '' then '' else 'jsonb_to_record($1) as _(' || cols || '), lateral ' end || q || ' x'
+       else 'select ' || case when f.prorettype = 'void'::regtype then 'null::jsonb from (select ' || q || case when cols = '' then '' else ' from jsonb_to_record($1) as _(' || cols || ')' end || ') x'
+                              else 'to_jsonb(' || q || ')' || case when cols = '' then '' else ' from jsonb_to_record($1) as _(' || cols || ')' end end end;
+  begin
+    execute q into r using a;
+    raise exception 'zurücknehmen' using errcode = 'WCTST'; -- nimmt alles seit „begin“ zurück, die Antwort in r bleibt
+  exception when sqlstate 'WCTST' then null;
+  end;
+  return r;
+end $$;
+revoke all on function public._test_ok(uuid), public._test_drop(uuid), public.test_start(), public.test_guest(uuid), public.test_end(uuid),
+  public.test_rpc(uuid, text, jsonb) from public, anon, authenticated;
+grant execute on function public.test_start(), public.test_guest(uuid) to authenticated;
+grant execute on function public._test_ok(uuid), public.test_end(uuid), public.test_rpc(uuid, text, jsonb) to anon, authenticated;
 
 -- =====================================================================================================================
 -- Dich als Admin markieren (einmalig, NACHDEM du dich in der App per E-Mail-Link angemeldet hast).

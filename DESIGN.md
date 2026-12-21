@@ -317,6 +317,10 @@ die Füllung des Labels).
   „Oder probier“ (Rand 1,5 px `--line`, blasse Welle rechts unten, Knopf „Spielen“ blau umrandet), drei Kacheln (72 px, Radius 16), ab dem 2. Besuch Community-Karte
   gestrichelt `--accent` „Neu für dich“, „Alle Bereiche anzeigen“ (44 px, Rand `--line`, durchsichtig). Hover: Fläche `--surface-hover`, Schrift bleibt (nicht blau gefüllt).
 
+## Testmodus-Balken (seit 21.12.2026, Lenny)
+- Nur im Admin-Testmodus: Balken `.tmbar` fest ganz oben, 36 px (`--tmh`) plus Safe-Area, Farben umgekehrt (`--text` als Fläche, `--bg` als Schrift), damit er in Hell und Dunkel auffällt.
+  Mittig „Testmodus · wird nicht gezählt“ und „Beenden“ (Rand, Tippfläche 44 px). Die Seite und alle Vollbild-Ansichten beginnen darunter.
+
 ## Startseite (neu seit 30.11.2026, Vorlagen „StartC“ und „DesktopNeu“ auf dem Design-Canvas)
 - Handy (unter 700 px): „Hallo! Was steht heute an?“ (Bricolage 800, 28 px); Tagesaufgabe als blaue Zeile (Ecken 16 px, „Tagesaufgabe #40“ 11 px
   Großbuchstaben, „Ein Chart. Drei Versuche.“, weißer Knopf „Lösen“); Karte „Eigenen Chart prüfen“ (Rand 2 px `--accent`, Ecken 22 px, blaues Icon-Feld

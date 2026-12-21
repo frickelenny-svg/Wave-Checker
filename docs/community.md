@@ -521,6 +521,8 @@ Ohne das: Reiter „Prognosen“ zeigt „Private Prognosen sind auf dem Server 
   `?prognosen=1`, Datenschutz-Absatz, Tippflächen, keine waagerechte Scrollleiste.
 
 ## Statistik (seit 05.12.2026 nachts, Lenny)
+Seit 21.12.2026: Im Admin-Testmodus ([testmodus.md](testmodus.md)) zählt nichts, auch abgemeldet nicht.
+
 Admin-Seite mit Nutzungszahlen, ohne externen Analyse-Dienst, ohne Cookies, ohne IP-Adressen, ohne Seitenverlauf. Gestaltung: DESIGN.md, Abschnitt „Statistik“.
 
 | Teil | Datei |

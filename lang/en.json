@@ -2491,5 +2491,15 @@
  "D · Profi": "D · Pro",
  "Teilstruktur von Welle {0} nicht sicher erkennbar. Zum Prüfen nachzeichnen?": "Substructure of wave {0} not clearly recognisable. Trace it to check?",
  "Nachzeichnen": "Trace",
- "Zeichne den Verlauf der Welle nach, dann „Prüfen“.": "Trace the path of the wave, then tap “Check”."
+ "Zeichne den Verlauf der Welle nach, dann „Prüfen“.": "Trace the path of the wave, then tap “Check”.",
+ "Testmodus · wird nicht gezählt": "Test mode · not counted",
+ "Testmodus starten": "Start test mode",
+ "Nichts wird gezählt, deine echten Daten bleiben unberührt. Beim Beenden wird alles aus dem Test verworfen.": "Nothing is counted and your real data stays untouched. Everything from the test is discarded when you end it.",
+ "Wie ein neuer Besucher": "Like a new visitor",
+ "Erster Besuch mit Einstufungsfrage, nicht angemeldet": "First visit with the self-assessment question, not signed in",
+ "Mit meinem Konto": "With my account",
+ "Angemeldet, mit einer Kopie deines Fortschritts": "Signed in, with a copy of your progress",
+ "Gilt nur für diesen Tab. Beiträge, Nachrichten und gespeicherte Charts werden im Testmodus nicht angelegt.": "Applies to this tab only. Posts, messages and saved charts are not created in test mode.",
+ "Im Testmodus wird nichts auf dem Server gespeichert.": "Nothing is saved on the server in test mode.",
+ "Der Testmodus ist abgelaufen.": "The test mode has expired."
 }

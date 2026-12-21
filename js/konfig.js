@@ -1,4 +1,4 @@
-/* js/konfig.js – Schalter der App, die man ohne Umbau umlegt. Erstes Skript (alle anderen dürfen APP_CFG nutzen).
+/* js/konfig.js – Schalter der App, die man ohne Umbau umlegt. Erstes Skript nach js/testmodus.js (alle anderen dürfen APP_CFG nutzen).
    Neu am 30.11.2026 (Lenny). Community-Einstellungen stehen in js/community/daten.js (CM_CFG). */
 const APP_CFG={
  // Feedback-Formular (Tally). Erst auf true setzen, wenn der Feedback-Knopf aktiv ist: Dann zeigt die Datenschutzerklärung
