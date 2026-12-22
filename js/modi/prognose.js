@@ -881,7 +881,7 @@ function progn(arg,lvl){
  // „Zählung ändern“; eine Zeile. Gibt es nur eine Möglichkeit (ohne Community), ist der Knopf direkt diese. „Neues Bild“ steht nur bei einem noch nicht
  // gespeicherten Chart, unter dem Ergebnis (gespeicherte löscht man in „Meine Charts“). Die Einträge behalten ihre ids (ocgal, ocsave, ocfc, ocshare, occm).
  const ocDock=()=>{const cnt=IMG.gal&&IMG.gal.counter,sv=[CM_ON&&['ocgal',cnt?'Gegenzählung posten':'In „Meine Charts“ speichern'],['ocsave','Als Bild speichern'],CM_ON&&['ocfc','Als Prognose speichern']].filter(Boolean),
-   sh=[['ocshare','Teilen'],CM_ON&&['occm','In Community teilen']].filter(Boolean);
+   sh=(ocSys()?[['ocshare','Teilen']]:[['ocimg','Bild kopieren'],['octxt','Text kopieren'],['ocdl','Bild herunterladen']]).concat(CM_ON?[['occm','In Community teilen']]:[]);
   const menu=(id,lab,it,p)=>it.length===1?'<button class="'+p+'" id="'+it[0][0]+'" aria-label="'+it[0][1]+'">'+lab+'</button>':
    '<span class="ocmw"><button class="'+p+' ocmb" id="'+id+'" aria-haspopup="menu" aria-expanded="false" aria-controls="'+id+'p"><span>'+lab+'</span> <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
    '<span class="ocpop" id="'+id+'p" role="menu" hidden>'+it.map(x=>'<button role="menuitem" id="'+x[0]+'">'+x[1]+'</button>').join('')+'</span></span>';
@@ -937,10 +937,21 @@ function progn(arg,lvl){
  // Kopiert wird sofort im Klick (Safari erlaubt die Zwischenablage nur dort), das Bild entsteht danach.
  const ocCopy=txt=>{try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(txt).then(()=>true,()=>ocCopy0(txt))}catch(_){}return Promise.resolve(ocCopy0(txt))};
  const ocCopy0=txt=>{try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok}catch(_){return false}};
+ // PC (20.12.2026, Lenny: Windows/Chrome öffnete das Windows-Teilen-Fenster, das nur den Text übernahm; sein Kopier-Symbol leerte die Zwischenablage sogar):
+ // System-Teilen nur auf Touch-Geräten, die Dateien teilen können (ocSys). Sonst eigene Auswahl: Bild kopieren · Text kopieren · Bild herunterladen.
+ const ocSys=()=>{try{return matchMedia('(pointer:coarse)').matches&&!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:[ocFile(new Blob([''],{type:'image/png'}))]})}catch(_){return false}};
+ const ocDl=b=>{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='wave-checker-zaehlung.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+ // Bild in die Zwischenablage: ClipboardItem mit dem PNG als Promise, damit write() noch im Klick aufgerufen wird (sonst lehnt der Browser ab).
+ // Nicht erlaubt bzw. nicht unterstützt: Bild herunterladen, mit kurzem Hinweis.
+ const ocImgCopy=async()=>{const txt=ocShareText();PGS.lastShare={text:txt,via:null};const pb=ocPng();pb.then(b=>PGS.lastPng=b,()=>{});
+  let ok=false;try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'image/png':pb})]);ok=true}}catch(_){}
+  if(ok){PGS.lastShare.via='image';toast(t('Bild kopiert. In X einfügen (Strg+V), dann Text kopieren?')+' <button id="octxt2" class="tbtn">Text kopieren</button>');const tt=$('#toast');if(tt){clearTimeout(tt.tm);tt.tm=setTimeout(()=>tt.className='',12000)} /* Zeit für den Wechsel zu X */const b2=$('#octxt2');if(b2)b2.onclick=e=>{e.stopPropagation();ocTxtCopy()};return}
+  try{const b=await pb;PGS.lastShare.via='save';ocDl(b);toast('Bild kopieren ist in diesem Browser nicht erlaubt. Das Bild wurde heruntergeladen.')}catch(_){toast('Das Bild ließ sich nicht erzeugen.')}};
+ const ocTxtCopy=async()=>{const txt=ocShareText();PGS.lastShare={text:txt,via:'text'};toast((await ocCopy(txt))?'Text kopiert':'Text ließ sich nicht kopieren.')};
  const ocShare=async()=>{const txt=ocShareText();PGS.lastShare={text:txt,via:null};const cp=ocCopy(txt);
   try{const b=await ocPng();PGS.lastPng=b;const fl=ocFile(b);let can=false;try{can=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[fl],text:txt}))}catch(_){}
    if(can){PGS.lastShare.via='share';try{await navigator.share({files:[fl],text:txt,title:'Wave Checker'})}catch(e){if(e&&e.name==='AbortError')return}if(await cp)toast('Text kopiert');return}
-   PGS.lastShare.via='save';const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='wave-checker-zaehlung.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+   PGS.lastShare.via='save';ocDl(b);
    toast((await cp)?'Bild gespeichert · Text kopiert':'Bild gespeichert')}catch(e){toast((await cp)?'Text kopiert':'Das Bild ließ sich nicht erzeugen.')}};
  // Befunde mit gestuften Tipps (Regelbefunde: Hinweis, Regelname, Quelle)
  const frTips=()=>{const e=FR.errs[0],more=FR.errs.length-1,lines=[e.msg||('Diese Zählung verletzt eine Regel'+(e.Q?' des Musters „'+e.Q.title+'“':'')+'.')];
@@ -1100,7 +1111,7 @@ function progn(arg,lvl){
    document.querySelectorAll('#fb [data-gl]').forEach(bt=>{bt.onclick=()=>{m.lv=+bt.dataset.gl;document.querySelectorAll('#fb [data-gl]').forEach(x=>{const on=+x.dataset.gl===m.lv;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});ocQuiet();redraw($('#svg'),pic())}})}
   if(FR.done&&IMG){$('#ocsave').onclick=ocSave;const ofc=$('#ocfc');if(ofc)ofc.onclick=()=>mcFcFromCheck(IMG,ocData()); // private Prognose mit Chart (05.12.2026 abends)
    const cmb=$('#occm');if(cmb)cmb.onclick=async()=>{try{cmShareCount(await ocPng(),IMG.res,{raw:await ocRaw(),data:ocData(),path:glPathOut(IMG)})}catch(e){toast('Das Bild ließ sich nicht erzeugen.')}}; // Community (30.11.2026): Zählung mit Prüfergebnis teilen
-  const sh=$('#ocshare');if(sh)sh.onclick=ocShare;$('#ocedit').onclick=()=>{FR.done=false;FR.err={};m.lines=[];m.F=null;m.kvd=null;m.hf=null;m.pc={};FR.md='sel';frRender()};
+  const sh=$('#ocshare');if(sh)sh.onclick=ocShare;const oi=$('#ocimg');if(oi)oi.onclick=ocImgCopy;const ot=$('#octxt');if(ot)ot.onclick=ocTxtCopy;const od=$('#ocdl');if(od)od.onclick=ocSave;$('#ocedit').onclick=()=>{FR.done=false;FR.err={};m.lines=[];m.F=null;m.kvd=null;m.hf=null;m.pc={};FR.md='sel';frRender()};
    const onw=$('#ocnew');if(onw){onw.hidden=!!IMG.gal;onw.onclick=()=>ownChart()}ocMenuBind();return}
   if(FR.done){$('#real').onclick=()=>{m.shown=true;frRender(fb+'<p class="mut">Darübergelegt: der tatsächliche Verlauf mit der erzeugten Zählung der großen Welle. Gestrichelt darunter: deine Prognose. Nur zum Vergleich: Punkte gibt es für regelkonformes Zählen, nicht für Treffer.</p>')};$('#nxt').onclick=()=>tutNext(()=>progn(arg,lvl));return}
   document.querySelectorAll('[data-fz]').forEach(b=>b.onclick=()=>{if(FR.pw)frStartSub(b.dataset.fz);else{FR.z=b.dataset.fz;FR.ac=null;FR.i=0;FR.sel=null}FR.md='draw';frRender(fbLast)}); // Zählweise wählen: immer Zeichnen // Unterteilung der ausgewählten Welle bzw. neue Zählung

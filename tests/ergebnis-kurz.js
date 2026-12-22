@@ -90,8 +90,12 @@ const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'gold-' + name + '-' + lang + '.png'), fullPage: true });
 
     // ---- teilen (mit dem gold-Ergebnis)
-    const before = await page.evaluate(() => window.__sh.length); const dlP = touch ? null : page.waitForEvent('download', { timeout: 8000 }).catch(() => null);
-    await tap('#ocshm'); await tap('#ocshare'); await page.waitForTimeout(1200); const dl = dlP && await dlP;
+    const before = await page.evaluate(() => window.__sh.length); const dlP = touch ? null : page.waitForEvent('download', { timeout: 2500 }).catch(() => null);
+    await tap('#ocshm'); await tap(touch ? '#ocshare' : '#ocimg'); await page.waitForTimeout(1200); let img = null;
+    if (!touch) { /* PC (20.12.2026): Bild in der Zwischenablage, dann „Text kopieren“ aus der Meldung */ img = await page.evaluate(async () => { try { const it = await navigator.clipboard.read(); const ty = it[0].types; if (!ty.includes('image/png')) return { ty }; const b = await it[0].getType('image/png'), bm = await createImageBitmap(b); return { ty, w: bm.width, h: bm.height, size: b.size, toast: document.querySelector('#toast').textContent, vis: document.querySelector('#toast').classList.contains('show') }; } catch (e) { return { err: e.message }; } });
+      if (!img || !img.w || img.w < 300 || img.h < 200 || !img.vis || !(en ? /Image copied\. Paste it into X/ : /Bild kopiert\. In X einfügen/).test(img.toast)) fail('teilen: Bild nicht in der Zwischenablage ' + JSON.stringify(img));
+      if (!(await page.$('#octxt2'))) fail('teilen: Knopf „Text kopieren“ in der Meldung fehlt'); else await tap('#octxt2'); await page.waitForTimeout(400); }
+    const dl = dlP && await dlP;
     const sh = await page.evaluate(async () => { let clip = null; try { clip = await navigator.clipboard.readText(); } catch (e) { clip = 'ERR ' + e.message; } return { last: PGS.lastShare, calls: window.__sh, clip, toast: (document.querySelector('#toast') || {}).textContent }; });
     const txt = sh.last && sh.last.text || '';
     if (!(en ? /^Rule check: Main waves follow the rules ✓/ : /^Regelcheck: Hauptwellen regelkonform ✓/).test(txt)) fail('teilen: Kurzfassung beginnt falsch: ' + txt);
@@ -100,7 +104,7 @@ const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .
     if (en && /Welle|Teilwelle|innen|verletzt|wirkt/.test(txt)) fail('teilen: deutsche Wörter in der englischen Kurzfassung: ' + txt);
     if (sh.clip !== txt) fail('teilen: Zwischenablage „' + sh.clip + '“');
     if (touch) { const c = sh.calls[before]; if (!c || !c.files.length || !/^image\/png:\d+/.test(c.files[0]) || c.text !== txt || c.url) fail('teilen: Teilen-Menü bekam nicht Bild + Text ' + JSON.stringify(c)); }
-    else { if (!dl) fail('teilen: Bild nicht gespeichert'); if (!(en ? /text copied/i : /Text kopiert/).test(sh.toast || '')) fail('teilen: Meldung „Text kopiert“ fehlt: ' + sh.toast); }
+    else { if (dl) fail('teilen: PC lädt beim Kopieren herunter'); if (!(en ? /text copied/i : /Text kopiert/).test(sh.toast || '')) fail('teilen: Meldung „Text kopiert“ fehlt: ' + sh.toast); }
     console.log('   ' + D + ' Kurzfassung (' + txt.length + '): ' + txt);
 
     // ---- Vorschau (Galerie-Kachel .zl.zlsm.glzl und Feed .zl): Zählung in drei Größen, als Ganzes verkleinert, Labels im Bild und ohne Überlappung,

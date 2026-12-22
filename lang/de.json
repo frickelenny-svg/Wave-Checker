@@ -2501,5 +2501,11 @@
  "Angemeldet, mit einer Kopie deines Fortschritts": "Angemeldet, mit einer Kopie deines Fortschritts",
  "Gilt nur für diesen Tab. Beiträge, Nachrichten und gespeicherte Charts werden im Testmodus nicht angelegt.": "Gilt nur für diesen Tab. Beiträge, Nachrichten und gespeicherte Charts werden im Testmodus nicht angelegt.",
  "Im Testmodus wird nichts auf dem Server gespeichert.": "Im Testmodus wird nichts auf dem Server gespeichert.",
- "Der Testmodus ist abgelaufen.": "Der Testmodus ist abgelaufen."
+ "Der Testmodus ist abgelaufen.": "Der Testmodus ist abgelaufen.",
+ "Bild kopieren": "Bild kopieren",
+ "Text kopieren": "Text kopieren",
+ "Bild herunterladen": "Bild herunterladen",
+ "Bild kopiert. In X einfügen (Strg+V), dann Text kopieren?": "Bild kopiert. In X einfügen (Strg+V), dann Text kopieren?",
+ "Bild kopieren ist in diesem Browser nicht erlaubt. Das Bild wurde heruntergeladen.": "Bild kopieren ist in diesem Browser nicht erlaubt. Das Bild wurde heruntergeladen.",
+ "Text ließ sich nicht kopieren.": "Text ließ sich nicht kopieren."
 }

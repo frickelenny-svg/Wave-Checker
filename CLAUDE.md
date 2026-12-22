@@ -713,6 +713,8 @@ Gilt für „Chart durchzählen“, „Muster erkennen – Schwer“, Tagesaufga
   `.ocpop`; **Tests tippen erst den Auswahl-Knopf**), „Neues Bild“ nur ungespeichert unter dem Ergebnis. Wischen am Ende des Charts scrollt die Seite weiter
   (`ocPage`, `ocFling`). Test: `node tests/ergebnis-markierung.js` (Gold-Nachbau `tests/faelle/gold-ews.js`); angepasst: `galerie.js`, `meine-prognosen.js`,
   `zaehlung-teilen.js`, `eigener-chart.js`, `subwellen.js`, `ergebnis-kurz.js`.
+- **Teilen am PC (20.12.2026, Lenny):** System-Teilen nur auf Touch-Geräten mit Datei-Teilen (`ocSys`); sonst „Bild kopieren“ (ClipboardItem image/png, Meldung mit
+  „Text kopieren“), „Text kopieren“, „Bild herunterladen“, „In Community teilen“; Bild kopieren nicht erlaubt → Herunterladen mit Hinweis. Details docs/eigener-chart.md.
 
 ## „Eigenen Chart prüfen“ (seit 20.11.2026, Funktionen `ownChart`, `ocCrop`, `progn({img})`)
 Kein Spielmodus: keine Punkte, keine Serie, keine Ränge, kein Tutorial. Ohne KI und ohne Server, Grundlage nur das Regelwerk.

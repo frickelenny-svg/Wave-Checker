@@ -2501,5 +2501,11 @@
  "Angemeldet, mit einer Kopie deines Fortschritts": "Signed in, with a copy of your progress",
  "Gilt nur für diesen Tab. Beiträge, Nachrichten und gespeicherte Charts werden im Testmodus nicht angelegt.": "Applies to this tab only. Posts, messages and saved charts are not created in test mode.",
  "Im Testmodus wird nichts auf dem Server gespeichert.": "Nothing is saved on the server in test mode.",
- "Der Testmodus ist abgelaufen.": "The test mode has expired."
+ "Der Testmodus ist abgelaufen.": "The test mode has expired.",
+ "Bild kopieren": "Copy image",
+ "Text kopieren": "Copy text",
+ "Bild herunterladen": "Download image",
+ "Bild kopiert. In X einfügen (Strg+V), dann Text kopieren?": "Image copied. Paste it into X (Ctrl+V), then copy the text?",
+ "Bild kopieren ist in diesem Browser nicht erlaubt. Das Bild wurde heruntergeladen.": "This browser does not allow copying images. The image was downloaded.",
+ "Text ließ sich nicht kopieren.": "The text could not be copied."
 }

@@ -1169,7 +1169,7 @@ body.ewm-on .tutbtn{display:none!important}
  .hl0:has(#back:not([hidden])) #menu{padding:0}.rkb{padding:2px 8px 2px 3px!important;gap:4px!important}.rkb .rkm0{width:28px!important;height:28px!important}}
 /* Meldung (#toast) über der Leiste unten statt darauf (19.12.2026, Lenny/Test quiz-runden.js: „Neuer Rang: Bronze …“ lag am Handy über „Runde auswerten“
    und verschluckte den Tipp). Tipps gehen durch die Meldung hindurch, wie in der Community. */
-body:has(#view .dock) #toast{bottom:calc(96px + env(safe-area-inset-bottom))}body:has(#view .dock) #toast.show{pointer-events:none}
+body:has(#view .dock) #toast{bottom:calc(96px + env(safe-area-inset-bottom))}body:has(#view .dock) #toast.show{pointer-events:none}body:has(#view .dock) #toast.show:has(.tbtn){pointer-events:auto} /* Meldung mit Knopf (z. B. „Text kopieren“ nach „Bild kopieren“, 20.12.2026) bleibt antippbar */
 /* Eigenen Chart prüfen: kurzes Ergebnis (20.12.2026, Lenny). Zusammenfassung, nummerierte Befunde in eigener Farbe (Regelverstoß Rot, Warnsignal Orange/Gelb;
    Farbe kommt aus OCFB/OCFW in js/modi/prognose.js), dieselbe Nummer im Chart, Faustregeln eingeklappt, Grenzlinien dünn und je Wellengröße */
 .ocsum{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:0 0 8px;font-weight:700;font-size:1.05rem}.ocsum.y .ocsm{color:var(--ok)}.ocsum.n .ocsm{color:var(--bad)}.ocsum.n>span:nth-child(2){color:var(--bad)}.ocsw{color:var(--warn-text)}

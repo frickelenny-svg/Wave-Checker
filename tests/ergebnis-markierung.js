@@ -31,9 +31,10 @@ const MKL = String.raw`(W)=>{const all=[W[0][0]];W.forEach(w=>all.push(...w.slic
   const browser = await chromium.launch(process.env.PWCH ? { channel: process.env.PWCH, headless: true } : { headless: true }); let bad = 0, n = 0;
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   for (const [name, opt] of DEV.filter(d => !process.env.NUR || d[0] === process.env.NUR)) {
-    const ctx = await browser.newContext({ ...opt, acceptDownloads: true }), page = await ctx.newPage(), errs = [], touch = !!opt.hasTouch;
+    const ctx = await browser.newContext({ ...opt, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }), page = await ctx.newPage(), errs = [], touch = !!opt.hasTouch;
     const fail = m => { bad++; console.log('  FEHLER ' + name + ': ' + m); }, ok = (c, m) => { n++; if (!c) fail(m); };
     page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    /* Handy: System-Teilen mit Dateien wie auf einem echten Telefon; PC: keins (20.12.2026) */ await ctx.addInitScript(mob => { window.__sh = []; if (mob) { navigator.canShare = d => !!(d && d.files && d.files.length); navigator.share = d => { window.__sh.push({ files: (d.files || []).map(f => f.type), text: d.text }); return Promise.resolve(); }; } else { try { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }); } catch (_) {} } }, touch);
     await ctx.addInitScript(() => { const s = XMLSerializer.prototype.serializeToString; XMLSerializer.prototype.serializeToString = function (x) { const r = s.call(this, x); window.__xml = r; return r; }; });
     const cdp = touch ? await ctx.newCDPSession(page) : null;
     await page.goto('http://localhost:' + PORT + '/'); await page.evaluate(() => { localStorage.setItem('waveChecker.guide', '1'); sessionStorage.setItem('waveChecker.intro', '1'); localStorage.setItem('waveChecker.pgTools', '1'); }); await page.reload();
@@ -113,10 +114,20 @@ const MKL = String.raw`(W)=>{const all=[W[0][0]];W.forEach(w=>all.push(...w.slic
     ok(mn.open && mn.items.join() === 'ocgal,ocsave,ocfc' && mn.ex === 'true', 'leiste: Auswahl „Speichern“ ' + JSON.stringify(mn));
     const vis = await page.evaluate(() => { const b = document.querySelector('#ocfc').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight && b.right <= innerWidth && b.left >= 0; }); ok(vis, 'leiste: Auswahl nicht ganz im Bild');
     await page.keyboard.press('Escape'); await page.waitForTimeout(150); ok(await page.evaluate(() => document.querySelector('#ocsvmp').hidden), 'leiste: Esc schließt nicht');
-    await tap('#ocshm'); mn = await page.evaluate(() => [...document.querySelectorAll('#ocshmp:not([hidden]) button')].map(b => b.id)); ok(mn.join() === 'ocshare,occm', 'leiste: Auswahl „Teilen“ ' + mn);
+    await tap('#ocshm'); mn = await page.evaluate(() => [...document.querySelectorAll('#ocshmp:not([hidden]) button')].map(b => b.id)); ok(mn.join() === (touch ? 'ocshare,occm' : 'ocimg,octxt,ocdl,occm'), 'leiste: Auswahl „Teilen“ ' + mn);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'leiste-' + name + '.png') });
     if (touch) await page.touchscreen.tap(20, 300); else await page.mouse.click(20, 300); await page.waitForTimeout(200);
     ok(await page.evaluate(() => document.querySelector('#ocshmp').hidden), 'leiste: Tipp daneben schließt nicht');
+    if (!touch) { // PC (20.12.2026): Text kopieren, Bild herunterladen, Bild kopieren nicht erlaubt → herunterladen mit Hinweis
+      await tap('#ocshm'); await tap('#octxt'); await page.waitForTimeout(400);
+      const tc = await page.evaluate(async () => ({ clip: await navigator.clipboard.readText(), txt: PGS.res.share(), toast: document.querySelector('#toast').textContent }));
+      ok(tc.clip === tc.txt && /Text kopiert/.test(tc.toast), 'teilen: „Text kopieren“ ' + JSON.stringify(tc));
+      let dl = page.waitForEvent('download', { timeout: 8000 }).catch(() => null); await tap('#ocshm'); await tap('#ocdl'); ok(!!(await dl), 'teilen: „Bild herunterladen“ lädt nichts');
+      await page.evaluate(() => { navigator.clipboard.write = () => Promise.reject(new DOMException('nein', 'NotAllowedError')); });
+      dl = page.waitForEvent('download', { timeout: 8000 }).catch(() => null); await tap('#ocshm'); await tap('#ocimg'); const d2 = await dl; await page.waitForTimeout(300);
+      const fb = await page.evaluate(() => ({ toast: document.querySelector('#toast').textContent, via: PGS.lastShare.via }));
+      ok(!!d2 && fb.via === 'save' && /nicht erlaubt.*heruntergeladen/.test(fb.toast), 'teilen: Rückfall beim Bild kopieren ' + JSON.stringify(fb));
+    } else { await tap('#ocshm'); await tap('#ocshare'); await page.waitForTimeout(1200); const c = await page.evaluate(() => window.__sh.slice(-1)[0]); ok(c && c.files[0] === 'image/png' && c.text, 'teilen: Handy-Teilen-Menü bekam nicht Bild + Text ' + JSON.stringify(c)); }
     // gespeicherter Chart: kein „Neues Bild“
     await page.evaluate(() => { PGS.img.gal = { id: 'x', title: 'Test', counter: null }; document.querySelector('#ocedit').click(); }); await page.waitForTimeout(200); await check();
     ok(!(await page.$('#ocnew:not([hidden])')), 'leiste: „Neues Bild“ beim gespeicherten Chart');

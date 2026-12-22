@@ -112,6 +112,12 @@ Weitere Filter (26.11.2026): Farbsaum (Kerzenpixel, umgeben von mehr als dreimal
   ist der Knopf direkt „Als Bild speichern“ bzw. „Teilen“. Die Einträge behalten ihre ids (`ocgal`, `ocsave`, `ocfc`, `ocshare`, `occm`) und liegen in
   `.ocpop` (`role=menu`, Knopf `aria-expanded`), schließen mit Esc, Tipp daneben bzw. Auswahl, bleiben im Bild (`translateX`). „Neues Bild“ (`#ocnew`) steht unter
   dem Ergebnis und nur bei einem noch nicht gespeicherten Chart (kein `IMG.gal`; nach dem Speichern in `glSave` ausgeblendet).
+- **Teilen am PC (20.12.2026, Lenny: Windows/Chrome öffnete das Windows-Teilen-Fenster, das nur den Text übernahm, dessen Kopier-Symbol die Zwischenablage leerte):**
+  System-Teilen (`ocShare`, Bild + Kurzfassung) nur, wenn `ocSys()`: grober Zeiger (Touch) und `navigator.canShare` mit Dateien. Sonst hat „Teilen ▾“ die Einträge
+  „Bild kopieren“ (`#ocimg`, `ocImgCopy`: `navigator.clipboard.write([new ClipboardItem({'image/png': ocPng()})])`, das PNG als Promise, damit write() noch im
+  Klick läuft; Meldung „Bild kopiert. In X einfügen (Strg+V), dann Text kopieren?“ mit Knopf `#octxt2`, 12 s sichtbar), „Text kopieren“ (`#octxt`, `ocTxtCopy`),
+  „Bild herunterladen“ (`#ocdl` = `ocSave`), „In Community teilen“. Lehnt der Browser das Bild ab: herunterladen mit Hinweis (`PGS.lastShare.via` = 'save').
+  Tests: `tests/ergebnis-kurz.js` (Bild in der Zwischenablage, dann Text), `tests/ergebnis-markierung.js` (Einträge, Text, Herunterladen, Rückfall, Handy-Teilen).
 - **Wischen (`ocPage`, `ocFling`):** Ein Finger verschiebt das Bild in alle Richtungen (`touch-action:none`); was `imClamp` senkrecht nicht mehr zulässt, scrollt
   in derselben Bewegung die Seite (`scrollBy`), beim Loslassen mit Schwung (Geschwindigkeit der letzten 100 ms, Abklingen 0,995 je ms, nicht bei reduzierter
   Bewegung). Nicht hineingezoomt scrollt senkrechtes Wischen also sofort die Seite. Waagerecht bleibt Zeitachse, Maus unverändert.
