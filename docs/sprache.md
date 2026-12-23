@@ -41,6 +41,7 @@ Glossar: [glossar-de-en.md](glossar-de-en.md). Prüfliste mit 20 Regelsätzen De
 - **Inhalte von Nutzern** (Titel, Texte, Kommentare, Privatnachrichten, Chart-Titel, Notizen): Klassen in `SPR_USER`. **Neue Stelle mit
   Nutzertext → Klasse dort ergänzen**, sonst würde z. B. ein Beitrag mit dem Titel „Neu“ zu „New“.
 - `TEXTAREA`, `SCRIPT`, `STYLE`, editierbare Elemente.
+- Die KI-Fassung des Regelwerks bleibt Deutsch.
 
 ## Sprachwahl
 
@@ -66,6 +67,9 @@ Glossar: [glossar-de-en.md](glossar-de-en.md). Prüfliste mit 20 Regelsätzen De
 3. `node tests/sprache.js` meldet jeden noch deutschen sichtbaren Text (Umlaute, „„“ oder typische deutsche Wörter, `SPR_DE`) und jeden
    Text, für den kein Eintrag gefunden wurde (`SPR_MISS`, im Browser abrufbar).
 4. Musternamen und Begriffe nach dem Glossar.
+5. **Von der App erzeugte Texte nie als fertigen Satz speichern**, sondern als Ereignis mit Werten (siehe Etappe 3); der Leser baut den Satz.
+6. **Neue Stelle mit Nutzertext und Übersetzen:** Text über `trEl`, danach `trBtn`; neuer Typ auch in `tr_source`.
+Anlass für `satz()` (Lenny): „setzt die Zählung ③–④ fort“ blieb auf Englisch deutsch.
 
 ## „Fehler finden“ Schwer
 
@@ -115,3 +119,8 @@ neben den deutschen in denselben Gruppen (rund 1.400). Neue Formulierungen dort 
   von `message()` mit Zahlenformat, Prognose als Ereignis, Umwandlung alter Nachrichten, Sprache beim Absenden), `node tests/uebersetzen-db.js` (ohne Browser,
   rund 2 s), `node tests/uebersetzen.js` (Playwright, Handy 390/PC, rund 20 s), `node tests/sprache-teilen.js` (Playwright, Handy 390/PC je Deutsch/Englisch,
   rund 17 s: Kopf und Vorschau, Teilen-Texte, Formate im Prognose-Kasten, Feedback mit `sprache`, Rechtliches mit Hinweis, Anmelde-Fehler).
+
+- Wann: nach neuen Texten bzw. Begriffen `sprache.js`, `lerninhalte-en.js`, `fehler-text-en.js`; nach Textänderungen in „Eigenen Chart prüfen“ oder „Wie geht es weiter?“ Schwer `sprache-saetze.js`; vor jedem Commit `sprache-schluessel.js`.
+
+- `node tests/sprache-schluessel.js` (ohne Browser, unter 1 s) prüft, dass kein Schlüssel nur in einer Sprache existiert: lang/, Tutorials, Quiz, Sprungziele, `einfach`/`anders` in
+  `fehler-schluesselwoerter.json`, Platzhalter `{0}`. Läuft bei jedem Testlauf mit (`tests/typ.js`, `tests/community/pg.js` melden Befunde als Warnung).

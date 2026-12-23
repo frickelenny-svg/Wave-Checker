@@ -27,7 +27,11 @@ Unterhalb der App gebaut, damit künftige Funktionen ohne Zutun dabei sind:
 - Neue Edge Function, die im Test laufen soll: in `TMFN` eintragen (`true`, Prüfung des Aufrufs oder `'guest'`), sonst ist sie gesperrt. **Nie `true`, wenn sie etwas speichert oder zählt.**
 - Neue Vollbild-Ansicht (`position:fixed`, oben 0): in `css/app.css` bei „Admin-Testmodus“ um `var(--tmh)` nach unten rücken.
 - Keine anderen Browser-Speicher (IndexedDB, Cookies, Cache) verwenden: die kennt der Testmodus nicht.
+- Kein Schritt in der Einführung (nur Admin), Datenschutzerklärung unverändert (keine Daten von Nutzern).
+- Datenbank (`schema.sql`): Tabellen `test_sessions`, `test_guests`, Funktionen `test_start`, `test_rpc`, `test_guest`, `test_end`.
 
 ## Test
 `node tests/testmodus.js` (rund 2,5 min; `TEIL=1` nur Datenbank, rund 2 s; `NUR=Handy|PC`, `SHOTS=Ordner`): zweimal „neuer Besucher“, einmal „mit meinem Konto“ auf Handy und PC,
 Vergleich der ganzen Datenbank und des echten Speichers vorher/nachher, Gast sieht den Knopf nicht und kann den Test nicht erzwingen, Balken auf allen Bildschirmen.
+
+Nach Änderungen an Statistik, Anmeldung oder `js/testmodus.js` laufen lassen.

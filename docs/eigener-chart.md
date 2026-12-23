@@ -1,6 +1,6 @@
 # „Eigenen Chart prüfen“ – Übergabe (Stand 26.11.2026)
 
-Kurzfassung für einen neuen Chat. Details zu Regeln und Schwellen stehen in CLAUDE.md (Abschnitt „Eigenen Chart prüfen“), Gestaltung in DESIGN.md.
+Kurzfassung für einen neuen Chat. Genaue Regeln, Schwellen und Messwerte: [eigener-chart-details.md](eigener-chart-details.md), Gestaltung in DESIGN.md.
 
 ## Aufbau und Ablauf
 
@@ -87,6 +87,10 @@ Weitere Filter (26.11.2026): Farbsaum (Kerzenpixel, umgeben von mehr als dreimal
 - **Vorschauen (`zlFill`):** Bezugsbreite `min(720, 2,2 × Breite)`, als Ganzes verkleinert; Grenzlinien ohne Text (Tooltip), nur die größte Wellengröße.
   Galerie-Titel (`glTitle`): Muster der größten Zählung (`rows[0].m`, sonst Zählweise der größten Zählung).
 - Test: `node tests/ergebnis-kurz.js` (Handy 390/PC × Deutsch/Englisch, rund 70 s).
+- Anlass: das Ergebnis war zu lang (z. B. Gold mit Double Zigzag: 7 Zeilen „verletzt keine harte Regel“, 10 Faustregeln, lange Linientexte). Jetzt oben die Zusammenfassung
+  („✓ Keine Regel verletzt · 2 Warnsignale“), darunter nur Regelverstöße und Warnsignale; Faustregeln, geprüfte Muster und „Nicht prüfbar ohne Welle …“ eingeklappt.
+- **Neue Regel mit Hilfsgrößen statt `u[i]`: Feld `ix` mit den gelesenen Punkten ergänzen** (sonst stimmen Teil-Zählungen nicht).
+- Damals angepasste Tests: `tests/subwellen.js`, `tests/unterteilung-muster.js`, `tests/unterteilung-richtung.js`.
 
 ## Markierungen, unsichere Subwellen-Erkennung, Leiste, Wischen (seit 20.12.2026, Lenny)
 
@@ -122,6 +126,7 @@ Weitere Filter (26.11.2026): Farbsaum (Kerzenpixel, umgeben von mehr als dreimal
   in derselben Bewegung die Seite (`scrollBy`), beim Loslassen mit Schwung (Geschwindigkeit der letzten 100 ms, Abklingen 0,995 je ms, nicht bei reduzierter
   Bewegung). Nicht hineingezoomt scrollt senkrechtes Wischen also sofort die Seite. Waagerecht bleibt Zeitachse, Maus unverändert.
 - Test: `node tests/ergebnis-markierung.js` (Handy 390/PC, rund 50 s; `SHOTS=Ordner`).
+- **Tests tippen erst den Auswahl-Knopf** („Speichern ▾“ bzw. „Teilen ▾“), dann den Eintrag. Damals angepasst: `galerie.js`, `meine-prognosen.js`, `zaehlung-teilen.js`, `eigener-chart.js`, `subwellen.js`, `ergebnis-kurz.js`.
 
 ## Prüfung von Unterteilungen (Stand 26.11.2026)
 
@@ -130,7 +135,7 @@ Weitere Filter (26.11.2026): Farbsaum (Kerzenpixel, umgeben von mehr als dreimal
 - **Meldungen:** Teilwellen mit Ebene (`subRule`: „Teilwelle (b) in Welle B überschreitet den Start von Teilwelle (a)“), Liste „Geprüft: als Zigzag nicht (…); als Regular Flat nicht (…)“ (Feld `tried`; bei nur einem Muster mit Regelbruch ohne Liste).
 - Korrekturwellen finden fast immer ein erlaubtes Muster (oft Double Zigzag), Warnsignale dort sind selten; das ist nach dem Regelwerk richtig.
 
-## Wellengrößen und Farben (sechs Größen seit 26.11.2026 abends, DESIGN.md, CLAUDE.md „Schwer: sechs Wellengrößen“)
+## Wellengrößen und Farben (sechs Größen seit 26.11.2026 abends, DESIGN.md, [wie-geht-es-weiter.md](wie-geht-es-weiter.md) „Schwer: sechs Wellengrößen“)
 
 Sechs Größen (vollständige Elliott-Schreibweise): ① Ⓐ (Kreis `#1E5EFF`, weiß), (1) (A) `#4A7DFF`, 1 A `#6F96FF`, ⓘ ⓐ (Kreis `#93B0FF`, neu), (i) (a) `#B5C9FF`, i a `#D4E1FF` (Schrift ab Größe 2 `#0B1B3A`). Klassen `.wlv1–6`, `.wt1–6`, `.wpt1–6`, Legende `details.pglg` (`.wlg1–6`, am Handy eingeklappt). Die Größe folgt aus der Verschachtelung, nicht aus der Reihenfolge (`frRelevel`); von Hand „Größer“/„Kleiner“ über die schwebende Leiste am gewählten Label (`frSelBar`, mit Löschen). Prüfung (harte Regeln, `ocSub`) läuft auf allen Größen, Teilwellen werden mit der Schreibweise der nächsten Größe genannt (`subRule`, höchstens Größe 6). Fehler bleiben rot ohne Farbfeld.
 - Discord-Video 26.11.2026 abends: Eine laufende Zählung der feinsten Größe ließ sich mit iv und v rechts außerhalb der hervorgehobenen Welle nicht
@@ -239,6 +244,12 @@ In der Karte und im Vollbild steckt keine Daten-Adresse. Was beim Absturz in X e
 **Aufbau** (`js/ui/bild-teilen.js`): `tbJob(load)` lädt Bild, Zählung und Verlauf und ruft `prognStill({img, count, still:true}, 'schwer')` auf: eine unsichtbare Fläche in Seitenbreite, bei gespeichertem Prüfergebnis dieselbe Prüfung (`imgVerify`), dann `ocPng` und `ocShareText`. Regeln und Sprache sind die aktuellen. `tbFit` begrenzt auf 2400 px und 3 MB, nie kleiner als am Bildschirm. Verlangt der Browser am Handy einen frischen Tipp, erscheint „Das Bild ist fertig.“ · „Teilen“.
 
 Test: `node tests/bild-kopieren.js` (Handy/PC, rund 25 s).
+
+**Oberfläche:** Teilen-Blatt in „Meine Charts“ („Als Bild“: PC Bild kopieren · Text kopieren · Bild herunterladen, Handy Bild teilen · Bild herunterladen), Chat-Karte (`.dmimgb`) und Vollbild
+(`.zlvimg`, auch bei Beiträgen). Geprüft wird nur, wenn `count.res` gespeichert ist; ungeprüft steht nur „Elliott-Wellen-Zählung, noch nicht geprüft“. Kein schema.sql, keine Function nötig.
+
+**Regel:** `prognStill` läuft außerhalb der Seite, ohne Lernstand, Statistik und Pfad. **Neuer Nebeneffekt in `progn` bzw. `imgVerify` (Zählen, Speichern, globale Listener) → bei `ST` auslassen.**
+Aufbau des Tests: `tests/community/charts.js`.
 
 ## Bekannte offene Probleme
 

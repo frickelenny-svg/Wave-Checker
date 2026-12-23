@@ -352,10 +352,28 @@ Angezeigt: **0 1 1 2 3** `[ ]` `[ ]` `[ ]` `[ ]` …  (vier Eingabefelder mit Zi
 
 ## Rechenfragen (schon live)
 
-Erzeugt in `js/modi/quiz.js` (`qCalc`), je Runde in „Grundbegriffe & Fibonacci“ zwei, in „Gemischt“ eine. Sechs Vorlagen, je aufwärts und abwärts:
+Erzeugt in `js/modi/quiz.js` (`qCalc`), höchstens eine je 5er-Runde (seit 19.12.2026 abends, siehe „Technik“ unten). Sechs Vorlagen, je aufwärts und abwärts:
 
 - **Retracement** (`ret`): „Welle 1 läuft von 120 auf 220. Bei welchem Kurs liegt das 61,8-%-Retracement von Welle 1?“ Niveaus aus FIB-2 (23,6 bis 88,7 %). Rechnung: Ende − Anteil (abwärts: +).
 - **Welle 3** (`ext3`): Expansion über Start und Ende von Welle 1 und das Ende von Welle 2 (wie W3-4), Niveaus 100, 123,6, 138,2, 161,8, 261,8 % (FIB-5).
 - **Welle C** (`extc`): Länge von Welle A, gemessen ab dem Ende von Welle B, Niveaus 61,8 bis 261,8 % (FIB-5, WC-1/WC-2).
 
 Falsche Antworten bilden typische Fehler ab: falsche Richtung (Anteil in die falsche Richtung abgetragen), falscher Bezugspunkt (ab dem Start bzw. ab dem Ende der falschen Welle), sonst ein Nachbar-Niveau. Längen 50, 100 oder 200 Punkte, Start auf Zehnerzahlen.
+
+## Technik: Fragenpool, Rechenfragen, Reihenfolge (seit 19.12.2026, Lenny)
+- Neue feste Fragen (gb-13 … gb-49; am 19.12.2026 abends hat Lenny 10 gestrichen und die übrigen 27 freigegeben, die Kategorie hat 36 feste Fragen).
+  Künftige neue Fragen stehen in `quiz/fragen.json` und `quiz/fragen.en.json` mit `"freigegeben": false` und sind erst nach Lennys Freigabe live
+  (`qReady` filtert sie heraus; Freigabe = Feld entfernen oder `true`). Prüfliste mit Frage, Antworten, richtiger Antwort und Stelle im Regelwerk:
+  [docs/quiz-grundbegriffe-neu.md](quiz-grundbegriffe-neu.md). Nur Inhalte aus dem Regelwerk, Stufen Regel/Warnsignal/Faustregel wie dort.
+- Fragetyp `folge` (seit 19.12.2026, Lenny: „selbst schreiben statt ja/nein“): Felder `vorgabe` (angezeigte Zahlen) und `loesung` (einzutippen), `antworten` = [Lösung als Text
+  „5, 8, 13, 21“], `richtig` 0; Eingabefelder `.qin` ohne Neuaufbau beim Tippen, Ergebnis je Feld ✓/✗. Erste Frage: `gb-20` (Fibonacci-Folge). Test: `node tests/quiz-folge.js`
+  (Playwright, Handy 390/PC × Deutsch/Englisch, echtes Tippen, rund 10 s).
+- Rechenfragen (sofort live, `qCalc`): ID `calc:<Vorlage>:<Seed>`, deterministisch (Spielstand, `?chart=`, Wiederholung). Vorlagen `QCALC`: Retracement
+  (`QRET`), Welle 3 aus Welle 1 (`QEXT3`), Welle C aus Welle A (`QEXTC`), je aufwärts und abwärts, runde Zahlen. Falsche Antworten aus typischen Fehlern:
+  falsche Richtung, falscher Bezugspunkt, Nachbar-Stufe. Texte als `t('… {0} …')` in lang/de.json und lang/en.json.
+- Reihenfolge (`qPick`, gespeichert in `.quiz` als Zähler `qn` und `last` je Frage, keine Listen wegen `_jmax`): zuerst die am längsten nicht gestellten
+  Fragen, also keine Wiederholung, bevor alle anderen dran waren; falsch beantwortete kommen nach `QGAP` (5) Fragen bevorzugt wieder (höchstens 2 je Runde).
+  Grundbegriffe und Gemischt: höchstens eine Rechenfrage je 5er-Runde, mit Wahrscheinlichkeit `QCALCP` (0,5) eine, sonst 5 feste (seit 19.12.2026 abends, Lenny; vorher Grundbegriffe 3 + 2). Rechenfragen zählen je Vorlage (`qKey`).
+- Meldung `#toast` steht in Bildschirmen mit Leiste unten über der Leiste und lässt Tipps durch (vorher schluckte die Rang-Meldung den Tipp auf „Runde auswerten“).
+- Test: `node tests/quiz-runden.js` (Playwright, Handy 390/PC × Deutsch/Englisch, drei Runden ohne Wiederholung, falsche kommen wieder, Rechenfragen in beiden
+  Richtungen nachgerechnet, nicht freigegebene nie, rund 8 min).

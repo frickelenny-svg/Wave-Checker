@@ -3,8 +3,9 @@
 Neu am 30.11.2026 (Lenny). Vorlage: klickbarer Prototyp „Community · Prototyp“ auf dem Design-Canvas
 (https://claude.ai/artifact/MGFUNmmWnvDRy3bbXS6iFe, `project/Community.dc.html`). Gestaltung: DESIGN.md, Abschnitt „Community“.
 
-**Versteckt bis zum Start:** nur über `https://elliott-wellen-checker.vercel.app/?community=1` erreichbar (`CM_ON`), keine Insel im Hauptmenü,
-keine Station am Handy-Pfad. Freischalten siehe ganz unten.
+**Freigeschaltet seit 30.11.2026** (siehe „Freigeschaltet“ unten). Schalter `APP_CFG.community` in `js/konfig.js` (`CM_ON`; false = Insel, Reiter, Teilen-Knopf und Link
+„Community-Regeln“ wieder weg). Insel unten rechts am PC/iPad, Reiter „Community“ in der Tab-Leiste am Handy, Schritt in der Einführung, `pathMark('community')`. `?community=1` öffnet sie
+direkt (`CM_DIRECT`, Ziel des Anmelde-Links aus der E-Mail). Kein Tutorial „So geht's“. Backend Supabase (Frankfurt), Publishable Key in `CM_CFG`; ein Secret Key steht nirgends im Code.
 
 ## Aufbau
 | Teil | Datei |
@@ -27,6 +28,8 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
 - **Alles Schreiben läuft über Datenbank-Funktionen** (`post_create`, `comment_create`, `post_delete`, `comment_delete`, `report_create`,
   `profile_set_name`, `sync_level`, `uprank`, `admin_*`). RLS ist auf jeder Tabelle an, es gibt nur Lese-Regeln; direkte Schreibzugriffe über
   die API sind für alle verboten. Gelesen wird über `channel_list`, `post_list`, `post_get`, `community_me` (Hidden-Regeln gelten auch dort).
+- **Neue Regeln gehören in `supabase/schema.sql`, nicht nur in den Browser.** Die Datei ist mehrfach ausführbar; Änderungen muss Lenny erneut im SQL Editor ausführen, geänderte Edge Functions neu deployen.
+- **Funktionen, die `_me`/`_acct`/`_profile` aufrufen, nie `stable`** (Grund: „Private Prognosen“, Fehlersuche).
 - Fehler kommen als Code aus `raise exception` (`limit_post`, `need_rank`, `no_links` …) und werden in `cmErrText` zu Sätzen.
 - Im Browser nur der öffentliche Publishable Key, geschützt durch RLS. Edge Functions (eigene Secrets): `gast-schreiben` (Turnstile), `dateien-aufraeumen`, `push-senden` (seit 02.12.2026, Push-Mitteilungen), `prognosen` (seit 05.12.2026, Kursquellen und Auswertung, Secret `TWELVEDATA_KEY`).
 
@@ -38,6 +41,12 @@ keine Station am Handy-Pfad. Freischalten siehe ganz unten.
 | Gold+ | # Aktien, # Crypto, # Rohstoffe | alle | nur Konten mit Rang Gold oder höher (`channels.min_rank` = 3) |
 
 Beiträge: Titel, Text und entweder ein Bild oder eine geteilte Zählung oder nur Text. Kommentare darunter.
+- Beitrag verfassen (seit 01.12.2026, Lenny, Vorbild X/Discord; Gestaltung DESIGN.md): `cmCreateHtml` ist eine eigene Ansicht `.cmcw` ohne Kopfzeile
+  (CSS `main:has(.cmcw) header`) und ohne Tab-Leiste (`tabSync`). Art des Beitrags folgt aus dem Anhang (`CMS.form.kind` 'text'/'image'/'count'),
+  Chat-Auswahl `CMS.chpick`, Abbrechen mit Eingaben über das Blatt `discard` (`cmCancel`, `cmDirty`, `cmDiscard`), Handy folgt dem `visualViewport`
+  (`cmVV`). Eingaben landen sofort in `CMS.form` (oninput). Test nur dieses Teils: `TEIL=verfassen node tests/community.js` (rund 50 s):
+  Leiste, Posten erst mit Titel, Chat vorgewählt und wechseln (Gold+ gesperrt), Text-, Bild- und Zählungsbeitrag, Anhang entfernen,
+  Abbrechen mit/ohne Rückfrage, Handy/iPad mit halbem sichtbarem Bereich (Tastatur), Layout Handy/PC, Kontrast hell/dunkel.
 
 ## Geteilte Zählungen live (seit 03.12.2026, Lenny)
 - Eine Zählung wird als **Bild ohne Labels** (`ocRaw`, das zugeschnittene Original) plus **Daten** (`ocData`: Punkte [id, Zählung, Größe, Label, Zeit, Preis],
@@ -49,6 +58,8 @@ Beiträge: Titel, Text und entweder ein Bild oder eine geteilte Zählung oder nu
   ganzes Bild, Seitenverhältnis bleibt. Antippen öffnet das Vollbild `.zlv` (✕/Esc; kein Bearbeiten). Stand 04.12.2026 siehe nächster Abschnitt.
 - Prüfergebnis als Karte `cmCheckCard`: „✓ Zählung regelkonform“ / „Subwellen prüfen“ / „✗ Regelverstoß“, darunter je Zählung eine Zeile
   (`.cmrows`), ohne den Satz doppelt. Alte Beiträge (flaches Bild) werden ganz gezeigt (`object-fit:contain`).
+- Testzugriff auf die Daten `PGS.data()`; die Zeilen `IMG.res.rows` kommen aus `imgVerify`. Stapel der Labels: [chart-bedienung.md](chart-bedienung.md), „Stapelregel“.
+- Dafür muss schema.sql gelaufen sein (`posts.count_data`, `post_count_set`), die Edge Function bleibt unverändert; ohne das wird ein flaches Bild geteilt.
 
 ## Geteilte Charts besser lesbar (seit 04.12.2026, Lenny, Video: fremde Zeichnungen im Bild überdeckten die Zählung)
 Gilt für Feed, Beitrag, Chat-Karte und Vollbild (alles `zlSvg`/`zlOpen` in `js/chart/zaehlung.js`).
@@ -118,6 +129,12 @@ dem Server noch nicht eingerichtet“ beim Speichern, Beiträge werden wie bishe
   Löschen (eigene, Admin mit Protokoll) und Melden wie Kommentare (`target_type` `counter`, ab 3 Meldungen ausgeblendet, Moderation zeigt „Gegenzählung“).
 - Konto löschen entfernt auch die Bilder im Bucket `charts` (Browser) und die Zeilen (`on delete cascade`).
 - Tests: `node tests/galerie-db.js` (ohne Browser, rund 2 s) und `node tests/galerie.js` (Playwright, zwei Konten, Handy/iPad/PC, rund 100 s).
+- Sichtbarer seit 07.12.2026 (Lenny fand die Knöpfe nicht): nur an Beiträgen mit geteilter Zählung aus „Eigenen Chart prüfen“ (nicht an reinen Bildern, nicht am
+  eigenen Beitrag). Im Beitrag Kasten `.glmbox` „Siehst du es anders?“ mit „Gegenzählung posten“ (auch für Gäste, `glMine` bittet um Anmeldung) und „Eigene
+  Zählung erstellen“; im Feed Hinweis `.cmgz` „Gegenzählung möglich“.
+- Datenschutzerklärung: Absatz „Chart-Galerie“ (Text 1:1 von Lenny) im Abschnitt Community, Abschnitt „Eigenen Chart prüfen“ um die Ausnahme ergänzt,
+  `RECHT_STAND` 4. Dezember 2026.
+- Nach Änderungen an `js/community/`, `schema.sql`, `ocData` oder der Galerie `tests/galerie-db.js` und `tests/galerie.js` zusammen mit `tests/freunde.js`, `tests/zaehlung-teilen.js` und `tests/community.js` laufen lassen.
 
 ## Fortschritt im Konto (seit 03.12.2026, Lenny)
 - Angemeldet (nur Konten) werden `waveChecker.progress`, `.ranks`, `.daily`, `.rankNew` und `.quiz` (ohne Wiederholungsliste) in der Tabelle `progress`
@@ -127,6 +144,9 @@ dem Server noch nicht eingerichtet“ beim Speichern, Beiträge werden wie bishe
   verschiedenem `date` das neuere, sonst Schlüssel für Schlüssel. Modi: `pull` (Start der App), `save` (gebündelt 1,5 s nach jedem Speichern; Serie vom
   Gerät, sie darf enden), `merge` (erste Anmeldung auf diesem Gerät, `waveChecker.progSync`; Hinweis „Dein Fortschritt wurde zusammengeführt.“),
   `reset` („Fortschritt zurücksetzen“). Zwei Geräte gleichzeitig: jeder Wert behält den höheren Stand, nichts geht verloren. Nie im Tutorial.
+- Abgeglichene Schlüssel: `FSKEYS` (`js/community/fortschritt.js`, auch `lang` und `einstieg`). Die Speicherfunktionen in `js/speicher.js`/`quiz.js` rufen `fsSoon`. **In FSKEYS-Werten keine Listen, die schrumpfen
+  sollen** (`_jmax` nimmt die längere), und `fsRun` führt die Antwort mit inzwischen Geändertem zusammen (`fsMax`); Vorgeschichte: [raenge.md](raenge.md), „Neue Ränge“.
+- Datenschutzerklärung Abschnitt 4 und Community ergänzt, `RECHT_STAND` damals 3. Dezember 2026. Ohne schema.sql (`progress`, `_jmax`, `progress_save`): Fortschritt nur lokal.
 
 ## Gäste
 - Nur Spitzname (gemerkt in `localStorage` `waveChecker.commNick`), keine Anmeldung.
@@ -143,7 +163,7 @@ dem Server noch nicht eingerichtet“ beim Speichern, Beiträge werden wie bishe
 
 ## Konten und Ränge
 - Anmeldung per E-Mail-Link ohne Passwort (`signInWithOtp`, Rückweg `?community=1`), seit 15.12.2026 zusätzlich per 6-stelligem Code aus derselben Mail
-  (`verifyOtp` mit `type: 'email'`, auf jedem Gerät; Vorlagen mit `{{ .Token }}` in [email-vorlagen.md](email-vorlagen.md), Ablauf in CLAUDE.md „Anmeldung per 6-stelligem Code“). Google-Login später: Provider im Dashboard einschalten,
+  (`verifyOtp` mit `type: 'email'`, auf jedem Gerät; Vorlagen mit `{{ .Token }}` in [email-vorlagen.md](email-vorlagen.md), Ablauf unten, „Anmeldung per 6-stelligem Code“). Google-Login später: Provider im Dashboard einschalten,
   Knopf im Anmelde-Blatt ergänzen (`signInWithOAuth`).
 - Beim ersten Mal wählt man einen Namen (eindeutig unter Konten, 2–24 Zeichen). Gäste tragen ein Abzeichen „Gast“, damit niemand sich als Mitglied ausgibt.
 - Rang nach Level der App: Bronze ab 5, Silber ab 20, Gold ab 35, Platin ab 55 (`rank_of_level`, `cmRankOf`). Beim Öffnen der Community wird das
@@ -151,6 +171,19 @@ dem Server noch nicht eingerichtet“ beim Speichern, Beiträge werden wie bishe
   hilft „Rang zurücksetzen“ in der Moderation.
 - Upranken: Ein Konto hebt ein anderes Konto um eine Stufe, höchstens bis zum eigenen Rang (Knopf „↑ Upranken“ beim Namen, nur wenn möglich).
   Protokoll in `uprank_log` (wer, wen, von, nach, wann). Wirksamer Rang = höchstens `rank_cap`, sonst der höhere aus Level und Uprank.
+
+## Anmeldung per 6-stelligem Code (seit 15.12.2026, Lenny)
+**Dafür muss Lenny die Vorlagen „Magic Link“ und „Confirm signup“ in Supabase ersetzen ([docs/email-vorlagen.md](email-vorlagen.md), mit `{{ .Token }}`).** Ohne das: die App
+zeigt das Code-Feld, die Mail enthält aber nur den Link (Anmeldung per Link geht wie bisher).
+- Problem: Der Link meldet nur das Gerät an, auf dem man die Mail öffnet (Schul-Mail nur am iPad, Anmeldung am PC gestartet). Jetzt enthält dieselbe Mail einen Code.
+- Anmelde-Blatt (`cmSheetHtml`, `acct`): „Anmelde-Mail schicken“ → „Wir haben dir eine E-Mail an … geschickt. Tippe auf den Link oder gib hier den 6-stelligen Code ein.“,
+  Feld `#cmotp` (Ziffern-Tastatur, `one-time-code`, Einfügen mit Leerzeichen/Text, bei 6 Ziffern sofort geprüft), „Mit Code anmelden“, „Code erneut senden“ (`#cmotpre`,
+  60 s gesperrt, `cmOtpTick` zählt ohne Neuzeichnen), „E-Mail ändern“ (Adresse bleibt im Feld). Prüfung `cmOtpCheck` = `verifyOtp({email, token, type:'email'})`.
+- Meldungen (`cmOtpErr`): Supabase meldet falsch/abgelaufen/benutzt gleich (`otp_expired`); „abgelaufen“ nach `CM_CFG.otpMin` (60, wie „Email OTP Expiration“),
+  sonst „stimmt nicht … aus der neuesten E-Mail“; nach `CM_CFG.otpMax` (5) falschen je Code gesperrt bis „Code erneut senden“; 429 „Zu viele Versuche in kurzer Zeit“.
+- Danach `cmAfterLogin` (derselbe Weg wie nach dem Link, aus dem Beobachter in `community()`): Profil laden → `cmMeSave` übernimmt Fortschritt, Lernstand, Marathon-Ergebnis
+  (`ewmClaimSoon`), Frage nach dem @Namen.
+- Test: `node tests/anmelde-code.js` (Playwright, Handy 390/PC, Englisch, dazu echtes supabase-js gegen nachgebaute Auth-Antworten, rund 75 s).
 
 ## Moderation
 - Melden mit Grund (Spam oder Werbung, Beleidigend, Falsche Anlageversprechen, Sonstiges mit optionaler Notiz), je Person und Inhalt einmal,
@@ -168,6 +201,9 @@ dem Server noch nicht eingerichtet“ beim Speichern, Beiträge werden wie bishe
   Community entfällt. Das Rang-Symbol zeigt @Name aus `waveChecker.commMe` ({id, handle, next, email}, geschrieben von `cmMeSave` nach jedem
   `cmLoadMe`), die Kopfzeile fragt Supabase dafür nicht. Konto löschen (`cmAcctDelete`): eigene Bilder über die Storage-API, dann `account_delete()`
   (löscht `auth.users`, über `on delete cascade` Profil, Beiträge, Kommentare, Freunde, Privatchats).
+- Oberfläche: Reiter „Meldungen · Wertungen · Gesperrt“ (`CMS.admTab`, `cmBannedHtml`; „Wertungen“ siehe [fehler-finden.md](fehler-finden.md)). Sperren über das Blatt mit Grund (`cmBan` → Blatt `ban` → `cmBanDo`),
+  Entsperren mit `confirm`. Namen sind für den Admin Knöpfe zum Profil-Blatt (`cmWho`). **schema.sql muss dafür gelaufen sein** (`ban_log`, `admin_ban` mit drittem Parameter, `admin_banned`, `admin_user`,
+  `_last_name`, `account_delete`). Rang-Symbol und Konto: [startseite-navigation.md](startseite-navigation.md), „Rang-Symbol = Konto“. Tests: `tests/konto.js`, `tests/community-db.js`.
 
 ## Einrichtung in Supabase (einmalig)
 1. **Schema:** Dashboard → SQL Editor → New query → Inhalt von `supabase/schema.sql` einfügen → Run. Mehrfach ausführbar (für spätere Änderungen erneut).
@@ -279,6 +315,16 @@ Vorlage: `project/Freunde.dc.html` auf dem Design-Canvas (https://claude.ai/arti
   Freundschaften, Blockierungen und alle Chats des Kontos samt Nachrichten; die Dateien räumt derselbe Job am nächsten Tag ab.
 - Keine Ende-zu-Ende-Verschlüsselung (bewusst). Datenschutzerklärung, Abschnitt Community: Absatz „Freunde und Privatnachrichten“ (Stand 1. Dezember 2026).
 
+**Im Code:** Symbol `.cmfrb` in `cmMeBtn`, Zähler `CMS.badge` → `dmFriends`. @Name-Abfrage `dmHandle`, danach zurück zur vorigen Ansicht. Chat `dmChat` als eigene Ansicht `.cmdm` ohne Kopfzeile und Tab-Leiste.
+`dmLive` abonniert `dm_messages` und `friend_requests`; neue Nachrichten werden angehängt (`dmAppend`), nicht neu gezeichnet. Signierte Links `dmSign`. Löschjob über `.github/workflows/supabase-ping.yml`.
+- Fehlersuche (02.12.2026, Lenny: „@Fricke_Jr“ speichern meldete nur „Das hat nicht geklappt“): Ursache war, dass `schema.sql` mit dem Abschnitt
+  „Freunde und Privatchats“ in Supabase noch nicht ausgeführt war (`handle_check`/`handle_set` und `profiles.handle` fehlten, PGRST202). Seitdem schreibt
+  `cmRpc` jeden Fehler als `console.warn('[Community] <Funktion>:', Code, Text)` in die Konsole (warn, weil Regel-Fehler wie Limits erwartet sind und
+  die Tests Konsolen-Fehler zählen); `cmMissing` erkennt fehlende Funktionen/Spalten → „Diese Funktion ist auf dem Server noch nicht eingerichtet“.
+  @Name-Bildschirm: „✕ Name schon vergeben“, „✕ Ungültige Zeichen …“, „✕ Zu kurz …“, „✕ Verbindung fehlgeschlagen …“ (`DMHST`, `dmHdLocal`, `dmHdErrSt`).
+  Die @Name-Zeile im Konto-Blatt erscheint nur, wenn die Datenbank das Feld kennt. Schnell prüfen, ob die Funktionen live sind: POST auf
+  `/rest/v1/rpc/handle_check` mit dem Publishable Key (PGRST202 = schema.sql fehlt).
+
 ### Einrichtung in Supabase (einmalig, Lenny)
 1. SQL Editor → `supabase/schema.sql` erneut ausführen (Tabellen, Regeln, Bucket `dm`, Realtime).
 2. Prüfen: Database → Publications → `supabase_realtime` enthält `dm_messages` und `friend_requests` (macht das Schema; fehlt die Veröffentlichung,
@@ -294,6 +340,7 @@ Vorlage: `project/Freunde.dc.html` auf dem Design-Canvas (https://claude.ai/arti
   Browser, dessen Nutzer sie laut RLS lesen darf): Gast-Hinweis, @Name live, Suche und Anfrage, Person+ am Beitrag, Zähler in Echtzeit, Annehmen, Chat in
   Echtzeit, Ungelesenes, Bild verkleinert, PDF, über 5 MB abgelehnt (App und Bucket), falsche PDF und andere Typen abgelehnt, Dritter liest nichts, Melden →
   Admin sieht nur gemeldete Nachrichten, Blockieren verhindert alles, Datenschutz-Absatz, Kontrast hell/dunkel.
+- Nach Änderungen an `js/community/` oder `schema.sql` zusammen mit den Community-Tests laufen lassen.
 
 ## Übersetzen (DeepL) (seit 09.12.2026, Lenny)
 **schema.sql muss dafür erneut im SQL Editor laufen** (Abschnitt „Übersetzen mit DeepL“: Spalten `lang` an posts/comments/dm_messages mit Trigger `_lang_trg`,
@@ -337,6 +384,9 @@ Ohne Function bzw. Secret meldet der Knopf „Übersetzen ist auf dem Server noc
   hat, sichtbar für alle Leser des Inhalts (Privatchat nur die beiden), Zurücknehmen, Löschen mit Inhalt bzw. Konto, kein Push.
 - **Tests:** `node tests/reaktionen-db.js` (ohne Browser, rund 2 s, 51 Prüfungen) und `node tests/reaktionen.js` (Playwright, Handy 390 px und PC je hell und dunkel,
   vier Browser gleichzeitig: Anna, Ben, Gast, Cleo; Echtzeit nachgebaut wie Supabase; rund 80 s, 264 Prüfungen).
+- **Klassen:** Leiste `.rxbar`, Smiley `.rxadd`, Chips `.rxc` (eigene `.on`), Namen `.rxwho`, Feed `.rxsum`; Auswahl `RXE`.
+- Einbau: Ziel-Element mit Klasse `rxt`, `rxHtml(typ, id)` (`post`, `comment`) bzw. `rxDm` um `dmMsgHtml0`; geladen wird über `rxScan` am Ende von `cmRender` und
+  in `dmAppend`. **Neue Stelle mit Reaktionen: Typ in `react_list`/`react_toggle`/`_rx_can` und Spalte in `reactions` ergänzen.**
 
 ## Push-Mitteilungen und installierbare Web-App (seit 02.12.2026)
 Nur für Konten. Gestaltung: DESIGN.md, Abschnitt „Mitteilungen“.
@@ -366,6 +416,10 @@ Nachricht schon gelesen, Chat gerade offen (`dm_here` alle 15 s, gilt 35 s), Blo
   „Alle Mitteilungen aus“ löscht die Abos aller Geräte und fragt nicht mehr von selbst. Abmelden und Konto löschen entfernen das Abo des Geräts.
 - iPhone/iPad: Web Push nur als App vom Home-Bildschirm (ab iOS 16.4). Ohne Home-Bildschirm zeigt die App statt der Abfrage die Anleitung.
 - Datenschutzerklärung: Abschnitt 8 „Push-Mitteilungen“ (Text von Lenny, 02.12.2026).
+- **Service Worker `sw.js` nur für Push und Antippen, nie fetch/caches** (sonst sehen Nutzer nach Updates alte Versionen; `tests/push.js` prüft das). Wird beim Laden registriert (`pushReg`, nur eigener Server).
+- Hinweis `pushAskShow`, Abfrage des Browsers erst bei „Ja“. Konto-Bereich im Rang-Blatt: Schalter Privatnachrichten · Freundschaftsanfragen · Antworten auf meine Beiträge, „Alle Mitteilungen aus“, „Als App
+  installieren“ (Anleitung je Gerät, Installieren-Knopf des Browsers über `beforeinstallprompt`).
+- Die Nummern der Datenschutzerklärung nach Abschnitt 8 sind damit aufgerückt (`tests/rechtliches.js` angepasst).
 
 ### Einrichtung in Supabase (einmalig, Lenny)
 1. **pg_net:** Database → Extensions → „pg_net“ suchen → einschalten (Schema `extensions`). (Das Schema versucht es selbst; schadet nicht, es zu prüfen.)
@@ -386,6 +440,7 @@ prüfen); 500 `config` = Secrets fehlen; Mitteilung kommt nicht, obwohl `sent` >
 - `node tests/push.js` (Playwright, Android-Chrome, PC-Chrome, iPhone-Attrappe, rund 40 s, 163 Prüfungen): zwei Konten, echte Tipps, echter Service Worker
   (Zustellung über das DevTools-Protokoll), Antippen öffnet die richtige Stelle, Schalter, „Alle aus“, Abmelden, Startadresse, Anleitung je Gerät.
 - Echte Zustellung über Google/Apple lässt sich nur am Gerät prüfen (Checkliste iPhone in der Antwort vom 02.12.2026 bzw. unten).
+- Nach Änderungen an `js/community/`, `sw.js`, `schema.sql` oder der Function laufen lassen, zusammen mit `tests/freunde.js` und `tests/konto.js`.
 
 ### Checkliste iPhone (von Hand)
 1. Safari → elliott-wellen-checker.vercel.app → Teilen → „Zum Home-Bildschirm“ → Symbol (weiße Welle auf Blau) und Name „Wave Checker“ prüfen.
@@ -450,6 +505,9 @@ Moderations-Profil. Konto löschen löscht auch die Prognosen.
 **Rechtliches:** Community-Regel „Prognosen sind Meinungen. Keine Kauf- oder Verkaufsaufforderungen, keine Versprechen.“ Die Datenschutzerklärung hat seit 05.12.2026 den Absatz „Prognosen“ im Abschnitt Community (Text 1:1 von
 Lenny): Binance und Twelve Data bekommen nur das Symbol, keine personenbezogenen Daten, Abfragen nur vom Server; `RECHT_STAND` 5. Dezember 2026.
 
+**Im Code:** erlaubte Chats `FC_CH`, Fristen 1w–2y, Grenze der Quote `FC_MIN` (5). Namen von Konten sind für alle ein Knopf zum Profil (`cmWho(id, name, anon)`; Admin weiter `cmUser`), eigenes über das Rang-Blatt
+(`#rkfc` → `cmGo('fc')`). **Kursabfragen nur in der Function, der Twelve-Data-Schlüssel nie im Browser.**
+
 ### Einrichtung in Supabase (einmalig, Lenny)
 1. **Erweiterungen:** Database → Extensions → „pg_cron“ und „pg_net“ einschalten (das Schema versucht es selbst; ohne pg_cron läuft keine Auswertung).
 2. **Schema:** SQL Editor → `supabase/schema.sql` erneut ausführen (Tabellen, Funktionen, zufälliger Schlüssel in `fc_cfg`, Zeitplan `prognosen-auswerten`).
@@ -473,6 +531,7 @@ Fehlerbilder: Posten mit Prognose scheitert mit Verbindungsfehler = Function nic
 - `node tests/prognosen.js` (Playwright, Handy/iPad/PC, rund 55 s, 123 Prüfungen; seit 05.12.2026 abends Kurszeile, Währung bei Krypto/US-Aktie/Forex, steigt/fällt gültig und ungültig mit roten Feldern und Sätzen, Komma/Punkt, Prozent, abweichender Kurs vom Server): echte Tipps durch das Formular, Hinweise (Browser und Server mit Kurs),
   Kasten im Beitrag und in der Liste, Datenbank, Rohstoffe/Lernen/Gast, Profil ab 5 bzw. „Noch zu wenige“, Rang-Blatt, Zurückziehen, Community-Regel, Kontrast hell/dunkel.
   `SHOTS=Ordner` speichert Bildschirmfotos. Die gemeinsame Attrappe `tests/community/browser.js` nimmt dafür optional Edge Functions an (`attach(…, fn)`).
+- Nach Änderungen an Prognosen, `post_delete`, `_post_json` oder `push_claim` zusammen mit `tests/community.js` und `tests/push-db.js` laufen lassen.
 
 ## Private Prognosen und Bereich „Meine Charts & Prognosen“ (seit 05.12.2026 abends, Lenny)
 „Eigenen Chart prüfen“ ist jetzt der Bereich **„Meine Charts & Prognosen“** (Startseite: Insel bzw. Karte mit Untertitel „Chart prüfen, speichern, Prognosen verfolgen“,
@@ -506,6 +565,11 @@ weiter hervorgehoben). Drei Reiter (`mcTabs`, nur mit `CM_ON`): „Chart prüfen
   privater Prognosen“ je kurz/mittel/lang mit offen und zurückgezogen (alle privaten, nur Zahlen, `ka` für alle). Aus jederzeit (Rückfrage), wieder an erst 30 Tage
   nach dem Ausschalten (`fc_priv_wait`, Hinweis „Wieder einschaltbar ab …“).
 - Datenschutzerklärung: Absatz „Private Prognosen“ (Text 1:1 von Lenny) im Abschnitt Community nach „Prognosen“.
+- Navigation: die drei Reiter sind eine Ebene (`SCR` null, „← Zurück“ nur im Formular `fpn`), NAVTAB `own`.
+- „Neuer Beitrag“ behält seit 05.12.2026 abends einen vorgewählten Chat, solange die Chat-Liste lädt (vorher sprang er auf den ersten Chat).
+- Fehlersuche (05.12.2026, Lenny: Reiter „Prognosen“ zeigte nach dem Speichern „Das hat nicht geklappt“): `fc_mine` war `stable`, PostgREST führt
+  solche Funktionen schreibgeschützt aus, `_acct()` → `_profile()` schreibt aber. **Funktionen, die `_me`/`_acct`/`_profile` aufrufen, nie `stable`.**
+  `D.rpc` (`tests/community/pg.js`) führt stable-Funktionen seitdem ebenso schreibgeschützt aus.
 
 ### Einrichtung in Supabase (Lenny)
 `supabase/schema.sql` erneut im SQL Editor ausführen und die Functions `prognosen` und `push-senden` neu deployen (Inhalt der Dateien, Verify JWT bleibt aus).
@@ -519,6 +583,7 @@ Ohne das: Reiter „Prognosen“ zeigt „Private Prognosen sind auf dem Server 
   Tipps (Prüfung mit Kurs, Zurück), Liste, „Als Prognose speichern“ nach echtem Hochladen und Prüfen, Auswertung, Filter, eigene Quote, später teilen mit Kennzeichnung,
   Dritte sehen keine privaten, öffentliche Quote unverändert, an Freundin (Karte), Löschen, „Direkt öffentlich teilen“, Konto-Schalter samt Profil-Zeile und Sperre,
   `?prognosen=1`, Datenschutz-Absatz, Tippflächen, keine waagerechte Scrollleiste.
+- Nach Änderungen an `meine.js`, Prognosen, Galerie oder `ownChart` zusammen mit `tests/prognosen.js` und `tests/galerie.js` laufen lassen.
 
 ## Statistik (seit 05.12.2026 nachts, Lenny)
 Seit 21.12.2026: Im Admin-Testmodus ([testmodus.md](testmodus.md)) zählt nichts, auch abgemeldet nicht.
@@ -572,6 +637,10 @@ im Browser `nsToday` mit `Europe/Berlin`). Runden im Marathon zählen seit 18.12
 
 **Datenschutzerklärung:** Abschnitt 4 „Speicherung auf deinem Gerät“, Absatz „anonyme Nutzungsstatistik“ (Text 1:1 von Lenny, 05.12.2026).
 
+**Im Code:** Zähler über `fbRound` (`own` nicht, Quiz einmal je Runde in `quizAsk`), geprüfte Charts in `frVerify`, nie in der Übungsrunde. Gesammelt in `.statQ`, geschickt 20 s nach dem letzten Zählen bzw. beim
+Verlassen (keepalive). Nach einer Anmeldung `cmMeSave` → `nsPing`. **Damit verbindet sich die App beim Laden mit Supabase (REST und Realtime)**, nie auf localhost außer mit `window.NS_TEST`. Fehler beim Senden bleiben
+still; ohne schema.sql meldet die Seite „noch nicht eingerichtet“. Seite `CMS.v = 'stats'`, Einstieg nur mit `commMe.adm`, „← Moderation“ (`.bk`, `backTarget` → `cmAdmin`), Tabelle `nsDaysHtml`.
+
 ### Einrichtung in Supabase (Lenny)
 `supabase/schema.sql` erneut im SQL Editor ausführen. Prüfen: `select jobname, schedule from cron.job;` zeigt `statistik-verdichten`. Realtime ist im Projekt an
 (Standard); öffentliche Presence-Kanäle brauchen keine Einstellung (nur falls unter Realtime → Settings „Allow public access“ ausgeschaltet ist, zeigt „Gerade online“ „–“).
@@ -581,8 +650,9 @@ im Browser `nsToday` mit `Europe/Berlin`). Runden im Marathon zählen seit 18.12
   und Obergrenze, RLS lesen/schreiben, admin_stats nur Admin, Trigger, Verdichten, Konto löschen); Teil 2 Playwright: Gast (iPad), Anna (PC), Ben (Handy) mit Runden, Übungsrunde
   zählt nicht, Neuladen ohne zweiten Aufruf, Admin über Moderation und Rang-Blatt (echte Tipps): Kacheln, Online, Linie 30/90 mit Fadenkreuz, Balken 7/30, Geräte, Woche, Handy ohne
   waagerechte Scrollleiste, Ben sieht nichts, Datenschutz-Absatz; `SHOTS=Ordner` speichert Bildschirmfotos hell/dunkel.
+- Nach Änderungen an `fbRound`, `frVerify`, `cmMeSave` oder der Moderation zusammen mit `tests/konto.js` und `tests/community.js` laufen lassen.
 
-**Erster Besuch und Verweildauer** (seit 20.12.2026, Lenny; App-Teil siehe CLAUDE.md „Erster Besuch“). **Dafür muss schema.sql erneut laufen.**
+**Erster Besuch und Verweildauer** (seit 20.12.2026, Lenny; App-Teil siehe [startseite-navigation.md](startseite-navigation.md), „Erster Besuch“). **Dafür muss schema.sql erneut laufen.**
 - Einstufung: Zähler `ein:a`, `ein:b`, `ein:c`, `ein:d`, `ein:u` (`stat_count`, über `stat_ping`), einmal je Gerät beim Tipp auf die Frage.
   Seit 23.12.2026 dazu `ein:q` = Frage angezeigt (`einShown`, einmal je Gerät, erst wenn die Seite sichtbar ist; Vermerk `q` in `waveChecker.einstieg`). **Dafür muss schema.sql
   erneut laufen** (sonst lässt der Server `ein:q` still weg). Seite: Balken und Spalte „Frage angezeigt“, vor dem 23.12.2026 „–“ (`NSEINQ`).
@@ -638,6 +708,9 @@ Function `push-senden` neu deployen. Datenschutzerklärung Abschnitt 4, Absatz �
 - `tests/community/browser.js`: gemeinsame Supabase-Attrappe (liest `FAKE` aus `tests/community.js`).
 - Alle brauchen `npm i @electric-sql/pglite` (der UI-Test zusätzlich Playwright) im Ordner von `NODE_PATH`.
 - Nach dem Einspielen des Schemas einmal live prüfen: `?community=1` öffnen, Chat-Liste erscheint, als Gast posten und löschen.
+- `node tests/turnstile.js` prüft `gast-schreiben` (`LIVE=1` auch gegen die veröffentlichte Function).
+- Nach Änderungen an `schema.sql` oder `js/community/` mindestens `community-db.js` und `community.js` laufen lassen. `TEIL=verfassen node tests/community.js` nur „Neuer Beitrag“.
+- Mit „Ungelesen je Chat“ und „Geteilte Charts besser lesbar“ angepasst: `navigation.js`, `konto.js`, `rechtliches.js`, `community.js`, `zaehlung-teilen.js`.
 
 ## Offen
 - Freischalten, wenn Lenny es sagt (Impressum, Datenschutzerklärung, Community-Regeln stehen seit 30.11.2026). Später eigene Domain mit Resend statt Gmail, Google-Login. Turnstile live erst prüfbar, wenn Funktion und Secret eingerichtet sind.

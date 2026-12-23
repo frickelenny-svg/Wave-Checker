@@ -17,6 +17,9 @@ Wöchentlicher Wettbewerb mit Rangliste. Vorlage: Artboard „EW-Marathon“ auf
 - Verlassen (Hauptmenü, „← Zurück“, Logo, Tab-Leiste, Rang-Symbol) während eines laufenden Marathons: Dialog „Marathon wirklich beenden? Ein Wiederbeitritt ist nicht
   möglich.“ mit „Weiterspielen“ / „Beenden“. Beenden = Punkte bis dahin zählen, laufende Runde falsch, Eintrag in die Rangliste (Gäste erst nach Anmeldung).
 - Neuladen bzw. Verbindungsabbruch: Beim nächsten Laden geht es an derselben Stelle weiter (`ewmBoot` aus `js/start.js`); die angefangene Runde zählt als falsch.
+- **Ein neuer Schritt in einem dieser vier Modi gilt automatisch auch im Marathon. Prüft der Schritt etwas, muss die Function `marathon` ihn kennen** (Prüfung in `mtJudge`, Punkte in `mtPts`).
+- Technik: Blitz `mtBzQ`/`mtBzChart`/`mtBzPlay`, Wiederholungen `bzAgain`; Knöpfe „Überspringen“ `#idk` (Muster erkennen, Wie geht es weiter?) und `#dk` (Fehler finden) schicken
+  `try {skip:true}`, danach nach `EWMAUTO` (5 s) von selbst weiter. Kein „← Zurück“ (`backTarget`), Verlassen nur über den Dialog.
 
 ## Punkte (nur in `MT_CFG`, `js/marathon/wertung.js`)
 Muster erkennen 100, Fehler finden 150, Blitz 200, Wie geht es weiter? 80, höchstens 1390. Abzüge wie gewohnt (`mtPts`): Muster erkennen
@@ -41,6 +44,10 @@ Wiederholungen über `bzAgain` mit Zufall aus dem Seed), der Tempo-Bonus des nor
   wird). Keine Kennung, kein Bezug zum Lauf, bleiben nach dem Löschen eines Kontos. Läufe und Eintragungen von Admin-Konten zählen nicht, seit 18.12.2026 auch keine Gast-Läufe auf Geräten mit „Dieses Gerät nicht zählen“ (`_stat_nostat`, `stat_skip`; siehe docs/community.md „Statistik“). Anzeige: Seite „Statistik“, Bereich „Marathon diese Woche“ und Vorwochen (`admin_marathon_stats`, nur Admin).
 - Bekannte Grenze: Der Seed ist öffentlich (Gleichheit für alle); wer den Code nachbaut, könnte Lösungen ausrechnen. Der Server prüft trotzdem jede Antwort,
   zählt Versuche und misst die Zeit; Tipps meldet der Browser (sie können die Punkte nur senken).
+- **Einrichtung (Lenny):** schema.sql erneut ausführen (Abschnitt „EW-Marathon“) und die Function `marathon` deployen (Verify JWT aus); für die Mitteilung montags zusätzlich `push-senden`
+  neu deployen (`push_prefs_set` hat seitdem sechs Parameter, `p_mt`). Ohne das: Kachel da, der Marathon meldet „auf dem Server noch nicht eingerichtet“. Die Admin-Zahlen (`_mt_stat`) brauchen nur schema.sql.
+- Neu bauen und deployen nach Änderungen an Regeln, Generatoren, `recogChk`, `ffGen`/`ffHardOk`, `pgLeichtOk` oder `fehler-schluesselwoerter.json`; sonst wertet der Server mit dem alten Stand.
+- Datenschutzerklärung: Absatz „EW-Marathon“ im Abschnitt Community (von Claude geschrieben, 09.12.2026; Zähler-Satz 11.12.2026, `RECHT_STAND` damals 11. Dezember 2026).
 
 ## Gäste
 Gäste (anonyme Anmeldung) spielen mit und sehen die Rangliste. Ihr Ergebnis steht nicht in der Rangliste; auf der Ergebnisseite gestrichelt „Du (Gast, nicht
@@ -75,3 +82,5 @@ Abzeichen erscheinen). Zurück: `select public.marathon_shift(0);`. Die Function
   echten Tipps, Fehler finden (erkannt, nicht erkannt + richtige bzw. falsche Auswahl, vorher keine Lösung), Neuladen in Etappe 2, Dialog, zweiter Versuch,
   Gast mit gestrichelter Zeile und Eintrag nach der Anmeldung, Beenden, Teilen, Wochenwechsel mit Archiv und Abzeichen.
 - `node tests/startseite-marathon.js` (Playwright, PC/Handy × Deutsch/Englisch × offen/gespielt, rund 14 s): ein Kasten, Lage, getrennte Zeilen, Texte.
+
+- Nach Änderungen an „Muster erkennen – Schwer“, „Fehler finden“ Schwer, „Wie geht es weiter?“ Leicht oder Blitz die Marathon-Tests zusätzlich laufen lassen. Admin-Zahlen: `tests/marathon-db.js` (8b) und `tests/statistik.js`.

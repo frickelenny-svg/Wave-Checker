@@ -29,6 +29,8 @@ Eine Runde ruft `lsRec` mehrmals mit derselben ID: erster Fehlversuch sofort `f`
 | Quiz | nur Fragen mit Feld `muster` in `quiz/fragen.json` (38 Fragen), dazu `regel`/`welle` |
 | Eigenen Chart prüfen | je geprüfter Zählung ein Eintrag, Gewicht 0,3; erneut prüfen ersetzt ihn |
 
+**Neuer Modus bzw. neue Prüfung: `lsRec` (bzw. `lsFail`/`lsOk`) aufrufen, sonst fehlt er im Lernstand.**
+
 ## Bewertung (`LS_CFG`)
 Punkte 1 / 0,5 / 0, die letzten 30 Ergebnisse je Muster, jüngere zählen stärker (Faktor 0,94 je Ergebnis zurück), eigene Charts Gewicht 0,3.
 Stufen: neu (unter 5 Ergebnissen, „Noch zu wenig Runden“), lernend (unter 60 %), sicher (ab 60 %), gemeistert (100 % und mindestens 20; bis 07.12.2026 über 85 %).
@@ -54,12 +56,21 @@ letzte 5 Fehler als kleine Charts (Antippen = Vollbild mit roter Welle und „Di
 - Karte „Heute fällig“: Handy auf der Startseite unter der Tagesaufgabe, PC/iPad im Rang-Blatt, dazu unter dem Baum in „Meine Ränge“. Ohne fällige Muster
   keine Karte. Ein Klick (`lsDueStart`) = gemischte Serie, eine Runde je fälligem Muster (höchstens `faelligMax` = 5, am längsten überfällige zuerst), abwechselnd
   durchzählen und Fehler finden. Ende: je Muster Ergebnis, Stufe und „nächste Wiederholung in … Tagen“.
+- „Wiederholung geschafft“ (19.12.2026, Lenny): jede Zeile der Ergebnisliste ist ein Knopf (`.lsrow` mit Pfeil `LSARR`, `data-lsg`) und startet `lsuStart(p)`;
+  die Muster-Zeilen im Blatt von „Meine Ränge“ haben denselben Pfeil (öffnen `lsShow`). Test: `node tests/wiederholung.js` (Handy 390/PC × Deutsch/Englisch, rund 15 s).
+- Zurück (`#back`) während einer Serien-Runde → Lernstand. Der Eintrag `#rkls` im Rang-Blatt entfällt, dort steht „Meine Ränge & Lernstand“.
+- Anlass für `lsFocus` (07.12.2026, Lenny): „Leading Diagonale – 89 % gemeistert“ stand als Baustelle, obwohl andere Muster nie geübt waren. „gemeistert“ erst bei 100 % (`LS_CFG.gemeistertAb`).
+  `lsWeak` = Muster für „Gezielt üben“.
 
 ## Konto
 Gäste: nur im Browser. Konten: neue bzw. geänderte Einträge gehen gebündelt (2 s) mit `learn_save` an Supabase, beim Start und beim Öffnen des Lernstands holt
 `learn_list` Geänderte. Gast meldet sich an → alle Einträge ins Konto. Abmelden bzw. anderes Konto → Einträge im Browser gelöscht (Dritte sehen nichts).
 RLS: nur eigene Zeilen lesen, schreiben nur über die Funktionen (prüfen Konto, ID, Größe, Muster, Ergebnis; höchstens 500 je Aufruf, 5000 je Konto).
 Mit dem Konto gelöscht; „Fortschritt zurücksetzen“ leert auch den Lernstand (`learn_reset`).
+
+Ausgelöst wird der Abgleich in `lsAcct` (aus `cmMeSave`). Datenschutzerklärung Abschnitt 4, Absatz „Lernstand“ (Text 1:1 von Lenny), `RECHT_STAND` damals 6. Dezember 2026.
+- Fehlersuche (06.12.2026, Lenny, Video: im Lernstand ließ sich angemeldet nicht runterscrollen): `lsPull` verglich auch den Abrufzeitpunkt `s.pt`, der nach
+  jedem Abruf neu ist; jedes Neuzeichnen holte erneut ab und sprang nach oben (rund 200 Abrufe pro Sekunde). Jetzt Vergleich nur der Einträge (`lsSig`), Scrollposition bleibt.
 
 ## Wochenrückblick (Teil 2)
 - Karte „Deine Woche“ im Lernstand: seit Montag (Ortszeit) Runden mit Vorwoche, Anteil beim 1. Versuch richtig, meistgeübtes Muster, Übungstage,
@@ -83,3 +94,6 @@ Ohne das: Lernstand nur im Browser, kein Schalter „Wochenrückblick“ (die Ap
   echten Tipps, Gezielt üben, Konto (Übernahme, zweites Gerät, Dritte, Abmelden), Datenschutz; Teil 2: Fälligkeiten (Abstände, Rücksetzen, zu früh, mit Tipps, eigene
   Charts, Reihenfolge), Karte auf der Startseite (Handy) bzw. im Rang-Blatt, gemischte Serie bis zum Ende, danach Karte weg, „Deine Woche“, Schalter „Wochenrückblick“,
   Antippen der Mitteilung und `?lernstand=1`.
+
+- `node tests/baustelle.js` (Handy/PC, drei Spielstände, rund 25 s): „Größte Baustelle“ / „Nächster Schritt“.
+- Nach Änderungen an Prüfungen oder Ergebnissen eines Modus, an `lsRec`, an Push oder am Konto zusammen mit `tests/push-db.js`, `tests/fortschritt.js` und `tests/konto.js` laufen lassen.
