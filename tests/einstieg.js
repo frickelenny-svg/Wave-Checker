@@ -7,13 +7,14 @@
 //  - zweiter Besuch: reduzierte Startseite mit „Neu für dich“ (Community), vierter Besuch: volle Startseite; „Alle Bereiche anzeigen“
 //  - geteilter Link (#impressum, ?community=1): keine Frage; angemeldet (commMe): volle Startseite
 //  - Englisch: Frage und Karte übersetzt
-//  - Statistik: ein:a … ein:u gezählt, Gäste mit Runde, Verweildauer (stat_visit), admin_stats.first
-// Aufruf: NODE_PATH=<Ordner mit node_modules> PWCH=msedge node tests/einstieg.js   (NUR=Handy|PC; rund 3–4 min)
+//  - Messung (23.12.2026): kurz geöffnet und App gewechselt = Gast und Besuch, Frage einmal je Gerät gezählt; nie sichtbar = nichts gezählt
+//  - Statistik: ein:q (Frage angezeigt), ein:a … ein:u gezählt, Gäste mit Runde, Verweildauer (stat_visit), admin_stats.first
+// Aufruf: NODE_PATH=<Ordner mit node_modules> PWCH=msedge node tests/einstieg.js   (NUR=Handy|PC, PORT für gleichzeitige Läufe; rund 3–4 min)
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const { makeDb } = require('./community/pg');
 const { attach } = require('./community/browser');
-const ROOT = path.resolve(__dirname, '..'), PORT = 8885;
+const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.PORT || 8885;
 const EN = JSON.parse(fs.readFileSync(path.join(ROOT, 'lang/en.json'), 'utf8'));
 const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
   const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); }
@@ -130,11 +131,23 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
         await tap(d, '[data-ein="B"]'); ok(await until(d, () => has(d, '.rgk [data-k]'), 5000), d.who + ': EN Muster erkennen');
         const key = await d.page.evaluate(() => TUTCTX.data.P.key); await tap(d, '.rgk [data-k="' + key + '"]'); await tap(d, '#go'); await tap(d, '#nxt'); await karte(d, 'Fehler finden · Leicht', 'en');
         await sent(d); await d.ctx.close(); }
+      // Messung: nach weniger als 5 s die App gewechselt (Tab verborgen); Neuladen zählt die Frage nicht erneut
+      { const d = await open(await fresh(opt, name + ' kurz')); await frage(d, 'de'); await d.page.waitForTimeout(1200);
+        const id = await d.page.evaluate(() => { NSV.iv && clearInterval(NSV.iv); Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); return nsVisLoad(); });
+        ok(id.s >= 1, d.who + ': Zeit beim Verbergen verloren ' + JSON.stringify(id));
+        ok(await until(d, async () => (await q1('select secs from public.stat_visit where id = $1', [id.id])).some(r => r.secs >= 1), 4000), d.who + ': kurzer Besuch fehlt');
+        await d.page.reload(); await d.page.waitForTimeout(2500); ok(await has(d, '.einq'), d.who + ': Frage nach dem Neuladen weg'); await d.ctx.close(); }
+      // im Hintergrund geladen, nie sichtbar: kein Gast, keine Frage gezählt; sobald sichtbar, zählt beides
+      { const d = await open(await fresh(opt, name + ' verborgen', "window.__v='hidden';Object.defineProperty(document,'visibilityState',{get:()=>window.__v,configurable:true})")); await d.page.waitForTimeout(2500);
+        const dev = await d.page.evaluate(() => { dispatchEvent(new Event('pagehide')); return nsDev(); }), n = async () => (await q1('select 1 from public.stat_active where dev = $1', [dev])).length;
+        await d.page.waitForTimeout(400); ok(await n() === 0 && await d.page.evaluate(() => !nsQ()['ein:q']), d.who + ': nie sichtbar, trotzdem gezählt');
+        await d.page.evaluate(() => { window.__v = 'visible'; document.dispatchEvent(new Event('visibilitychange')); });
+        ok(await until(d, async () => await n() === 1, 5000), d.who + ': sichtbar geworden, aber nicht gezählt'); await d.ctx.close(); }
       console.log(name + ': ' + Math.round((Date.now() - dt) / 1000) + ' s');
     }
     // Statistik
     const n = DEV.length, E = Object.fromEntries((await q1("select k, sum(n)::int n from public.stat_count where k like 'ein:%' group by k")).map(r => [r.k, r.n]));
-    ok(E['ein:a'] === n && E['ein:b'] === 2 * n && E['ein:c'] === n && E['ein:d'] === n && E['ein:u'] === n, 'Zähler Einstufung ' + JSON.stringify(E));
+    ok(E['ein:a'] === n && E['ein:b'] === 2 * n && E['ein:c'] === n && E['ein:d'] === n && E['ein:u'] === n && E['ein:q'] === 8 * n, 'Zähler Einstufung ' + JSON.stringify(E));
     const gr = (await q1('select count(*)::int c from public.stat_active where runde and not konto'))[0].c; ok(gr === 6 * n, 'Gäste mit Runde: ' + gr + ' statt ' + 6 * n);
     const V = await q1('select secs, areas, konto from public.stat_visit'); ok(V.length >= 6 * n && V.every(v => v.secs >= 1 && !v.konto), 'Verweildauer: ' + V.length + ' Besuche');
     ok(V.some(v => v.areas['a:modi']) && V.some(v => v.areas['a:mt']), 'Bereiche fehlen: ' + JSON.stringify(V.map(v => Object.keys(v.areas))));

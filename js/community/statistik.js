@@ -124,6 +124,7 @@ function nsLineBind(){const S=NSS.line,svg=$('.nsline svg'),tip=$('#nstip'),xh=$
 // Zeit je Bereich, die 10 Lernseiten mit der meisten Zeit, Tabelle der letzten 14 Tage.
 const NSAREA=[['start','Startseite'],['lern','Lernen'],['modi','Spielmodi'],['mt','EW-Marathon'],['own','Eigenen Chart prüfen'],['cm','Community']];
 const NSEIN=[['a','A · Noch nie gemacht'],['b','B · Leichte Kenntnisse'],['c','C · Ich kenne die Regeln'],['d','D · Profi'],['u','Erst mal umschauen']];
+const NSEINQ='2026-12-23',nsEinQ=(d,n)=>d<NSEINQ?'–':nsNum(n); // „Frage angezeigt“ (ein:q) wird erst seit diesem Tag gezählt, davor „–“
 const nsDur=s=>{if(s==null)return '–';s=Math.round(+s||0);if(s<60)return t('{0} s',s);const m=Math.floor(s/60);
  return m<60?t('{0}:{1} min',m,String(s%60).padStart(2,'0')):t('{0} h {1} min',Math.floor(m/60),String(m%60).padStart(2,'0'))};
 const nsPct=(a,b)=>b?Math.round((+a||0)/b*100)+' %':'–';
@@ -146,8 +147,8 @@ function nsFirstHtml(D){const F=D.first;let h='<section class="card nsbox nsfirs
   '<th scope="col">'+t('Median 7 Tage')+'</th><th scope="col">'+t('Ø 7 Tage')+'</th><th scope="col">'+t('Besuche 7 Tage')+'</th></tr></thead><tbody>'+
   vr(t('Gäste'),vg,F.vg||{})+vr(t('Angemeldet'),va,F.va||{})+'</tbody></table></div>';
  const ein=F.ein||{},en=NSEIN.reduce((s,[k])=>s+(+ein[k]||0),0);
- h+='<h2 class="nsh2">'+t('Einstufung beim ersten Besuch')+'</h2><p class="mut nsnote">'+t('7 Tage, {0} Antworten; in Klammern der gewählte Tag.',nsNum(en))+'</p><div id="nsein">'+
-  nsBars(NSEIN.map(([k,l])=>[t(l),+ein[k]||0]),(v,i)=>nsNum(v)+' ('+nsNum(de[NSEIN[i][0]])+')')+'</div>';
+ h+='<h2 class="nsh2">'+t('Einstufung beim ersten Besuch')+'</h2><p class="mut nsnote">'+t('7 Tage, {0}-mal angezeigt, {1} Antworten; in Klammern der gewählte Tag. „Angezeigt“ wird seit dem {2} gezählt.',nsEinQ(sel,ein.q),nsNum(en),nsDate(NSEINQ,{day:'numeric',month:'short',year:'numeric'}))+'</p><div id="nsein">'+
+  nsBars([[t('Frage angezeigt'),+ein.q||0],...NSEIN.map(([k,l])=>[t(l),+ein[k]||0])],(v,i)=>i?nsNum(v)+' ('+nsNum(de[NSEIN[i-1][0]])+')':nsEinQ(sel,v)+' ('+nsEinQ(sel,de.q)+')')+'</div>';
  const A=F.areas||{},area=NSAREA.map(([k,l])=>[t(l),A['a:'+k]?+A['a:'+k].s:0]);
  h+='<h2 class="nsh2">'+t('Zeit pro Bereich')+'</h2><p class="mut nsnote">'+t('Summe der aktiven Zeit in 7 Tagen, alle Besuche.')+'</p><div id="nsarea">'+
   nsBars(area,v=>nsDur(v),(v,i)=>nsDur(v)+', '+t('{0} Besuche',nsNum((A['a:'+NSAREA[i][0]]||{}).n)))+'</div>';
@@ -156,7 +157,7 @@ function nsFirstHtml(D){const F=D.first;let h='<section class="card nsbox nsfirs
   (L.length?nsBars(L,v=>nsDur(v),(v,i)=>nsDur(v)+', '+t('{0} Besuche',nsNum(L[i][2]))):'<p class="mut">'+t('Noch keine Daten.')+'</p>')+'</div>';
  const D14=(D.days||[]).filter(x=>x.d<=sel).slice(-14).reverse();
  h+='<h2 class="nsh2">'+t('Letzte 14 Tage')+'</h2><div class="nstw"><table class="nstab nsfd"><thead><tr><th scope="col">'+t('Tag')+'</th><th scope="col">'+t('Gäste')+'</th><th scope="col">'+t('mit Runde')+'</th>'+
-  '<th scope="col">'+t('Anteil')+'</th><th scope="col">'+t('Median Gäste')+'</th><th scope="col">'+t('Median angemeldet')+'</th>'+NSEIN.map(([k])=>'<th scope="col">'+k.toUpperCase()+'</th>').join('')+'</tr></thead><tbody>'+
+  '<th scope="col">'+t('Anteil')+'</th><th scope="col">'+t('Median Gäste')+'</th><th scope="col">'+t('Median angemeldet')+'</th><th scope="col">'+t('Frage angezeigt')+'</th>'+NSEIN.map(([k])=>'<th scope="col">'+k.toUpperCase()+'</th>').join('')+'</tr></thead><tbody>'+
   D14.map(x=>'<tr data-d="'+esc(x.d)+'"'+(x.d===sel?' class="on"':'')+'><th scope="row">'+nsDate(x.d,{weekday:'short',day:'numeric',month:'short'})+'</th><td>'+nsNum(x.g)+'</td><td>'+nsNum(x.gr)+'</td><td>'+nsPct(x.gr,x.g)+'</td>'+
-   '<td>'+nsDur((x.vg||{}).med)+'</td><td>'+nsDur((x.va||{}).med)+'</td>'+NSEIN.map(([k])=>'<td data-k="'+k+'">'+nsNum((x.e||{})[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+   '<td>'+nsDur((x.vg||{}).med)+'</td><td>'+nsDur((x.va||{}).med)+'</td><td data-k="q">'+nsEinQ(x.d,(x.e||{}).q)+'</td>'+NSEIN.map(([k])=>'<td data-k="'+k+'">'+nsNum((x.e||{})[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
  return h+'<p class="mut nsnote">'+t('Anonym: zufällige Besuchs-ID, die mit dem Tab verfällt, keine IP-Adresse, kein Fingerabdruck. Nach 90 Tagen gelöscht.')+'</p></section>'}

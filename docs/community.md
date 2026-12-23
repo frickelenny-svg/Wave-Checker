@@ -584,6 +584,12 @@ im Browser `nsToday` mit `Europe/Berlin`). Runden im Marathon zählen seit 18.12
 
 **Erster Besuch und Verweildauer** (seit 20.12.2026, Lenny; App-Teil siehe CLAUDE.md „Erster Besuch“). **Dafür muss schema.sql erneut laufen.**
 - Einstufung: Zähler `ein:a`, `ein:b`, `ein:c`, `ein:d`, `ein:u` (`stat_count`, über `stat_ping`), einmal je Gerät beim Tipp auf die Frage.
+  Seit 23.12.2026 dazu `ein:q` = Frage angezeigt (`einShown`, einmal je Gerät, erst wenn die Seite sichtbar ist; Vermerk `q` in `waveChecker.einstieg`). **Dafür muss schema.sql
+  erneut laufen** (sonst lässt der Server `ein:q` still weg). Seite: Balken und Spalte „Frage angezeigt“, vor dem 23.12.2026 „–“ (`NSEINQ`).
+- Messfehler behoben (23.12.2026, Lenny: 14 Gäste, 4 Besuche; Fehler nur im Browser): Die Verweildauer zählte in 5-s-Takten, beim Verbergen des Tabs (App-Wechsel am Handy) fiel die Zeit
+  seit dem letzten Takt weg, Besuche unter 5 s fehlten ganz; in WebKit auch beim Schließen des Tabs. Jetzt `nsVisTick(true)` beim Verbergen und ein erster Stand gleich nach
+  `stat_ping`, mindestens 1 s. Gast erst, wenn die Seite einmal sichtbar war (`nsSeen`), Bots nach User-Agent und `navigator.webdriver` nie (`NS_BOT`). Verlorene Besuche
+  lassen sich nicht nachtragen; die Median-Werte sinken dadurch (kurze Besuche zählen jetzt mit), Zahlen vor und nach dem 23.12.2026 nicht direkt vergleichen.
 - Gäste mit Runde: `stat_ping` setzt `stat_active.runde`, sobald ein Zähler `r:…` kommt. Kachel „Gäste mit Runde“ (Tag und 7 Tage, Anzahl und Anteil).
 - Verweildauer: Tabelle `stat_visit` (id = zufällige Besuchs-ID aus sessionStorage `waveChecker.visit`, Tag, `konto` ja/nein, `secs` bis 12 h, `areas` = Sekunden und
   Anzahl je `a:start|lern|modi|mt|own|cm` und `l:k<Kapitel>|quiz`). Keine Geräte-Kennung, keine Konto-ID, keine IP. Geschickt alle 60 s bei Änderung und beim
@@ -591,7 +597,7 @@ im Browser `nsToday` mit `Europe/Berlin`). Runden im Marathon zählen seit 18.12
   Admin-Konten und Geräte mit `stat_skip` zählen nicht. `stat_rollup` löscht Einträge nach 90 Tagen.
 - `admin_stats` liefert je Tag zusätzlich `gr`, `e` (Einstufungen), `vg`/`va` (Median, Durchschnitt, Anzahl für Gäste/angemeldet) und `first` (7 Tage bis zum gewählten Tag:
   `g`, `gr`, `vg`, `va`, `ein`, `areas`). Seite: Bereich „Erster Besuch und Verweildauer“ (`nsFirstHtml`), Lernkapitel mit Namen aus den ##-Überschriften der Lernversion.
-- Datenschutzerklärung Abschnitt 4 ergänzt (von Claude, 20.12.2026), `RECHT_STAND` 20. Dezember 2026. Tests: `tests/einstieg-db.js`, `tests/einstieg.js`.
+- Datenschutzerklärung Abschnitt 4 ergänzt (von Claude, 20.12.2026; „Frage angezeigt“ 23.12.2026), `RECHT_STAND` 23. Dezember 2026. Tests: `tests/einstieg-db.js`, `tests/einstieg.js`.
 
 ## Mein Lernstand und Wochenrückblick (seit 05.12.2026, Lenny)
 Alles Weitere: [docs/lernstand.md](lernstand.md). Server-Teil: Tabelle `learn_results` (nur eigene Zeilen lesbar, schreiben über `learn_save`, Abruf `learn_list`,

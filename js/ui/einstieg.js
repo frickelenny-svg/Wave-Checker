@@ -10,9 +10,9 @@
    · Reduzierte Startseite (einStart) bis zum EIN_CFG.neuBis. Besuch, solange niemand angemeldet ist: „Für dich“ (blau), „Oder probier“ (weiß), drei Kacheln,
      ab dem EIN_CFG.communityAb. Besuch „Neu für dich“ (Community), „Alle Bereiche anzeigen“ (volle Startseite für diese Sitzung).
    · Besuch = Browser-Sitzung (sessionStorage waveChecker.besuch). Automatisierte Browser (Tests) gelten als bekanntes Gerät, außer mit window.EIN_TEST.
-   · Statistik: Wahl als anonymer Zähler ein:a … ein:u (nsHit, js/community/erfassung.js). */
+   · Statistik: Wahl als anonymer Zähler ein:a … ein:u (nsHit, js/community/erfassung.js); seit 23.12.2026 auch ein:q = Frage angezeigt (einShown), einmal je Gerät. */
 const EIN_KEY='waveChecker.einstieg',EIN_CFG={neuBis:3,communityAb:2,blitzKurz:5};
-let EIN=null; // {o: Speicher {n, v, lvl, at, r1, skip}, ask: Frage zeigen, full: volle Startseite, run: erste Runde läuft (Stufe), p0: Punkte davor}
+let EIN=null; // {o: Speicher {n, v, lvl, at, r1, skip}, ask: Frage zeigen, full: volle Startseite, run: erste Runde läuft (Stufe), p0: Punkte davor}; o.q: „Frage angezeigt“ schon gezählt
 const einLoad=()=>{try{const o=JSON.parse(localStorage.getItem(EIN_KEY));return o&&typeof o==='object'?o:null}catch(_){return null}};
 function einSave(o){try{localStorage.setItem(EIN_KEY,JSON.stringify(o))}catch(_){}if(typeof fsSoon==='function')fsSoon()}
 const einDeep=()=>{const q=new URLSearchParams(location.search);return [...q.keys()].some(k=>k!=='lang')||location.hash.length>1};
@@ -39,13 +39,17 @@ const EINGO={A:()=>einMode(()=>count(PAT.imp)),B:()=>einMode(()=>recogNormal(EIN
 // erste Runde: von hier an zählt der nächste „Nächster Chart“ bzw. das Ende der Blitz-Runde als „erste Runde geschafft“
 function einRun(k){if(!EIN.o.r1){EIN.run=k;EIN.p0=st.pts}EINGO[k]()}
 // ---- 1. Die Frage
+// „Frage angezeigt“ zählen (23.12.2026, Lenny): einmal je Gerät (Neuladen zählt nicht erneut) und erst, wenn die Seite wirklich sichtbar ist
+function einShown(){if(!EIN||!EIN.ask||EIN.o.q)return;
+ if(document.visibilityState!=='visible')return document.addEventListener('visibilitychange',einShown,{once:true});
+ EIN.o.q=1;einSave(EIN.o);if(typeof nsHit==='function')nsHit('ein:q')}
 function einFrage(){NAVTAB='start';
  $('#view').innerHTML='<section class="ein einq"><div class="hbg">'+bgChart()+'</div><div class="einc"><h1 class="einh">'+t('Wie gut kennst du Elliott-Wellen?')+'</h1>'+
   '<p class="mut einsub">'+t('Tippe an, wir starten sofort eine passende erste Runde. Dauert unter einer Minute.')+'</p>'+
   Object.entries(EINL).map(([k,l])=>'<button class="einl" data-ein="'+k+'"><span class="eink" aria-hidden="true">'+k+'</span><span class="einx"><b>'+t(l.t)+'</b><span>'+
    t('Start: {0}',t(l.s))+'</span></span><span class="einar" aria-hidden="true">→</span></button>').join('')+
   '<p class="einbk"><button class="lnk" data-ein="u">'+t('Erst mal umschauen')+'</button></p></div></section>';
- document.querySelectorAll('[data-ein]').forEach(b=>b.onclick=()=>einPick(b.dataset.ein));window.scrollTo(0,0)}
+ document.querySelectorAll('[data-ein]').forEach(b=>b.onclick=()=>einPick(b.dataset.ein));window.scrollTo(0,0);einShown()}
 function einPick(k){const o=EIN.o;if(!EIN.ask)return;EIN.ask=false;o.lvl=k;o.at=Date.now();einSave(o);if(typeof nsHit==='function')nsHit('ein:'+k.toLowerCase());
  if(k==='u')return home();einRun(k)}
 // D: EW-Marathon der Woche, gleich die erste Runde (Start und „bereit“ ohne eigene Seite). Geht das nicht (Server, schon gespielt): Muster erkennen · Schwer

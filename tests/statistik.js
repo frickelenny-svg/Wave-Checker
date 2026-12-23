@@ -202,6 +202,7 @@ const PC = { viewport: { width: 1366, height: 800 } }, HANDY = { viewport: { wid
     await mrun(anna, false, [[1, 'run', 200], [2, 'run', 300], [2, 'quit', 300]]);
     await mrun(len, false, [[4, 'done', 1300]]);
     await q1("insert into public.marathon_stats (week, guest, k, n, pts) values ('2026-W01', true, 'start', 5, 0), ('2026-W01', true, 'done', 2, 1000), ('2026-W01', false, 'start', 3, 0), ('2026-W01', false, 'quit', 1, 50)");
+    await q1("insert into public.stat_count (day, k, n) values (public._stat_day(), 'ein:q', 5), (public._stat_day(), 'ein:a', 2)"); // Frage angezeigt / Antworten (23.12.2026)
     await L.page.evaluate(() => community()); await L.page.waitForSelector('.cmadm', { timeout: 8000 });
     ok(await L.page.evaluate(() => localStorage.getItem('waveChecker.statOff')) === '1', 'Admin angemeldet: Gerät nicht als „nicht zählen“ vermerkt');
     const cnt = async () => JSON.stringify(await q1('select k, n from public.stat_count order by k')), c0 = await cnt();
@@ -224,6 +225,10 @@ const PC = { viewport: { width: 1366, height: 800 } }, HANDY = { viewport: { wid
     const MV = await L.page.evaluate(() => [...document.querySelectorAll('#nsmt .nsmtw tbody tr')].map(r => r.dataset.w + ':' + r.dataset.s + ':' + [...r.querySelectorAll('td[data-k]')].map(x => x.textContent).join(',')));
     ok(JSON.stringify(MV) === JSON.stringify(['2026-W01:g:5,0,0,0,0,2,0,0,500', '2026-W01:a:3,0,0,0,0,0,1,–,50']), 'Marathon Vorwochen ' + JSON.stringify(MV));
     ok(await L.page.evaluate(() => /KW 1/.test(document.querySelector('#nsmt .nsmtw').innerText) && /Marathon diese Woche/.test(document.querySelector('#nsmt').innerText)), 'Marathon: Überschrift/KW');
+    // Einstufung: „Frage angezeigt“ neben den Antworten, in der Tabelle vor der Einführung des Zählers „–“
+    const EQ = await L.page.evaluate(() => ({ b: [...document.querySelectorAll('#nsein .nsbar')].slice(0, 2).map(b => b.innerText.replace(/\s+/g, ' ').trim()), t: document.querySelector('#nsein').previousElementSibling.textContent,
+      q: [...document.querySelectorAll('.nsfd td[data-k="q"]')].map(x => x.textContent), old: nsEinQ('2026-12-22', 0) }));
+    ok(EQ.b[0] === 'Frage angezeigt 5 (5)' && EQ.b[1] === 'A · Noch nie gemacht 2 (2)' && /5-mal angezeigt, 2 Antworten/.test(EQ.t) && EQ.q.length === 14 && EQ.q[0] === '5' && EQ.old === '–', 'Frage angezeigt ' + JSON.stringify(EQ));
     const bars = await L.page.evaluate(() => [...document.querySelectorAll('.nsbar')].map(b => [b.querySelector('.nsbl').textContent, b.querySelector('.nsbv').textContent]));
     const BR = Object.fromEntries(bars.slice(0, 9)), DV = Object.fromEntries(bars.slice(9));
     ok(BR['Chart durchzählen'] === '2' && BR['Subwellen zählen'] === '1' && BR['Muster erkennen'] === '1' && BR['Fehler finden'] === '0' && BR['Tagesaufgabe'] === '1' && BR['EW-Marathon'] === '1', 'Runden je Modus (Tag) ' + JSON.stringify(BR));

@@ -158,6 +158,9 @@ Ohne das: alles im Browser geht, die Statistik zeigt „noch nicht eingerichtet�
 - Statistik: Zähler `ein:*`, Gäste mit mindestens einer Runde (`stat_active.runde`), Verweildauer je Besuch (`stat_visit`: zufällige Besuchs-ID aus sessionStorage, aktive
   Zeit nur bei sichtbarem Tab, nach 2 min ohne Tippen/Scrollen/Klicken Pause, Bereiche und Lernkapitel; nach 90 Tagen gelöscht). Datenschutzerklärung Abschnitt 4 ergänzt,
   `RECHT_STAND` 20. Dezember 2026. Details docs/community.md „Statistik“.
+- **Messung seit 23.12.2026 (Lenny; Details docs/community.md „Statistik“). Dafür muss Lenny schema.sql erneut ausführen** (nur für den Zähler `ein:q` = Frage angezeigt,
+  `einShown`, einmal je Gerät; Balken und Spalte „Frage angezeigt“, davor „–“). Gast erst, wenn die Seite sichtbar war (`nsSeen`), Bots nie (`NS_BOT`); zu jedem Gast geht gleich
+  ein Besuch hinaus, beim Verbergen zählt die Zeit seit dem letzten 5-s-Takt mit (`nsVisTick(true)`; vorher fehlten kurze Besuche). `RECHT_STAND` 23. Dezember 2026.
 - Tests: `node tests/einstieg-db.js` (ohne Browser, rund 2 s) und `node tests/einstieg.js` (Playwright, Handy 390/PC, jede Wahl mit echten Tipps, Besuche 2–4, Link,
   Konto, Englisch, Statistik, rund 3,5 min).
 

@@ -2535,7 +2535,7 @@ begin
   if p_hits is not null and jsonb_typeof(p_hits) = 'object' then
     for k, v in select * from jsonb_each(p_hits) loop
       i := i + 1; exit when i > 30;
-      continue when k !~ '^(chart|r:(count|find|recog|daily|sub|blitz|progn|quiz|marathon)|ein:(a|b|c|d|u))$' or jsonb_typeof(v) <> 'number'; -- ein:… = Einstufung (20.12.2026)
+      continue when k !~ '^(chart|r:(count|find|recog|daily|sub|blitz|progn|quiz|marathon)|ein:(a|b|c|d|u|q))$' or jsonb_typeof(v) <> 'number'; -- ein:… = Einstufung (20.12.2026), ein:q = Frage angezeigt (23.12.2026)
       n := least(greatest(floor((v #>> '{}')::numeric)::int, 0), 200);
       if n > 0 then perform public._stat_add(k, n); if k like 'r:%' then rd := true; end if; end if;
     end loop;
@@ -2675,7 +2675,7 @@ begin
     left join public._stat_act() s on s.day > d - z.n and s.day <= d
     group by z.k) x;
   -- je Tag der letzten 90 Tage: aktive Nutzer (ältere aus stat_daily) und Runden je Modus
-  -- seit 20.12.2026 auch: gr = Gäste mit mindestens einer Runde, e = Einstufungen (ein:a …), vg/va = Verweildauer je Besuch (Gäste/angemeldet: n, med, avg in s)
+  -- seit 20.12.2026 auch: gr = Gäste mit mindestens einer Runde, e = Einstufungen (ein:a …, q = Frage angezeigt), vg/va = Verweildauer je Besuch (Gäste/angemeldet: n, med, avg in s)
   select coalesce(jsonb_agg(jsonb_build_object('d', g.day, 'n', coalesce(a.n, sd.users, 0), 'a', coalesce(a.a, sd.accts, 0), 'g', coalesce(a.g, sd.guests, 0),
       'r', coalesce(r.r, '{}'::jsonb), 'gr', coalesce(a.gr, 0), 'e', coalesce(e.e, '{}'::jsonb),
       'vg', jsonb_build_object('n', coalesce(v.gn, 0), 'med', v.gm, 'avg', v.ga), 'va', jsonb_build_object('n', coalesce(v.kn, 0), 'med', v.km, 'avg', v.ka)) order by g.day), '[]')

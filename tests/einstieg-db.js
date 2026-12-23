@@ -17,13 +17,13 @@ const { makeDb } = require('./community/pg');
     // ---- Gäste mit Runde
     await D.rpc(null, 'stat_ping', { p_dev: 'dev-gast-a0001', p_typ: 'h' });                                  // Gast ohne Runde
     await D.rpc(null, 'stat_ping', { p_dev: 'dev-gast-b0001', p_typ: 'h' });
-    await D.rpc(null, 'stat_ping', { p_dev: 'dev-gast-b0001', p_typ: 'h', p_hits: { 'r:count': 1, 'ein:a': 1 } }); // Gast mit Runde
+    await D.rpc(null, 'stat_ping', { p_dev: 'dev-gast-b0001', p_typ: 'h', p_hits: { 'r:count': 1, 'ein:a': 1, 'ein:q': 1 } }); // Gast mit Runde
     await D.rpc(gast, 'stat_ping', { p_dev: 'dev-gast-c0001', p_typ: 'p', p_hits: { 'ein:c': 1, 'ein:x': 5, 'r:blitz': 2 } }); // Gast-Anmeldung mit Runde
     await D.rpc(gast2, 'stat_ping', { p_dev: 'dev-gast-d0001', p_typ: 't', p_hits: { 'ein:u': 1, chart: 1 } });  // nur ein geprüfter Chart: keine Runde
     await D.rpc(kim, 'stat_ping', { p_dev: 'dev-kim-000001', p_typ: 'p', p_hits: { 'r:find': 1 } });             // Konto mit Runde: kein Gast
     // Admin-Gerät (Gast, Vermerk „nicht zählen“) mit Runde und Einstufung: nichts
     await D.rpc(null, 'stat_ping', { p_dev: 'dev-adm-000001', p_typ: 'p', p_off: true });
-    await D.rpc(null, 'stat_ping', { p_dev: 'dev-adm-000001', p_typ: 'p', p_hits: { 'r:count': 1, 'ein:d': 1 } });
+    await D.rpc(null, 'stat_ping', { p_dev: 'dev-adm-000001', p_typ: 'p', p_hits: { 'r:count': 1, 'ein:d': 1, 'ein:q': 1 } });
     await D.rpc(adm, 'stat_ping', { p_dev: 'dev-adm-000002', p_typ: 'p', p_hits: { 'r:count': 1, 'ein:d': 1 } });
     const R = Object.fromEntries((await q1('select dev, runde, konto from public.stat_active')).map(r => [r.dev, r]));
     ok(R['dev-gast-a0001'] && !R['dev-gast-a0001'].runde, 'Gast ohne Runde hat runde');
@@ -32,7 +32,7 @@ const { makeDb } = require('./community/pg');
     ok(R['dev-gast-d0001'] && !R['dev-gast-d0001'].runde, 'geprüfter Chart zählt als Runde');
     ok(!R['dev-adm-000001'] && !R['dev-adm-000002'], 'Admin-Gerät bzw. Admin-Konto in stat_active');
     const E = Object.fromEntries((await q1("select k, n from public.stat_count where k like 'ein:%'")).map(r => [r.k, r.n]));
-    ok(E['ein:a'] === 1 && E['ein:c'] === 1 && E['ein:u'] === 1 && !E['ein:x'] && !E['ein:d'], 'Einstufungen ' + JSON.stringify(E));
+    ok(E['ein:a'] === 1 && E['ein:c'] === 1 && E['ein:u'] === 1 && E['ein:q'] === 1 && !E['ein:x'] && !E['ein:d'], 'Einstufungen ' + JSON.stringify(E));
     // ---- Verweildauer
     ok(/bad_id/.test(await err(() => D.rpc(null, 'stat_visit', { p_id: 'X!', p_dev: 'dev-gast-a0001', p_secs: 5 }))), 'ungültige Besuchs-ID angenommen');
     ok(/bad_dev/.test(await err(() => D.rpc(null, 'stat_visit', { p_id: 'visit-0000001', p_dev: 'x', p_secs: 5 }))), 'ungültige Geräte-Kennung angenommen');
@@ -63,7 +63,7 @@ const { makeDb } = require('./community/pg');
     ok(F && F.g === 4 && F.gr === 2, '7 Tage: Gäste ' + (F && F.g) + ', mit Runde ' + (F && F.gr) + ' (erwartet 4 / 2)');
     ok(day.g === 4 && day.gr === 2, 'heute: Gäste ' + day.g + ', mit Runde ' + day.gr);
     ok(day.e.a === 1 && day.e.c === 1 && day.e.u === 1 && !day.e.d, 'Einstufungen heute ' + JSON.stringify(day.e));
-    ok(F.ein.a === 1 && F.ein.c === 1 && F.ein.u === 1, 'Einstufungen 7 Tage ' + JSON.stringify(F.ein));
+    ok(F.ein.a === 1 && F.ein.c === 1 && F.ein.u === 1 && F.ein.q === 1 && day.e.q === 1, 'Einstufungen 7 Tage ' + JSON.stringify(F.ein));
     // Gäste: 100, 200, 43200 → Median 200, Ø 14500; angemeldet: 600, 300 → Median 450, Ø 450
     ok(F.vg.n === 3 && F.vg.med === 200 && F.vg.avg === 14500, 'Verweildauer Gäste ' + JSON.stringify(F.vg));
     ok(F.va.n === 2 && F.va.med === 450 && F.va.avg === 450, 'Verweildauer angemeldet ' + JSON.stringify(F.va));
