@@ -221,6 +221,25 @@ Tests, die fertig zugeschnittene Bilder hochladen, müssen vor „Weiter“ auf 
 
 Für feste Vergleiche gab es ein Skript `bench2.js` (144 Generatorbilder: Verlauf je Kerze, Ausschläge, Einrasten mit harten Versätzen). Es lag nur im temporären Arbeitsordner. Stand: 96,3 % Verlauf, 37 Ausschlag-Spalten, 89,6 % Einrasten. Bei Bedarf als `tests/` neu anlegen.
 
+## Als Bild teilen aus Galerie und Chat (seit 23.12.2026, Lenny)
+
+Anlass: Um das Bild einer gespeicherten Zählung zu kopieren, musste man sie öffnen und neu prüfen. Außerdem stürzte X ab, nachdem Lenny ein im Chat kopiertes Bild eingefügt hatte.
+
+**Gemessen** (Windows, Chrome mit Fenster, Zwischenablage von Windows ausgelesen, Bild 1608 × 864):
+
+| Weg | Inhalt der Zwischenablage |
+|---|---|
+| „Bild kopieren“ nach dem Prüfen | PNG 1608 × 1235, 299 KB (Windows legt daraus zusätzlich Bitmaps an, 7,9 MB) |
+| Chat-Karte und Vollbild, Rechtsklick → „Bild kopieren“ | nichts, der alte Inhalt bleibt stehen (die Zählung ist ein SVG mit `<image>`) |
+| dort „Bildadresse kopieren“ | nur Text: signierte Adresse (515 Zeichen) des JPEG ohne Labels |
+| Karte markiert, Strg+C | HTML (2,7 KB) und Text (Titel, Status), kein Bild, kein SVG |
+
+In der Karte und im Vollbild steckt keine Daten-Adresse. Was beim Absturz in X eingefügt wurde, ist damit nicht belegt; Handy-Browser, Firefox und Safari sind nicht gemessen.
+
+**Aufbau** (`js/ui/bild-teilen.js`): `tbJob(load)` lädt Bild, Zählung und Verlauf und ruft `prognStill({img, count, still:true}, 'schwer')` auf: eine unsichtbare Fläche in Seitenbreite, bei gespeichertem Prüfergebnis dieselbe Prüfung (`imgVerify`), dann `ocPng` und `ocShareText`. Regeln und Sprache sind die aktuellen. `tbFit` begrenzt auf 2400 px und 3 MB, nie kleiner als am Bildschirm. Verlangt der Browser am Handy einen frischen Tipp, erscheint „Das Bild ist fertig.“ · „Teilen“.
+
+Test: `node tests/bild-kopieren.js` (Handy/PC, rund 25 s).
+
 ## Bekannte offene Probleme
 
 - **Zufallstest streut:** `tests/eigener-chart.js 6` reißt in jedem Lauf einige Grenzen (zuletzt 3–7 Fehler; der Stand vor der Kerzensuche hatte mit den Zonen-Charts 10). Am häufigsten: Einrasten knapp unter 95 % bzw. 88 % mit Zeichnungen auf einem Gerät, einzelne Ausschläge, „Ziehen ins Leere“. `tests/struktur.js` liegt bei Fehlalarmen zwischen 0 und 6 % (Grenze 5 %), je nach Stichprobe.

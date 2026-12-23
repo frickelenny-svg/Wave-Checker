@@ -765,9 +765,12 @@ button.glmine{min-height:40px}
 .cmkby{margin:8px 0 0}
 body:has(.glw) #toast.show{pointer-events:none} /* Galerie: Tipps gehen durch die Meldung hindurch */
 .dmb.dmchart{width:min(78%,340px);padding:8px}.dmchart .zl{cursor:zoom-in}.dmct{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-.dmm.me .dmchart .cmchk{background:rgba(255,255,255,.2);color:#fff}.dmchart .glmine{margin:2px 0 0;width:100%}
-.zlvact{margin:0 0 0 8px;min-height:40px;padding:0 12px;flex:none}
-@media(max-width:699px){.zlvbar{flex-wrap:wrap}.zlvact{margin:6px 0 0;width:100%}}
+.dmm.me .dmchart .cmchk{background:rgba(255,255,255,.2);color:#fff}.dmchart .glmine,.dmchart .dmimgb{margin:2px 0 0;width:100%;min-height:40px}
+.zlvact,.zlvimg{margin:0 0 0 8px;min-height:40px;padding:0 12px;flex:none}
+@media(max-width:699px){.zlvbar{flex-wrap:wrap}.zlvact,.zlvimg{margin:6px 0 0;min-height:44px;flex:1 1 auto}}
+/* „Als Bild“ im Teilen-Blatt und Meldung über dem Vollbild (23.12.2026, Lenny) */
+.glimgs{display:flex;flex-wrap:wrap;gap:8px}.glimgs button{margin:0;min-height:44px;flex:1 1 auto}html.zlvopen #toast{z-index:310;bottom:calc(44px + env(safe-area-inset-bottom))}body:has(.cmdm) #toast{bottom:calc(88px + env(safe-area-inset-bottom))} /* Privatchat: über dem Eingabefeld */
+#toast.show:has(.tbtn){pointer-events:auto!important} /* Meldung mit Knopf ist überall antippbar */
 /* Prognosen (05.12.2026, Lenny): Schalter und Felder in „Neuer Beitrag“, Kasten im Beitrag und in der Chat-Liste, Trefferquote im Profil-Blatt.
    Farben nur aus den Tokens (--okt/--badt/--warn-*), Kontrast ≥ 4,5:1 hell und dunkel; keine Kurs-Charts. */
 .fcsec{margin-top:10px;padding-top:10px;border-top:1px solid var(--line-soft)}

@@ -16,6 +16,7 @@
      übereinander), zwischen Stapeln mindestens 2 px Luft. Ausweichen: gezeichnet wird jetzt die geprüfte Lage (15 px je Schritt; vorher nur 1 px je Schritt).*/
 const ZLAX=26,ZLTH=[0,0,18,20,22,24,26],ZLTOP=3,ZLD={},ZLFK='waveChecker.zlFade'; // ZLD[id] = {D: Daten, url: Bild, path: Verlauf, pathLoad: () => Promise(Verlauf)}
 let ZLV=null; // offene Vollbild-Ansicht (Testzugriff ZLS)
+// Bild kopieren bzw. teilen im Vollbild: tbZlGo (js/ui/bild-teilen.js, 23.12.2026)
 // ZLD[id].title = Überschrift im Vollbild, .act = {t, k}: Knopf „Eigene Zählung erstellen“ (glMine mit Quelle k, js/community/galerie.js, 04.12.2026)
 const zlFadeGet=()=>{const v=+localStorage.getItem(ZLFK);return v>=0&&v<=100?v:0};
 // Verlauf (path_data wie glPathOut) für das Zeichnen der Kerzen lesen; passt er nicht zur Zählung (Breite), null
@@ -91,6 +92,7 @@ function zlOpen(id){const z=ZLD[id];if(!z)return;zlClose();const D=z.D,ov=docume
   '<span class="zlvb"><button data-zv="0" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen">'+ICON.reset+'</button><button data-zv="-" aria-label="Herauszoomen">−</button><button data-zv="+" aria-label="Hineinzoomen">+</button><button class="zlvx" data-zv="x" aria-label="Schließen">'+ICON.x+'</button></span>'+
   '<label class="zlvf"><span>Original ausblenden</span><input type="range" min="0" max="100" step="5" value="'+fv+'" aria-label="Original ausblenden in Prozent"><output class="zlvfv">'+fv+' %</output></label>'+
   '<span class="mut zlvnp" hidden>Für diesen Chart gibt es keine nachgezeichneten Kerzen.</span>'+
+  '<button class="zlvimg" data-zv="i">'+tbZlT()+'</button>'+ // PNG mit Labels, ganzes Bild unabhängig vom Zoom (23.12.2026, Lenny)
   (z.act?'<button class="p zlvact" data-zv="m">'+esc(z.act.t)+'</button>':'')+'</div><div class="zlvc"></div><svg class="zlax" height="'+ZLAX+'" aria-label="Zeitachse ziehen"></svg>';
  document.body.appendChild(ov);document.documentElement.classList.add('zlvopen');
  const c=ov.querySelector('.zlvc'),V=ZLV={id,ov,sx:0,sy:0,ox:0,oy:0,s0:0,fade:fv/100,path:z.path?zlPath(z.path,D.w):null,pl:null};
@@ -109,7 +111,7 @@ function zlOpen(id){const z=ZLD[id];if(!z)return;zlClose();const D=z.D,ov=docume
  V.zoom=zoom;V.draw=draw;fit();draw();loadPath();np();
  const rg=ov.querySelector('.zlvf input'),ro=ov.querySelector('.zlvfv');
  rg.oninput=()=>{V.fade=+rg.value/100;ro.textContent=rg.value+' %';try{localStorage.setItem(ZLFK,rg.value)}catch(_){}loadPath();np();draw()};
- ov.querySelectorAll('[data-zv]').forEach(b=>b.onclick=()=>{const a=b.dataset.zv,W=c.clientWidth/2,H=c.clientHeight/2;if(a==='x')zlClose();else if(a==='m')glMine(z.act.k);else if(a==='0'){fit();draw()}else zoom(a==='+'?1.6:1/1.6,W,H)});
+ ov.querySelectorAll('[data-zv]').forEach(b=>b.onclick=()=>{const a=b.dataset.zv,W=c.clientWidth/2,H=c.clientHeight/2;if(a==='x')zlClose();else if(a==='m')glMine(z.act.k);else if(a==='i')tbZlGo(id);else if(a==='0'){fit();draw()}else zoom(a==='+'?1.6:1/1.6,W,H)});
  const P=new Map();let last=null,tap=null,dn=null; // tap: letzter kurzer Tipp ohne Bewegung (Doppeltipp)
  const pos=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
  c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;c.setPointerCapture(e.pointerId);P.set(e.pointerId,pos(e));last=null;dn=P.size===1?{t:performance.now(),p:pos(e),mv:0,mouse:e.pointerType==='mouse'}:null});

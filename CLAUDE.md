@@ -50,6 +50,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Kopfzeile: hell/dunkel (`themeBtn`), „Zurück zum Regelwerk“, „← Zurück“ (`SCR`, `backTarget`, `backSync`) | `js/ui/kopfzeile.js` |
 | Ränge anzeigen: Rang-Symbol (zugleich Konto-Knopf, `rkAcct`) und Rang-Blatt mit Konto (`rkBtn`, `rkOpen`, `rankSheet`, `rkAcctHtml`), `ranksOpen`, `rankUp`, `rnBadge`, `rnPop` | `js/ui/raenge.js` |
 | Lernbereich (`learn`, `showLearn`, `mdToHtml` samt Inhaltsverzeichnis, `learnGo`, `peek`, Bild-Zoom) | `js/ui/lernen.js` |
+| Zählung als Bild kopieren, teilen, herunterladen (seit 23.12.2026), ein Weg für alle Stellen: Aufträge `{png, text, log}`, `tbCopy`, `tbText`, `tbShare`, `tbSave`, gespeicherte bzw. geteilte Zählung `tbJob`, Karte/Vollbild `tbZlGo`, Obergrenze `tbFit` (`TBPX`, `TBBYTES`), dazu `ocSys`, `ocDl`, `ocCopy`, `ocFile` | `js/ui/bild-teilen.js` |
 | Bild im Vollbild mit Zoom für Bilder in Privatchats und Beiträgen (`bvOpen`, `bvClose`, `bvKey`, Testzugriff `BV`; seit 07.12.2026, Test `node tests/bildansicht.js`, rund 20 s) | `js/ui/bildansicht.js` |
 | „Warum? Regel ansehen →“: Link an Befunden (`whyLink`), Sprung ins Regelwerk mit Hervorhebung (`whyGo`, `whyFind`, `whyHL`), Community-Frage (`whyAsk`, `whyTitle`), Chart als Bild (`chartPng`); Zuordnung Regel-ID → Stelle | `js/ui/warum.js`, `regel-anker.json` |
 | Kurz-Tutorials (`TUTDEF`, `tutCtx`, `tutStart`, `tutTick`, `tutEnd`), Vorstufen und Weiterspielen (`tutPre`, `tutSet`, `tutNorm`, `tutNext`), Lage der Blase (`tutFit`, `tutPlace`) | `js/ui/tutorial.js` |
@@ -718,6 +719,12 @@ Gilt für „Chart durchzählen“, „Muster erkennen – Schwer“, Tagesaufga
   `zaehlung-teilen.js`, `eigener-chart.js`, `subwellen.js`, `ergebnis-kurz.js`.
 - **Teilen am PC (20.12.2026, Lenny):** System-Teilen nur auf Touch-Geräten mit Datei-Teilen (`ocSys`); sonst „Bild kopieren“ (ClipboardItem image/png, Meldung mit
   „Text kopieren“), „Text kopieren“, „Bild herunterladen“, „In Community teilen“; Bild kopieren nicht erlaubt → Herunterladen mit Hinweis. Details docs/eigener-chart.md.
+- **Als Bild teilen überall (23.12.2026, Lenny; Details docs/eigener-chart.md „Als Bild teilen aus Galerie und Chat“; kein schema.sql, keine Function):** Teilen-Blatt in „Meine Charts“
+  („Als Bild“: PC Bild kopieren · Text kopieren · Bild herunterladen, Handy Bild teilen · Bild herunterladen), Chat-Karte (`.dmimgb`) und Vollbild (`.zlvimg`, auch bei Beiträgen).
+  Ein Export: `ocPng`. Gespeicherte Zählungen zeichnet `progn({img, count, still:true})` über `prognStill` außerhalb der Seite (prüft nur, wenn `count.res` gespeichert ist; ohne Lernstand,
+  Statistik, Pfad). **Neuer Nebeneffekt in `progn` bzw. `imgVerify` (Zählen, Speichern, globale Listener) → bei `ST` auslassen.** Ungeprüft: nur „Elliott-Wellen-Zählung, noch nicht geprüft“.
+  PNG höchstens 2400 px und 3 MB. Karte und Vollbild sind SVG: Rechtsklick „Bild kopieren“ kopiert dort in Chrome nichts. Test: `node tests/bild-kopieren.js` (Handy/PC, rund 25 s;
+  Aufbau `tests/community/charts.js`).
 
 ## „Eigenen Chart prüfen“ (seit 20.11.2026, Funktionen `ownChart`, `ocCrop`, `progn({img})`)
 Kein Spielmodus: keine Punkte, keine Serie, keine Ränge, kein Tutorial. Ohne KI und ohne Server, Grundlage nur das Regelwerk.

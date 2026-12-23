@@ -117,7 +117,7 @@ async function glSave(IMG,D,ask){let s=null;try{s=await glAcct()}catch(_){}
  const go=async()=>{const b=$('#glsavego'),t=$('#glname').value.trim();if(!t)return glSheetErr('Gib einen Titel ein.');if(b.disabled)return;b.disabled=true;glSheetErr('');let p=null;
   try{p=await glUpload(await new Promise((res,rej)=>IMG.cv.toBlob(x=>x?res(x):rej(new Error('bild')),'image/jpeg',.85)),s);
    const r=await cmRpc('chart_save',{p_id:null,p_title:t,p_image:p,p_count:D,p_path:path,p_state:st});p=null;
-   IMG.gal={id:r.id,title:t,counter:null};glSheetClose();const onw=$('#ocnew');if(onw)onw.hidden=true; // gespeichert: kein „Neues Bild“ mehr (20.12.2026)GLS.list=null;
+   IMG.gal={id:r.id,title:t,counter:null};glSheetClose();const onw=$('#ocnew');if(onw)onw.hidden=true;GLS.list=null; // gespeichert: kein „Neues Bild“ mehr (20.12.2026)
    toast(r.n>=GL_MAX?'Gespeichert. „Meine Charts“ ist jetzt voll ('+GL_MAX+').':r.n>=GL_WARN?'Gespeichert. Noch '+(GL_MAX-r.n)+' Plätze frei.':'Gespeichert in „Meine Charts“')}
   catch(e){if(p)glUnload(p);b.disabled=false;glSheetErr(glErr(e))}};
  $('#glsavego').onclick=go;$('#glname').onkeydown=e=>{if(e.key==='Enter')go()}}
@@ -126,11 +126,17 @@ async function glCounter(G){try{await cmRpc('counter_set',{p_post:G.counter,p_ch
  catch(e){toast(/not_allowed|need_rank|need_account/.test(String(e&&e.message))?'In diesem Chat darfst du keine Gegenzählung posten.':glErr(e))}}
 
 // ---------------------------------------------------------------- Teilen (Kopie)
-async function glShare(id){const c=glById(id);if(!c)return;let O=null;
+// „Als Bild“ (23.12.2026, Lenny): dieselben Wege wie nach dem Prüfen (js/ui/bild-teilen.js), ohne den Chart zu öffnen und neu zu prüfen. PC: Bild kopieren ·
+// Text kopieren · Bild herunterladen, Handy: System-Teilen mit Bild · Bild herunterladen. Ohne Punkte gibt es keinen Text.
+const glJob=id=>tbJob(async()=>{const g=await cmRpc('chart_get',{p_id:id});await glSign([g.image]);return{D:g.count,blob:await glBlob(glUrl(g.image)),path:g.path||null}});
+async function glShare(id){const c=glById(id);if(!c)return;let O=null;const job=glJob(id),pt=c.count&&c.count.pts&&c.count.pts.length,
+ BT=(ocSys()?[['glimg','Bild teilen',tbShare]]:[['glimg','Bild kopieren',tbCopy],pt&&['gltxt','Text kopieren',tbText]]).concat([['gldl','Bild herunterladen',tbSave]]).filter(Boolean);
  const el=glSheet('share',{id},'<h2>Teilen</h2><p class="mut cmsmall">Geteilt wird eine Kopie: Spätere Änderungen in „Meine Charts“ ändern sie nicht.</p>'+
   '<button class="p glcm" id="glcm"'+(c.check_state?'':' disabled')+'>Als Community-Beitrag</button>'+(c.check_state?'':'<p class="mut cmsmall">Für einen Beitrag prüfe den Chart zuerst.</p>')+
+  '<h3 class="glsh3">Als Bild</h3><div class="glimgs">'+BT.map(x=>'<button id="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'+
   '<h3 class="glsh3">An einen Freund</h3><div id="glfr">'+cmLoading+'</div><p class="cmerr glerr" role="alert" hidden></p><button class="cmtx" onclick="glSheetClose()">Schließen</button>');
  $('#glcm').onclick=()=>glToPost(c);
+ BT.forEach(x=>{$('#'+x[0]).onclick=()=>{glSheetClose();x[2](job)}});
  try{O=await cmRpc('friends_overview')}catch(e){const f=el.querySelector('#glfr');if(f)f.innerHTML='<p class="mut">'+esc(glErr(e))+'</p>';return}
  const f=el.querySelector('#glfr');if(!f||!GLSH||GLSH.el!==el)return;
  f.innerHTML=O.chats.length?O.chats.map(u=>'<button class="dmrow glfr" data-chat="'+u.chat+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b>'+dmH(u)+'</b></span></span><span class="glsend">Senden</span></button>').join(''):

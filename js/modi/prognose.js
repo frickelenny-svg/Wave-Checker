@@ -26,7 +26,8 @@ function progn(arg,lvl){
  const IMG=arg&&typeof arg==='object'&&arg.img?arg.img:null;if(IMG&&!IMG.path)ocPath(IMG);
  // EW-Marathon (09.12.2026, Lenny): arg = {mt:{P, R, cut0, tryR}} → Runde aus dem Wochen-Seed (js/marathon/wertung.js), jede Prüfung geht an den Server
  const MT=!IMG&&arg&&typeof arg==='object'&&arg.mt?arg.mt:null;
- fbRound(IMG?'own':lvl==='schwer'?'progn-schwer':'progn',IMG?{}:{a:MT?null:arg||null,l:lvl},!!IMG); // Startwert der Runde (Feedback, 30.11.2026)
+ const ST=!!(IMG&&arg.still); // still (23.12.2026, Lenny): nur Bild und Kurzfassung einer gespeicherten Zählung (tbJob, js/ui/bild-teilen.js), ohne Seite, Lernstand, Statistik
+ if(!ST)fbRound(IMG?'own':lvl==='schwer'?'progn-schwer':'progn',IMG?{}:{a:MT?null:arg||null,l:lvl},!!IMG); // Startwert der Runde (Feedback, 30.11.2026)
  const pool=IMG?['imp']:MT?[MT.P.key]:arg?String(arg).split(','):Object.keys(PAT),key=pool[Math.floor(Math.random()*pool.length)],P=PAT[key],R=IMG?{o:[],h:[],l:[],c:[],pr:[0,IMG.h],N:IMG.w-1,mp:[0,IMG.w-1],piv:[],tree:{kids:null},T0:0}:MT?MT.R:pgData(P);
  const cuts=P.waves.length===5?[2,3,4]:[2],cut0=MT?MT.cut0:cuts[Math.floor(Math.random()*cuts.length)],c0=IMG?IMG.w-1:R.mp[cut0],N=R.N;
  // Zählung des sichtbaren Teils: lab = Beschriftung der Ebene 1, t/p = Hauptpunkte, vk = Unterteilung je Welle, wp[w] = Punkte der Welle w
@@ -48,7 +49,8 @@ function progn(arg,lvl){
  const s0=CNT&&R.ctx?R.ctx.mp[0]:R.mp[0]; // Leicht: ab dem Start der Vorgeschichte (seit 09.12.2026 ganz gezählt)
  const pat=R.pr.slice(s0,c0+1),patLo=Math.min(...pat),patHi=Math.max(...pat),patRg=patHi-patLo; // sichtbarer Teil des Musters
  let W=0,H=0,sc=null,tf=24,yr=[0,1],fbLast,peek=null,FRVIS={}; // FRVIS: Sichtbarkeit je Zählung beim letzten Zeichnen (Test)
- const size=()=>{W=Math.max(280,$('#pgc').clientWidth);if(!H&&IMG){const ph=W*IMG.h/IMG.w; /* Bild füllt die Fläche (25.11.2026) */H=TP+BP+Math.round(Math.max(220,Math.min(ph,mob?innerHeight*.6:Math.min(700,innerHeight*.68))))} // Bild: Höhe nach Seitenverhältnis
+ let HOST=null;const pgcEl=()=>HOST||$('#pgc'); // still: Chartfläche außerhalb der Seite
+ const size=()=>{W=Math.max(280,pgcEl().clientWidth);if(!H&&IMG){const ph=W*IMG.h/IMG.w; /* Bild füllt die Fläche (25.11.2026) */H=TP+BP+Math.round(Math.max(220,Math.min(ph,mob?innerHeight*.6:Math.min(700,innerHeight*.68))))} // Bild: Höhe nach Seitenverhältnis
   if(!H)H=mob?Math.max(340,Math.round(innerHeight*.52)):Math.max(380,Math.min(620,Math.round(innerHeight*.58)))};
  const EP=24; // Innenabstand links und rechts (px): Start-Ansicht beginnt nicht direkt am Rand
  const half=()=>(mob?.5:.45)*W,clampSc=x=>IMG?Math.max(0,Math.min(IMG.w*BW-W,x)) /* Bild: Kanten nie in der Fläche */:Math.max(-Math.max(EP,W/2-BW/2),Math.min(Math.max(0,(ZE+.5)*BW/tf-W/2),x)) /* seit 13.11.2026: jede Kerze lässt sich bis in die Mitte wischen */,homeSc=()=>clampSc((c0+.5)*BW/tf-half()); // Grundstellung: Ende des Verlaufs etwa in der Mitte
@@ -627,7 +629,7 @@ function progn(arg,lvl){
  };
  // Fensterbreite geändert (z. B. Handy gedreht): neu zeichnen. Die Höhe bleibt, damit der Chart beim Scrollen am Handy nicht springt.
  const onRs=()=>{if(PGS.m!==m||!$('#svg.pgsvg'))return removeEventListener('resize',onRs);const w=W;size();if(W!==w&&!GEST)render(fbLast)};
- addEventListener('resize',onRs);
+ if(!ST)addEventListener('resize',onRs);
  const fail=()=>{m.failed=true;if(st.streak&&!MT)st.streak=0,stats()};
  const {extVis,terFails,fitsK,reads,subFail,altInfo,evalQ}=pgPruefer(()=>({CNT,R})); // seit 09.12.2026 in js/modi/prognose-pruefen.js (EW-Marathon)
  // ---- Schwer (Neubau 11.11.2026, Lenny): frei zählen und prognostizieren. Die App gibt nichts vor und schließt nichts selbst ab.
@@ -852,7 +854,7 @@ function progn(arg,lvl){
    F:F.map(x=>({n:x.n,k:x.k,c:x.c,tc:x.tc,who:ocPlain(x.who),txt:ocPlain(x.txt),lev:x.lev}))};
   PGS.res={hint:hintF.map(x=>({c:x.S.c,k:x.k})),ok,state,errs:errs.map(e=>e.id||'msg'),notes:subF.length+warnF.length+faust.length,warn:subF.length+warnF.length,faust:faust.length,na:na.length,lines:m.lines.length,sub,subJ:IMG.subJ,
    F:IMG.res.F,share:()=>ocShareText()};
-  FR.done=true;FR.sel=null;FR.pw=null;pathMark('own');
+  FR.done=true;FR.sel=null;FR.pw=null;if(ST)return;pathMark('own');
   // Lernstand (05.12.2026): je geprüfter Zählung ein Eintrag mit Gewicht LS_CFG.gewichtEigen; erneutes Prüfen ersetzt ihn (gleiche ID je Zählung)
   m.lsown=m.lsown||lsId();all.forEach(S=>{const e=errs.find(e=>e.S===S&&e.Q),p=e?e.Q.key:S.fitQ&&S.fitQ.key;if(!p||!S.ps)return;
    lsRec({id:m.lsown+'-'+S.c,m:'own',p,r:e?'f':'e',xs:true,...(e?lsErrs([e]):{})})});
@@ -871,6 +873,7 @@ function progn(arg,lvl){
   frRender(sumH+(F.length?'<ol class="ocfl" aria-label="Befunde">'+F.map(li).join('')+'</ol>':'')+hintH+glH+
    (det?'<details class="ocdet"><summary>Details (Faustregeln)</summary>'+det+'</details>':'')+OCNOTE+(IMG.gal?'':'<p class="ocnewp"><button id="ocnew">Neues Bild</button></p>'))};
  // Kurzfassung zum Teilen (20.12.2026, Lenny): in der Sprache der App, ohne Link und Regel-IDs, höchstens rund 250 Zeichen
+ const ocNotChk=()=>t('Elliott-Wellen-Zählung, noch nicht geprüft');
  const ocShareText=()=>{const r=IMG.res;if(!r||!r.F)return'';const one=x=>(x.k==='bad'?'✗ ':'⚠ ')+(x.who?tx(x.who)+': ':'')+tx(x.txt);
   const mainOk=!r.F.some(x=>x.k==='bad'&&x.lev===1);let s=t('Regelcheck:')+' '+(mainOk?t('Hauptwellen regelkonform')+' ✓':t('Hauptwellen verletzen eine Regel')+' ✗'),n=0;
   if(!r.F.length)return s+' · '+t('keine Warnsignale');
@@ -894,31 +897,33 @@ function progn(arg,lvl){
    document.addEventListener('pointerdown',out,true);document.addEventListener('keydown',key,true);const f=p.querySelector('button');if(f&&!matchMedia('(hover:none)').matches)f.focus()});
   document.querySelectorAll('.ocpop button').forEach(x=>x.addEventListener('click',close))};
  const ocPng=()=>new Promise((res,rej)=>{const sv={BW,sc,yr:yr.slice(),SNAPR};SNAPR=null;startView(1);EXP=true;const str=pic();EXP=false;
-  const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-99999px;top:0;visibility:hidden';tmp.innerHTML=str;$('#pgc').appendChild(tmp);
+  const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-99999px;top:0;visibility:hidden';tmp.innerHTML=str;pgcEl().appendChild(tmp);
   const sv0=tmp.firstChild,PR=['fill','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-linejoin','stroke-linecap','opacity','font-family','font-size','font-weight','text-anchor','paint-order'];
   sv0.querySelectorAll('*').forEach(el=>{const cs=getComputedStyle(el);el.setAttribute('style',PR.map(p=>p+':'+cs.getPropertyValue(p)).join(';'))});
   sv0.setAttribute('xmlns','http://www.w3.org/2000/svg');sv0.removeAttribute('class');sv0.removeAttribute('id');
   const xml=new XMLSerializer().serializeToString(sv0);tmp.remove();
   const x0=X(-.5),y0=Y(IMG.h),iw=IMG.w*BW,ih=Y(0)-y0;BW=sv.BW;sc=sv.sc;yr=sv.yr;SNAPR=sv.SNAPR;
   // Ausschnitt: nur das Bild mit etwas Rand für Labels (ohne den Streifen mit Werkzeugen und Zoom)
-  const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n).trim(),k=Math.max(2,Math.min(3,IMG.w/iw)),T0=Math.max(0,Math.floor(y0-44)),PH=Math.min(H-BP,Math.ceil(y0+ih+8))-T0;
-  const cv=document.createElement('canvas'),g=cv.getContext('2d'),F='"DM Sans",system-ui,sans-serif';
+  const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n).trim(),k0=Math.max(2,Math.min(3,IMG.w/iw)),T0=Math.max(0,Math.floor(y0-44)),PH=Math.min(H,Math.ceil(y0+ih+14))-T0; // unten 14 px Rand: das unterste Label war sonst angeschnitten (23.12.2026)
+  let cv=document.createElement('canvas'),g=cv.getContext('2d');const F='"DM Sans",system-ui,sans-serif';
   // Fazit umbrechen (Breite W − 32)
   const wrap=(t,f,mw)=>{g.font=f;const out=[];let ln='';t.split(' ').forEach(wd=>{const s=ln?ln+' '+wd:wd;if(g.measureText(s).width>(mw||W-32)&&ln){out.push(ln);ln=wd}else ln=s});if(ln)out.push(ln);return out};
   // Seit 20.12.2026 (Lenny): Zusammenfassung und dieselben farbigen Nummern wie in der Liste, höchstens 6 Befunde (Rest „+N weitere“)
-  const r=IMG.res||{ok:true,head:'',lines:[],F:[]},rst=r.ok?'ok':'bad',head=wrap((r.ok?'✓ ':'✗ ')+(r.sum?r.sum.map(x=>tx(x)).join(' · '):tx(r.head)),'700 16px '+F), // tx: Bild in der Sprache des Teilenden (09.12.2026)
+  // Nicht geprüft (23.12.2026, Lenny, Teilen aus „Meine Charts“ und Chat): kein Häkchen, kein Fazit, kein Hinweis auf die Prüfung, nur ocNotChk
+  const r=IMG.res||{ok:true,F:[]},rst=r.ok?'ok':'bad',head=!IMG.res?[]:wrap((r.ok?'✓ ':'✗ ')+(r.sum?r.sum.map(x=>tx(x)).join(' · '):tx(r.head)),'700 16px '+F), // tx: Bild in der Sprache des Teilenden (09.12.2026)
    FL=(r.F||[]).slice(0,6),body=[];FL.forEach(x=>wrap((x.who?tx(x.who)+': ':'')+tx(x.txt),'14px '+F,W-56).slice(0,2).forEach((ln,j)=>body.push({ln,x:j?null:x})));
-  if((r.F||[]).length>6)body.push({ln:t('+{0} weitere',r.F.length-6),x:null});
-  const disc=wrap(t('Prüfung nach dem Regelwerk, keine Kursprognose oder Anlageempfehlung.'),'11px '+F),FH=18+head.length*21+6+body.length*20+14+disc.length*15+24;
-  cv.width=Math.round(W*k);cv.height=Math.round((PH+FH)*k);g.scale(k,k);g.fillStyle=col('--surface');g.fillRect(0,0,W,PH+FH);
+  if((r.F||[]).length>6)body.push({ln:t('+{0} weitere',r.F.length-6),x:null});if(!IMG.res&&FR.pts.length)wrap(ocNotChk(),'14px '+F).forEach(ln=>body.push({ln,x:null,m:1}));
+  const disc=!IMG.res?[]:wrap(t('Prüfung nach dem Regelwerk, keine Kursprognose oder Anlageempfehlung.'),'11px '+F),FH=18+head.length*21+6+body.length*20+14+disc.length*15+24;
+  const paint=(im,k)=>{cv=document.createElement('canvas');g=cv.getContext('2d');cv.width=Math.round(W*k);cv.height=Math.round((PH+FH)*k);g.scale(k,k);g.fillStyle=col('--surface');g.fillRect(0,0,W,PH+FH);
   g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.translate(0,-T0);g.drawImage(IMG.cv,x0,y0,iw,ih);g.globalAlpha=IMG.fade;g.fillStyle='#FFFFFF';g.fillRect(x0,y0,iw,ih);g.restore();if(IMG.fade>=1){g.fillStyle='#FFFFFF';g.fillRect(0,0,W,PH)}
-  const im=new Image();im.onload=()=>{g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.translate(0,-T0);g.drawImage(im,0,0,W,H);g.restore();g.fillStyle=col('--line');g.fillRect(0,PH,W,1);
+   g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.translate(0,-T0);g.drawImage(im,0,0,W,H);g.restore();g.fillStyle=col('--line');g.fillRect(0,PH,W,1);
    let y=PH+18;g.textBaseline='alphabetic';g.font='700 16px '+F;g.fillStyle=rst==='ok'?col('--ok'):rst==='warn'?col('--warn-text'):col('--bad');head.forEach(t=>{y+=21;g.fillText(t,16,y)});y+=6;
    body.forEach(b=>{y+=20;if(b.x){g.fillStyle=b.x.c;g.beginPath();g.arc(25,y-5,8.5,0,7);g.fill();g.font='700 11px '+F;g.textAlign='center';g.fillStyle=b.x.tc;g.fillText(String(b.x.n),25,y-1);g.textAlign='left'}
-    g.font='14px '+F;g.fillStyle=col('--text');g.fillText(b.ln,40,y)});y+=14;
+    g.font='14px '+F;g.fillStyle=col('--text');g.fillText(b.ln,b.m?16:40,y)});y+=14;
    g.font='11px '+F;g.fillStyle=col('--muted');disc.forEach(t=>{y+=15;g.fillText(t,16,y)});
    g.font='700 12px '+F;g.fillStyle=col('--accent-text');g.textAlign='right';g.fillText('Wave Checker',W-16,PH+FH-9);
-   cv.toBlob(b=>b?res(b):rej(new Error('png')),'image/png')};
+   return cv};
+  const im=new Image();im.onload=()=>tbFit(W,PH+FH,k0,k=>paint(im,k)).then(res,rej); // Obergrenze für Maße und Dateigröße (23.12.2026)
   im.onerror=()=>rej(new Error('svg'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml)});
  // Zählung als Daten für die Community (03.12.2026, Lenny): Punkte [id, Zählung, Zählweise, Label-Index, Zeit, Preis], Wellengröße je Zählung,
  // Punkte mit Fehler, Invalidierungslinien, hervorgehobene Wellen, gefundene Wendepunkte, Prüfergebnis je Zählung. Zeit/Preis in Bildpixeln
@@ -930,29 +935,8 @@ function progn(arg,lvl){
    zzw:dn?(m.zzw||[]).map(w=>[r1(w.t0),r1(w.t1)]):[],zz:dn?(m.zz||[]).map(z=>z.map(q=>[r1(q.t),r1(q.p)])):[],
    res:dn?{state:IMG.res.state,rows:(IMG.res.rows||[]).map(x=>({n:tx(x.n).slice(0,80),s:x.s,t:tx(x.t).slice(0,160),r:x.r||undefined,p:x.p||undefined,m:x.m||undefined}))}:null}}; // m: Muster der Zählung (Titel in „Meine Charts“, 20.12.2026)
  const ocRaw=()=>new Promise((res,rej)=>IMG.cv.toBlob(b=>b?res(b):rej(new Error('png')),'image/png')); // Bild ohne Labels
- const ocFile=b=>new File([b],'wave-checker-zaehlung.png',{type:'image/png'});
- const ocSave=async()=>{try{const b=await ocPng(),u=URL.createObjectURL(b),a=document.createElement('a');PGS.lastPng=b;a.href=u;a.download='wave-checker-zaehlung.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){toast('Das Bild ließ sich nicht erzeugen.')}};
- // Teilen (20.12.2026, Lenny): Bild und Kurzfassung (ocShareText) zusammen, ohne Link. Kann das Gerät Datei und Text teilen, geht beides ins Teilen-Menü;
- // die Kurzfassung kommt zusätzlich in die Zwischenablage (manche Apps übernehmen beim Teilen nur das Bild). Sonst (PC): Bild speichern, Text kopiert.
- // Kopiert wird sofort im Klick (Safari erlaubt die Zwischenablage nur dort), das Bild entsteht danach.
- const ocCopy=txt=>{try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(txt).then(()=>true,()=>ocCopy0(txt))}catch(_){}return Promise.resolve(ocCopy0(txt))};
- const ocCopy0=txt=>{try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok}catch(_){return false}};
- // PC (20.12.2026, Lenny: Windows/Chrome öffnete das Windows-Teilen-Fenster, das nur den Text übernahm; sein Kopier-Symbol leerte die Zwischenablage sogar):
- // System-Teilen nur auf Touch-Geräten, die Dateien teilen können (ocSys). Sonst eigene Auswahl: Bild kopieren · Text kopieren · Bild herunterladen.
- const ocSys=()=>{try{return matchMedia('(pointer:coarse)').matches&&!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:[ocFile(new Blob([''],{type:'image/png'}))]})}catch(_){return false}};
- const ocDl=b=>{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='wave-checker-zaehlung.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
- // Bild in die Zwischenablage: ClipboardItem mit dem PNG als Promise, damit write() noch im Klick aufgerufen wird (sonst lehnt der Browser ab).
- // Nicht erlaubt bzw. nicht unterstützt: Bild herunterladen, mit kurzem Hinweis.
- const ocImgCopy=async()=>{const txt=ocShareText();PGS.lastShare={text:txt,via:null};const pb=ocPng();pb.then(b=>PGS.lastPng=b,()=>{});
-  let ok=false;try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'image/png':pb})]);ok=true}}catch(_){}
-  if(ok){PGS.lastShare.via='image';toast(t('Bild kopiert. In X einfügen (Strg+V), dann Text kopieren?')+' <button id="octxt2" class="tbtn">Text kopieren</button>');const tt=$('#toast');if(tt){clearTimeout(tt.tm);tt.tm=setTimeout(()=>tt.className='',12000)} /* Zeit für den Wechsel zu X */const b2=$('#octxt2');if(b2)b2.onclick=e=>{e.stopPropagation();ocTxtCopy()};return}
-  try{const b=await pb;PGS.lastShare.via='save';ocDl(b);toast('Bild kopieren ist in diesem Browser nicht erlaubt. Das Bild wurde heruntergeladen.')}catch(_){toast('Das Bild ließ sich nicht erzeugen.')}};
- const ocTxtCopy=async()=>{const txt=ocShareText();PGS.lastShare={text:txt,via:'text'};toast((await ocCopy(txt))?'Text kopiert':'Text ließ sich nicht kopieren.')};
- const ocShare=async()=>{const txt=ocShareText();PGS.lastShare={text:txt,via:null};const cp=ocCopy(txt);
-  try{const b=await ocPng();PGS.lastPng=b;const fl=ocFile(b);let can=false;try{can=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[fl],text:txt}))}catch(_){}
-   if(can){PGS.lastShare.via='share';try{await navigator.share({files:[fl],text:txt,title:'Wave Checker'})}catch(e){if(e&&e.name==='AbortError')return}if(await cp)toast('Text kopiert');return}
-   PGS.lastShare.via='save';ocDl(b);
-   toast((await cp)?'Bild gespeichert · Text kopiert':'Bild gespeichert')}catch(e){toast((await cp)?'Text kopiert':'Das Bild ließ sich nicht erzeugen.')}};
+ // Kopieren, Teilen, Herunterladen: js/ui/bild-teilen.js (23.12.2026 ausgelagert, dieselben Funktionen für „Meine Charts“, Privatchat und Vollbild)
+ const ocJob={png:ocPng,text:ocShareText,log:PGS};
  // Befunde mit gestuften Tipps (Regelbefunde: Hinweis, Regelname, Quelle)
  const frTips=()=>{const e=FR.errs[0],more=FR.errs.length-1,lines=[e.msg||('Diese Zählung verletzt eine Regel'+(e.Q?' des Musters „'+e.Q.title+'“':'')+'.')];
   if(e.Q){const rl=e.Q.rules[e.id];if(FR.tips>=1)lines.push('Tipp 1: '+mt(rl.hint));if(FR.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Es geht um die Regel „'+mt(rl.name)+'“.');if(FR.tips>=3)lines.push('Tipp 3: '+tagIn(e.Q,e.id,'','. ')+mt(rl.ex)+whyLink(e.id,{Q:e.Q}))}
@@ -1017,9 +1001,9 @@ function progn(arg,lvl){
   else if(e.key==='Escape'){if(FR.ac!==null){frEnd();FR.md='sel';frRender(fbLast)}else if(FR.sel||FR.pw){FR.sel=null;FR.pw=null;frRender(fbLast)}else if(FR.md!=='sel')frMode('sel')}};
  // Werkzeug wechseln. Zeichnen hebt eine Auswahl auf (sonst bliebe unklar, was der nächste Tipp tut).
  const frMode=md=>{FR.md=md;if(md==='draw'){FR.sel=null;FR.pw=null}frRender(fbLast)};
- addEventListener('keydown',onKey);
+ if(!ST)addEventListener('keydown',onKey);
  const onKeyUp=e=>{if(PGS.m!==m)return removeEventListener('keyup',onKeyUp);if(e.code==='Space'&&SPK){SPK=false;const sv=$('#svg');if(sv&&!GEST)sv.style.cursor=FR&&!FR.done?(FR.md==='draw'||(IMG&&IMG.trace)?'crosshair':'default'):'grab'}};
- addEventListener('keyup',onKeyUp);addEventListener('blur',()=>{SPK=false});
+ if(!ST){addEventListener('keyup',onKeyUp);addEventListener('blur',()=>{SPK=false})}
  // Leiste: Zählweise (antippen = neue Zählung beginnen bzw. die ausgewählte Welle unterteilen) und nächstes Label.
  // Während eine Zählung läuft: kleiner Knopf „Zählung beenden“.
  const frBar=()=>{{const l=frLast();if(l)FR.i=l.i+1;else if(FR.i>(FR.ac===null?frImax(FR.z):1))FR.i=FR.ac!==null?1:0} // die Leiste zeigt immer genau das nächste Label
@@ -1109,9 +1093,9 @@ function progn(arg,lvl){
     const a=X(h.t0),b=X(h.t1);if(Math.min(a,b)<0||Math.max(a,b)>W){startView(1);saveV()}frRender();toast('Zeichne den Verlauf der Welle nach, dann „Prüfen“.');
     requestAnimationFrame(()=>{const pc=$('#pgc');if(pc)pc.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'})})}});
    document.querySelectorAll('#fb [data-gl]').forEach(bt=>{bt.onclick=()=>{m.lv=+bt.dataset.gl;document.querySelectorAll('#fb [data-gl]').forEach(x=>{const on=+x.dataset.gl===m.lv;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});ocQuiet();redraw($('#svg'),pic())}})}
-  if(FR.done&&IMG){$('#ocsave').onclick=ocSave;const ofc=$('#ocfc');if(ofc)ofc.onclick=()=>mcFcFromCheck(IMG,ocData()); // private Prognose mit Chart (05.12.2026 abends)
+  if(FR.done&&IMG){$('#ocsave').onclick=()=>tbSave(ocJob);const ofc=$('#ocfc');if(ofc)ofc.onclick=()=>mcFcFromCheck(IMG,ocData()); // private Prognose mit Chart (05.12.2026 abends)
    const cmb=$('#occm');if(cmb)cmb.onclick=async()=>{try{cmShareCount(await ocPng(),IMG.res,{raw:await ocRaw(),data:ocData(),path:glPathOut(IMG)})}catch(e){toast('Das Bild ließ sich nicht erzeugen.')}}; // Community (30.11.2026): Zählung mit Prüfergebnis teilen
-  const sh=$('#ocshare');if(sh)sh.onclick=ocShare;const oi=$('#ocimg');if(oi)oi.onclick=ocImgCopy;const ot=$('#octxt');if(ot)ot.onclick=ocTxtCopy;const od=$('#ocdl');if(od)od.onclick=ocSave;$('#ocedit').onclick=()=>{FR.done=false;FR.err={};m.lines=[];m.F=null;m.kvd=null;m.hf=null;m.pc={};FR.md='sel';frRender()};
+  const sh=$('#ocshare');if(sh)sh.onclick=()=>tbShare(ocJob);const oi=$('#ocimg');if(oi)oi.onclick=()=>tbCopy(ocJob);const ot=$('#octxt');if(ot)ot.onclick=()=>tbText(ocJob);const od=$('#ocdl');if(od)od.onclick=()=>tbSave(ocJob);$('#ocedit').onclick=()=>{FR.done=false;FR.err={};m.lines=[];m.F=null;m.kvd=null;m.hf=null;m.pc={};FR.md='sel';frRender()};
    const onw=$('#ocnew');if(onw){onw.hidden=!!IMG.gal;onw.onclick=()=>ownChart()}ocMenuBind();return}
   if(FR.done){$('#real').onclick=()=>{m.shown=true;frRender(fb+'<p class="mut">Darübergelegt: der tatsächliche Verlauf mit der erzeugten Zählung der großen Welle. Gestrichelt darunter: deine Prognose. Nur zum Vergleich: Punkte gibt es für regelkonformes Zählen, nicht für Treffer.</p>')};$('#nxt').onclick=()=>tutNext(()=>progn(arg,lvl));return}
   document.querySelectorAll('[data-fz]').forEach(b=>b.onclick=()=>{if(FR.pw)frStartSub(b.dataset.fz);else{FR.z=b.dataset.fz;FR.ac=null;FR.i=0;FR.sel=null}FR.md='draw';frRender(fbLast)}); // Zählweise wählen: immer Zeichnen // Unterteilung der ausgewählten Welle bzw. neue Zählung
@@ -1208,9 +1192,14 @@ function progn(arg,lvl){
    const nb=pts.filter(x=>x.c===q.c&&x!==q).sort((a,b)=>Math.abs(a.i-q.i)-Math.abs(b.i-q.i))[0];q.hl=!nb||q.p>=nb.p?'h':'l'});
   const lc=pts.filter(q=>q.c===cn),mi=lc.reduce((a,q)=>Math.max(a,q.i),0),z=lc.length?lc[0].z:'N',open=lc.length&&mi<frSeq(z).length-1;
   frLoad({pts,cm:JSON.stringify(cm),cn,n,ac:open?cn:null,i:open?mi+1:0,z,path:null})}
+ // still: Fläche wie auf der Seite (main, gleiche Breite), nur wenn die Zählung geprüft gespeichert ist noch einmal prüfen, dann Bild (ocPng) und Kurzfassung
+ if(ST){const hs=document.createElement('main');hs.setAttribute('aria-hidden','true');hs.style.cssText='position:absolute;left:-99999px;top:0;width:'+document.documentElement.clientWidth+'px';
+  hs.innerHTML='<div class="chart pgc ocimg'+(IMG.fade>=1?' ocw':'')+'"></div>';HOST=hs.firstChild;document.body.appendChild(hs);
+  try{initView();if(arg.count.res&&FR.pts.length)imgVerify();return{png:ocPng(),text:IMG.res?ocShareText():FR.pts.length?ocNotChk():''}}finally{hs.remove()}}
  fbReg({k:P.key,dir:IMG?null:R.c[R.mp[1]]>R.c[R.mp[0]]?'aufwärts':'abwärts',get:()=>({tf,...(FR?{f:{pts:fbPts(),cm:JSON.stringify(FR.cm),cn:FR.cn,n:FR.n,ac:FR.ac,i:FR.i,z:FR.z}}:{ch:{...m.ch},pts:fbPts()})}),
   set:a=>{if(a.tf&&!IMG)PGS.setTf(a.tf);if(FR&&a.f){frLoad({...a.f,path:null});frRender()}else if(!FR&&a.pts){m.ch={...a.ch};m.pts=a.pts.map(q=>({...q}));render()}},
   txt:()=>FR?[...new Set(FR.pts.map(q=>q.c))].map(c=>{const L=FR.pts.filter(q=>q.c===c);return 'Zählung '+c+' ('+L[0].z+'): '+L.map(q=>frSeq(q.z)[q.i]+' t'+Math.round(q.t*10)/10+' p'+(Math.round(q.p*100)/100)).join(', ')}).join('; ')
    :Object.keys(m.ch).map(k=>'Welle '+P.labels[k]+': '+m.ch[k]).join(', ')+(m.pts.length?'; Prognose: '+m.pts.map(q=>'t'+Math.round(q.x*10)/10+' p'+Math.round(q.p*100)/100).join(', '):'')});
  render();
 }
+const prognStill=progn; // ohne die Hüllen aus js/start.js (Menü-Knopf, Scrollen, Bereich): für progn({…, still:true}), siehe js/ui/bild-teilen.js

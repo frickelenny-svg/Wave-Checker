@@ -178,7 +178,8 @@ function dmChartHtml(m){const f=m.file,C=m.chart,k='dm'+m.id,ok=!C.gone&&C.count
  else{const by=CMS.dm&&CMS.dm.user&&CMS.dm.user.handle||'',src={kind:'dm',id:m.id,title:C.title,by,url:dmUrl(f.path),D:C.count,path:C.path||null};
   ZLD[k]={D:C.count,url:dmUrl(f.path),path:C.path||null,title:C.title,act:m.mine?null:{t:'Eigene Zählung erstellen',k}};if(!m.mine)GLSRC[k]=src;
   a='<span class="zl zlsm dmzl" data-zl="'+k+'" role="button" tabindex="0" aria-label="Chart „'+esc(C.title)+'“ im Vollbild öffnen" onclick="zlOpen(\''+k+'\')" onkeydown="if(event.key===\'Enter\')zlOpen(\''+k+'\')"></span>'+
-   '<span class="dmct"><b>'+esc(C.title)+'</b>'+cmChk(C.state||'none')+'</span>'+(m.mine?'':glMineBtn(k,src))}
+   '<span class="dmct"><b>'+esc(C.title)+'</b>'+cmChk(C.state||'none')+'</span>'+(m.mine?'':glMineBtn(k,src))+
+   '<button class="dmimgb" onclick="event.stopPropagation();tbZlGo(\''+k+'\')">'+tbZlT()+'</button>'} // fertiges PNG mit Labels (23.12.2026, Lenny; Rechtsklick auf die Karte kopiert nichts, sie ist ein SVG)
  return '<div class="dmm '+(m.mine?'me':'you')+'" data-m="'+m.id+'"><div class="dmb dmchart">'+a+(m.body?'<span class="dmt">'+cmTxt(m.body)+'</span>':'')+'<span class="dmtm">'+dmTime(m.at)+'</span></div></div>'}
 function dmChatHtml(){const D=CMS.dm||{},u=D.user||{},busy=D.busy;
  let h='<div class="cmdm" role="region" aria-label="Chat'+(D.user?' mit '+dmH(u):'')+'"><div class="dmhead"><button class="cmcx" id="dmback" aria-label="Zurück">'+DMI.back+'</button>'+

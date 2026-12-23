@@ -2508,5 +2508,12 @@
  "Bild herunterladen": "Download image",
  "Bild kopiert. In X einfügen (Strg+V), dann Text kopieren?": "Image copied. Paste it into X (Ctrl+V), then copy the text?",
  "Bild kopieren ist in diesem Browser nicht erlaubt. Das Bild wurde heruntergeladen.": "This browser does not allow copying images. The image was downloaded.",
- "Text ließ sich nicht kopieren.": "The text could not be copied."
+ "Text ließ sich nicht kopieren.": "The text could not be copied.",
+ "Als Bild": "As an image",
+ "Bild teilen": "Share image",
+ "Bild kopiert": "Image copied",
+ "Bild wird erstellt …": "Creating image …",
+ "Das Bild ist fertig.": "The image is ready.",
+ "Elliott-Wellen-Zählung, noch nicht geprüft": "Elliott wave count, not checked yet",
+ "Das Bild ließ sich nicht laden. Prüfe deine Verbindung und öffne die Seite neu.": "The image could not be loaded. Check your connection and reopen the page."
 }
