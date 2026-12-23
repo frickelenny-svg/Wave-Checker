@@ -142,7 +142,7 @@ const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .
     // dieselbe Kurve voll gezählt: Welle 4 überschneidet Welle 1
     G = await load('teil34'); await put(G, 'N', 0, [0, 1, 2, 3, 4, 5]); r = await check();
     if (r.res.errs.join() !== 'IMP-3') fail('voll: Fehler ' + JSON.stringify(r.res.errs) + ' statt IMP-3');
-    if (!(en ? /1 rule broken/ : /1 Regelverstoß/).test(r.sum)) fail('voll: Zusammenfassung „' + r.sum + '“');
+    if (!(en ? /1 rule violation/ : /1 Regelverstoß/).test(r.sum)) fail('voll: Zusammenfassung „' + r.sum + '“');
     const b0 = r.li[0]; if (!b0 || !b0.b || b0.n !== '1' || hx(b0.bg) !== '#C62828') fail('voll: Regelverstoß nicht rot mit Nummer 1 ' + JSON.stringify(b0));
     if (!r.badges.some(b => b.f === 0 && hx(b.c) === '#C62828')) fail('voll: rote Nummer ① fehlt im Chart');
     const ring = await page.evaluate(() => [...document.querySelectorAll('#svg circle[r="11"]')].map(c => c.getAttribute('stroke'))); if (!ring.includes('#C62828')) fail('voll: Punkt nicht in der Farbe des Befunds umrandet ' + ring);

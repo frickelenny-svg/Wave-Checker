@@ -55,7 +55,14 @@ Glossar: [glossar-de-en.md](glossar-de-en.md). Prüfliste mit 20 Regelsätzen De
 
 1. Deutschen Text wie bisher in den Code schreiben.
 2. In `lang/en.json` einen Eintrag ergänzen (genauer Text ohne führende/abschließende Leerzeichen; mehrere Leerzeichen zählen als eines).
-   Variabler Teil → `{0}`. Teile eines Satzes, die als eigene Knoten im DOM stehen (z. B. `<b>`), sind eigene Einträge.
+   Variabler Teil → `{0}`.
+   **Ganze Sätze (seit 23.12.2026, Lenny):** Steht im Satz ein Element (Kreis-Label `<span class="c1">`, `<b>`, `stufe()`) oder setzt er sich aus Werten zusammen,
+   nie mit `+` aus Teilen bauen, sondern `satz('setzt die Zählung {0} fort ({1})', a, b)` (`js/sprache.js`): setzt den ganzen Satz vor dem Einfügen in
+   beiden Sprachen zusammen. Als Text die Sprache der App, `.de` = deutsch (für alles, was gespeichert wird). Einsätze: Text wird übersetzt, HTML bleibt.
+   Einzahl und Mehrzahl, Hoch und Tief usw. sind eigene Schlüssel. Mehrere Sätze oder eine Liste: `satzKette(liste, trenner)`; Nutzertext in
+   `<span translate="no">`. Ergebnis ist ein Objekt: für String-Methoden vorher `String(…)`.
+   Gespeicherte Prüfergebnisse (`IMG.res.rows`, `count.res.rows`) sind immer deutsch und werden beim Leser übersetzt; „Teilwelle (4) überschneidet
+   Teilwelle (1)“ leitet `sprSub` aus dem Satz über Wellen ab.
 3. `node tests/sprache.js` meldet jeden noch deutschen sichtbaren Text (Umlaute, „„“ oder typische deutsche Wörter, `SPR_DE`) und jeden
    Text, für den kein Eintrag gefunden wurde (`SPR_MISS`, im Browser abrufbar).
 4. Musternamen und Begriffe nach dem Glossar.
@@ -95,6 +102,10 @@ neben den deutschen in denselben Gruppen (rund 1.400). Neue Formulierungen dort 
 - `node tests/sprache.js` (Playwright, Handy 390/iPad/PC, rund 3,5 min): 32 Bereiche in Englisch ohne deutschen Text, nichts breiter als
   390 px, Hinweise Lerninhalte/Rechtliches, Community-Regeln übersetzt, „Fehler finden“ Schwer mit englischen Antworten (IMP-3,
   „no new low/high“ bei FR-3, W4-3), Umschalter mit echtem Tipp, Neuladen, Konto, zweites Gerät.
+- `node tests/sprache-saetze.js` (Playwright, Handy 390/PC gleichzeitig, rund 20 s, seit 23.12.2026): „Eigenen Chart prüfen“ und „Wie geht es weiter?“ Schwer auf
+  Englisch: gemeldeter Fall (1-2-3-4-5, nur 3 und 4) mit echten Tipps, alle Zählweisen, sechs Größen, Teil-Zählungen, Auswahl, Löschen, 260 Prüfergebnisse
+  samt Kurzfassung und Bild-Texten, Tipps 1–3, alle Regeltexte in beiden Richtungen; schlägt bei jedem deutschen Wort an (Wörter aus `lang/de.json`, die in
+  keinem englischen Text vorkommen), Nutzertexte ausgenommen. Prüft auch, dass jeder Schlüssel von `satz(…)` in `lang/en.json` steht.
 - `node tests/fehler-text-en.js` (ohne Browser, rund 1 s): alle 37 Regeln mit englischen Formulierungen, gemischte Sprache, vage Antworten.
 - `node tests/fehler-text.js` muss weiter bestehen (deutsche Formulierungen).
 - `node tests/lerninhalte-en.js` (Playwright, Handy 390/PC, Etappe 2): Dateien vollständig (Lernversion gleich aufgebaut, Quiz-ids, Tutorial-ids, Regel-Anker),

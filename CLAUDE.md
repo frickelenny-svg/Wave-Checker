@@ -178,6 +178,9 @@ Ohne das: alles im Browser geht, die Statistik zeigt „noch nicht eingerichtet�
 (`lang` in der Liste von `progress_save`); ohne das bleibt die Sprachwahl nur auf dem Gerät.
 - Schlüssel = deutscher Text, `lang/en.json` übersetzt; fehlt ein Eintrag, bleibt Deutsch. Übersetzt wird beim Einfügen ins Dokument (der Code der Modi bleibt
   deutsch). **Neuer sichtbarer Text → Eintrag in `lang/en.json`** (Platzhalter `{0}`), **neue Stelle mit Nutzertext → Klasse in `SPR_USER`.**
+- **Ganze Sätze (seit 23.12.2026, Lenny: „setzt die Zählung ③–④ fort“ blieb auf Englisch deutsch):** Satz mit eingesetzten Labels, Zahlen oder HTML nie mit `+` aus Teilen
+  bauen, sondern `satz('… {0} …', a)` (`js/sprache.js`; Einzahl/Mehrzahl eigene Schlüssel, Listen `satzKette`). Gespeichert wird immer deutsch (`.de`), übersetzt beim Leser.
+  Test: `node tests/sprache-saetze.js` (Playwright, Handy/PC, rund 20 s), nach Textänderungen in „Eigenen Chart prüfen“ oder „Wie geht es weiter?“ Schwer laufen lassen.
 - Sprachwahl: erst Browsersprache (Tests mit `navigator.webdriver` immer Deutsch, `?lang=en`), Umschalter „Deutsch / English“ im Rang-Blatt, Abgleich im Konto über `FSKEYS` `lang`.
 - Bleibt Deutsch (mit `SPRDE`): Impressum und Datenschutz („Legal notice in German“), die KI-Fassung des Regelwerks.
 - Lerninhalte (Etappe 2, 08.12.2026) in eigenen Dateien: `lernen/regelwerk-lernversion.en.md`, `quiz/fragen.en.json`, `tutorials.en.json`, `regel-anker.en.json`,

@@ -51,7 +51,7 @@ const DEV = [['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true, 
     await tap(piv[0][0], piv[0][1]); w = await why(); ok(w.dis && /Setze noch zwei Labels/.test(w.t), 'Grund nach dem Start fehlt: ' + w.t);
     await tap(piv[1][0], piv[1][1]); w = await why(); ok(w.dis && /Setze noch mindestens ein Label/.test(w.t), 'Grund nach einem Label fehlt: ' + w.t);
     await tap(piv[2][0], piv[2][1]); w = await why(); ok(w.dis === false, 'Prüfen nach Nachzeichnen und drei Punkten nicht frei (' + w.t + ', Punkte ' + (await page.evaluate(() => PGS.FR().pts.length)) + ')');
-    if (w.dis === false) { await page.click('#fchk'); await page.waitForTimeout(400); ok(await page.evaluate(() => !!document.querySelector('#fb .ok, #fb .bad, #fb .ocwarn')), 'Prüfen liefert kein Ergebnis'); }
+    if (w.dis === false) { await page.click('#fchk'); await page.waitForTimeout(400); ok(await page.evaluate(() => !!document.querySelector('#fb .ok, #fb .bad, #fb .ocsum')), 'Prüfen liefert kein Ergebnis'); }
     ok(!errs.length, 'Konsole: ' + errs.slice(0, 3).join(' | '));
     console.log(name + ': fertig'); await ctx.close();
   }

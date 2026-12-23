@@ -68,7 +68,7 @@ async function szenarien(page, name, ok) {
     { const c0 = fresh(), tw = (a, b) => [0, 3, 4, 5, 6, 7].map(w => Math.round(a + (b - a) * w / 7)) /* erste Welle 3/7: Platz für sechs Ebenen */, G = add('N', [...tw(5, c0 - 5).slice(0, 5), c0 + 60]), F = PGS.FR(); let par = G;
       for (let L = 2; L <= 6; L++) { const g = F.pts.filter(x => x.c === par).sort((x, y) => x.t - y.t); par = add('N', tw(g[0].t, g[1].t)); }
       const lv = PGS.levels(), b = document.querySelector('#fchk'), en = b && !b.disabled; let err = null; try { b.click(); } catch (e) { err = e.message; }
-      out['pruefen'] = { lv, en, err, fb: (document.querySelector('#fb') || {}).textContent || '', errs: (F.errs || []).map(e => e.msg || '') }; }
+      out['pruefen'] = { lv, en, err, fb: (document.querySelector('#fb') || {}).textContent || '', errs: (F.errs || []).map(e => String(e.msg) || '') }; }
     return out; });
   const L = res, d = name + ' Reihenfolge: ';
   for (const k of ['sub-dann-gross', 'sub-dann-gross-gleicherStart']) { const x = L[k]; ok(x.lvA0 === 1 && x.lv[x.B] === 1 && x.lv[x.A] === 2, d + k + ': Größen ' + JSON.stringify(x.lv) + ' (Subwellen vorher ' + x.lvA0 + ')');

@@ -49,8 +49,14 @@ const sprNum=s=>/^[+\-−]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s:/^[+\-−]?\d{1,
 const sprNums=s=>s.replace(/[+\-−]?\d+(?:[.,]\d+)+/g,sprNum);
 // Link zum Teilen (09.12.2026): Startseite in der Sprache des Teilenden. /en/ hat englische Vorschau-Texte (Open Graph) und leitet auf /?lang=en
 const shareUrl=()=>location.origin+(LANG==='en'?'/en/':'/');
+// Regelsatz über Teilwellen („Teilwelle (4) in Welle 3 überschneidet Teilwelle (1)“, gespeicherte Prüfergebnisse, 23.12.2026): als Satz über Wellen
+// nachschlagen („Welle 4 überschneidet Welle 1“) und die Labels wieder einsetzen. Labels jeder Größe: 4, (4), iv, (iv), A, (a) …
+const SPR_ROM={i:'1',ii:'2',iii:'3',iv:'4',v:'5'};
+function sprSub(core,dp){if(!/^Teilwelle \(?\w+\)?/.test(core))return null;const M={};
+ const k=core.replace(/Teilwelle (\(?(\w+)\)?)( in Welle (\S+))?/g,(x,l,c,i,w)=>{const n=SPR_ROM[c]||c.toUpperCase();if(!M[n])M[n]={l,w};return 'Welle '+n}),v=sprTr(k,dp);if(v==null)return null;
+ return v.replace(/\b([Ww])ave (\w+)/g,(x,W,n)=>{const m=M[n];if(!m)return x;const r=(W==='W'?'Subwave ':'subwave ')+m.l+(m.w?' in wave '+m.w:'');m.w='';return r})}
 // Text übersetzen (exakt, sonst Muster; Einsätze werden selbst übersetzt). null = nicht gefunden
-function sprTr(core,dp){if(!SPR_ON||!core)return null;const e=SPR.ex.get(core);if(e!=null)return e;if((dp|0)>2)return null;
+function sprTr(core,dp){if(!SPR_ON||!core)return null;const e=SPR.ex.get(core);if(e!=null)return e;const u=sprSub(core,dp);if(u!=null)return u;if((dp|0)>2)return null;
  const ws=core.match(/[A-Za-zÄÖÜäöüß]{2,}/g);let L=[];if(ws){const s=new Set(ws.map(w=>w.toLowerCase()));s.forEach(w=>{const l=SPR.pat.get(w);if(l)L=L.concat(l)})}
  L=L.concat(SPR.pat0);if(L.length>1)L.sort((x,y)=>y.len-x.len);
  for(const p of L){const m=core.match(p.re);if(!m)continue;const cap=[];p.ids.forEach((id,i)=>{cap[id]=m[i+1]});
@@ -62,6 +68,17 @@ const tx=s=>{if(!SPR_ON||s==null)return s;const v=sprTr(sprNz(s));return v!=null
 // Im Code: t('Noch {0} Wellen', n)
 function t(k,...a){let s=k;if(SPR_ON){const v=SPR.raw.get(k);if(v!=null)s=v;else{const w=sprTr(sprNz(k));if(w!=null)s=w}}
  return a.length?String(s).replace(/\{(\d+)\}/g,(m,i)=>a[i]!=null?a[i]:m):s}
+// ---- Ganze Sätze mit Platzhaltern (23.12.2026, Lenny: „setzt die Zählung ③–④ fort“ blieb auf Englisch deutsch). Das Dokument wird je Textknoten übersetzt;
+// steht mitten im Satz ein Element (Kreis-Label, <b>, Knopf), zerfällt er in Bruchstücke ohne Eintrag. satz('… {0} …', a, b) setzt deshalb den ganzen
+// Satz vorher in beiden Sprachen zusammen (Schlüssel wie bei t(), exakt in lang/en.json): als Text die Sprache der App, .de = deutsch (für alles, was
+// gespeichert wird). Einsätze: Text wird übersetzt, HTML bleibt, ein Satz bleibt ein Satz, satzRoh(x) wird nie übersetzt (Namen, Titel von Nutzern).
+// Einzahl und Mehrzahl sind eigene Schlüssel. Nie Satzteile mit + verketten, nur ganze Sätze.
+function Satz(de,en){this.de=de;this.en=en}Satz.prototype.toString=function(){return LANG==='en'?this.en:this.de};
+const satzRoh=s=>new Satz(String(s),String(s)),satzDe=v=>v instanceof Satz?v.de:String(v==null?'':v),
+ satzKette=(l,sep=' ')=>new Satz(l.map(satzDe).join(sep),l.map(x=>x instanceof Satz?x.en:tx(String(x))).join(sep)); // mehrere ganze Sätze bzw. eine Liste
+const satz=(k,...a)=>{const fill=(s,en)=>s.replace(/\{(\d+)\}/g,(m,i)=>{const v=a[i];if(v==null)return '';if(v instanceof Satz)return en?v.en:v.de;const x=String(v);
+  return !en||x.includes('<')?x:/[A-Za-zÄÖÜäöüß]{2,}/.test(x)?String(tx(x)):sprNums(x)}),de=fill(k,false);if(!SPR_ON)return new Satz(de,de);
+ const e=SPR.raw.get(k);if(e==null)sprMiss(k);return new Satz(de,e==null?de:fill(e,true))};
 const SPR_DE=/[äöüßÄÖÜ„]|\b(der|die|das|den|dem|und|nicht|ist|mit|ein|eine|einen|du|dein|deine|noch|zum|zur|von|für|auf|bei|oder|wird|sind|Welle|Wellen|Zurück|Weiter|Punkte|Muster|Regel|Neu|Alle|Keine|Kein|Lernen|Spielmodi)\b/;
 const sprMiss=s=>{if(SPR_DE.test(s)&&SPR_MISS.size<5000)SPR_MISS.add(s)};
 // ---- Dokument übersetzen
