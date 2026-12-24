@@ -85,7 +85,8 @@ function nsStart(){if(!NS_ON())return;nsVisStart(); // Verweildauer (20.12.2026)
 // Zwei anonyme Tageszähler je Link: von:<Link> = Besuche (einmal je Browser-Sitzung, erst wenn die Seite sichtbar ist), vonr:<Link> = Besuche mit mindestens
 // einer Runde (bei der ersten Runde der Sitzung, egal in welchem Modus). Gemerkt nur in sessionStorage waveChecker.von: {k: Link, von: 1, vonr: 1, w: noch zu
 // schicken}; nie in localStorage. Der Server zählt nur hoch, ohne Bezug zu Gerät oder Konto. Der erste Link der Sitzung gilt.
-const NS_VON='waveChecker.von',NSVON=[['x-profil','X · Profil'],['x-post','X · Beitrag'],['x-antwort','X · Antwort']];
+// Drittes Feld = kurze Adresse, falls es eine gibt: 'x' = /x (x/index.html leitet auf /?von=x-profil weiter); nur für Anzeige und Kopieren in der Statistik.
+const NS_VON='waveChecker.von',NSVON=[['x-profil','X · Profil','x'],['x-post','X · Beitrag'],['x-antwort','X · Antwort']];
 function nsVonLoad(){try{const o=JSON.parse(sessionStorage.getItem(NS_VON));return o&&NSVON.some(x=>x[0]===o.k)?o:null}catch(_){return null}}
 const nsVonSave=o=>{try{sessionStorage.setItem(NS_VON,JSON.stringify(o))}catch(_){}};
 function nsVonHit(x){const o=nsVonLoad();if(!o||o[x])return;o[x]=1;o.w=[...(o.w||[]),x+':'+o.k];nsVonSave(o)}

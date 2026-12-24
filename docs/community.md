@@ -676,6 +676,11 @@ still; ohne schema.sql meldet die Seite „noch nicht eingerichtet“. Seite `CM
 - Links: `/?von=x-profil`, `/?von=x-post`, `/?von=x-antwort`, auch `/en/?von=…` und mit `?lang=…`. Alles, was nicht in der Liste steht, wird ignoriert (Browser und Server).
 - **Neuer Link:** in `NSVON` (`js/community/erfassung.js`, mit Anzeigename, der auch in `lang/de.json` und `lang/en.json` steht) und in `_stat_von` (`supabase/schema.sql`) eintragen, dann schema.sql
   ausführen. Nur a–z, 0–9 und Bindestrich, höchstens 19 Zeichen. `TEIL=db node tests/herkunft-online.js` prüft, dass beide Listen gleich sind.
+- **Kurze Adressen** (seit 24.12.2026, Lenny): `/x` (auch `/x/`) = `x/index.html`, leitet mit `location.replace` auf `/?von=x-profil` weiter. Andere Parameter und #Anker bleiben, ein
+  mitgeschicktes `von` wird ersetzt; ohne JavaScript per Meta-Refresh (dann ohne die anderen Parameter). Vorschau wie die Startseite, Canonical `/`. Zählt nur über `?von=`.
+  **Weitere kurze Adresse:** Ordner `x/` unter dem neuen Namen kopieren, darin `x-profil` an allen drei Stellen (Skript, Meta-Refresh, Link) durch den Link aus `NSVON` ersetzen und den Namen
+  als drittes Feld in `NSVON` eintragen (`['x-profil','X · Profil','x']`), dann zeigt und kopiert die Statistik sie. schema.sql nur, wenn auch der Link selbst neu ist. Keine `vercel.json` nötig.
+  Bei Änderungen an Titel, Beschreibung oder Vorschaubild in `index.html` diese Seiten mit ändern (der Test vergleicht sie).
 - Beim Laden der Erfassung gelesen und mit `replaceState` aus der Adresse genommen (andere Parameter und #Anker bleiben), vor `einBoot`; `einDeep` lässt `von` zusätzlich aus.
   Neue Besucher sehen die Einstufungsfrage also wie ohne Zusatz.
 - Zähler in `stat_count`: `von:<Link>` = Besuche (einmal je Browser-Sitzung, erst wenn die Seite sichtbar ist), `vonr:<Link>` = Besuche mit mindestens einer Runde (erste Runde der Sitzung,
@@ -685,7 +690,7 @@ still; ohne schema.sql meldet die Seite „noch nicht eingerichtet“. Seite `CM
 - Seite: Abschnitt „Herkunft“ (`nsVonHtml`) mit Besuchen, Besuchen mit Runde und Anteil je Link für den gewählten Tag, 7 und 30 Tage (`admin_stats` → `von.d1|d7|d30.<Link>.{b, r}`), „Link kopieren“
   (`nsVonCopy`; auf Englisch der `/en/`-Link). Tage zählen einzeln: Besuch vor und Runde nach Mitternacht stehen an verschiedenen Tagen.
 - Datenschutzerklärung Abschnitt 4 ergänzt (von Claude), `RECHT_STAND` 24. Dezember 2026.
-- Tests: `node tests/herkunft-online.js` (rund 1 min, auch für „Gerade online“; `TEIL=db|online|herkunft|seite` einzeln). Vergleicht ein neues Gerät mit `?von=x-post` mit einem ohne Zusatz
+- Tests: `node tests/herkunft-online.js` (rund 1 min, auch für „Gerade online“; `TEIL=db|online|herkunft|kurz|seite` einzeln). Vergleicht ein neues Gerät mit `?von=x-post` mit einem ohne Zusatz
   (Frage, Gast, Runde, Verweildauer, Einstufung).
 
 ## Mein Lernstand und Wochenrückblick (seit 05.12.2026, Lenny)

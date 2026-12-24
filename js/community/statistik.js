@@ -81,7 +81,7 @@ function nsDaysHtml(D,sel){const L=(D.days||[]).filter(x=>x.d<=sel).slice(-14).r
    ks.map(k=>'<td data-k="'+k+'">'+nsNum((x.r||{})[k])+'</td>').join('')+'<td data-a>'+nsNum(x.a)+'</td><td data-g>'+nsNum(x.g)+'</td></tr>'}).join('')+'</tbody></table></div>'}
 
 // Herkunft: je eigenem Link Besuche, Besuche mit mindestens einer Runde und Anteil für den gewählten Tag, 7 und 30 Tage bis dahin (admin_stats → von)
-const nsVonUrl=k=>shareUrl()+'?von='+k;
+const nsVonUrl=k=>{const s=(NSVON.find(x=>x[0]===k)||[])[2];return s?location.origin+'/'+s:shareUrl()+'?von='+k}; // kurze Adresse (z. B. /x), falls eingetragen
 function nsVonCopy(k){const u=nsVonUrl(k);ocCopy(u).then(ok=>ok?toast(t('Link kopiert.')):window.prompt(t('Zum Kopieren markieren:'),u))}
 function nsVonHtml(D){const V=D.von;let h='<section class="card nsbox" id="nsvon"><h2>'+t('Herkunft')+'</h2><p class="mut nsnote">'+t('Gezählt werden nur Besuche über diese Links, nicht alle Besuche.')+'</p>';
  h+=V?'<p class="mut nsnote">'+esc(t('Tag = {0}, 7 und 30 Tage = bis dahin. Ein Besuch = bis der Tab geschlossen wird.',nsDate(D.day||D.today,{weekday:'short',day:'numeric',month:'short'})))+'</p>':

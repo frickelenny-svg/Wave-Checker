@@ -3,6 +3,7 @@
 // TEIL=online (Handy, PC): Abmelden nach verborgenem Tab bzw. ohne Eingabe, wieder an bei Rückkehr/Eingabe, zwei Tabs, „nicht zählen“, Wiederverbinden.
 // TEIL=herkunft (Handy, iPad, PC): neues Gerät mit ?von=x-post sieht die Einstufungsfrage und zählt (Gast, Runde, Verweildauer, Einstufung) wie ohne Zusatz;
 //   Neuladen, zweite Runde, unbekannter Wert, andere Parameter und #Anker, /en/, ?lang=, nie sichtbar, Bot, Admin-Gerät, Testmodus, Sendefehler, nichts in localStorage.
+// TEIL=kurz (Handy, PC): kurze Adresse /x und /x/ → Startseite als x-profil, Parameter, #Anker, Zurück, ohne JavaScript, Vorschau wie index.html.
 // TEIL=seite (Handy, PC): Abschnitt „Herkunft“ mit Zahlen, „Link kopieren“, Englisch, Server ohne neues schema.sql.
 // Aufruf: NODE_PATH=<Ordner mit node_modules> PWCH=msedge node tests/herkunft-online.js   (ohne TEIL: alle; SHOTS=Ordner für Bildschirmfotos)
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -11,7 +12,7 @@ const { attach, plain } = require('./community/browser');
 const ROOT = path.resolve(__dirname, '..'), TEIL = process.env.TEIL, will = t => !TEIL || TEIL.split(',').includes(t);
 const EN = JSON.parse(fs.readFileSync(path.join(ROOT, 'lang/en.json'), 'utf8'));
 let slow = 0; // Verzögerung der Startseite in ms (Weiterleitung von /en/)
-const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); const start = p === '/'; if (p.endsWith('/')) p += 'index.html';
+const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); const start = p === '/'; if (p.endsWith('/')) p += 'index.html'; else if (p === '/x') p = '/x/index.html'; // wie Vercel: /x ohne Umleitung
   const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); }
   setTimeout(() => { s.writeHead(200, { 'Content-Type': require('./typ')(p), 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(s); }, start ? slow : 0); });
 const HANDY = ['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], IPAD = ['iPad', { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }], PC = ['PC', { viewport: { width: 1366, height: 860 } }];
@@ -41,13 +42,13 @@ const HANDY = ['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true,
     ok(L.every(k => /^[a-z0-9-]{1,19}$/.test(k)), 'Link zu lang oder mit falschen Zeichen');
   } catch (e) { ok(false, 'Abbruch db: ' + e.stack.split('\n').slice(0, 3).join(' ')); }
 
-  if (will('online') || will('herkunft') || will('seite')) {
+  if (will('online') || will('herkunft') || will('kurz') || will('seite')) {
     const { chromium } = require('playwright'); await new Promise(r => server.listen(0, r)); const URL0 = 'http://localhost:' + server.address().port;
     const browser = await chromium.launch(process.env.PWCH ? { channel: process.env.PWCH, headless: true } : { headless: true });
     // Kontext = Gerät; open = neuer Tab. o.init = Skript vor dem Laden, o.fail = {n}: so viele stat_ping schlagen fehl, o.pres = Map Schlüssel → Set der Tabs
     const dev = async (D, opt, who, o = {}) => { const ctx = await browser.newContext(opt), log = []; let n = 0;
       await ctx.route(u => !u.toString().startsWith(URL0), r => r.abort());
-      const open = async url => { const page = await ctx.newPage(), tab = ++n; page.on('pageerror', e => errs.push(who + ': ' + e.message));
+      const open = async (url, app = true) => { const page = await ctx.newPage(), tab = ++n; page.on('pageerror', e => errs.push(who + ': ' + e.message));
         page.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource|ERR_/.test(m.text())) errs.push(who + ': ' + m.text()); });
         await attach(page, D, new Map(), log);
         await page.exposeFunction('__pres', (op, k) => { const P = o.pres; if (!P) return []; if (!P.has(k)) P.set(k, new Set()); if (op === 'track') P.get(k).add(tab); if (op === 'untrack') P.get(k).delete(tab); return [...P].filter(x => x[1].size).map(x => x[0]); });
@@ -55,7 +56,7 @@ const HANDY = ['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true,
           sb.channel = (name, c) => { const key = c.config.presence.key, cb = []; let st = {}; const pull = async () => { const L = await window.__pres('list'); st = {}; L.forEach(k => st[k] = [{}]); cb.forEach(f => f()); };
             return { on: (t, f, g) => cb.push(g), subscribe: f => { window.__sub = f; setTimeout(() => f('SUBSCRIBED'), 20); setInterval(pull, 200); }, track: async () => { window.__tr = (window.__tr || 0) + 1; await window.__pres('track', key); return 'ok'; },
               untrack: async () => { await window.__pres('untrack', key); return 'ok'; }, presenceState: () => st }; }; }, { nstest: o.nstest !== false, init: o.init });
-        await page.goto(URL0 + (url || '/')); await page.waitForFunction(() => typeof nsStart === 'function' && typeof TUTS === 'function' && document.querySelector('#view').children.length); return page; };
+        await page.goto(URL0 + (url || '/')); if (app) await page.waitForFunction(() => typeof nsStart === 'function' && typeof TUTS === 'function' && document.querySelector('#view').children.length); return page; };
       return { ctx, open, who, log, touch: !!opt.hasTouch }; };
     const tap = async (d, p, sel) => { const l = p.locator(sel).first(); await l.waitFor({ state: 'visible', timeout: 8000 }); if (sel === '#nxt') await p.waitForTimeout(600); if (d.touch) await l.tap(); else await l.click(); };
     const vis = (p, v) => p.evaluate(x => { window.__v = x; Object.defineProperty(document, 'visibilityState', { get: () => window.__v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v);
@@ -139,6 +140,23 @@ const HANDY = ['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true,
       { const v0 = (await vonOf(q1))['vonr:x-antwort'] || 0, x = await adr('/?von=x-antwort', '/', true, 'x-antwort'); await x.p.evaluate(async () => { document.body.classList.add('tut-on'); nsHit('r:count'); document.body.classList.remove('tut-on'); }); ok(await x.p.evaluate(() => !nsVonLoad().vonr), 'Übungsrunde zählt als Runde');
         await x.p.evaluate(async () => { nsHit('chart'); if (nsVonLoad().vonr) throw new Error('Chart zählt als Runde'); nsHit('r:marathon'); await nsSend(); }); ok((await vonOf(q1))['vonr:x-antwort'] === v0 + 1, 'Marathon-Runde fehlt'); await zu(x); } });
 
+    // ---------------- Kurze Adresse /x
+    if (will('kurz')) { const kopf = f => { const s = fs.readFileSync(path.join(ROOT, f), 'utf8'); return [s.match(/<title>.*<\/title>/)[0], ...s.match(/<meta (name="(description|twitter:card)"|property="og:)[^>]*>/g)].join('\n'); };
+      const xs = fs.readFileSync(path.join(ROOT, 'x/index.html'), 'utf8'); ok(kopf('x/index.html') === kopf('index.html'), '/x: Vorschau anders als die Startseite'); ok(/<link rel="canonical" href="https:\/\/elliott-wellen-checker\.vercel\.app\/">/.test(xs), '/x: Canonical'); }
+    if (will('kurz')) for (const [name, opt] of [HANDY, PC]) job('kurz ' + name, async () => { const D = await makeDb(), q1 = q1of(D); let n = 0;
+      const geh = async (url, want, frage) => { const d = await dev(D, opt, name + ' ' + url), s = await d.open(url); await s.waitForFunction(() => location.pathname === '/' && typeof TUTS === 'function' && !location.search.includes('von='));
+        const r = await s.evaluate(() => ({ a: location.pathname + location.search + location.hash, f: !!document.querySelector('#view .einq'), k: (nsVonLoad() || {}).k, l: LANG, h: history.length }));
+        ok(r.a === want && r.f === frage && r.k === 'x-profil', name + ' ' + url + ': ' + JSON.stringify(r)); await s.waitForTimeout(1900); n++;
+        ok(JSON.stringify(await vonOf(q1)) === JSON.stringify({ 'von:x-profil': n }), name + ' ' + url + ': nicht genau ein Besuch ' + JSON.stringify(await vonOf(q1))); return { d, s, r }; };
+      { const x = await geh('/x', '/', true); ok(x.r.l === 'de', name + ': /x nicht Deutsch'); await x.s.reload(); await x.s.waitForTimeout(1900); ok((await vonOf(q1))['von:x-profil'] === 1, name + ': Neuladen zählt erneut'); await x.d.ctx.close(); }
+      await (await geh('/x/', '/', true)).d.ctx.close();
+      { const x = await geh('/x?lang=en', '/?lang=en', true); ok(x.r.l === 'en', name + ': /x?lang=en nicht Englisch'); await x.d.ctx.close(); }
+      await (await geh('/x/?a=1%202&von=x-post&b#impressum', '/?a=1%202&b#impressum', false)).d.ctx.close();
+      // keine Zurück-Falle: von einer anderen Seite kommend führt „Zurück“ dorthin
+      { const d = await dev(D, opt, name + ' zurück'), p = await d.open('/lang/de.json', false); await p.evaluate(u => { location.href = u; }, URL0 + '/x'); await p.waitForFunction(() => location.pathname === '/' && typeof TUTS === 'function'); await p.goBack(); ok(p.url() === URL0 + '/lang/de.json', name + ': Zurück führt zu ' + p.url()); await d.ctx.close(); }
+      // ohne JavaScript
+      { const c = await browser.newContext({ ...opt, javaScriptEnabled: false }), p = await c.newPage(); await p.goto(URL0 + '/x'); ok(await wait(() => p.url() === URL0 + '/?von=x-profil'), name + ': ohne JavaScript ' + p.url()); await c.close(); } });
+
     // ---------------- Seite „Statistik“
     if (will('seite')) for (const [name, opt] of [HANDY, PC]) job('seite ' + name, async () => { const D = await makeDb(), q1 = q1of(D);
       for (const lang of ['de', 'en']) { const d = await dev(D, opt, name + ' ' + lang, { init: "localStorage.setItem('waveChecker.guide','1')" }); await d.ctx.grantPermissions(['clipboard-read', 'clipboard-write']); const p = await d.open('/?lang=' + lang), T = s => lang === 'en' ? EN[s] : s;
@@ -152,6 +170,8 @@ const HANDY = ['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true,
         ok(JSON.stringify(s.r) === JSON.stringify(['8|2|25 %', '20|2|10 %', '20|2|10 %']) && s.leer === '–', name + ' ' + lang + ': Zahlen ' + JSON.stringify(s.r)); ok(s.w <= 0 && !s.tw && s.bh >= 40, name + ' ' + lang + ': Breite/Knopf ' + JSON.stringify([s.w, s.tw, s.bh]));
         if (lang === 'en') ok(!/[äöüß]|Beitrag|Antwort|Besuch/.test(s.tx), name + ': Deutsch im englischen Abschnitt: ' + s.tx);
         await tap(d, p, '#nsvon [data-von="x-post"] .pill'); const c = await p.evaluate(() => navigator.clipboard.readText()); ok(c === URL0 + (lang === 'en' ? '/en/' : '/') + '?von=x-post', name + ' ' + lang + ': kopiert ' + c);
+        await tap(d, p, '#nsvon [data-von="x-profil"] .pill'); const kx = await p.evaluate(() => navigator.clipboard.readText()), sx = await p.evaluate(() => [...document.querySelectorAll('#nsvon .nsvn .nsnote')].map(x => x.textContent.replace(location.host, '')));
+        const v = lang === 'en' ? '/en/' : '/'; ok(kx === URL0 + '/x' && JSON.stringify(sx) === JSON.stringify(['/x', v + '?von=x-post', v + '?von=x-antwort']), name + ' ' + lang + ': kurze Adresse ' + kx + ' ' + JSON.stringify(sx));
         ok((await p.evaluate(() => document.querySelector('#toast').textContent)).includes(T('Link kopiert.')), name + ' ' + lang + ': Meldung');
         if (process.env.SHOTS) { await p.waitForTimeout(300); await p.locator('#nsvon').screenshot({ path: path.join(process.env.SHOTS, 'herkunft-' + name + '-' + lang + '.png') }); }
         // Server ohne neues schema.sql: Hinweis und Links, sonst alles wie immer

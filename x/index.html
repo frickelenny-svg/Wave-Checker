@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Kurze Adresse /x (24.12.2026, Lenny): führt auf die Startseite und zählt als Herkunft „X · Profil“ (?von=x-profil, js/community/erfassung.js).
+     Vorschau-Dienste lesen nur diese Kopfzeilen: Texte und Bild gleich wie in index.html halten (tests/herkunft-online.js vergleicht sie).
+     Weitere kurze Adresse: Ordner kopieren, x-profil an allen drei Stellen ersetzen, siehe docs/community.md „Herkunft über eigene Links“. -->
+<title>Wave Checker – Elliott-Wellen trainieren</title>
+<meta name="description" content="Elliott-Wellen lernen, üben und eigene Zählungen nach dem Regelwerk prüfen. Kostenlos im Browser, ohne Anmeldung.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wave Checker">
+<meta property="og:title" content="Wave Checker – Elliott-Wellen trainieren">
+<meta property="og:description" content="Elliott-Wellen lernen, üben und eigene Zählungen nach dem Regelwerk prüfen. Kostenlos im Browser, ohne Anmeldung.">
+<meta property="og:url" content="https://elliott-wellen-checker.vercel.app/">
+<meta property="og:image" content="https://elliott-wellen-checker.vercel.app/icons/og-de.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wave Checker: Lies den Markt wie ein Profi.">
+<meta property="og:locale" content="de_DE"><meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://elliott-wellen-checker.vercel.app/">
+<!-- replace: kein eigener Eintrag im Verlauf, „Zurück“ führt nicht wieder hierher. Andere Parameter und #Anker bleiben, ein mitgeschicktes „von“ wird ersetzt -->
+<script>location.replace('/?'+['von=x-profil'].concat(location.search.slice(1).split('&').filter(function(p){return p&&!/^von(=|$)/.test(p)})).join('&')+location.hash)</script>
+<noscript><meta http-equiv="refresh" content="0; url=/?von=x-profil"></noscript>
+</head>
+<body><p><a href="/?von=x-profil">Wave Checker öffnen</a></p></body>
+</html>

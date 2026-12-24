@@ -30,7 +30,7 @@ Testzugriffe und welche Tests nach welcher Änderung laufen. Funktion gesucht: `
 | EW-Marathon | `js/marathon/`, `tools/marathon-logik.js` |
 | Community, Freunde, Galerie, Prognosen, Statistik, Abgleich im Konto | `js/community/` |
 | Datenbank (Tabellen, RLS, Funktionen), Edge Functions | `supabase/schema.sql`, `supabase/functions/` |
-| Service Worker, Manifest, App-Symbole, englische Vorschau | `sw.js`, `manifest.webmanifest`, `manifest.en.webmanifest`, `icons/`, `en/index.html` |
+| Service Worker, Manifest, App-Symbole, englische Vorschau, kurze Adresse `/x` | `sw.js`, `manifest.webmanifest`, `manifest.en.webmanifest`, `icons/`, `en/index.html`, `x/index.html` |
 | Start der App (letztes Skript) | `js/start.js` |
 | Lerninhalte: Regelwerk-Lernversion mit Abbildungen, Quizfragen, Tutorial-Texte, Begriffe für Freitext | `lernen/`, `quiz/`, `tutorials.json`, `fehler-schluesselwoerter.json` |
 | Tests | `tests/` |
