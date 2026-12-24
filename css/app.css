@@ -877,6 +877,7 @@ button.fcopt:not(.on):active,button.fcsugi:active{background:var(--accent-soft);
 .nsdayr{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:2px 0 6px}.nsdayr label{font-size:14px;font-weight:700}
 .nsdayr input{width:auto;max-width:100%;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:15px}
 .nsdayr .pill{min-height:40px;margin:0}.nscap{font-size:13.5px;flex-basis:100%}
+.nsvl{margin-top:18px}.nsvl .nshd{margin-bottom:0}.nsvl .pill{min-height:40px;margin:0}.nsvn{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere} /* Herkunft (24.12.2026) */
 .nsdays td.nsdt span{display:inline-flex;align-items:center;gap:6px}.nsdays td.nsdt i{display:inline-block;height:10px;border-radius:3px;background:var(--accent)}
 .nsdays tr.on th,.nsdays tr.on td{background:var(--accent-soft)}
 /* Startseite PC/iPad (05.12.2026, Lenny, Screenshot MacBook): Fußzeile überlappte die Community-Insel (wurde mit negativem Rand zwischen die Inseln

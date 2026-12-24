@@ -604,7 +604,10 @@ Admin-Seite mit Nutzungszahlen, ohne externen Analyse-Dienst, ohne Cookies, ohne
 - **Zähler ohne Personenbezug** (`stat_count`, je Tag und Schlüssel nur die Anzahl): `r:count`, `r:find`, `r:recog`, `r:daily`, `r:sub`, `r:blitz`, `r:progn`, `r:quiz` (Runden,
   Schwierigkeiten zusammengefasst; Quiz = Runde, nicht Frage), `chart` (Prüfen in „Eigenen Chart prüfen“), dazu per Trigger `konto` (neues Konto bzw. Gast wird Konto), `post`,
   `comment`, `fc` (Prognosen, auch private). Der Browser schickt nur bekannte Schlüssel, höchstens 200 je Aufruf; der Server verwirft alles andere.
-- **Gerade online:** Realtime Presence im Kanal `online`, Schlüssel = Geräte-Kennung (mehrere Tabs zählen einmal). Speichert nichts. Kostenloser Supabase-Plan: 200 gleichzeitige
+- **Gerade online:** Realtime Presence im Kanal `online`, Schlüssel = Geräte-Kennung (mehrere Tabs zählen einmal). Speichert nichts. Seit 24.12.2026 (Lenny) nur, wer die Seite
+  wirklich nutzt: Jeder Tab meldet sich selbst ab, wenn er 1 min verborgen ist oder 5 min keine Eingabe kam (`NSO.hid`, `NSO.idle`; Klick, Tippen, Taste, Rad, Scrollen), und wieder an,
+  sobald er sichtbar ist und benutzt wird (Zurückwechseln zählt als Eingabe). Das Gerät bleibt online, solange einer seiner Tabs genutzt wird. `nsOnSync` gleicht ab (auch nach dem
+  Wiederverbinden), `nsLeft` = verbleibende Zeit. „Nicht zählen“ meldet sich nie an, hört aber zu. Unabhängig von der Verweildauer (`NSV`, Pause nach 2 min). Kostenloser Supabase-Plan: 200 gleichzeitige
   Realtime-Verbindungen (Privatchats und Presence zusammen).
 - **90 Tage:** `stat_rollup` fasst ältere Zeilen zu `stat_daily` (Personen, davon Konten/Gäste, Geräte je Typ) zusammen und löscht sie. Läuft täglich per pg_cron und beim Öffnen der Seite.
 - Konto löschen: `acct` wird leer (`on delete set null`), die Zeile bleibt als „war angemeldet“.
@@ -668,6 +671,22 @@ still; ohne schema.sql meldet die Seite „noch nicht eingerichtet“. Seite `CM
 - `admin_stats` liefert je Tag zusätzlich `gr`, `e` (Einstufungen), `vg`/`va` (Median, Durchschnitt, Anzahl für Gäste/angemeldet) und `first` (7 Tage bis zum gewählten Tag:
   `g`, `gr`, `vg`, `va`, `ein`, `areas`). Seite: Bereich „Erster Besuch und Verweildauer“ (`nsFirstHtml`), Lernkapitel mit Namen aus den ##-Überschriften der Lernversion.
 - Datenschutzerklärung Abschnitt 4 ergänzt (von Claude, 20.12.2026; „Frage angezeigt“ 23.12.2026), `RECHT_STAND` 23. Dezember 2026. Tests: `tests/einstieg-db.js`, `tests/einstieg.js`.
+
+**Herkunft über eigene Links** (seit 24.12.2026, Lenny). **Dafür muss schema.sql erneut laufen**; ohne das läuft die App normal, der Server lässt die Zähler still weg und die Seite zeigt einen Hinweis.
+- Links: `/?von=x-profil`, `/?von=x-post`, `/?von=x-antwort`, auch `/en/?von=…` und mit `?lang=…`. Alles, was nicht in der Liste steht, wird ignoriert (Browser und Server).
+- **Neuer Link:** in `NSVON` (`js/community/erfassung.js`, mit Anzeigename, der auch in `lang/de.json` und `lang/en.json` steht) und in `_stat_von` (`supabase/schema.sql`) eintragen, dann schema.sql
+  ausführen. Nur a–z, 0–9 und Bindestrich, höchstens 19 Zeichen. `TEIL=db node tests/herkunft-online.js` prüft, dass beide Listen gleich sind.
+- Beim Laden der Erfassung gelesen und mit `replaceState` aus der Adresse genommen (andere Parameter und #Anker bleiben), vor `einBoot`; `einDeep` lässt `von` zusätzlich aus.
+  Neue Besucher sehen die Einstufungsfrage also wie ohne Zusatz.
+- Zähler in `stat_count`: `von:<Link>` = Besuche (einmal je Browser-Sitzung, erst wenn die Seite sichtbar ist), `vonr:<Link>` = Besuche mit mindestens einer Runde (erste Runde der Sitzung,
+  jeder Modus samt Marathon und Quiz, nicht die Übungsrunde). Gehen in `stat_ping` mit (`nsVonW`), der Server zählt je Aufruf höchstens 1. Der erste Link einer Sitzung gilt.
+- Gemerkt nur in sessionStorage `waveChecker.von` (`k` Link, `von`/`vonr` schon gezählt, `w` noch zu schicken), nie in `statQ`/localStorage. Auf dem Server kein Bezug zu Gerät, Besuch oder Konto.
+  Admin, Admin-Geräte, Testmodus, Bots und nie sichtbare Seiten zählen wie sonst nicht.
+- Seite: Abschnitt „Herkunft“ (`nsVonHtml`) mit Besuchen, Besuchen mit Runde und Anteil je Link für den gewählten Tag, 7 und 30 Tage (`admin_stats` → `von.d1|d7|d30.<Link>.{b, r}`), „Link kopieren“
+  (`nsVonCopy`; auf Englisch der `/en/`-Link). Tage zählen einzeln: Besuch vor und Runde nach Mitternacht stehen an verschiedenen Tagen.
+- Datenschutzerklärung Abschnitt 4 ergänzt (von Claude), `RECHT_STAND` 24. Dezember 2026.
+- Tests: `node tests/herkunft-online.js` (rund 1 min, auch für „Gerade online“; `TEIL=db|online|herkunft|seite` einzeln). Vergleicht ein neues Gerät mit `?von=x-post` mit einem ohne Zusatz
+  (Frage, Gast, Runde, Verweildauer, Einstufung).
 
 ## Mein Lernstand und Wochenrückblick (seit 05.12.2026, Lenny)
 Alles Weitere: [docs/lernstand.md](lernstand.md). Server-Teil: Tabelle `learn_results` (nur eigene Zeilen lesbar, schreiben über `learn_save`, Abruf `learn_list`,

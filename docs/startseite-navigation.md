@@ -61,7 +61,7 @@
 Ohne das: alles im Browser geht, die Statistik zeigt „noch nicht eingerichtet“. Gestaltung: DESIGN.md „Erster Besuch“.
 - Anlass: 7 Gäste an einem Tag, nur 3 Runden; die volle Startseite führte in keine erste Runde.
 - Neues Gerät (`EIN_NEU` in `js/konfig.js`: noch kein Schlüssel `waveChecker.*` außer theme/lang), nicht angemeldet (`rkAcct`), nicht über einen Link (`einDeep`: jeder Adressparameter
-  außer `lang`, jeder #Anker): statt der Startseite die Frage „Wie gut kennst du Elliott-Wellen?“. Ein Tipp startet sofort die erste Runde: A Chart durchzählen · Impuls,
+  außer `lang` und seit 24.12.2026 `von` (Herkunft, [community.md](community.md)), jeder #Anker): statt der Startseite die Frage „Wie gut kennst du Elliott-Wellen?“. Ein Tipp startet sofort die erste Runde: A Chart durchzählen · Impuls,
   B Muster erkennen · Einsteiger (`recogNormal(liste)`, nur 5 Muster), C Blitz-Erkennen · Mittel als kurze Runde (5 Charts, `blitz({…, n})`), D EW-Marathon (gleich Etappe 1;
   geht das nicht: Muster erkennen · Schwer). „Erst mal umschauen“ = reduzierte Startseite. Kein Knopf zum Ändern; `einLvl` hebt die Empfehlung mit dem Lernstand an.
 - Erste Runde geschafft (`einDone`): abgefangen „Nächster Chart“ (`#nxt`, Klick in der Capture-Phase), Ende der Blitz-Runde (`blitz.js`), im Marathon die Bereit-Seite nach Etappe 1 (`ewmReady` → `einMtReady`).

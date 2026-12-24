@@ -1,7 +1,7 @@
 /* js/ui/einstieg.js – Erster Besuch (20.12.2026, Lenny; Vorlage „Erster Besuch · Einstufung (klickbar)“ auf dem Design-Canvas, project/Einstieg.dc.html;
    Gestaltung DESIGN.md „Erster Besuch“). Anlass: 7 Gäste an einem Tag, aber nur 3 Runden; die volle Startseite führte in keine erste Runde.
    · Einstufung (einFrage): nur auf einem neuen Gerät (EIN_NEU aus js/konfig.js: noch kein Schlüssel waveChecker.*), ohne Anmeldung und ohne geteilten Link
-     (einDeep: jeder Adressparameter außer lang, jeder #Anker). Eine Frage, vier Karten, ein Tipp startet sofort die erste Runde (einGo):
+     (einDeep: jeder Adressparameter außer lang und von (Herkunft, js/community/erfassung.js), jeder #Anker). Eine Frage, vier Karten, ein Tipp startet sofort die erste Runde (einGo):
      A Chart durchzählen · Impuls, B Muster erkennen · Einsteiger, C Blitz-Erkennen · Mittel (kurze Runde), D EW-Marathon (gleich die erste Runde);
      „Erst mal umschauen“ = reduzierte Startseite. Gespeichert in waveChecker.einstieg (im Konto über FSKEYS), kein Knopf zum Ändern; die Empfehlung
      passt sich über den Lernstand an (einLvl).
@@ -15,7 +15,7 @@ const EIN_KEY='waveChecker.einstieg',EIN_CFG={neuBis:3,communityAb:2,blitzKurz:5
 let EIN=null; // {o: Speicher {n, v, lvl, at, r1, skip}, ask: Frage zeigen, full: volle Startseite, run: erste Runde läuft (Stufe), p0: Punkte davor}; o.q: „Frage angezeigt“ schon gezählt
 const einLoad=()=>{try{const o=JSON.parse(localStorage.getItem(EIN_KEY));return o&&typeof o==='object'?o:null}catch(_){return null}};
 function einSave(o){try{localStorage.setItem(EIN_KEY,JSON.stringify(o))}catch(_){}if(typeof fsSoon==='function')fsSoon()}
-const einDeep=()=>{const q=new URLSearchParams(location.search);return [...q.keys()].some(k=>k!=='lang')||location.hash.length>1};
+const einDeep=()=>{const q=new URLSearchParams(location.search);return [...q.keys()].some(k=>k!=='lang'&&k!=='von')||location.hash.length>1};
 const einNew=()=>!!(EIN&&EIN.o.n&&!rkAcct()); // neues Gerät, nicht angemeldet
 const einCmOk=()=>!einNew()||EIN.o.v>=EIN_CFG.communityAb; // Community-Karte bzw. -Insel erst ab dem 2. Besuch
 // Start (js/start.js, vor home()): Besuch zählen, entscheiden, ob die Frage kommt

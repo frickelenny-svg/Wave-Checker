@@ -1413,7 +1413,6 @@
  "Offen": "Open",
  "offen für alle": "open to everyone",
  "Offen für alle, auch ohne Anmeldung.": "Open to everyone, even without signing in.",
- "offene Verbindungen": "open connections",
  "öffentlich": "public",
  "Öffentlich erstellt, sie steht schon in ihrem Beitrag.": "Created publicly, it is already in its post.",
  "Öffentlich zählen nur Prognosen, die beim Erstellen öffentlich waren. Alle deine Prognosen siehst du in „Meine Charts & Prognosen“.": "Publicly, only forecasts that were public when created count. You can see all your forecasts in “My charts & forecasts”.",
@@ -2534,5 +2533,15 @@
  "Verzeichnet? „Rückgängig“ oben am Chart.": "Made a mistake? “Undo” at the top of the chart.",
  "Schau, wie weit Welle X gegen Welle W zurückläuft.": "Look how far wave X retraces against wave W.",
  "Schau, wie weit die erste Welle X gegen Welle W zurückläuft.": "Look how far the first wave X retraces against wave W.",
- "Schau, wie weit die zweite Welle X gegen Welle Y zurückläuft.": "Look how far the second wave X retraces against wave Y."
+ "Schau, wie weit die zweite Welle X gegen Welle Y zurückläuft.": "Look how far the second wave X retraces against wave Y.",
+ "nutzen die Seite gerade": "using the site right now",
+ "Herkunft": "Source",
+ "Gezählt werden nur Besuche über diese Links, nicht alle Besuche.": "Only visits via these links are counted, not all visits.",
+ "Tag = {0}, 7 und 30 Tage = bis dahin. Ein Besuch = bis der Tab geschlossen wird.": "Day = {0}, 7 and 30 days = up to that day. One visit = until the tab is closed.",
+ "Link kopieren": "Copy link",
+ "Link kopiert.": "Link copied.",
+ "Besuche": "Visits",
+ "X · Profil": "X · Profile",
+ "X · Beitrag": "X · Post",
+ "X · Antwort": "X · Reply"
 }

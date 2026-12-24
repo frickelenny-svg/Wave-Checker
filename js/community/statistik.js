@@ -7,7 +7,8 @@
    Gäste danach eingetragen, Ø Punkte der beendeten Läufe), je Gast und angemeldet; diese Woche als Tabelle, darunter die Vorwochen (nsMtHtml).
    Runden pro Tag (18.12.2026, Lenny): Runden je Modus und Geräte für Tag / Woche / 30 Tage bis zum gewählten Datum (NSS.day, admin_stats(p_day)),
    Tabelle „Letzte 14 Tage“ (nsDaysHtml: Runden je Modus samt Marathon und Tagesaufgabe, aktive angemeldet/Gäste). Tage nach deutscher Zeit.
-   Schalter „Dieses Gerät nicht zählen“ (nsOffToggle, Vermerk waveChecker.statOff, js/community/erfassung.js) und Hinweis zum einmaligen Aufräumen (D.clean). */
+   Schalter „Dieses Gerät nicht zählen“ (nsOffToggle, Vermerk waveChecker.statOff, js/community/erfassung.js) und Hinweis zum einmaligen Aufräumen (D.clean).
+   „Herkunft“ (24.12.2026, Lenny; nsVonHtml): Besuche über eigene Links ?von=… (NSVON, js/community/erfassung.js), davon mit Runde und Anteil. */
 ICON.chart=ico('<path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 5-6"/>'); // Strich-Icon Linie (Knopf „Statistik“)
 const NSS={d:null,span:30,per:'d1',day:null,busy:false,mt:null,mtErr:''};
 // Marathon-Zähler: Schlüssel aus marathon_stats (supabase/schema.sql) und Zeilenname
@@ -42,7 +43,7 @@ function nsHtml(){const D=NSS.d,adm=CMS.me&&CMS.me.admin;
  if(!D)return h+(CMS.err?(adm?'<button onclick="statistik()">Noch einmal versuchen</button>':''):cmLoading);
  const A=D.active||{},tile=(id,l,o,sub)=>'<div class="card nstile"><span class="nstl">'+l+'</span><b class="nstn"'+(id?' id="'+id+'"':'')+'>'+o+'</b><span class="nsts mut">'+sub+'</span></div>',
   part=x=>nsNum(x&&x.acct)+' angemeldet · '+nsGast(x&&x.guest);
- h+='<div class="nstiles">'+tile('nson','Gerade online',NS.online==null?'–':nsNum(NS.online),'offene Verbindungen')+
+ h+='<div class="nstiles">'+tile('nson','Gerade online',NS.online==null?'–':nsNum(NS.online),t('nutzen die Seite gerade'))+
   tile('','Aktiv heute',nsNum(A.d1&&A.d1.all),part(A.d1))+tile('','Aktiv 7 Tage',nsNum(A.d7&&A.d7.all),part(A.d7))+tile('','Aktiv 30 Tage',nsNum(A.d30&&A.d30.all),part(A.d30))+'</div>';
  const seg=(k,opts)=>'<div class="nsseg" role="group">'+opts.map(([v,l])=>'<button aria-pressed="'+(NSS[k]===v)+'" class="'+(NSS[k]===v?'on':'')+'" onclick="nsSet(\''+k+'\','+JSON.stringify(v).replace(/"/g,"'")+')">'+l+'</button>').join('')+'</div>';
  h+='<section class="card nsbox"><div class="nshd"><h2>Täglich aktive Nutzer</h2>'+seg('span',[[30,'30 Tage'],[90,'90 Tage']])+'</div>'+nsLine((D.days||[]).slice(-NSS.span))+'</section>';
@@ -56,6 +57,7 @@ function nsHtml(){const D=NSS.d,adm=CMS.me&&CMS.me.admin;
   '<h2 class="nsh2">Geräte</h2><p class="mut nsnote">Geräte, die die App in diesem Zeitraum genutzt haben</p>'+
   nsBars(NSTYP.map(([k,l])=>[l,+T[k]||0]),v=>tot?Math.round(v/tot*100)+' %':'0 %',v=>nsNum(v)+' Geräte')+nsDaysHtml(D,sel)+'</section>';
  h+=nsFirstHtml(D); // Erster Besuch und Verweildauer (20.12.2026)
+ h+=nsVonHtml(D); // Herkunft (24.12.2026)
  h+='<section class="card nsbox"><h2>Pro Woche</h2><div class="nstw"><table class="nstab"><thead><tr><th scope="col">Woche ab</th><th scope="col">Neue Konten</th><th scope="col">Beiträge</th>'+
   '<th scope="col">Kommentare</th><th scope="col">Prognosen</th><th scope="col">Geprüfte Charts</th></tr></thead><tbody>'+
   (D.weeks||[]).map(w=>'<tr><th scope="row">'+nsDate(w.w,{day:'numeric',month:'short',year:'2-digit'})+'</th>'+['konto','post','comment','fc','chart'].map(k=>'<td>'+nsNum(w[k])+'</td>').join('')+'</tr>').join('')+
@@ -77,6 +79,17 @@ function nsDaysHtml(D,sel){const L=(D.days||[]).filter(x=>x.d<=sel).slice(-14).r
   ks.map(k=>'<th scope="col">'+NSMODE[k]+'</th>').join('')+'<th scope="col">'+t('Angemeldet')+'</th><th scope="col">'+t('Gäste')+'</th></tr></thead><tbody>'+
   L.map(x=>{const n=sum(x);return '<tr data-d="'+esc(x.d)+'"'+(x.d===sel?' class="on"':'')+'><th scope="row">'+nsDate(x.d,{weekday:'short',day:'numeric',month:'short'})+'</th><td class="nsdt"><span><i style="width:'+(n?Math.max(4,n/mx*48):0).toFixed(0)+'px"></i><b>'+nsNum(n)+'</b></span></td>'+
    ks.map(k=>'<td data-k="'+k+'">'+nsNum((x.r||{})[k])+'</td>').join('')+'<td data-a>'+nsNum(x.a)+'</td><td data-g>'+nsNum(x.g)+'</td></tr>'}).join('')+'</tbody></table></div>'}
+
+// Herkunft: je eigenem Link Besuche, Besuche mit mindestens einer Runde und Anteil für den gewählten Tag, 7 und 30 Tage bis dahin (admin_stats → von)
+const nsVonUrl=k=>shareUrl()+'?von='+k;
+function nsVonCopy(k){const u=nsVonUrl(k);ocCopy(u).then(ok=>ok?toast(t('Link kopiert.')):window.prompt(t('Zum Kopieren markieren:'),u))}
+function nsVonHtml(D){const V=D.von;let h='<section class="card nsbox" id="nsvon"><h2>'+t('Herkunft')+'</h2><p class="mut nsnote">'+t('Gezählt werden nur Besuche über diese Links, nicht alle Besuche.')+'</p>';
+ h+=V?'<p class="mut nsnote">'+esc(t('Tag = {0}, 7 und 30 Tage = bis dahin. Ein Besuch = bis der Tab geschlossen wird.',nsDate(D.day||D.today,{weekday:'short',day:'numeric',month:'short'})))+'</p>':
+  '<p class="mut">'+t('Diese Zahlen sind auf dem Server noch nicht eingerichtet (schema.sql erneut ausführen).')+'</p>';
+ return h+NSVON.map(([k,l])=>'<div class="nsvl" data-von="'+k+'"><div class="nshd"><span class="nsvn"><b>'+t(l)+'</b><span class="mut nsnote" translate="no">'+esc(nsVonUrl(k).replace(/^https?:\/\//,''))+'</span></span>'+
+   '<button class="pill" onclick="nsVonCopy(\''+k+'\')">'+t('Link kopieren')+'</button></div>'+
+   (V?'<table class="nstab"><thead><tr><th scope="col"></th><th scope="col">'+t('Besuche')+'</th><th scope="col">'+t('mit Runde')+'</th><th scope="col">'+t('Anteil')+'</th></tr></thead><tbody>'+
+    [['d1','Tag'],['d7','7 Tage'],['d30','30 Tage']].map(([p,n])=>{const x=(V[p]||{})[k]||{};return '<tr data-p="'+p+'"><th scope="row">'+t(n)+'</th><td>'+nsNum(x.b)+'</td><td>'+nsNum(x.r)+'</td><td>'+nsPct(x.r,+x.b||0)+'</td></tr>'}).join('')+'</tbody></table>':'')+'</div>').join('')+'</section>'}
 
 // Marathon: Wert einer Zeile (Ø Punkte aus Punktsumme / beendete Läufe; „eingetragen“ gibt es nur bei Gästen)
 function nsMtVal(z,k,gast){z=z||{};if(k==='claim'&&!gast)return '–';

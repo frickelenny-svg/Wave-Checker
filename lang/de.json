@@ -1395,7 +1395,6 @@
  "Offen": "Offen",
  "offen für alle": "offen für alle",
  "Offen für alle, auch ohne Anmeldung.": "Offen für alle, auch ohne Anmeldung.",
- "offene Verbindungen": "offene Verbindungen",
  "öffentlich": "öffentlich",
  "Öffentlich erstellt, sie steht schon in ihrem Beitrag.": "Öffentlich erstellt, sie steht schon in ihrem Beitrag.",
  "Öffentlich zählen nur Prognosen, die beim Erstellen öffentlich waren. Alle deine Prognosen siehst du in „Meine Charts & Prognosen“.": "Öffentlich zählen nur Prognosen, die beim Erstellen öffentlich waren. Alle deine Prognosen siehst du in „Meine Charts & Prognosen“.",
@@ -2534,5 +2533,15 @@
  "Verzeichnet? „Rückgängig“ oben am Chart.": "Verzeichnet? „Rückgängig“ oben am Chart.",
  "Schau, wie weit Welle X gegen Welle W zurückläuft.": "Schau, wie weit Welle X gegen Welle W zurückläuft.",
  "Schau, wie weit die erste Welle X gegen Welle W zurückläuft.": "Schau, wie weit die erste Welle X gegen Welle W zurückläuft.",
- "Schau, wie weit die zweite Welle X gegen Welle Y zurückläuft.": "Schau, wie weit die zweite Welle X gegen Welle Y zurückläuft."
+ "Schau, wie weit die zweite Welle X gegen Welle Y zurückläuft.": "Schau, wie weit die zweite Welle X gegen Welle Y zurückläuft.",
+ "nutzen die Seite gerade": "nutzen die Seite gerade",
+ "Herkunft": "Herkunft",
+ "Gezählt werden nur Besuche über diese Links, nicht alle Besuche.": "Gezählt werden nur Besuche über diese Links, nicht alle Besuche.",
+ "Tag = {0}, 7 und 30 Tage = bis dahin. Ein Besuch = bis der Tab geschlossen wird.": "Tag = {0}, 7 und 30 Tage = bis dahin. Ein Besuch = bis der Tab geschlossen wird.",
+ "Link kopieren": "Link kopieren",
+ "Link kopiert.": "Link kopiert.",
+ "Besuche": "Besuche",
+ "X · Profil": "X · Profil",
+ "X · Beitrag": "X · Beitrag",
+ "X · Antwort": "X · Antwort"
 }

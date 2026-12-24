@@ -45,7 +45,7 @@ Testzugriffe und welche Tests nach welcher Änderung laufen. Funktion gesucht: `
 **Spielstand**
 - **localStorage-Schlüssel nie umbenennen, sonst gehen Spielstände verloren.** Alle mit Vorsilbe `waveChecker.`: `progress`, `resume`, `path`, `daily`, `ranks`, `rankNew`, `quiz`, `blitz…`, `findLvl`, `fehlerTexte`,
   `guide`, `intro`, `tutSeen`, `tutLast`, `pgTools`, `ocFade`, `theme`, `lang`, `commNick`, `commAuth`, `commSeen`, `commMe`, `zlFade`, `pushAsk`, `pushEp`, `progSync`, `lernstand`, `statDev`, `statDay`,
-  `statQ`, `statOff`, `einstieg`, `marathon`; sessionStorage `besuch`, `visit`. Bedeutung: `docs/dateien.md`.
+  `statQ`, `statOff`, `einstieg`, `marathon`; sessionStorage `besuch`, `visit`, `von`. Bedeutung: `docs/dateien.md`.
 - Im Konto abgeglichene Werte (`FSKEYS`): **keine Listen, die schrumpfen sollen** (`_jmax` nimmt die längere, Altes kommt sonst zurück).
 - Keine anderen Browser-Speicher (IndexedDB, Cookies, Cache): Der Testmodus kennt sie nicht.
 

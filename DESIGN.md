@@ -299,6 +299,8 @@ die Füllung des Labels).
   gewählter Tag `--accent-soft` hinterlegt; am Handy scrollt nur die Tabelle. Schalter „Dieses Gerät nicht zählen“ (`.pssw` in eigener Karte) ganz oben, darunter klein der Satz zum Aufräumen.
 - „Marathon diese Woche“ (11.12.2026): gleiche Tabelle, Zeilen = Zähler, Spalten Gäste · Angemeldet, „–“ wo es nichts gibt; Vorwochen je Woche zwei Zeilen
   (KW über beide, „Gäste“/„Angemeldet“ 13 px `--muted`, Trennlinie nach jeder Woche `--line`).
+- „Herkunft“ (24.12.2026): je Link ein Block (`.nsvl`) mit Name fett, Adresse 12,5 px `--muted` darunter und Pille „Link kopieren“ (≥ 40 px) rechts, dann Tabelle
+  Tag · 7 Tage · 30 Tage mit Besuche, mit Runde, Anteil („–“ ohne Besuche); passt am Handy ohne Scrollen. Kachel „Gerade online“: „nutzen die Seite gerade“.
 
 ## Rechtliches (seit 30.11.2026)
 - Impressum, Datenschutzerklärung, Community-Regeln als eine Karte (`.card.recht`, höchstens 760 px breit): oben „← Zurück“, Titel `h1`

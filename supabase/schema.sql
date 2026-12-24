@@ -2499,6 +2499,11 @@ $$;
 -- Seit 18.12.2026: Antwort {skip, adm, dev}. Nichts gezählt wird für das Admin-Konto (adm) und, solange kein anderes Konto angemeldet ist, für
 -- Admin-Geräte (dev) bzw. Gast-Anmeldungen darauf. p_off = Browser hat „Dieses Gerät nicht zählen“: Gerät (und Gast-Anmeldung) merken und seine
 -- Gast-Einträge löschen. Ein anderes, normales Konto auf so einem Gerät zählt weiter.
+-- Herkunft über eigene Links /?von=… (24.12.2026, Lenny): erlaubte Werte. Neuer Link: hier und in NSVON (js/community/erfassung.js) eintragen, dann diese
+-- Datei erneut ausführen (a–z, 0–9, Bindestrich, höchstens 19 Zeichen). Zähler in stat_count: von:<Link> = Besuche, vonr:<Link> = Besuche mit Runde.
+create or replace function public._stat_von() returns text[]
+language sql immutable as $$ select array['x-profil', 'x-post', 'x-antwort'] $$;
+
 drop function if exists public.stat_ping(text, text, jsonb);
 create or replace function public.stat_ping(p_dev text, p_typ text, p_hits jsonb default null, p_off boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -2535,8 +2540,9 @@ begin
   if p_hits is not null and jsonb_typeof(p_hits) = 'object' then
     for k, v in select * from jsonb_each(p_hits) loop
       i := i + 1; exit when i > 30;
-      continue when k !~ '^(chart|r:(count|find|recog|daily|sub|blitz|progn|quiz|marathon)|ein:(a|b|c|d|u|q))$' or jsonb_typeof(v) <> 'number'; -- ein:… = Einstufung (20.12.2026), ein:q = Frage angezeigt (23.12.2026)
-      n := least(greatest(floor((v #>> '{}')::numeric)::int, 0), 200);
+      continue when k !~ '^(chart|r:(count|find|recog|daily|sub|blitz|progn|quiz|marathon)|ein:(a|b|c|d|u|q)|vonr?:[a-z0-9-]+)$' or jsonb_typeof(v) <> 'number'; -- ein:… = Einstufung (20.12.2026), ein:q = Frage angezeigt (23.12.2026)
+      continue when k like 'von%' and not (split_part(k, ':', 2) = any (public._stat_von())); -- Herkunft (24.12.2026): nur bekannte Links
+      n := least(greatest(floor((v #>> '{}')::numeric)::int, 0), case when k like 'von%' then 1 else 200 end); -- Herkunft: einmal je Sitzung
       if n > 0 then perform public._stat_add(k, n); if k like 'r:%' then rd := true; end if; end if;
     end loop;
     if rd then update public.stat_active set runde = true where day = public._stat_day() and dev = p_dev and not runde; end if; -- Gäste mit Runde (20.12.2026)
@@ -2661,7 +2667,7 @@ language plpgsql security definer set search_path = public as $$
 declare
   d date := public._stat_day();
   sel date := least(greatest(coalesce(p_day, d), d - 89), d);
-  per jsonb; days jsonb; rounds jsonb; devs jsonb; weeks jsonb; cl jsonb; fv jsonb;
+  per jsonb; days jsonb; rounds jsonb; devs jsonb; weeks jsonb; cl jsonb; fv jsonb; vn jsonb;
 begin
   perform public._admin();
   perform public.stat_rollup();
@@ -2712,6 +2718,12 @@ begin
            where day > sel - z.n and day <= sel group by typ) c), '{}'))
     into rounds, devs
   from (values ('d1', 1), ('d7', 7), ('d30', 30)) z(k, n);
+  -- Herkunft (24.12.2026): je Link Besuche (b) und Besuche mit mindestens einer Runde (r) für den gewählten Tag, 7 und 30 Tage bis dahin
+  select jsonb_object_agg(z.k, (select jsonb_object_agg(l.v, jsonb_build_object(
+      'b', coalesce((select sum(c.n) from public.stat_count c where c.k = 'von:' || l.v and c.day > sel - z.n and c.day <= sel), 0),
+      'r', coalesce((select sum(c.n) from public.stat_count c where c.k = 'vonr:' || l.v and c.day > sel - z.n and c.day <= sel), 0)))
+      from unnest(public._stat_von()) l(v))) into vn
+  from (values ('d1', 1), ('d7', 7), ('d30', 30)) z(k, n);
   -- je Woche (Montag) der letzten 12 Wochen: neue Konten, Beiträge, Kommentare, Prognosen, geprüfte Charts
   select coalesce(jsonb_agg(jsonb_build_object('w', w.wk, 'konto', coalesce(c.konto, 0), 'post', coalesce(c.post, 0), 'comment', coalesce(c.comment, 0),
       'fc', coalesce(c.fc, 0), 'chart', coalesce(c.chart, 0)) order by w.wk desc), '[]') into weeks
@@ -2720,10 +2732,10 @@ begin
                sum(n) filter (where k = 'comment') comment, sum(n) filter (where k = 'fc') fc, sum(n) filter (where k = 'chart') chart
              from public.stat_count group by 1) c on c.wk = w.wk;
   select to_jsonb(c) - 'id' into cl from public.stat_cleanup c where c.id = 1;
-  return jsonb_build_object('today', d, 'day', sel, 'active', per, 'days', days, 'rounds', rounds, 'devices', devs, 'weeks', weeks, 'clean', cl, 'first', fv);
+  return jsonb_build_object('today', d, 'day', sel, 'active', per, 'days', days, 'rounds', rounds, 'devices', devs, 'weeks', weeks, 'clean', cl, 'first', fv, 'von', vn);
 end $$;
 
-revoke all on function public._stat_day(), public._stat_add(text, int), public._stat_trg(), public.stat_rollup(), public.stat_ping(text, text, jsonb, boolean),
+revoke all on function public._stat_von(), public._stat_day(), public._stat_add(text, int), public._stat_trg(), public.stat_rollup(), public.stat_ping(text, text, jsonb, boolean),
   public.admin_stats(date), public._stat_nostat(uuid), public._stat_cleanup(), public._stat_act(), public.stat_skip_off(text), public.stat_visit(text, text, int, jsonb) from public, anon, authenticated;
 grant execute on function public._stat_day(), public._stat_day_at(timestamptz) to anon, authenticated;
 grant execute on function public.stat_ping(text, text, jsonb, boolean), public.stat_visit(text, text, int, jsonb) to anon, authenticated;
