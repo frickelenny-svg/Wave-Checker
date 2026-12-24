@@ -92,6 +92,22 @@ Weitere Filter (26.11.2026): Farbsaum (Kerzenpixel, umgeben von mehr als dreimal
 - **Neue Regel mit Hilfsgrößen statt `u[i]`: Feld `ix` mit den gelesenen Punkten ergänzen** (sonst stimmen Teil-Zählungen nicht).
 - Damals angepasste Tests: `tests/subwellen.js`, `tests/unterteilung-muster.js`, `tests/unterteilung-richtung.js`.
 
+## Ein Verstoß, eine Meldung; Mustername statt „Start–5“ (seit 24.12.2026, Lenny)
+
+- **Anlass:** Welle (3) mit 1–5 unterteilt, Teilwelle 4 überschneidet 1: gemeldet wurden „Welle (3), innen: …“ und „Start–5: Welle 4 überschneidet Welle 1“.
+- **Doppelte Meldung (`frOwnBad` in `frCheck`):** Hat die Unterteilung selbst einen Befund mit `st` ≤ 3 (harte Regel, Richtung wechselt nicht, Labels fehlen), entfällt der
+  Regelbruch „Welle X, innen“ in der Zählung darüber; sie wird normal weitergeprüft (`fitQ`, Warnsignale, Zeile, Lernstand). „innen“ bleibt für: Zählweise nicht möglich,
+  falsche Richtung, unvollständig, endet nicht am Ende der Welle, für sich regelkonform, aber nur als hier nicht erlaubtes Muster, automatisch erkannte Teilwellen.
+- **Alle Befunde je Zählung (`e.more`):** Im Bild meldet `frCheck` jede fehlerhafte Unterteilung, nicht nur die erste. Verletzt die Zählung selbst eine harte Regel, kommen nur
+  Unterteilungs-Befunde dazu, die bei jedem Muster dieser Zählweise gelten. „Wie geht es weiter?“ bricht wie bisher beim ersten Befund ab.
+- **Namen (`frNames`, `frName`):** Titel des geprüften Musters ohne Klammer; kein Muster geprüft (nur Start, Labels fehlen, Richtung wechselt nicht): „Zählung 1-2-3-4-5“,
+  „Zählung A-B-C“, „Dreieck“. Gleiche Namen: „Impuls in Welle (3)“, sonst „Impuls in Welle 3 von Welle (5)“, ohne Welle darüber „Impuls Nr. 1“. Verglichen wird mit allen
+  Zählungen im Chart, auch den regelkonformen. Teil-Zählungen behalten „2–4“. `frWho` lässt den Namen weg, wenn der Satz mit dem Muster beginnt. Vor dem Prüfen (Leiste,
+  Hinweis) steht die Zählweise (`frZw`: „setzt die Zählung 1-2-3-4-5 fort“).
+- **Kurztext:** „Hauptwellen verletzen eine Regel“ nur, wenn ein Verstoß die größte Zählung selbst betrifft (`lev` des Befunds = Größe der Unterteilung bei „innen“).
+- Die alten Sätze („Die Zählungen {0} ({1}) und …“) bleiben in `lang/`: gespeicherte Ergebnisse und das Spiel brauchen sie.
+- Test: `node tests/ergebnis-doppelt.js` (Handy, iPad, PC × Deutsch/Englisch, rund 20 s je Gerät; mit `NUR` und `PORT` gleichzeitig).
+
 ## Markierungen, unsichere Subwellen-Erkennung, Leiste, Wischen (seit 20.12.2026, Lenny)
 
 - **Markierungen (`ocBadges`):** Die Kreise ①②③ sahen aus wie Teil der Zählung. Jetzt Fähnchen (abgerundetes Rechteck `OCMW` × `OCMH` mit Spitze nach unten,
@@ -214,6 +230,7 @@ Tests (alle Playwright, `NODE_PATH` und `PWCH=msedge` siehe Memory bzw. CLAUDE.m
 | `tests/eigener-chart.js [Runden]` | Zufallsbilder (Generator `MK`: Kerzen/OHLC/Linie, hell/dunkel, Foto, Legende, Labels, Zeichnungen): Verlauf, Einrasten, Ziehen, Nachzeichnen, Prüfen, Export |
 | `tests/struktur.js` | Unterteilungsprüfung: Fehlalarme, Erkennung dreiteiliger Welle 3 |
 | `tests/subwellen.js` | Warnsignal-Texte, Überschrift, Hervorhebung |
+| `tests/ergebnis-doppelt.js` | derselbe Verstoß nur einmal, Musternamen, Kurztext, gespeicherte Zeilen, Nummern im Chart |
 | `tests/unterteilung-muster.js` | automatische Prüfung mit allen erlaubten Mustern: Screenshot-Fall (Expandierendes Dreieck, (b) genau auf dem Start), Zigzag/Flat/Dreieck ohne Warnsignal, Texte mit Ebene und Musterliste, Farben |
 | `tests/unterteilung-richtung.js` | Zählung aus dem Discord-Screenshot (W-X-Y mit Unterteilungen, angefangene Unterteilungen nur mit Start): keine falsche Richtungsmeldung; Gegenprobe mit Text und Hervorhebung |
 | `tests/verlauf-kerzen.js` | Kerzen 1:1: jede Kerze einmal, Anzahl bei Zoom/Strecken gleich, deckungsgleich mit bekannten Kerzen, höchstens 10 Spalten je Kerze (dicht 4), Wendepunkte als Hoch/Tief einer Kerze, Rückfall mit fester Breite |

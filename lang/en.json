@@ -2543,5 +2543,15 @@
  "Besuche": "Visits",
  "X · Profil": "X · Profile",
  "X · Beitrag": "X · Post",
- "X · Antwort": "X · Reply"
+ "X · Antwort": "X · Reply",
+ "{0} in Welle {1}": "{0} in wave {1}",
+ "{0} von Welle {1}": "{0} of wave {1}",
+ "{0} Nr. {1}": "{0} no. {1}",
+ "In Welle {0}": "In wave {0}",
+ "Welle {0} von Welle {1}, innen": "Wave {0} of wave {1}, inside",
+ "Zählung 1-2-3-4-5": "Count 1-2-3-4-5",
+ "Zählung A-B-C": "Count A-B-C",
+ "{0} und {1} überschneiden sich, sind aber gleich groß ({2}).": "{0} and {1} overlap but have the same degree ({2}).",
+ "{0} und {1} überschneiden sich, aber die kleinere Zählung liegt nicht ganz in einer Welle der größeren.": "{0} and {1} overlap, but the smaller count does not lie fully inside a wave of the larger one.",
+ "Zwei Zählungen {0} überschneiden sich nur teilweise, ihre Wellengröße ist unklar. Sie haben vorläufig dieselbe Größe. Verschiebe Punkte so, dass eine Zählung ganz in einer Welle der anderen liegt, oder stelle die Größe unter Auswählen mit „Größer“ bzw. „Kleiner“ ein.": "Two counts {0} only partly overlap, their wave degree is unclear. For now they have the same degree. Move points so that one count lies fully inside a wave of the other, or set the degree under Select with “Larger” or “Smaller”."
 }
