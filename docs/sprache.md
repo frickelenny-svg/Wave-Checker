@@ -95,7 +95,7 @@ neben den deutschen in denselben Gruppen (rund 1.400). Neue Formulierungen dort 
 - **Fehlermeldungen:** `cmErrText` übersetzt Meldungen von Supabase (abgelaufene Sitzung, nicht bestätigt, gesperrt, RLS, Datenbankfehler …); Anmelde-Link mit
   Fehler (`#error_code=otp_expired`, `bad_code_verifier`, `access_denied`) liest `CM_AUTHERR` (`js/community/daten.js`), räumt die Adresse auf und öffnet das
   Anmelde-Blatt mit Satz (`cmAuthErrText`). Turnstile mit `language: LANG`, Anmelde-Link mit `&lang=en`.
-- **Feedback:** Feld `sprache` (de/en) im Tally-Formular; englisches Formular optional über `APP_CFG.feedbackEn` (`js/konfig.js`), sonst dasselbe Formular.
+- **Feedback:** Feld `sprache` (de/en) im Tally-Formular; auf Englisch eigenes Formular `PR6eN5` über `APP_CFG.feedbackEn` (`js/konfig.js`); leer = dasselbe deutsche Formular.
 - **Nutzertexte übersetzen (DeepL):** `posts.lang`, `comments.lang`, `dm_messages.lang` setzt ein Trigger beim Absenden (`_text_lang`: Wortlisten, Umlaute, sonst die
   Sprache des Verfassers). Knopf „Übersetzen“ (`trBtn`, `js/community/uebersetzen.js`) bei anderer Sprache als der App, nie automatisch; Gäste „Zum Übersetzen anmelden“.
   Edge Function `uebersetzen` → `tr_source` (Rechte, Zwischenspeicher `translations`, Grenze 50 neue je Nutzer und Tag) → DeepL → `tr_save`. Einrichtung:

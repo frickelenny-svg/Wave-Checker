@@ -3,7 +3,7 @@
 // Prüft: Seitentitel, Beschreibung, Open-Graph-Texte und -Bild, Manifest je Sprache (auch die Dateien selbst und en/index.html für Vorschau-Crawler ohne JavaScript);
 // Teilen-Text der Tagesaufgabe und der Ränge in der Sprache des Teilenden mit Link auf /en/ bzw. /; Prognose-Kasten mit Zahlen, Datum und Uhrzeit im Format
 // der Sprache (123.456,5 bzw. 123,456.5) ohne deutsche Reste; Anmelde-Link abgelaufen bzw. ungültig bzw. anderer Browser: Anmelde-Blatt mit Satz in der
-// Sprache, Adresse danach sauber; Feedback-Formular mit Feld sprache=de/en; Impressum und Datenschutz deutsch mit „Legal notice in German“ (nur in Englisch),
+// Sprache, Adresse danach sauber; Feedback-Formular je Sprache (Deutsch 7XxG1A, Englisch PR6eN5) mit Feld sprache=de/en; Impressum und Datenschutz deutsch mit „Legal notice in German“ (nur in Englisch),
 // Community-Regeln übersetzt ohne den Hinweis.
 // Aufruf: NODE_PATH=<Ordner mit node_modules> PWCH=msedge node tests/sprache-teilen.js   (NUR=Handy bzw. NUR=PC), rund 40 s
 const { chromium } = require('playwright');
@@ -66,7 +66,8 @@ const GERMAN = /\b(und|nicht|oder|steigt|fällt|Ziel|bis|am|Uhr|Prognose|Erstell
       // Feedback-Formular
       await page.locator('#fbk').first().click(); await page.waitForSelector('iframe[src*="tally.so"]', { timeout: 5000 });
       const src = await page.locator('iframe[src*="tally.so"]').getAttribute('src');
-      ok(new URL(src).searchParams.get('sprache') === L && /\/embed\/7XxG1A\?/.test(src), N + 'Feedback mit sprache=' + L + ': ' + src.slice(0, 80));
+      const form = L === 'en' ? 'PR6eN5' : '7XxG1A'; // eigenes englisches Formular (APP_CFG.feedbackEn, js/konfig.js)
+      ok(new URL(src).searchParams.get('sprache') === L && new URL(src).pathname === '/embed/' + form, N + 'Feedback mit sprache=' + L + ': ' + src.slice(0, 80));
       await page.keyboard.press('Escape'); await page.waitForTimeout(200);
       // Rechtliches
       for (const [k, note] of [['impressum', L === 'en'], ['datenschutz', L === 'en'], ['community-regeln', false]]) {
