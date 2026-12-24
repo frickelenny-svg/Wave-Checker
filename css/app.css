@@ -213,6 +213,7 @@ svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:n
 .hmd{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:999px;background:rgba(255,255,255,.16);font-size:13px;font-weight:700;margin:0 0 14px!important}
 .hmd svg{width:16px;height:16px;stroke:#fff;flex:none}
 .hero button{margin:0;min-height:44px}.hmb{min-width:170px;font-size:1rem}
+.hmn{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;margin:10px 0 0;font-size:13px;line-height:1.35}.hmn p{flex:1 1 190px}.hmn button{font-size:13px;padding:6px 12px} /* Hinweis „Namen wählen“, nur Konten ohne @Namen (24.12.2026) */
 .hdl{padding:20px 18px;background:rgba(255,255,255,.08);border-left:1px solid rgba(255,255,255,.28);display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .hero.hsolo .hdl{border-left:0;background:none}
 .hdh{font:700 17px/1.2 "Bricolage Grotesque",system-ui,sans-serif}.hds{font-size:13px;line-height:1.35}
@@ -1118,6 +1119,9 @@ button.trb:disabled{color:var(--muted);text-decoration:none;cursor:default}
 .ewmpl{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-weight:700;font-size:.85rem;background:var(--chip);color:var(--text)}
 .ewmpl.m1{background:var(--r3);color:#14181F}.ewmpl.m2{background:var(--r2);color:#14181F}.ewmpl.m3{background:var(--r1);color:#14181F} /* dunkle Ziffer: Kontrast ≥ 4,5:1 auf allen drei */
 .ewmnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ewmps{font-weight:700;font-variant-numeric:tabular-nums}.ewmdots{margin:2px 0 2px 14px}
+/* „Wähle deinen @Namen“ über der Rangliste, Platzhalter „Ohne Namen“ (24.12.2026, Lenny) */
+.ewmnh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 0 12px;padding:10px 14px;border:1px solid var(--accent);border-radius:14px;background:var(--accent-soft)}.ewmnh p{margin:0;flex:1 1 200px;font-size:.95rem}.ewmnh button{margin:0;min-height:44px}
+.ewmnn{color:var(--muted);font-style:italic;font-weight:400}
 .ewmlink{background:none;border:0;color:var(--accent-text);text-decoration:underline;padding:6px 0;min-height:44px}
 .ewmwk{display:grid;width:100%;text-align:left;gap:2px;margin:0 0 8px;border-radius:14px}.ewmtop{font-size:.88rem}.ewmtop .ewmpl{width:20px;height:20px;font-size:.72rem}
 .ewmres{border-color:var(--accent)}.ewmres .ewmp{font-size:1.15rem;font-weight:700;margin:0 0 4px}

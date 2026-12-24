@@ -2553,5 +2553,12 @@
  "Zählung A-B-C": "Zählung A-B-C",
  "{0} und {1} überschneiden sich, sind aber gleich groß ({2}).": "{0} und {1} überschneiden sich, sind aber gleich groß ({2}).",
  "{0} und {1} überschneiden sich, aber die kleinere Zählung liegt nicht ganz in einer Welle der größeren.": "{0} und {1} überschneiden sich, aber die kleinere Zählung liegt nicht ganz in einer Welle der größeren.",
- "Zwei Zählungen {0} überschneiden sich nur teilweise, ihre Wellengröße ist unklar. Sie haben vorläufig dieselbe Größe. Verschiebe Punkte so, dass eine Zählung ganz in einer Welle der anderen liegt, oder stelle die Größe unter Auswählen mit „Größer“ bzw. „Kleiner“ ein.": "Zwei Zählungen {0} überschneiden sich nur teilweise, ihre Wellengröße ist unklar. Sie haben vorläufig dieselbe Größe. Verschiebe Punkte so, dass eine Zählung ganz in einer Welle der anderen liegt, oder stelle die Größe unter Auswählen mit „Größer“ bzw. „Kleiner“ ein."
+ "Zwei Zählungen {0} überschneiden sich nur teilweise, ihre Wellengröße ist unklar. Sie haben vorläufig dieselbe Größe. Verschiebe Punkte so, dass eine Zählung ganz in einer Welle der anderen liegt, oder stelle die Größe unter Auswählen mit „Größer“ bzw. „Kleiner“ ein.": "Zwei Zählungen {0} überschneiden sich nur teilweise, ihre Wellengröße ist unklar. Sie haben vorläufig dieselbe Größe. Verschiebe Punkte so, dass eine Zählung ganz in einer Welle der anderen liegt, oder stelle die Größe unter Auswählen mit „Größer“ bzw. „Kleiner“ ein.",
+ "Ohne Namen": "Ohne Namen",
+ "Namen wählen": "Namen wählen",
+ "Wähle deinen @Namen, damit du in der Rangliste zu erkennen bist.": "Wähle deinen @Namen, damit du in der Rangliste zu erkennen bist.",
+ "{0}: 1 Reaktion": "{0}: 1 Reaktion",
+ "{0}: {1} Reaktionen": "{0}: {1} Reaktionen",
+ "{0}: 1 Reaktion von {1}": "{0}: 1 Reaktion von {1}",
+ "{0}: {1} Reaktionen von {2}": "{0}: {1} Reaktionen von {2}"
 }

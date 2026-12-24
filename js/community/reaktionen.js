@@ -20,9 +20,10 @@ const rxBox=(t,id)=>RXOFF?'':'<div class="rxs" data-rx="'+rxK(t,id)+'">'+rxChips
 const rxAdd=(t,id)=>RXOFF?'':'<button class="rxadd" data-rxa="'+rxK(t,id)+'" aria-label="Reaktion hinzufügen" title="Reagieren">'+RXSMILE+'</button>';
 // Privatnachricht: Smiley-Knopf in der Sprechblase (daneben eingeblendet), Chips unter der Sprechblase
 const rxDm=(h,id)=>RXOFF?h:h.replace('<div class="dmm ','<div class="dmm rxt ').replace(/<\/div><\/div>$/,rxAdd('msg',id)+'</div>'+rxBox('msg',id)+'</div>');
+const rxNm=L=>L.map(n=>n==='Mitglied'?t('Mitglied'):n); // Namen aus react_list; „Mitglied“ ist der Platzhalter für Konten ohne Namen
 function rxChips(k){const d=RX[k]&&RX[k].d||{};
- return RXE.filter(([e])=>d[e]&&d[e].n>0).map(([e,s,l])=>{const x=d[e],who=(x.who||[]).join(', ')+(x.n>(x.who||[]).length?' und '+(x.n-x.who.length)+' weitere':'');
-  return '<button class="rxc'+(x.me?' on':'')+'" data-e="'+e+'" aria-pressed="'+!!x.me+'" aria-label="'+l+': '+x.n+(x.n===1?' Reaktion':' Reaktionen')+(who?' von '+esc(who):'')+'">'+
+ return RXE.filter(([e])=>d[e]&&d[e].n>0).map(([e,s,l])=>{const x=d[e],W=x.who||[],who=rxNm(W).join(', ')+(W.length&&x.n>W.length?' '+t('und {0} weitere',x.n-W.length):'');
+  return '<button class="rxc cmu'+(x.me?' on':'')+'" data-e="'+e+'" aria-pressed="'+!!x.me+'" aria-label="'+esc(who?x.n===1?t('{0}: 1 Reaktion von {1}',t(l),who):t('{0}: {1} Reaktionen von {2}',t(l),x.n,who):x.n===1?t('{0}: 1 Reaktion',t(l)):t('{0}: {1} Reaktionen',t(l),x.n))+'">'+ // ganze Sätze, Namen nie übersetzt (.cmu, 24.12.2026)
    '<span class="rxem" aria-hidden="true">'+s+'</span><span class="rxn">'+x.n+'</span></button>'}).join('')}
 // Zusammenfassung im Feed (der ganze Beitrag ist dort ein Knopf, deshalb keine Chips)
 function rxSum(t,id){if(RXOFF)return '';return '<span class="rxsum" data-rxs="'+rxK(t,id)+'"'+rxSumAttr(rxK(t,id))+'>'+rxSumIn(rxK(t,id))+'</span>'}
@@ -46,7 +47,7 @@ function rxLive(){if(RXRT)return;RXRT={};cmSb().then(sb=>{if(!sb.channel)return;
 // ---------------------------------------------------------------- Setzen bzw. zurücknehmen
 async function rxToggle(k,e){if(!rxAcct())return toast('Zum Reagieren anmelden');if(CMS.me.banned)return toast(esc(cmErrText({message:'banned'})));
  const[t,id]=k.split(':'),busy=k+'/'+e;if(RXP.has(busy))return;RXP.add(busy);
- const old=RX[k]?JSON.parse(JSON.stringify(RX[k])):{d:{},t:0},d=JSON.parse(JSON.stringify(old.d)),x=d[e]||{n:0,me:false,who:[]},me=CMS.me.handle?'@'+CMS.me.handle:CMS.me.name||'Du';
+ const old=RX[k]?JSON.parse(JSON.stringify(RX[k])):{d:{},t:0},d=JSON.parse(JSON.stringify(old.d)),x=d[e]||{n:0,me:false,who:[]},me=CMS.me.handle?'@'+CMS.me.handle:CMS.me.name||t('Du');
  if(x.me){x.n--;x.me=false;x.who=(x.who||[]).filter(w=>w!==me)}else{x.n++;x.me=true;x.who=(x.who||[]).concat(me)}d[e]=x;if(!x.n)delete d[e]; // sofort zeigen
  RX[k]={d,t:Date.now()};rxPaint(k);if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
  try{const r=await cmRpc('react_toggle',{p_type:t,p_id:+id,p_emoji:e});RX[k]={d:r&&r.r||{},t:Date.now()}}
@@ -64,7 +65,7 @@ function rxClose(keepFocus){if(RXB){const k=RXB.dataset.k;RXB.remove();RXB=null;
 // Wer hat reagiert? (@Namen; Handy: langer Druck auf den Chip, PC: darüberfahren bzw. Fokus)
 function rxWho(c){rxWhoHide();if(!document.contains(c))return;const s=c.closest('[data-rx]'),k=s&&s.dataset.rx,e=c.dataset.e,x=k&&RX[k]&&RX[k].d[e];if(!x)return;
  const L=x.who||[],more=x.n-L.length,w=document.createElement('div');w.className='rxwho';w.setAttribute('role','tooltip');
- w.innerHTML='<span class="rxwe" aria-hidden="true">'+(RXE.find(q=>q[0]===e)||[])[1]+'</span><span>'+L.map(esc).join(', ')+(more>0?' und '+more+' weitere':'')+'</span>';
+ w.innerHTML='<span class="rxwe" aria-hidden="true">'+(RXE.find(q=>q[0]===e)||[])[1]+'</span><span><span class="cmu">'+rxNm(L).map(esc).join(', ')+'</span>'+(more>0?' '+t('und {0} weitere',more):'')+'</span>';
  document.body.appendChild(w);RXW=w;w.a=c;const r=c.getBoundingClientRect(),ww=w.offsetWidth,hh=w.offsetHeight;
  w.style.left=Math.round(Math.max(8,Math.min(r.left+r.width/2-ww/2,innerWidth-ww-8)))+'px';w.style.top=Math.round(r.top-hh-8>=8?r.top-hh-8:r.bottom+8)+'px'}
 function rxWhoHide(){if(RXW){RXW.remove();RXW=null}}

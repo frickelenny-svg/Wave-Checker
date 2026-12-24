@@ -154,13 +154,24 @@ function ewmEnd(){ewmHeadOff();const d=EWM.s,run=d.run,l=ewmLoc(),res=d.result,q
 // Rangliste laden und zeigen. mine = eigene Zeile (Gast: gestrichelt an der Stelle, an der er stünde)
 async function ewmBoardLoad(g){const box=$('#ewmb');if(!box)return null;box.innerHTML='<div class="card ewmbd"><p class="mut">'+t('Rangliste lädt …')+'</p></div>';
  let b;try{b=await cmRpc('marathon_board',{p_week:EWM.s.week,p_limit:100})}catch(e){if($('#ewmb'))$('#ewmb').innerHTML='<div class="card ewmbd"><p class="mut">'+esc(ewmErr(e))+'</p></div>';return null}
- if(!$('#ewmb'))return null;EWM.board=b;b.mine=b.me||null;
+ if(!$('#ewmb'))return null;EWM.board=b;b.mine=b.me||null;if(b.me)ewmNameSync(b.me);
  if(g&&g.guest){const place=1+b.rows.filter(r=>r.points>g.pts||(r.points===g.pts&&r.time<g.time)).length;b.mine={place,guest:true,points:g.pts,time:g.time}}
- $('#ewmb').innerHTML=ewmBoardHtml(b,t('Rangliste {0}',ewmKw(b.week)));return b}
+ $('#ewmb').innerHTML=ewmBoardHtml(b,t('Rangliste {0}',ewmKw(b.week)));if(EWM.toBoard){EWM.toBoard=false;stepFocus($('#ewmb'),{chart:false,force:true})}return b} // toBoard: nach der Namenswahl die Rangliste zeigen
+// ---- Namen in der Rangliste (24.12.2026, Lenny). _mt_name liefert @Name, sonst den Anzeigenamen, sonst „Mitglied“ (Konto ganz ohne Namen): dafür steht
+// dezent „Ohne Namen“. Wer selbst in der Rangliste steht und keinen @Namen hat, sieht darüber den Hinweis mit „Namen wählen“ (freiwillig, vorhandene
+// Namenswahl dmHandle), auf der Startseite klein im blauen Kasten (ewmHeroHtml). Gäste sehen beides nie.
+const ewmNm=n=>n==='Mitglied'?'<span class="ewmnn">'+t('Ohne Namen')+'</span>':cmuH(n);
+const ewmNmBtn=(cls,back)=>'<div class="'+cls+'"><p>'+t('Wähle deinen @Namen, damit du in der Rangliste zu erkennen bist.')+'</p><button class="ewmnb" onclick="ewmNameGo(\''+esc(back)+'\')">'+t('Namen wählen')+'</button></div>';
+// back = wohin danach: '' Rangliste dieser Woche, 'home' Startseite, sonst die Vorwoche (z. B. 2026-W51) im Archiv
+function ewmNameGo(back){ewmOff();CMS.hdAsked=true;CMS.sheet=null;$('#menu').hidden=false;dmHandle('first',{mt:back});SCR='cm';backSync()}
+function ewmNameBack(back){CMS.v='list';if(back==='home')return home();EWM.toBoard=!back;if(!back)return marathon();
+ EWM.on=true;document.body.classList.add('ewm-on');SCR=null;ewmArchive().then(()=>ewmArchWeek(back));backSync()}
+// Name auf einem anderen Gerät gewählt: Merker im Browser nachziehen, sonst bliebe der Hinweis auf der Startseite stehen
+function ewmNameSync(me){const a=rkAcct();if(!a||a.handle||a.id!==me.user||me.name[0]!=='@')return;try{localStorage.setItem(CM_ME,JSON.stringify({...a,handle:me.name.slice(1)}))}catch(_){}rkBtn()}
 function ewmBoardHtml(b,title){const me=b.mine,rows=b.rows.slice();
  let list=rows.slice(0,10);if(me&&me.guest)list.splice(Math.min(me.place-1,list.length),0,me);
- const row=r=>'<li class="'+(r.guest?'me guest':me&&!me.guest&&r.user===me.user?'me':'')+'"><span class="ewmpl m'+(r.place<=3?r.place:0)+'">'+r.place+'</span><span class="ewmnm">'+(r.guest?t('Du (Gast, nicht eingetragen)'):'<span class="cmu">'+esc(r.name)+'</span>')+'</span><span class="ewmps">'+ewmFmt(r.points)+'</span></li>';
- let h='<div class="card ewmbd"><div class="ewmbt"><b>'+title+'</b><span class="mut">'+(b.n===1?t('1 Teilnehmer'):t('{0} Teilnehmer',b.n))+'</span></div>';
+ const row=r=>'<li class="'+(r.guest?'me guest':me&&!me.guest&&r.user===me.user?'me':'')+'"><span class="ewmpl m'+(r.place<=3?r.place:0)+'">'+r.place+'</span><span class="ewmnm">'+(r.guest?t('Du (Gast, nicht eingetragen)'):ewmNm(r.name))+'</span><span class="ewmps">'+ewmFmt(r.points)+'</span></li>';
+ let h=(me&&!me.guest&&me.name[0]!=='@'?ewmNmBtn('ewmnh',b.live?'':b.week):'')+'<div class="card ewmbd"><div class="ewmbt"><b>'+title+'</b><span class="mut">'+(b.n===1?t('1 Teilnehmer'):t('{0} Teilnehmer',b.n))+'</span></div>';
  if(!list.length)return h+'<p class="mut">'+t('Noch niemand eingetragen. Sei die oder der Erste!')+'</p></div>';
  h+='<ol class="ewmlist">'+list.map(row).join('')+'</ol>';
  if(me&&!me.guest&&me.place>10)h+='<p class="mut ewmdots">…</p><ol class="ewmlist">'+row(me)+'</ol>';
@@ -171,9 +182,10 @@ async function ewmArchive(){ewmHeadOff();$('#view').innerHTML=ewmHead('arch')+'<
  $('#ewmbk').onclick=()=>ewmShow();let w;try{w=await cmRpc('marathon_weeks',{p_limit:20})}catch(e){$('#ewmal').innerHTML='<p class="mut">'+esc(ewmErr(e))+'</p>';return}
  if(!$('#ewmal'))return;
  $('#ewmal').innerHTML=w.length?w.map(x=>'<button class="ewmwk" data-wk="'+esc(x.week)+'"><b>'+ewmKw(x.week)+' · '+esc(x.week.slice(0,4))+'</b><span class="mut">'+(x.n===1?t('1 Teilnehmer'):t('{0} Teilnehmer',x.n))+'</span><span class="ewmtop">'+
-  (x.top||[]).map(r=>'<span class="ewmpl m'+r.place+'">'+r.place+'</span> '+esc(r.name)).join(' ')+'</span></button>').join(''):'<p class="mut">'+t('Noch keine abgeschlossene Woche.')+'</p>';
- document.querySelectorAll('[data-wk]').forEach(b=>b.onclick=async()=>{const wk=b.dataset.wk;let r;try{r=await cmRpc('marathon_board',{p_week:wk,p_limit:100})}catch(e){return toast(esc(ewmErr(e)))}
-  r.mine=r.me||null;$('#ewmal').outerHTML='<div id="ewmal">'+ewmBoardHtml(r,t('Rangliste {0}',ewmKw(wk)+' · '+wk.slice(0,4)))+'</div>'})}
+  (x.top||[]).map(r=>'<span class="ewmpl m'+r.place+'">'+r.place+'</span> '+ewmNm(r.name)).join(' ')+'</span></button>').join(''):'<p class="mut">'+t('Noch keine abgeschlossene Woche.')+'</p>';
+ document.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>ewmArchWeek(b.dataset.wk))}
+async function ewmArchWeek(wk){let r;try{r=await cmRpc('marathon_board',{p_week:wk,p_limit:100})}catch(e){return toast(esc(ewmErr(e)))}
+  if(!$('#ewmal'))return;r.mine=r.me||null;$('#ewmal').outerHTML='<div id="ewmal">'+ewmBoardHtml(r,t('Rangliste {0}',ewmKw(wk)+' · '+wk.slice(0,4)))+'</div>'}
 
 // ---- Verlassen während des Marathons: Dialog „Marathon wirklich beenden?“ (Zurück, Hauptmenü, Logo, Tab-Leiste, Rang-Symbol)
 const EWMNAV='#menu,#back,.logo,#tabs button,#tabs a,#rkb,.bk:not(#ewmbk)';
@@ -191,6 +203,8 @@ function ewmAsk(after){if($('.ewmdlg'))return;
 function ewmBoot(){const l=ewmLoc();if(!CM_ON||!l.week||l.week!==mtWeek().id)return;if(l.act)marathon()}
 // Gast hat gespielt und meldet sich an (cmMeSave): Ergebnis eintragen, gleiche Woche, einmal
 let EWMCL=false;
+// Wird das Gast-Ergebnis nach der Anmeldung gleich eingetragen und danach die Rangliste gezeigt? (cmAfterLogin, cmList)
+const ewmGoSoon=()=>{const l=ewmLoc();return !!(l.go&&l.claim&&!l.claimed&&l.week===mtWeek().id)};
 function ewmClaimSoon(){const l=ewmLoc();if(EWMCL||!l.claim||l.claimed||l.week!==mtWeek().id)return;EWMCL=true;
  ewmApi('claim',{claim:l.claim}).then(()=>{ewmLocSet({claimed:true});toast(esc(t('Dein Marathon-Ergebnis ist in der Rangliste eingetragen.')));
   if(ewmLoc().go){ewmLocSet({go:false});marathon()}}).catch(e=>{if(/mt_claim|mt_week/.test(e.message))ewmLocSet({claim:null});else EWMCL=false})}
@@ -212,12 +226,12 @@ async function ewmShare(pts){const b=EWM.board,me=b&&b.mine,wk=EWM.s.week,W=1080
 // ---- Hauptteil des Startseiten-Kastens (seit 09.12.2026 abends, Lenny: Marathon und Tagesaufgabe in einem blauen Kasten, heroHtml in
 // js/ui/startseite.js): KW, Status (offen / läuft / gespielt mit Punkten und Platz), Countdown bis Montag 0 Uhr, Knopf. Stand aus dem Browser.
 // Vorher eigene Kachel .ewmtile ohne CSS: die Zeilen klebten aneinander („1.390 Punkteendet in 4 Tagen“).
-function ewmHeroHtml(){const w=mtWeek(),l=ewmLoc(),mine=l.week===w.id,st=mine&&l.act?'run':mine&&l.fin?'fin':'';
+function ewmHeroHtml(){const a=rkAcct(),w=mtWeek(),l=ewmLoc(),mine=l.week===w.id,st=mine&&l.act?'run':mine&&l.fin?'fin':'';
  const sub=st==='fin'?(l.place?t('Platz {0} von {1}',l.place,l.n):t('Ergebnis in der Rangliste')):st==='run'?t('Mach dort weiter, wo du aufgehört hast.'):t('4 Etappen · bis zu {0} Punkte',ewmFmt(MT_MAX));
  return '<div class="hmt" data-g="marathon"><p class="hk">'+t('EW-MARATHON · {0}',ewmKw(w.id).toUpperCase())+'</p>'+
   '<p class="hmh">'+(st==='fin'?t('✓ Gespielt · {0} Punkte',ewmFmt(l.pts)):st==='run'?t('Dein Marathon läuft'):t('12 Charts, eine Rangliste'))+'</p>'+
   '<p class="hms">'+sub+'</p><p class="hmd">'+ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')+'<span>'+esc(ewmEnds(w.end))+'</span></p>'+
-  '<button class="p hmb" id="hmgo" onclick="marathon()">'+(st==='fin'?t('Rangliste'):st==='run'?t('Weiterspielen'):t('Mitmachen'))+'</button></div>'}
+  '<button class="p hmb" id="hmgo" onclick="marathon()">'+(st==='fin'?t('Rangliste'):st==='run'?t('Weiterspielen'):t('Mitmachen'))+'</button>'+(a&&!a.handle?ewmNmBtn('hmn',st==='fin'?'':'home'):'')+'</div>'}
 
 // ---- Abzeichen (Platz 1–3 einer vergangenen Woche): im Profil (fcProfile) und im Rang-Blatt (rankSheet)
 function ewmBadgesHtml(b){return '<p class="ewmbadges">'+b.map(x=>'<span class="ewmbadge m'+x.place+'" title="'+esc(t('EW-Marathon {0}, Platz {1}',ewmKw(x.week)+' · '+x.week.slice(0,4),x.place))+'"><span class="ewmpl m'+x.place+'">'+x.place+'</span>'+

@@ -83,7 +83,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Community: Edge Function Push-Mitteilungen (Web Push, VAPID) | `supabase/functions/push-senden/index.ts` |
 | Community: Edge Function Prognosen (Kursquellen Binance/Twelve Data, Anlegen, tägliche Auswertung) | `supabase/functions/prognosen/index.ts` |
 | EW-Marathon: Punkte und Ablauf (`MT_CFG`, einzige Stelle), Woche (`mtWeek`), Runden aus dem Wochen-Seed (`mtGen`), Prüfung (`mtJudge`, `mtPts`); auch auf dem Server | `js/marathon/wertung.js` |
-| EW-Marathon: Oberfläche (`marathon`, `ewmStart`, `ewmReady`, `ewmPlay`, `ewmEnd`, `ewmArchive`), Dialog beim Verlassen (`ewmAsk`), Fortsetzen (`ewmBoot`), Gast eintragen (`ewmClaimSoon`), Hauptteil des Startseiten-Kastens (`ewmHeroHtml`), Abzeichen, Teilen | `js/marathon/marathon.js` |
+| EW-Marathon: Oberfläche (`marathon`, `ewmStart`, `ewmReady`, `ewmPlay`, `ewmEnd`, `ewmArchive`), Dialog beim Verlassen (`ewmAsk`), Fortsetzen (`ewmBoot`), Gast eintragen (`ewmClaimSoon`), Namen und Hinweis „Namen wählen“ (`ewmNm`, `ewmNameGo`), Hauptteil des Startseiten-Kastens (`ewmHeroHtml`), Abzeichen, Teilen | `js/marathon/marathon.js` |
 | „Wie geht es weiter?“ Leicht prüfen ohne Oberfläche (`pgLeichtOk`, `pgPruefer`), auch auf dem Server | `js/modi/prognose-pruefen.js` |
 | EW-Marathon: Edge Function (Wertung), App-Code unten in `index.ts` gebündelt (`node tools/marathon-logik.js`, eine Datei fürs Dashboard) | `supabase/functions/marathon/`, `tools/marathon-logik.js` |
 | Start der App, Menü-Knopf um die Modus-Funktionen, `TUTS` | `js/start.js` |

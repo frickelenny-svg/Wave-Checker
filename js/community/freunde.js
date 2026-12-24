@@ -54,7 +54,8 @@ function dmOnReq(r){if(!r||!CMS.me||r.to_id!==CMS.me.id)return;dmBadge();dmOvSoo
 function dmOvSoon(){if(CMS.v!=='friends')return;clearTimeout(DMOVT);DMOVT=setTimeout(()=>dmOvLoad(),150)}
 
 // ---------------------------------------------------------------- @Name (einmal nach der Anmeldung, später in den Einstellungen; höchstens alle 30 Tage)
-function dmHandle(mode,then){if(CMS.v!=='handle')CMS.hdPrev={v:CMS.v,ch:CMS.ch,p:CMS.p&&CMS.p.id};CMS.v='handle';CMS.hd={mode:mode||'first',st:'hint',val:mode==='change'&&CMS.me?CMS.me.handle||'':'',msg:''};if(then)CMS.hdThen=then;
+// then.mt (24.12.2026): aus dem EW-Marathon bzw. von der Startseite geöffnet, danach dorthin zurück (ewmNameBack, js/marathon/marathon.js)
+function dmHandle(mode,then){const mt=then&&then.mt;if(CMS.v!=='handle'||mt!=null)CMS.hdPrev={v:CMS.v,ch:CMS.ch,p:CMS.p&&CMS.p.id,mt};CMS.v='handle';CMS.hd={mode:mode||'first',st:'hint',val:mode==='change'&&CMS.me?CMS.me.handle||'':'',msg:''};if(then)CMS.hdThen=then;
  CMS.err='';cmRender();window.scrollTo(0,0);if(matchMedia('(hover:hover)').matches){const i=$('#dmhdin');if(i)i.focus()}}
 // Status unter dem Feld (02.12.2026, Lenny: konkreter; Prüfung fehlgeschlagen wird gesagt statt still der Hinweis)
 const DMHST={hint:['3–20 Zeichen: Buchstaben, Zahlen, _',''],bad:['✕ Nicht erlaubt: 3 bis 20 Zeichen, nur Buchstaben, Zahlen und _ (manche Namen sind reserviert)','bad'],
@@ -67,8 +68,8 @@ const dmHdLocal=v=>!v?'hint':/[^A-Za-z0-9_]/.test(v)?'chars':v.length<3?'short':
 const dmHdErrSt=e=>cmMissing(e)?'setup':/network/.test(e&&e.message)?'net':/handle_taken/.test(e&&e.message)?'taken':/handle_bad/.test(e&&e.message)?'bad':'';
 function dmHdStatus(){const H=CMS.hd;if(H.st==='ok')return['✓ @'+esc(H.val)+' ist frei','ok'];const s=DMHST[H.st]||DMHST.hint;return[s[0],s[1]]}
 function dmHandleHtml(){const H=CMS.hd||{mode:'first',st:'hint',val:''},m=CMS.me,ch=H.mode==='change',st=dmHdStatus();
- const wait=ch&&m&&m.handle_next&&new Date(m.handle_next)>new Date()?new Date(m.handle_next).toLocaleDateString(LOC,{day:'numeric',month:'long',year:'numeric'}):'';
- return '<div class="cmtop"><button class="pill bk" onclick="dmHdBack()">← Community</button></div>'+
+ const mt=CMS.hdPrev&&CMS.hdPrev.mt,wait=ch&&m&&m.handle_next&&new Date(m.handle_next)>new Date()?new Date(m.handle_next).toLocaleDateString(LOC,{day:'numeric',month:'long',year:'numeric'}):'';
+ return '<div class="cmtop"><button class="pill bk" onclick="dmHdBack()">'+(mt==null?'← Community':mt==='home'?'← Zurück':'← EW-Marathon')+'</button></div>'+
   '<div class="card dmhd"><p class="kick">'+(ch?'Einstellungen':'Einmalig')+'</p><h1 class="cmh1">'+(ch?'@Namen ändern':'Wähle deinen @Namen')+'</h1>'+
   '<p class="mut">Unter diesem Namen können andere dich finden und dir eine Freundschaftsanfrage schicken.</p>'+
   '<label class="cmlab" for="dmhdin">@Name</label><div class="dmhdw"><span aria-hidden="true">@</span><input id="dmhdin" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(H.val||'')+'"></div>'+
@@ -78,7 +79,7 @@ function dmHandleHtml(){const H=CMS.hd||{mode:'first',st:'hint',val:''},m=CMS.me
   '<button class="p" id="dmhdgo">Speichern</button><button class="cmtx" onclick="dmHdBack()">'+(ch?'Abbrechen':'Später')+'</button></div>'}
 function dmHdBack(){CMS.hdThen=null;dmHdReturn()}
 // zurück dorthin, wo man vorher war (Chat, Beitrag), sonst Chat-Liste
-function dmHdReturn(){const P=CMS.hdPrev||{};CMS.hdPrev=null;if(P.v==='feed'&&P.ch)return cmFeed(P.ch);if(P.v==='post'&&P.p)return cmPost(P.p);if(P.v==='admin')return cmAdmin();cmList()}
+function dmHdReturn(){const P=CMS.hdPrev||{};CMS.hdPrev=null;if(P.mt!=null)return ewmNameBack(P.mt);if(P.v==='feed'&&P.ch)return cmFeed(P.ch);if(P.v==='post'&&P.p)return cmPost(P.p);if(P.v==='admin')return cmAdmin();cmList()}
 function dmHdInput(){const i=$('#dmhdin'),H=CMS.hd;if(!i||!H)return;H.val=i.value.trim().replace(/^@/,'');clearTimeout(DMHT);
  const show=()=>{const s=$('#dmhdst');if(!s)return;const t=dmHdStatus();s.innerHTML=t[0];s.className='dmhdst '+t[1]};
  const lo=dmHdLocal(H.val);if(lo){H.st=lo;return show()}
@@ -98,7 +99,7 @@ async function dmFriends(tab){CMS.v='friends';CMS.frTab=tab||CMS.frTab||'chats';
 async function dmOvLoad(){try{const o=await cmRpc('friends_overview');CMS.fr=o;dmBadgeSet(o.badge)}catch(e){CMS.err=cmErrText(e,CMS.me)}
  if(CMS.v==='friends'){const q=$('#dmq'),f=q&&document.activeElement===q;cmRender();if(f){const n=$('#dmq');n.focus();n.setSelectionRange(n.value.length,n.value.length)}}}
 function dmFriendsHtml(){const m=CMS.me,O=CMS.fr,tab=CMS.frTab||'chats';
- let h='<div class="cmtop"><button class="pill bk" onclick="cmList()">← Community</button>'+(dmAcct()&&m.handle?'<span class="dmme">@'+esc(m.handle)+'</span>':'')+'</div>'+
+ let h='<div class="cmtop"><button class="pill bk" onclick="cmList()">← Community</button>'+(dmAcct()&&m.handle?'<span class="dmme cmu">@'+esc(m.handle)+'</span>':'')+'</div>'+
   '<h1 class="cmh1">Freunde</h1>'+cmErrBox();
  if(!dmAcct())return h+'<div class="card dmguest"><p>Melde dich an, um Freunde hinzuzufügen.</p><p class="mut cmsmall">Mit Konto findest du andere über ihren @Namen, schickst Freundschaftsanfragen und schreibst private Nachrichten.</p><button class="p" onclick="cmSheet(\'acct\')">Anmelden</button></div>';
  const un=O?O.chats.reduce((a,c)=>a+(+c.unread||0),0):0,rq=O?O.req_in.length:0;
@@ -107,13 +108,13 @@ function dmFriendsHtml(){const m=CMS.me,O=CMS.fr,tab=CMS.frTab||'chats';
  if(tab==='search')h+='<input id="dmq" class="dmq" type="search" placeholder="@Name suchen" aria-label="@Name suchen" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(CMS.frQ||'')+'"><div id="dmres">'+dmResHtml()+'</div>';
  else if(!O)h+=CMS.err?'':cmLoading;
  else if(tab==='chats')h+=O.chats.length?O.chats.map(c=>{const l=c.last,lt=!l?'Neuer Chat':(l.mine?'Du: ':'')+(l.type==='chart'?'Chart':l.type==='image'?'Bild':l.type==='pdf'?'PDF':l.type==='fc'&&l.fc?esc(t(l.fc.dir==='up'?'Prognose {0} ▲ steigt':'Prognose {0} ▼ fällt',l.fc.symbol||'')):'<span class="dmt">'+esc(l.body)+'</span>'); // Prognose als Ereignis, Nutzertext nie übersetzen (09.12.2026)
-   return '<button class="dmrow" data-chat="'+c.chat+'" onclick="dmChat('+c.chat+')">'+dmAv(c)+'<span class="dmrt"><span class="dmrn"><b>'+dmH(c)+'</b>'+dmRk(c.rank)+'</span><span class="dmrl">'+lt+'</span></span>'+
+   return '<button class="dmrow" data-chat="'+c.chat+'" onclick="dmChat('+c.chat+')">'+dmAv(c)+'<span class="dmrt"><span class="dmrn"><b class="cmu">'+dmH(c)+'</b>'+dmRk(c.rank)+'</span><span class="dmrl">'+lt+'</span></span>'+
     (c.unread?'<span class="dmun" aria-label="'+c.unread+' ungelesen">'+(c.unread>99?'99+':c.unread)+'</span>':'')+'</button>'}).join(''):'<p class="mut cmempty dmempty">Noch keine Freunde. Such nach einem @Namen.</p>';
- else{h+=O.req_in.length?O.req_in.map(u=>'<div class="dmrow dmreq" data-req="'+u.id+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b>'+dmH(u)+'</b>'+dmRk(u.rank)+'</span><span class="dmrl">möchte mit dir befreundet sein</span></span>'+
+ else{h+=O.req_in.length?O.req_in.map(u=>'<div class="dmrow dmreq" data-req="'+u.id+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b class="cmu">'+dmH(u)+'</b>'+dmRk(u.rank)+'</span><span class="dmrl">möchte mit dir befreundet sein</span></span>'+
    '<span class="dmbtns"><button class="dmno" onclick="dmDecline(\''+u.id+'\')">Ablehnen</button><button class="p dmyes" onclick="dmAccept(\''+u.id+'\')">Annehmen</button></span></div>').join(''):'<p class="mut cmempty dmempty">Keine offenen Anfragen.</p>';
-  if(O.req_out.length)h+='<h2 class="cmcmh">Gesendet ('+O.req_out.length+' von 20)</h2>'+O.req_out.map(u=>'<div class="dmrow dmreq" data-out="'+u.id+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b>'+dmH(u)+'</b>'+dmRk(u.rank)+'</span><span class="dmrl">angefragt</span></span>'+
+  if(O.req_out.length)h+='<h2 class="cmcmh">Gesendet ('+O.req_out.length+' von 20)</h2>'+O.req_out.map(u=>'<div class="dmrow dmreq" data-out="'+u.id+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b class="cmu">'+dmH(u)+'</b>'+dmRk(u.rank)+'</span><span class="dmrl">angefragt</span></span>'+
    '<span class="dmbtns"><button class="dmno" onclick="dmDecline(\''+u.id+'\',1)">Zurückziehen</button></span></div>').join('');
-  if(O.blocked.length)h+='<h2 class="cmcmh">Blockiert</h2>'+O.blocked.map(u=>'<div class="dmrow dmreq" data-blk="'+u.id+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b>'+dmH(u)+'</b></span><span class="dmrl">keine Anfragen und Nachrichten</span></span>'+
+  if(O.blocked.length)h+='<h2 class="cmcmh">Blockiert</h2>'+O.blocked.map(u=>'<div class="dmrow dmreq" data-blk="'+u.id+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b class="cmu">'+dmH(u)+'</b></span><span class="dmrl">keine Anfragen und Nachrichten</span></span>'+
    '<span class="dmbtns"><button class="dmno" onclick="dmUnblock(\''+u.id+'\')">Aufheben</button></span></div>').join('')}
  return h+'</div>'}
 function dmTab(k){CMS.frTab=k;CMS.err='';cmRender();if(k==='search'){const q=$('#dmq');if(q&&matchMedia('(hover:hover)').matches)q.focus();if(!CMS.frRes&&CMS.frQ)dmSearch()}}
@@ -121,7 +122,7 @@ const DMACT={none:['Anfrage senden','p'],sent:['Angefragt','dmno'],received:['An
 function dmResHtml(){const R=CMS.frRes,q=(CMS.frQ||'').trim();
  if(!q)return '<p class="mut cmempty">Gib einen Teil eines @Namens ein.</p>';if(!R)return cmLoading;
  if(!R.length)return '<p class="mut cmempty">Niemand gefunden.</p>';
- return R.map(u=>{const a=DMACT[u.rel]||DMACT.none;return '<div class="dmrow dmreq" data-user="'+u.id+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b>'+dmH(u)+'</b>'+dmRk(u.rank)+'</span></span>'+
+ return R.map(u=>{const a=DMACT[u.rel]||DMACT.none;return '<div class="dmrow dmreq" data-user="'+u.id+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b class="cmu">'+dmH(u)+'</b>'+dmRk(u.rank)+'</span></span>'+
   '<span class="dmbtns"><button class="'+a[1]+' dmact" data-rel="'+u.rel+'" onclick="dmResTap(\''+u.id+'\')">'+a[0]+'</button></span></div>'}).join('')}
 function dmSearch(){const q=$('#dmq');if(q)CMS.frQ=q.value;clearTimeout(DMOVT);const v=(CMS.frQ||'').trim();CMS.frRes=null;
  const box=()=>{const b=$('#dmres');if(b)b.innerHTML=dmResHtml()};box();if(!v)return;
@@ -142,12 +143,12 @@ async function dmOpenWith(id){try{dmChat(await cmRpc('dm_open',{p_user:id}))}cat
 async function dmRelLoad(ids){const L=[...new Set(ids.filter(Boolean))];if(!L.length){CMS.rel={};return}
  try{CMS.rel=await cmRpc('user_rel',{p_ids:L})}catch(_){CMS.rel={}}}
 function dmPa(id,anon,mine){if(anon||mine||!id||(CMS.me&&CMS.me.id===id))return '';const r=CMS.rel&&CMS.rel[id];if(!r||r.rel==='blocked')return '';
- const h='@'+esc(r.handle||'Mitglied'),[ic,l]=r.rel==='friend'?[DMI.bubble,'Chat mit '+h+' öffnen']:r.rel==='sent'?[DMI.clock,'Anfrage an '+h+' gesendet']:[DMI.add,'Freundschaftsanfrage an '+h+' senden'];
+ const h=r.handle?'@'+esc(r.handle):t('Mitglied'),[ic,l]=r.rel==='friend'?[DMI.bubble,'Chat mit '+h+' öffnen']:r.rel==='sent'?[DMI.clock,'Anfrage an '+h+' gesendet']:[DMI.add,'Freundschaftsanfrage an '+h+' senden'];
  return '<button class="dmpa s-'+r.rel+'" data-pa="'+id+'" onclick="dmPaTap(\''+id+'\')" aria-label="'+l+'" title="'+l+'">'+ic+'</button>'}
 async function dmPaTap(id){const r=CMS.rel&&CMS.rel[id];if(!r)return;
  if(!dmAcct())return cmSheet('acct',{why:'Melde dich an, um Freunde hinzuzufügen.'});
  if(!CMS.me.handle)return dmHandle('first',{pa:id,post:CMS.p&&CMS.p.id});
- const h='@'+esc(r.handle||'Mitglied');
+ const h=r.handle?'@'+esc(r.handle):t('Mitglied');
  if(r.rel==='friend')return dmOpenWith(id);
  if(r.rel==='sent')return toast('Anfrage an '+h+' ist schon unterwegs.');
  try{const x=await cmRpc('friend_request',{p_user:id});r.rel=x;toast(x==='friend'?h+' ist jetzt dein Freund':'Anfrage an '+h+' gesendet');pushAskShow();if(CMS.v==='post')cmRender();dmBadge()}
@@ -183,7 +184,7 @@ function dmChartHtml(m){const f=m.file,C=m.chart,k='dm'+m.id,ok=!C.gone&&C.count
  return '<div class="dmm '+(m.mine?'me':'you')+'" data-m="'+m.id+'"><div class="dmb dmchart">'+a+(m.body?'<span class="dmt">'+cmTxt(m.body)+'</span>':'')+'<span class="dmtm">'+dmTime(m.at)+'</span></div></div>'}
 function dmChatHtml(){const D=CMS.dm||{},u=D.user||{},busy=D.busy;
  let h='<div class="cmdm" role="region" aria-label="Chat'+(D.user?' mit '+dmH(u):'')+'"><div class="dmhead"><button class="cmcx" id="dmback" aria-label="Zurück">'+DMI.back+'</button>'+
-  (D.user?dmAv(u)+'<span class="dmht"><b>'+dmH(u)+'</b>'+dmRk(u.rank)+'</span>':'<span class="dmht"></span>')+
+  (D.user?dmAv(u)+'<span class="dmht"><b class="cmu">'+dmH(u)+'</b>'+dmRk(u.rank)+'</span>':'<span class="dmht"></span>')+
   '<button class="cmcx" id="dmmenu" aria-label="Optionen" aria-haspopup="menu" aria-expanded="'+!!D.menu+'"'+(D.user?'':' disabled')+'>'+DMI.more+'</button></div>';
  if(D.menu)h+='<div class="dmmenu" role="menu">'+(D.friend?'<button role="menuitem" id="dmunf">Freundschaft beenden</button>':'')+
   '<button role="menuitem" class="dn" id="dmblk">Blockieren</button><button role="menuitem" class="dn" id="dmrep">Chat melden</button></div>';
@@ -264,7 +265,7 @@ function dmAdmHtml(){const A=CMS.admdm;if(!A||!A.length)return '';const RS=Objec
    '<p class="cmwhy">'+Object.entries(x.reasons||{}).map(([k,n])=>'<span class="cmchip">'+esc(RS[k]||k)+' · '+n+'</span>').join('')+'</p>'+
    (x.notes&&x.notes.length?'<p class="mut">„'+x.notes.map(esc).join('“, „')+'“</p>':'')+
    '<p class="mut cmsmall">Gemeldet von '+(x.reporters||[]).map(nm).join(', ')+'. Du siehst die Nachrichten bis zur Meldung.</p>'+
-   '<div class="dmadl">'+x.list.map(m=>{const f=m.file;return '<p class="dmadm"><b>'+nm(m.sender)+'</b> <span class="mut">'+dmTime(m.at)+'</span><br>'+(m.body?cmTxt(m.body):'')+
+   '<div class="dmadl">'+x.list.map(m=>{const f=m.file;return '<p class="dmadm"><b class="cmu">'+nm(m.sender)+'</b> <span class="mut">'+dmTime(m.at)+'</span><br>'+(m.body?cmTxt(m.body):'')+
     (f?' <span class="dmadf">'+(f.gone||!f.path?(f.type==='pdf'?'PDF':'Bild')+' gelöscht':'<a href="'+esc(dmUrl(f.path))+'" target="_blank" rel="noopener">'+(f.type==='pdf'?'PDF':'Bild')+' öffnen: '+esc(f.name||'')+'</a>')+'</span>':'')+'</p>'}).join('')+'</div>'+
    '<div class="cmacts"><button onclick="dmAdmDone('+x.chat+')">Erledigt</button>'+U.map(u=>'<button class="cmdn" onclick="cmBan(\''+u.id+'\','+!u.banned+')">'+dmH(u)+' '+(u.banned?'entsperren':'sperren')+'</button>').join('')+'</div></div>'}).join('')}
 async function dmAdmLoad(){try{CMS.admdm=await cmRpc('admin_dm_reports');await dmSign([].concat(...CMS.admdm.map(x=>x.list)))}catch(_){CMS.admdm=[]}}

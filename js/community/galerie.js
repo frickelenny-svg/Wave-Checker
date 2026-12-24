@@ -139,7 +139,7 @@ async function glShare(id){const c=glById(id);if(!c)return;let O=null;const job=
  BT.forEach(x=>{$('#'+x[0]).onclick=()=>{glSheetClose();x[2](job)}});
  try{O=await cmRpc('friends_overview')}catch(e){const f=el.querySelector('#glfr');if(f)f.innerHTML='<p class="mut">'+esc(glErr(e))+'</p>';return}
  const f=el.querySelector('#glfr');if(!f||!GLSH||GLSH.el!==el)return;
- f.innerHTML=O.chats.length?O.chats.map(u=>'<button class="dmrow glfr" data-chat="'+u.chat+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b>'+dmH(u)+'</b></span></span><span class="glsend">Senden</span></button>').join(''):
+ f.innerHTML=O.chats.length?O.chats.map(u=>'<button class="dmrow glfr" data-chat="'+u.chat+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b class="cmu">'+dmH(u)+'</b></span></span><span class="glsend">Senden</span></button>').join(''):
   '<p class="mut cmsmall">Noch keine Freunde. Freunde findest du in der Community über ihren @Namen.</p>';
  f.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>glToFriend(c,+b.dataset.chat,b.querySelector('b').textContent))}
 async function glToFriend(c,chat,who){if(GLS.busy)return;GLS.busy=true;glSheetErr('');let p=null;

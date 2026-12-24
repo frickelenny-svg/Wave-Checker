@@ -182,7 +182,7 @@ zeigt das Code-Feld, die Mail enthält aber nur den Link (Anmeldung per Link geh
 - Meldungen (`cmOtpErr`): Supabase meldet falsch/abgelaufen/benutzt gleich (`otp_expired`); „abgelaufen“ nach `CM_CFG.otpMin` (60, wie „Email OTP Expiration“),
   sonst „stimmt nicht … aus der neuesten E-Mail“; nach `CM_CFG.otpMax` (5) falschen je Code gesperrt bis „Code erneut senden“; 429 „Zu viele Versuche in kurzer Zeit“.
 - Danach `cmAfterLogin` (derselbe Weg wie nach dem Link, aus dem Beobachter in `community()`): Profil laden → `cmMeSave` übernimmt Fortschritt, Lernstand, Marathon-Ergebnis
-  (`ewmClaimSoon`), Frage nach dem @Namen.
+  (`ewmClaimSoon`), Frage nach dem @Namen (seit 24.12.2026 nicht, wenn gerade ein Marathon-Ergebnis eingetragen wird: dann Rangliste mit Hinweis, docs/marathon.md).
 - Test: `node tests/anmelde-code.js` (Playwright, Handy 390/PC, Englisch, dazu echtes supabase-js gegen nachgebaute Auth-Antworten, rund 75 s).
 
 ## Moderation

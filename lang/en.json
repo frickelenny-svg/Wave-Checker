@@ -2553,5 +2553,12 @@
  "Zählung A-B-C": "Count A-B-C",
  "{0} und {1} überschneiden sich, sind aber gleich groß ({2}).": "{0} and {1} overlap but have the same degree ({2}).",
  "{0} und {1} überschneiden sich, aber die kleinere Zählung liegt nicht ganz in einer Welle der größeren.": "{0} and {1} overlap, but the smaller count does not lie fully inside a wave of the larger one.",
- "Zwei Zählungen {0} überschneiden sich nur teilweise, ihre Wellengröße ist unklar. Sie haben vorläufig dieselbe Größe. Verschiebe Punkte so, dass eine Zählung ganz in einer Welle der anderen liegt, oder stelle die Größe unter Auswählen mit „Größer“ bzw. „Kleiner“ ein.": "Two counts {0} only partly overlap, their wave degree is unclear. For now they have the same degree. Move points so that one count lies fully inside a wave of the other, or set the degree under Select with “Larger” or “Smaller”."
+ "Zwei Zählungen {0} überschneiden sich nur teilweise, ihre Wellengröße ist unklar. Sie haben vorläufig dieselbe Größe. Verschiebe Punkte so, dass eine Zählung ganz in einer Welle der anderen liegt, oder stelle die Größe unter Auswählen mit „Größer“ bzw. „Kleiner“ ein.": "Two counts {0} only partly overlap, their wave degree is unclear. For now they have the same degree. Move points so that one count lies fully inside a wave of the other, or set the degree under Select with “Larger” or “Smaller”.",
+ "Ohne Namen": "No name yet",
+ "Namen wählen": "Choose name",
+ "Wähle deinen @Namen, damit du in der Rangliste zu erkennen bist.": "Choose your @name so people can recognize you on the leaderboard.",
+ "{0}: 1 Reaktion": "{0}: 1 reaction",
+ "{0}: {1} Reaktionen": "{0}: {1} reactions",
+ "{0}: 1 Reaktion von {1}": "{0}: 1 reaction from {1}",
+ "{0}: {1} Reaktionen von {2}": "{0}: {1} reactions from {2}"
 }

@@ -38,6 +38,9 @@ Glossar: [glossar-de-en.md](glossar-de-en.md). Prüfliste mit 20 Regelsätzen De
 - Alles in einem Element mit `translate="no"` (und darin). Kurzform: `SPRDE` = `' translate="no" lang="de"'`.
   Genutzt für Impressum und Datenschutz (`js/ui/rechtliches.js`). Die Community-Regeln werden übersetzt. Lerninhalte: `SPRLRN` (siehe oben).
 - Hinweis davor: `sprNoteLegal()` „Legal notice in German“ (bei Deutsch leer). Der Hinweis „Learning content coming soon in English“ ist seit Etappe 2 weg.
+- **Selbst gewählte Namen** (24.12.2026): @Namen und Anzeigenamen immer mit Klasse `.cmu` (in `SPR_USER`) bzw. `cmuH(name)`, sonst wird aus „Impuls“ auf
+  Englisch „Impulse“. aria-label am selben Element vorher mit `t('… {0}', name)` bauen. In Texten mit `@{0}` bleibt der Einsatz unübersetzt (`sprTr`, `satz`).
+  Nur Platzhalter („Mitglied“, „Ohne Namen“) werden übersetzt.
 - **Inhalte von Nutzern** (Titel, Texte, Kommentare, Privatnachrichten, Chart-Titel, Notizen): Klassen in `SPR_USER`. **Neue Stelle mit
   Nutzertext → Klasse dort ergänzen**, sonst würde z. B. ein Beitrag mit dem Titel „Neu“ zu „New“.
 - `TEXTAREA`, `SCRIPT`, `STYLE`, editierbare Elemente.

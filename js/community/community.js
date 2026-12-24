@@ -23,7 +23,10 @@ if(!CMS.listen){CMS.listen=true;cmSb().then(sb=>sb.auth.onAuthStateChange(ev=>{
 
 // Nach der Anmeldung (Link oder Code, 15.12.2026 aus dem Beobachter oben herausgezogen): Profil laden (übernimmt über cmMeSave Fortschritt, Lernstand
 // und das Gast-Ergebnis im EW-Marathon), beim ersten Mal nach dem @Namen fragen, ohne Anzeigenamen das Konto-Blatt zeigen
-async function cmAfterLogin(){await cmLoadMe();
+// Seit 24.12.2026 (Lenny): Trägt die Anmeldung gerade ein Gast-Ergebnis im EW-Marathon ein (ewmGoSoon), geht es ohne Namensfrage zur Rangliste; dort steht
+// der Hinweis „Namen wählen“. Vorher ersetzte die Rangliste die eben geöffnete Namenswahl, und das Konto blieb ohne Namen.
+async function cmAfterLogin(){const mt=ewmGoSoon();await cmLoadMe();if($('#view .ewm'))return;
+ if(mt&&CMS.me&&!CMS.me.anon){CMS.sheet=null;return cmRender()}
  if(CMS.me&&!CMS.me.anon&&CMS.me.handle===null&&!CMS.hdAsked&&CMS.v!=='handle'){CMS.hdAsked=true;CMS.sheet=null;return dmHandle('first')}
  if(CMS.me&&!CMS.me.anon&&!CMS.me.name)CMS.sheet={t:'acct'};cmRender()}
 
@@ -86,7 +89,7 @@ function cmCtab(p){const L=p.counter_list||[];if(CMS.ptab==='me'){const k=L.find
 const cmKn=k=>k.handle?'@'+k.handle:k.author&&k.author!=='Mitglied'?k.author:t('Mitglied');
 function cmTabs(p){const L=p.counter_list||[];if(!L.length)return '';
  return '<div class="dmtabs cmtabs" role="tablist" aria-label="Zählungen">'+[[0,'Original']].concat(L.map(k=>[k.id,cmKn(k)])).map(([id,l])=>
-  '<button role="tab" data-ct="'+id+'" aria-selected="'+(CMS.ptab===id)+'" class="'+(CMS.ptab===id?'on':'')+'" onclick="cmTab('+id+')">'+esc(l)+'</button>').join('')+'</div>'}
+  '<button role="tab" data-ct="'+id+'" aria-selected="'+(CMS.ptab===id)+'" class="'+(CMS.ptab===id?'on':'')+(id?' cmu':'')+'" onclick="cmTab('+id+')">'+esc(l)+'</button>').join('')+'</div>'}
 function cmTab(id){CMS.ptab=id;cmRender()}
 // Knöpfe unter einem fremden Chart: „Eigene Zählung erstellen“ (alle) und „Gegenzählung posten“ (nur Konten, wer kommentieren darf)
 // Seit 07.12.2026 (Lenny: „finde ich nirgends“) als eigener Kasten „Siehst du es anders?“ direkt unter dem Chart; „Gegenzählung posten“ auch für Gäste
@@ -123,7 +126,7 @@ function cmListHtml(){const C=CMS.chans;
 
 function cmPostCard(p){const z=cmZl(p),img=z?'<span class="zlwr"><span class="zl cmzl" data-zl="'+z+'" onclick="event.stopPropagation();zlOpen('+z+')" title="Vollbild mit Zoom"></span>'+
   '<span class="zlgo" title="Chart vergrößern" onclick="event.stopPropagation();zlOpen('+z+')">'+ICON.expand+'Vergrößern</span></span>':p.image?'<img class="cmthumb" src="'+esc(cmImg(p.image))+'" alt="" loading="lazy">':'';
- return '<button class="cmpost" data-post="'+p.id+'" onclick="cmPost('+p.id+')"><span class="cmby"><span><b>'+esc(p.author)+'</b> '+cmBadge(p.rank,p.author_anon)+'</span><span class="mut">'+cmAgo(p.created_at)+'</span></span>'+
+ return '<button class="cmpost" data-post="'+p.id+'" onclick="cmPost('+p.id+')"><span class="cmby"><span><b class="cmu">'+esc(p.author)+'</b> '+cmBadge(p.rank,p.author_anon)+'</span><span class="mut">'+cmAgo(p.created_at)+'</span></span>'+
   img+'<span class="cmtitle">'+esc(p.title)+'</span>'+fcBox(p.forecast,true)+(p.kind==='text'&&p.body?'<span class="cmexc">'+esc(p.body.slice(0,160))+(p.body.length>160?' …':'')+'</span>':'')+
   '<span class="cmmeta">'+cmChk(p.check_state)+(p.hidden?'<span class="cmchk hid">Ausgeblendet, wird geprüft</span>':'')+'<span class="mut">'+p.comments+(p.comments===1?' Kommentar':' Kommentare')+(p.counters?' · '+p.counters+(p.counters===1?' Gegenzählung':' Gegenzählungen'):'')+'</span>'+(z&&!p.mine?'<span class="cmgz">'+ICON.count+'Gegenzählung möglich</span>':'')+(p.hidden?'':rxSum('post',p.id))+'</span></button>'}
 
@@ -172,7 +175,7 @@ function cmCreateHtml(){const f=CMS.form,m=CMS.me,guest=!m||m.anon,A=CMS.chans||
  if(f.kind==='count'&&!CM_DRAFT)f.kind='text';if(f.kind==='image'&&!CMS.img)f.kind='text';
  const c=cmChan(f.ch),S=CM_SECT[c.section]||CM_SECT.all,busy=CMS.busy;
  const who=guest?'<input id="cmname" class="cmcname" maxlength="24" autocomplete="nickname" placeholder="Dein Name" aria-label="Dein Name" value="'+esc(f.name||cmNick())+'">'+cmBadge(0,true)
-  :'<b class="cmcwho">'+esc(m.name||'Du')+'</b>'+cmBadge(m.rank);
+  :'<b class="cmcwho'+(m.name?' cmu':'')+'">'+esc(m.name||'Du')+'</b>'+cmBadge(m.rank);
  let pick='';
  if(CMS.chpick)pick='<div class="cmchp" role="listbox" aria-label="Chat wählen">'+['lernen','all','gold'].map(s=>{const L=A.filter(x=>x.section===s);if(!L.length)return '';
   return '<p class="cmchph cms-'+s+'"><i></i>'+CM_SECT[s].t+'</p>'+L.map(x=>{const ok=cmCan(x);return '<button role="option" class="cmcho'+(x.id===f.ch?' on':'')+'" data-cho="'+x.id+'" aria-selected="'+(x.id===f.ch)+'"'+(ok?'':' disabled aria-disabled="true"')+'><span><span class="cmhash">#</span>'+esc(x.label)+'</span>'+(ok?(x.id===f.ch?'<span aria-hidden="true">✓</span>':''):cmLock)+'</button>'}).join('')}).join('')+'</div>';
@@ -209,7 +212,7 @@ function cmAdminHtml(){const A=CMS.admin,tab=CMS.admTab||'rep',B=CMS.banned;
   return '<div class="card cmad" data-ad="'+x.type+'-'+x.id+'"><p class="cmby"><span><b>'+(x.type==='post'?'Beitrag':'Kommentar')+'</b> in # '+esc(cmChan(x.channel).label||x.channel)+(x.hidden?' · <span class="cmchk hid">ausgeblendet</span>':'')+'</span><span class="mut">'+cmAgo(x.created_at)+'</span></p>'+
    '<p class="cmtitle">'+esc(x.type==='post'?x.title:t('Zu: {0}',x.title))+'</p>'+(x.type==='counter'?'<p class="mut">Gegenzählung</p>':x.body?'<p class="cmbody">'+cmTxt(x.body)+'</p>':'')+(x.image?'<img class="cmthumb" src="'+esc(cmImg(x.image))+'" alt="">':'')+
    '<p class="cmwhy">'+why+'</p>'+(x.notes&&x.notes.length?'<p class="mut">„'+x.notes.map(esc).join('“, „')+'“</p>':'')+
-   '<p class="cmby"><span>Von '+cmWho(u.id,x.author)+' '+cmBadge(u.rank,u.anon)+(u.anon?' (Gerät)':' (Konto, Level '+u.level+')')+(u.banned?' · <b class="bad">gesperrt</b>':'')+(u.capped?' · Rang zurückgesetzt':'')+'</span></p>'+
+   '<p class="cmby"><span>Von '+cmWho(u.id,cmKn({author:x.author}))+' '+cmBadge(u.rank,u.anon)+(u.anon?' (Gerät)':' (Konto, Level '+u.level+')')+(u.banned?' · <b class="bad">gesperrt</b>':'')+(u.capped?' · Rang zurückgesetzt':'')+'</span></p>'+
    '<div class="cmacts"><button onclick="cmRel(\''+x.type+'\','+x.id+')">Freigeben</button><button class="cmdn" onclick="cmDel(\''+x.type+'\','+x.id+')">Löschen</button>'+
    '<button onclick="cmBan(\''+u.id+'\','+!u.banned+')">'+(u.banned?'Entsperren':u.anon?'Gerät sperren':'Konto sperren')+'</button>'+
    (u.anon?'':'<button onclick="cmRank(\''+u.id+'\','+!u.capped+')">'+(u.capped?'Rang-Sperre aufheben':'Rang zurücksetzen')+'</button>')+
@@ -221,7 +224,7 @@ function cmSheetHtml(){const S=CMS.sheet;if(!S)return '';const m=CMS.me;let h=''
  if(S.t==='acct'&&m&&!m.anon)h='<h2>Dein Konto</h2><p class="mut">Level '+m.level+' · '+(m.rank?cmBadge(m.rank):'noch kein Rang')+(m.capped?' · von der Moderation zurückgesetzt':'')+'</p>'+
   '<p class="mut cmsmall">Dein Level kommt aus der App (Bronze ab 5, Silber ab 20, Gold ab 35, Platin ab 55) und wird bei jedem Besuch übernommen.</p>'+
   // Zeile nur, wenn die Datenbank @Namen kennt (02.12.2026: ohne neues schema.sql fehlt das Feld, Speichern ginge nicht)
-  (m.handle===undefined?'':'<p class="cmhdrow"><span>Dein @Name: <b>'+(m.handle?'@'+esc(m.handle):'noch keiner')+'</b></span><button class="cmtx" id="cmhdchg">'+(m.handle?'Ändern':'Wählen')+'</button></p>')+
+  (m.handle===undefined?'':'<p class="cmhdrow"><span>Dein @Name: <b>'+(m.handle?cmuH('@'+m.handle):'noch keiner')+'</b></span><button class="cmtx" id="cmhdchg">'+(m.handle?'Ändern':'Wählen')+'</button></p>')+
   '<label class="cmlab" for="cmacname">Name in der Community</label><input id="cmacname" maxlength="24" value="'+esc(m.name||cmNick())+'">'+(m.name?'':'<p class="cmsmall">Wähle einen Namen, unter dem andere deine Beiträge sehen.</p>')+
   '<button class="p" id="cmacsave">Namen speichern</button><button id="cmlogout">Abmelden</button><button class="cmtx" onclick="cmSheet()">Schließen</button>';
  else if(S.t==='acct')h=(S.o.why?'<p class="cminfo dmwhy">'+esc(S.o.why)+'</p>':'')+'<h2>Anmelden</h2><p class="mut">Für Gold+ und Upranken. Dein Level aus der App wird ins Konto übernommen. Kein Passwort nötig.</p>'+
@@ -267,9 +270,10 @@ function cmBind(){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
  on('#cmhdchg',()=>{CMS.sheet=null;dmHandle(CMS.me&&CMS.me.handle?'change':'first')});dmBind();if($('#view .cmcw'))fcBind()}
 function cmKeep(){const g=id=>{const e=$(id);return e?e.value:null},f=CMS.form,t=g('#cmtitle'),b=g('#cmbody'),n=g('#cmname');if(t!==null)f.title=t;if(b!==null)f.body=b;if(n!==null)f.name=n}
 
-async function cmList(){CMS.v='list';CMS.err='';cmRender();window.scrollTo(0,0);
+async function cmList(){const mt=ewmGoSoon();CMS.v='list';CMS.err='';cmRender();window.scrollTo(0,0);
  try{const[c]=await Promise.all([cmRpc('channel_list'),cmLoadMe().catch(()=>null)]);CMS.chans=c;CMS.unread=await cmUnread();CMNEU=cmUnSum(CMS.unread);tabDot()}catch(e){CMS.err=cmErrText(e)}
- if(CMS.v==='list'&&CMS.me&&!CMS.me.anon&&CMS.me.handle===null&&!CMS.hdAsked){CMS.hdAsked=true;return dmHandle('first')} // @Name einmal abfragen (01.12.2026)
+ if($('#view .ewm'))return; // inzwischen zur Rangliste des EW-Marathons gewechselt (ewmClaimSoon, 24.12.2026)
+ if(!mt&&CMS.v==='list'&&CMS.me&&!CMS.me.anon&&CMS.me.handle===null&&!CMS.hdAsked){CMS.hdAsked=true;return dmHandle('first')} // @Name einmal abfragen (01.12.2026)
  cmRender()}
 async function cmFeed(id){CMS.v='feed';CMS.ch=id;CMS.posts=null;CMS.err='';cmRender();window.scrollTo(0,0);cmSeenNow(id); // Zähler dieses Chats auf 0 (04.12.2026)
  try{const[L]=await Promise.all([cmRpc('post_list',{p_channel:id}),CMS.chans?null:cmRpc('channel_list').then(c=>CMS.chans=c),CMS.me?null:cmLoadMe().catch(()=>null)]);
@@ -286,16 +290,16 @@ function cmAdmTab(k){CMS.admTab=k;CMS.err='';cmRender();if(k==='ff')ffAdmLoad().
 async function cmBanLoad(){try{CMS.banned=await cmRpc('admin_banned')}catch(e){CMS.banned=cmMissing(e)?'missing':[]}}
 const cmDate=ts=>ts?new Date(ts).toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'}):'';
 // Name eines Mitglieds: Konto = @Name (sonst Anzeigename), Gerät = Kennung (erste 8 Zeichen der Geräte-ID) und zuletzt benutzter Name
-const cmUName=u=>u.anon?'Gerät '+String(u.id||'').slice(0,8):u.handle?'@'+esc(u.handle):esc(u.name||'Konto');
+const cmUName=u=>u.anon?'Gerät '+String(u.id||'').slice(0,8):u.handle?cmuH('@'+u.handle):u.name?cmuH(u.name):'Konto';
 // Name im Beitrag bzw. in der Moderation: für den Admin ein Knopf zum Profil, für alle anderen nur Text
 // Seit 05.12.2026 (Prognosen): Namen von Konten sind für alle ein Knopf zum Profil mit Trefferquote (fcProfile); der Admin öffnet weiter cmUser (dort auch die Trefferquote)
-const cmWho=(id,name,anon)=>CMS.me&&CMS.me.admin&&id?'<button class="cmwho" data-uid="'+id+'" onclick="cmUser(\''+id+'\')" aria-label="Profil von '+esc(name)+'"><b>'+esc(name)+'</b></button>':
- id&&anon===false?'<button class="cmwho" data-uid="'+id+'" onclick="fcProfile(\''+id+'\')" aria-label="Profil von '+esc(name)+'"><b>'+esc(name)+'</b></button>':'<b>'+esc(name)+'</b>';
+const cmWho=(id,name,anon)=>CMS.me&&CMS.me.admin&&id?'<button class="cmwho cmu" data-uid="'+id+'" onclick="cmUser(\''+id+'\')" aria-label="'+esc(t('Profil von {0}',name))+'"><b>'+esc(name)+'</b></button>':
+ id&&anon===false?'<button class="cmwho cmu" data-uid="'+id+'" onclick="fcProfile(\''+id+'\')" aria-label="'+esc(t('Profil von {0}',name))+'"><b>'+esc(name)+'</b></button>':'<b class="cmu">'+esc(name)+'</b>';
 function cmBannedHtml(){const B=CMS.banned;
  if(B==='missing')return '<p class="cminfo">Diese Funktion ist auf dem Server noch nicht eingerichtet (schema.sql im SQL Editor ausführen).</p>';
  if(!B)return CMS.err?'':cmLoading;if(!B.length)return '<p class="mut cmempty">Niemand ist gesperrt.</p>';
  return B.map(u=>'<div class="card cmban" data-ban="'+u.id+'"><p class="cmby"><span>'+cmWhoU(u)+' <span class="cmchip">'+(u.anon?'Gerät':'Konto')+'</span></span><span class="mut">seit '+cmDate(u.since)+'</span></p>'+
-  (u.anon&&u.last_name?'<p class="mut cmsmall">zuletzt als „'+esc(u.last_name)+'“</p>':'')+
+  (u.anon&&u.last_name?'<p class="mut cmsmall">'+satz('zuletzt als „{0}“',satzRoh(cmuH(u.last_name)))+'</p>':'')+
   '<p class="cmsmall">'+(u.reason?'Grund: '+esc(u.reason):'<span class="mut">ohne Grund</span>')+'</p>'+
   '<div class="cmacts"><button class="cmunban" onclick="cmBan(\''+u.id+'\',false)">Entsperren</button></div></div>').join('')}
 const cmWhoU=u=>'<button class="cmwho" data-uid="'+u.id+'" onclick="cmUser(\''+u.id+'\')"><b>'+cmUName(u)+'</b></button>';
@@ -306,7 +310,7 @@ async function cmUser(id){if(!(CMS.me&&CMS.me.admin))return;CMS.sheet={t:'user',
 function cmUserHtml(S){const u=S.o.u;if(!u)return '<h2>Profil</h2>'+(S.msg?'':cmLoading)+'<button class="cmtx" onclick="cmSheet()">Schließen</button>';
  if(u.gone)return '<h2>Profil</h2><p class="mut">Dieses Mitglied gibt es nicht mehr.</p><button class="cmtx" onclick="cmSheet()">Schließen</button>';
  const bans=u.bans||[],cur=bans.find(b=>!b.until),old=bans.filter(b=>b.until);
- return '<h2>'+cmUName(u)+'</h2><p class="mut">'+(u.anon?'Gerät (Gast)'+(u.last_name?' · zuletzt als „'+esc(u.last_name)+'“':''):(u.handle&&u.name&&u.name!==u.handle?esc(u.name)+' · ':'')+'Konto · Level '+u.level)+' '+cmBadge(u.rank,u.anon)+'</p>'+
+ return '<h2>'+cmUName(u)+'</h2><p class="mut">'+(u.anon?'Gerät (Gast)'+(u.last_name?' '+satz('· zuletzt als „{0}“',satzRoh(cmuH(u.last_name))):''):(u.handle&&u.name&&u.name!==u.handle?cmuH(u.name,' · '):'')+'Konto · Level '+u.level)+' '+cmBadge(u.rank,u.anon)+'</p>'+
   '<div class="cmbanh"><p class="cmsmall mut">Nur für dich als Admin sichtbar</p>'+
   (u.banned?'<p class="cmbanst"><b class="bad">Gesperrt seit '+cmDate(cur&&cur.since)+'</b>'+(cur&&cur.reason?'<br><span class="cmsmall">Grund: '+esc(cur.reason)+'</span>':'')+'</p>':'')+
   old.map(b=>'<p class="cmbanold">Früher gesperrt ('+cmDate(b.since)+' bis '+cmDate(b.until)+')'+(b.reason?'<br><span class="cmsmall mut">Grund: '+esc(b.reason)+'</span>':'')+'</p>').join('')+

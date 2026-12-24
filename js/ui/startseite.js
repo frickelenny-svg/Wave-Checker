@@ -31,7 +31,7 @@ const OWNPV='<span class="ownpv" aria-hidden="true"><svg viewBox="0 0 300 70" pr
 // Community-Vorschau: neuester Beitrag und „x neu“ seit dem letzten Besuch (cmTeaser in js/community/daten.js); nicht erreichbar → bleibt verborgen
 let CMNEU=0;
 function cmTeaseHtml(r){const p=r.post,c=r.chan;if(!p)return '';
- return '<span class="cmzby"><b>'+esc(p.author||'')+'</b> '+(p.author_anon?'<span class="cmzg">Gast</span>':p.rank?'<span class="cmzr r'+p.rank+'">'+RNAME[p.rank]+'</span>':'')+' · # '+esc(c.label||'')+'</span><span class="cmzt">'+esc(p.title||'')+'</span>'}
+ return '<span class="cmzby"><b class="cmu">'+esc(p.author||'')+'</b> '+(p.author_anon?'<span class="cmzg">Gast</span>':p.rank?'<span class="cmzr r'+p.rank+'">'+RNAME[p.rank]+'</span>':'')+' · # '+esc(c.label||'')+'</span><span class="cmzt">'+esc(p.title||'')+'</span>'}
 // Community erst ab dem 2. Besuch eines neuen Geräts (einCmOk, js/ui/einstieg.js, 20.12.2026)
 function cmTeaseFill(){if(!CM_ON||!einCmOk())return;cmTeaser().then(r=>{CMNEU=cmUnSum(r.u);tabDot();const h=cmTeaseHtml(r);
   const z=$('#view .hstart #cmz');if(z&&h){z.innerHTML='<p class="hsec">Neu in der Community</p><button class="cmzc" onclick="community();cmPost('+(+r.post.id)+')">'+h+'</button>';z.hidden=false}

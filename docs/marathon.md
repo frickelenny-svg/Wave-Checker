@@ -54,6 +54,17 @@ Gäste (anonyme Anmeldung) spielen mit und sehen die Rangliste. Ihr Ergebnis ste
 eingetragen)“ an ihrer Stelle und „Anmelden und eintragen“. Im Browser liegt `waveChecker.marathon` mit dem Schlüssel `claim`; nach der Anmeldung in derselben
 Woche trägt `ewmClaimSoon` (aus `cmMeSave`) das Ergebnis ein. Hat das Konto diese Woche schon ein Ergebnis, zählt das erste.
 
+## Namen in der Rangliste (24.12.2026, Lenny)
+- `_mt_name` (schema.sql, unverändert) liefert @Name, sonst Anzeigename, sonst „Mitglied“. „Mitglied“ zeigt die App in Rangliste, Vorwochen und Top 3 als
+  „Ohne Namen“ / „No name yet“ (`ewmNm`, `.ewmnn`, grau und kursiv). Alle anderen Namen stehen in `.cmu` und werden nie übersetzt.
+- Steht man selbst ohne @Namen in der Liste, erscheint darüber der Hinweis mit „Namen wählen“ (`ewmNmBtn`, `.ewmnh`; auch in Vorwochen). Klein auch im blauen
+  Kasten der Startseite (`.hmn`), solange das angemeldete Konto keinen @Namen hat (`rkAcct`), egal ob schon gespielt. Gäste sehen beides nie.
+- `ewmNameGo(back)` öffnet die vorhandene Namenswahl (`dmHandle('first', {mt: back})`), `ewmNameBack` führt nach Speichern, „Später“ und „←“ zurück: `''` =
+  Rangliste dieser Woche, `'home'` = Startseite, sonst die Vorwoche im Archiv.
+- Nach der Anmeldung über „Anmelden und eintragen“ fragt die Community nicht mehr selbst nach dem Namen (`ewmGoSoon` in `cmAfterLogin`, `cmList`). Vorher
+  ersetzte die Rangliste die gerade geöffnete Namenswahl, deshalb blieben Konten namenlos.
+- `ewmNameSync`: Name auf einem anderen Gerät gewählt → der Merker `commMe` wird beim Laden der Rangliste nachgezogen.
+
 ## Archiv, Abzeichen, Teilen
 - „Archiv vergangener Wochen“: Wochen mit Teilnehmerzahl und Top 3, Tipp zeigt die Rangliste.
 - Platz 1–3 einer vergangenen Woche = Abzeichen Gold/Silber/Bronze mit KW im Profil (`fcProfile`) und im Rang-Blatt (`ewmBadgeFill`).
@@ -81,6 +92,8 @@ Abzeichen erscheinen). Zurück: `select public.marathon_shift(0);`. Die Function
   vier Antworten; Zählweisen, Prüfen, vorgegebene Zählung über den ganzen Verlauf in einer Größe), Kasten auf der Startseite, Start, Bereit-Seiten, alle 12 Runden mit
   echten Tipps, Fehler finden (erkannt, nicht erkannt + richtige bzw. falsche Auswahl, vorher keine Lösung), Neuladen in Etappe 2, Dialog, zweiter Versuch,
   Gast mit gestrichelter Zeile und Eintrag nach der Anmeldung, Beenden, Teilen, Wochenwechsel mit Archiv und Abzeichen.
+- `node tests/marathon-name.js` (Playwright, Handy Deutsch und PC Englisch gleichzeitig, rund 25 s, 116 Prüfungen): Gast → Anmelden → Name wählen, dasselbe mit
+  „Später“, Startseite, Konto mit Namen, Vorwoche, Anzeigenamen „Start“/„Impuls“ in Rangliste, Community, Freunden, Chat, Reaktionen und Moderation.
 - `node tests/startseite-marathon.js` (Playwright, PC/Handy × Deutsch/Englisch × offen/gespielt, rund 14 s): ein Kasten, Lage, getrennte Zeilen, Texte.
 
 - Nach Änderungen an „Muster erkennen – Schwer“, „Fehler finden“ Schwer, „Wie geht es weiter?“ Leicht oder Blitz die Marathon-Tests zusätzlich laufen lassen. Admin-Zahlen: `tests/marathon-db.js` (8b) und `tests/statistik.js`.

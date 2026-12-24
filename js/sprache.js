@@ -60,7 +60,8 @@ function sprTr(core,dp){if(!SPR_ON||!core)return null;const e=SPR.ex.get(core);i
  const ws=core.match(/[A-Za-zÄÖÜäöüß]{2,}/g);let L=[];if(ws){const s=new Set(ws.map(w=>w.toLowerCase()));s.forEach(w=>{const l=SPR.pat.get(w);if(l)L=L.concat(l)})}
  L=L.concat(SPR.pat0);if(L.length>1)L.sort((x,y)=>y.len-x.len);
  for(const p of L){const m=core.match(p.re);if(!m)continue;const cap=[];p.ids.forEach((id,i)=>{cap[id]=m[i+1]});
-  return p.v.replace(/\{(\d+)\}/g,(x,i)=>{const c=cap[i];if(c==null)return '';const z=c.trim();if(!z)return c;const r=/[A-Za-zÄÖÜäöüß]/.test(z)?sprTr(z,(dp|0)+1):null;
+  return p.v.replace(/\{(\d+)\}/g,(x,i,at)=>{const c=cap[i];if(c==null)return '';const z=c.trim();if(!z||p.v[at-1]==='@')return c; // @{0}: @Name, nie übersetzen (24.12.2026)
+   const r=/[A-Za-zÄÖÜäöüß]/.test(z)?sprTr(z,(dp|0)+1):null;
    if(r==null&&/[A-Za-zÄÖÜäöüß]/.test(z))sprMiss(z);return r!=null?c.replace(z,r):c.replace(z,sprNums(z))})}
  return null}
 // Für beliebigen Text zur Laufzeit (z. B. Namen von Mustern): übersetzt, sonst unverändert
@@ -76,15 +77,18 @@ function t(k,...a){let s=k;if(SPR_ON){const v=SPR.raw.get(k);if(v!=null)s=v;else
 function Satz(de,en){this.de=de;this.en=en}Satz.prototype.toString=function(){return LANG==='en'?this.en:this.de};
 const satzRoh=s=>new Satz(String(s),String(s)),satzDe=v=>v instanceof Satz?v.de:String(v==null?'':v),
  satzKette=(l,sep=' ')=>new Satz(l.map(satzDe).join(sep),l.map(x=>x instanceof Satz?x.en:tx(String(x))).join(sep)); // mehrere ganze Sätze bzw. eine Liste
-const satz=(k,...a)=>{const fill=(s,en)=>s.replace(/\{(\d+)\}/g,(m,i)=>{const v=a[i];if(v==null)return '';if(v instanceof Satz)return en?v.en:v.de;const x=String(v);
-  return !en||x.includes('<')?x:/[A-Za-zÄÖÜäöüß]{2,}/.test(x)?String(tx(x)):sprNums(x)}),de=fill(k,false);if(!SPR_ON)return new Satz(de,de);
+const satz=(k,...a)=>{const fill=(s,en)=>s.replace(/\{(\d+)\}/g,(m,i,at)=>{const v=a[i];if(v==null)return '';if(v instanceof Satz)return en?v.en:v.de;const x=String(v);
+  return !en||s[at-1]==='@'||x.includes('<')?x:/[A-Za-zÄÖÜäöüß]{2,}/.test(x)?String(tx(x)):sprNums(x)}),de=fill(k,false);if(!SPR_ON)return new Satz(de,de);
  const e=SPR.raw.get(k);if(e==null)sprMiss(k);return new Satz(de,e==null?de:fill(e,true))};
 const SPR_DE=/[äöüßÄÖÜ„]|\b(der|die|das|den|dem|und|nicht|ist|mit|ein|eine|einen|du|dein|deine|noch|zum|zur|von|für|auf|bei|oder|wird|sind|Welle|Wellen|Zurück|Weiter|Punkte|Muster|Regel|Neu|Alle|Keine|Kein|Lernen|Spielmodi)\b/;
 const sprMiss=s=>{if(SPR_DE.test(s)&&SPR_MISS.size<5000)SPR_MISS.add(s)};
 // ---- Dokument übersetzen
 const SPRT=new WeakMap(),SPRA=new WeakMap(),SPR_AT=['title','placeholder','aria-label','alt','aria-roledescription'];
-// Inhalte der Nutzer (Titel, Texte, Kommentare, Privatnachrichten, Chart-Titel) bleiben, wie sie geschrieben wurden
-const SPR_USER='.cmtitle,.cmexc,.cmpt,.cmbody,.dmt,.gltt,.zlvt,.cmzt,.fcnm,.fpnote';
+// Inhalte der Nutzer (Titel, Texte, Kommentare, Privatnachrichten, Chart-Titel) bleiben, wie sie geschrieben wurden.
+// .cmu = selbst gewählter Name (24.12.2026, Lenny: ein Anzeigename „Impuls“ wurde auf Englisch zu „Impulse“). Jede Stelle mit @Namen oder Anzeigenamen
+// bekommt die Klasse (cmuH unten bzw. direkt am Element). Auch aria-label usw. am Element bleiben dann, wie sie sind: vorher mit t() bauen.
+const SPR_USER='.cmu,.cmtitle,.cmexc,.cmpt,.cmbody,.dmt,.gltt,.zlvt,.cmzt,.fcnm,.fpnote';
+const cmuH=(n,nach='')=>'<span class="cmu">'+esc(n)+nach+'</span>'; // nach: Trenner wie „ · “ gleich mit hinein
 const sprSkip=el=>!el||(el.nodeType===1&&(/^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(el.tagName)||el.getAttribute('translate')==='no'||el.isContentEditable||el.matches(SPR_USER)));
 const sprNo=el=>{for(let e=el;e&&e.nodeType===1;e=e.parentNode)if(sprSkip(e))return true;return false};
 function sprText(n){const d=n.data;if(SPRT.get(n)===d)return;let o=d;const c=sprNz(d);

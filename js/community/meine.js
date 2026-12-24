@@ -104,7 +104,7 @@ function fpShare(id){const fc=fplById(id);if(!fc)return;
   '<h3 class="glsh3">An einen Freund</h3><div id="fpfr">'+cmLoading+'</div><p class="cmerr glerr" role="alert" hidden></p><button class="cmtx" onclick="glSheetClose()">Schließen</button>');
  const b=el.querySelector('#fpcm');if(b)b.onclick=()=>fpToPost(fc);
  cmRpc('friends_overview').then(O=>{const f=el.querySelector('#fpfr');if(!f||!GLSH||GLSH.el!==el)return;
-  f.innerHTML=O.chats.length?O.chats.map(u=>'<button class="dmrow glfr" data-chat="'+u.chat+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b>'+dmH(u)+'</b></span></span><span class="glsend">Senden</span></button>').join(''):
+  f.innerHTML=O.chats.length?O.chats.map(u=>'<button class="dmrow glfr" data-chat="'+u.chat+'">'+dmAv(u)+'<span class="dmrt"><span class="dmrn"><b class="cmu">'+dmH(u)+'</b></span></span><span class="glsend">Senden</span></button>').join(''):
    '<p class="mut cmsmall">Noch keine Freunde. Freunde findest du in der Community über ihren @Namen.</p>';
   f.querySelectorAll('[data-chat]').forEach(x=>x.onclick=()=>fpToFriend(fc,+x.dataset.chat,x.querySelector('b').textContent))},
   e=>{const f=el.querySelector('#fpfr');if(f)f.innerHTML='<p class="mut">'+esc(glErr(e))+'</p>'})}

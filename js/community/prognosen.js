@@ -183,7 +183,7 @@ function fcStatsHtml(k,pre,cls){return '<div class="fcstats'+(cls?' '+cls:'')+'"
 function fcProfileHtml(S){const s=S.o.s;if(!s)return '<h2>Profil</h2>'+(S.msg?'':cmLoading)+'<button class="cmtx" onclick="cmSheet()">Schließen</button>';
  const u=s.user;if(!u)return '<h2>Profil</h2><p class="mut">Dieses Mitglied gibt es nicht mehr.</p><button class="cmtx" onclick="cmSheet()">Schließen</button>';
  const me=CMS.me&&CMS.me.id===u.id;
- return '<h2>'+(u.handle?'@'+esc(u.handle):esc(u.name||'Mitglied'))+'</h2><p class="mut">'+(u.handle&&u.name&&u.name!==u.handle?esc(u.name)+' · ':'')+(me?'Das bist du':'Mitglied')+' '+cmBadge(u.rank,u.anon)+'</p>'+(S.o.b?ewmBadgesHtml(S.o.b):'')+
+ return '<h2>'+(u.handle?cmuH('@'+u.handle):u.name?cmuH(u.name):'Mitglied')+'</h2><p class="mut">'+(u.handle&&u.name&&u.name!==u.handle?cmuH(u.name,' · '):'')+(me?'Das bist du':'Mitglied')+' '+cmBadge(u.rank,u.anon)+'</p>'+(S.o.b?ewmBadgesHtml(S.o.b):'')+
   '<p class="rkh fch">'+(me?'Deine Prognosen':'Prognosen')+'</p>'+fcStatsHtml(s.k)+
   // Schalter „Trefferquote inkl. privater Prognosen im Profil zeigen“ (05.12.2026 abends): zusätzliche Zeile, nur Zahlen
   (s.priv_on&&s.ka?'<p class="rkh fch">Inklusive privater Prognosen</p>'+fcStatsHtml(s.ka,'Inklusive privater Prognosen:','fcka'):'')+

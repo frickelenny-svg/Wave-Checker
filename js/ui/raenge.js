@@ -12,7 +12,7 @@ const rkBadge=(lv,t)=>'<span class="badge r'+lv+'">'+(lv?ICON.medal:'')+(t||RNAM
 const rkAcct=()=>{if(!APP_CFG.community)return null;try{const a=JSON.parse(localStorage.getItem('waveChecker.commMe'));return a&&a.id?a:null}catch(_){return null}};
 // rknew (07.12.2026): am Handy wird die Medaille rot statt der Zahl im roten Kreis
 function rkBtn(){const b=$('#rkb');if(!b)return;const l=lvNow(),r=lvRank(l),n=rnCount(),a=rkAcct(),h=a&&a.handle&&String(a.handle).replace(/[^A-Za-z0-9_]/g,'');
- b.className='pill rkb r'+r+(h?' rkacc':'')+(n?' rknew':'');b.innerHTML='<span class="rkm0">'+ICON.medal+'</span>'+'<span class="rktx">'+(h?'<span class="rkhn">@'+h+'</span>':'')+'<span class="rklv">Lv <b id="lv">'+l+'</b></span></span>'+rnBadge();
+ b.className='pill rkb r'+r+(h?' rkacc':'')+(n?' rknew':'');b.innerHTML='<span class="rkm0">'+ICON.medal+'</span>'+'<span class="rktx">'+(h?'<span class="rkhn cmu">@'+h+'</span>':'')+'<span class="rklv">Lv <b id="lv">'+l+'</b></span></span>'+rnBadge();
  b.setAttribute('aria-label',(h?'@'+h+', ':'')+(r?'Rang '+RNAME[r]:'Noch kein Rang')+', Level '+l+(n?', '+rnLabel():'')+'. Rang, Statistik und '+(a?'Konto':'Anmelden')+' anzeigen');}
 // Seit 07.12.2026 (Lenny): öffnet immer das Rang-Blatt; neue Aufstiege stehen oben als Hinweis und gelten damit als gesehen („Ansehen“ zeigt die Karten).
 // Vorher öffnete es bei neuen Aufstiegen die Karten, und weil der Abgleich „gesehen“ überschrieb, hing man in einer Schleife.
@@ -45,7 +45,7 @@ function rkAcctHtml(){if(!CM_ON)return '';const a=rkAcct();
  if(!a)return '<div class="rkacct"><p class="rkh">Konto</p><p class="mut rksm">Mit Konto: Community ab Gold+, Freunde und Privatchats. Kein Passwort nötig.</p><button class="p" id="rklogin">Anmelden</button>'+inst+'</div>';
  const wait=a.handle&&a.next&&new Date(a.next)>new Date()?new Date(a.next).toLocaleDateString(LOC,{day:'numeric',month:'long',year:'numeric'}):'';
  return '<div class="rkacct"><p class="rkh">Konto</p>'+
-  '<div class="rkrow"><span><span class="rksm mut">@Name</span><b>'+(a.handle?'@'+esc(a.handle):'noch keiner')+'</b><span class="rksm mut">'+(a.handle?wait?'Wieder änderbar ab '+wait:'Änderbar höchstens alle 30 Tage':'Unter diesem Namen finden dich andere')+'</span></span>'+
+  '<div class="rkrow"><span><span class="rksm mut">@Name</span><b>'+(a.handle?cmuH('@'+a.handle):'noch keiner')+'</b><span class="rksm mut">'+(a.handle?wait?'Wieder änderbar ab '+wait:'Änderbar höchstens alle 30 Tage':'Unter diesem Namen finden dich andere')+'</span></span>'+
    '<button id="rkhd"'+(wait?' disabled':'')+'>'+(a.handle?'Ändern':'Wählen')+'</button></div>'+
   (a.email?'<div class="rkrow"><span><span class="rksm mut">E-Mail</span><b class="rkmail">'+esc(a.email)+'</b></span></div>':'')+
   '<div class="rkrow ewmbgr" id="ewmbg" hidden></div>'+ // Abzeichen EW-Marathon (09.12.2026, ewmBadgeFill)
