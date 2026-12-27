@@ -49,6 +49,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Lernbereich (`learn`, `showLearn`, `mdToHtml` samt Inhaltsverzeichnis, `learnGo`, `peek`, Bild-Zoom) | `js/ui/lernen.js` |
 | Zählung als Bild kopieren, teilen, herunterladen (seit 23.12.2026), ein Weg für alle Stellen: Aufträge `{png, text, log}`, `tbCopy`, `tbText`, `tbShare`, `tbSave`, gespeicherte bzw. geteilte Zählung `tbJob`, Karte/Vollbild `tbZlGo`, Obergrenze `tbFit` (`TBPX`, `TBBYTES`), dazu `ocSys`, `ocDl`, `ocCopy`, `ocFile` | `js/ui/bild-teilen.js` |
 | Bild im Vollbild mit Zoom für Bilder in Privatchats und Beiträgen (`bvOpen`, `bvClose`, `bvKey`, Testzugriff `BV`; seit 07.12.2026, Test `node tests/bildansicht.js`, rund 20 s) | `js/ui/bildansicht.js` |
+| Cheat Sheet „Alle Muster auf einen Blick“ (seit 27.12.2026): Daten `CSL`, Zeichnungen `csGeo`/`csSvg`, Kapitel `csHtml`/`csBind`, Detailansicht am Handy `csOpen`/`csZu` (Zustand `CSD`), Poster `csPng`/`csBild`; Test `tests/cheat-sheet.js` | `js/ui/cheat-sheet.js` |
 | „Warum? Regel ansehen →“: Link an Befunden (`whyLink`), Sprung ins Regelwerk mit Hervorhebung (`whyGo`, `whyFind`, `whyHL`), Community-Frage (`whyAsk`, `whyTitle`), Chart als Bild (`chartPng`); Zuordnung Regel-ID → Stelle | `js/ui/warum.js`, `regel-anker.json` |
 | Kurz-Tutorials (`TUTDEF`, `tutCtx`, `tutStart`, `tutTick`, `tutEnd`), Vorstufen und Weiterspielen (`tutPre`, `tutSet`, `tutNorm`, `tutNext`), Lage der Blase (`tutFit`, `tutPlace`) | `js/ui/tutorial.js` |
 | „Chart durchzählen“ (`count`) | `js/modi/durchzaehlen.js` |

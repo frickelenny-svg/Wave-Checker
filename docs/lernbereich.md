@@ -6,8 +6,21 @@ Englische Lerninhalte: [sprache.md](sprache.md). Quiz: [quiz-grundbegriffe-neu.m
 - **Inhaltsverzeichnis im Regelwerk:** `mdToHtml` baut es aus den `##`-Überschriften und Unterkapiteln (Zeile nur aus `**fett**`, davor/danach Leerzeile
   oder Block; ids `lk-3-2`), eingefügt nach dem ersten Kapitel, „↑ Inhalt“ (`.lup`) am Ende jedes Kapitels danach. `learnGo` scrollt sanft und
   führt bis zu viermal nach, weil Bilder (lazy) beim Vorbeiscrollen den Text verschieben; Tipp/Wischen/Mausrad bricht ab.
-- Lernversion: Tabelle „Alle Muster auf einen Blick“, Dreifache Form → „Welle 2 und 4, Welle B von Flats“ (die KI-Fassung des Regelwerks unverändert).
-- Test: `node tests/inhalt.js` (Playwright, Handy/iPad/PC, rund 60 s: Lage, alle Kapitel und Unterkapitel, sanfte Sprünge mit echten Tipps, Ziel unter der Kapitelleiste, „↑ Inhalt“, Tabelle).
+- Test: `node tests/inhalt.js` (Playwright, Handy/iPad/PC, rund 60 s: Lage, alle Kapitel und Unterkapitel, sanfte Sprünge mit echten Tipps, Ziel unter der Kapitelleiste, „↑ Inhalt“, Cheat Sheet).
+
+## Cheat Sheet „Alle Muster auf einen Blick“ (seit 27.12.2026, Lenny; ersetzt die Tabelle)
+- Platz im Text: Zeile `[[cheatsheet]]` in beiden Lernversionen, `mdToHtml` setzt `csHtml()` ein. Überschrift, Einleitungssatz und das Sprungziel `SUB-K` (Einleitungssatz) bleiben.
+- Alles in `js/ui/cheat-sheet.js`: Datenliste `CSL` je Muster (`p` = x,Preis; `teile`, `bau`, `merk`, `regeln`, `orient`, `vor`), Gruppen und Reihenfolge `CSG`. Namen und Labels
+  kommen aus `PAT`. **Text ändern → deutscher Text ist der Schlüssel, auch in `lang/de.json` und `lang/en.json`** (der Lernbereich ist `translate="no"`, deshalb übersetzt `csT`).
+- Zeichnung: `csGeo(k, art)` rechnet, `csSvg` gibt SVG aus, `csMal` malt aufs Poster. Arten in `CSM`: `k` Kachel (Hauptwellen), `g` Detailansicht (Innenleben, Hauptwellen breit dahinter),
+  `c` Karte und Bild (Innenleben, Anteile in `CSI`). Gestrichelte Linien setzen an Labels aus (`csLuecke`).
+- Unter 700 px Kacheln in 2 Spalten, ab 700 px Karten (2 Spalten, ab 900 px 3, ab 1080 px 4); beides steht im Dokument, `css/app.css` blendet um.
+- Detailansicht (`csOpen`, `csZeig`, `csZu`, `csWeg`, Zustand `CSD`): liegt über der Seite, die stehen bleibt. Eigener Verlaufseintrag (`history.state.cs`), damit die Zurück-Geste
+  sie schließt; auch „← Übersicht“ und Esc gehen über den Verlauf. „Voriges“/„Nächstes“ laufen im Kreis und legen keine Einträge an.
+- „Als Bild speichern“ (`csBild`, `csPng`): Poster 1440 px breit in doppelter Auflösung, immer 4 Spalten und hell (feste Farben `CSH`), Sprache der App, Adresse = `location.host`.
+  Touch-Geräte: Teilen-Menü (`tbShare`), sonst Datei `elliott-wellen-cheat-sheet.png` (`tbSave`). Nichts davon wird gezählt oder gespeichert.
+- Test: `node tests/cheat-sheet.js` (Handy 360/390, iPad hoch/quer, PC; hell/dunkel; Deutsch/Englisch; rund 30 s; `AUS=<Ordner>` speichert Bilder). `node tests/cheat-sheet.js punkte`
+  prüft nur die Punkte gegen die harten Regeln in `PAT` (ohne Browser). **Nach Änderungen an `CSL` oder an harten Regeln laufen lassen.**
 
 ## „Warum? Regel ansehen →“ (seit 05.12.2026, Lenny)
 - Zuordnung jeder Regel-ID (PAT, W4-3, Subwellen-Regeln `s:…` aus „Fehler finden“, interne `SUB-3`/`SUB-5`/`SUB-K` der Unterteilungsprüfung, `IMP-4` für

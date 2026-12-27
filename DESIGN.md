@@ -551,3 +551,12 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
 - Hand: Strich-Icon mit weißer Füllung (Oberfläche) und Schatten, gleitet einmal zur Tipp-Stelle, tippt (kleiner Ring in `--accent`)
   und verblasst (2 s). Bei reduzierter Bewegung steht sie kurz still da.
 - Nur die Sprechblase und bei Handlungen das Ziel sind bedienbar. Esc = Überspringen, Enter = Weiter.
+
+## Cheat Sheet im Regelwerk (seit 27.12.2026, Lenny)
+- Drei Gruppen mit je vier Mustern. Handy: Kacheln in 2 Spalten (Ecken 16 px, Name 14 px fett, Aufbau 12 px `--muted`). iPad/PC: Karten (Ecken 18 px, Name 20 px Bricolage 800,
+  Aufbau 14 px fett `--accent-text`, Regeln 13,5 px, „Kommt vor in“ 12,5 px `--muted` am unteren Rand), höchstens 1240 px breit, also breiter als der Fließtext, mittig.
+- Zeichnung: Linie `--text` (Kachel 2,2, sonst 1,6), Punkte und Labels `--accent-text`, Hochs oben, Tiefs unten beschriftet. Hilfslinien `--muted` gestrichelt 4/4, an Labels unterbrochen.
+  Überlappung bei Diagonalen: Strich 3 px `--cs-ueber` von Welle 1 bis Welle 4, keine Fläche. Hauptwellen hinter dem Innenleben (nur Detailansicht): 5,2 px `--cs-breit`.
+- Kacheln füllen sich beim Antippen nicht blau (die Labels wären weg), nur `--surface-hover` und Rand `--accent`.
+- Detailansicht: ganze Fläche `--bg`, oben „← Übersicht“ (Pille) und „2 von 12“, unten fest „Voriges“ (Umriss) und „Nächstes“ (gefüllt), je 48 px hoch.
+- Bild: 1440 px breit in doppelter Auflösung, immer 4 Spalten und hell, Titel 44 px, rechts „Wave Checker“, unten Hinweis und Adresse der Seite.

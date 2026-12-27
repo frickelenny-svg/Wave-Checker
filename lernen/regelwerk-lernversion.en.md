@@ -55,19 +55,7 @@ The whole rulebook works with these terms:
 
 Elliott waves consist of moves with the trend (impulses, diagonals) and corrections against it.
 
-| Pattern | Structure (parts per wave) | Where it occurs |
-| --- | --- | --- |
-| Impulse | 1, 3, 5 five-part, 2 and 4 three-part | Wave 1, 3, 5 and C, wave A only in the zigzag (in flats, A is three-part) |
-| Zigzag | A and C five-part, B three-part | Wave 2, 4, A, B, W, X, Y, X, Z, every triangle wave and every wave of a diagonal |
-| Regular Flat | 3-3-5 | Wave 2, 4, A, B, W, X, Y, X, Z and every triangle wave |
-| Expanded Flat | 3-3-5 | Wave 2, 4, A, B, W, X, Y, X, Z and every triangle wave |
-| Running Flat | 3-3-5 | Wave 2, 4, A, B, W, X, Y, X, Z and every triangle wave |
-| Triangle | 5 waves A-B-C-D-E, each three-part | often wave 4, also B and X, rarely Y and Z; never 2, C, W |
-| Leading Diagonal | 5-3-5-3-5 or 3-3-3-3-3 | only wave 1 |
-| Ending Diagonal | 3-3-3-3-3 | only wave 5 and C |
-| Expanding Diagonal | 3-3-3-3-3 | only wave 1, 5 and C (extremely rare) |
-| Double Zigzag | W-X-Y | Wave 2, 4, A, B, W, X, Y, X, Z and every triangle wave |
-| Triple Three | W-X-Y-X-Z | Wave 2 and 4, wave B of flats |
+[[cheatsheet]]
 
 ## The Impulse (1-2-3-4-5)
 

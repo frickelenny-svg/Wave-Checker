@@ -1,4 +1,5 @@
 /* js/ui/lernen.js – Lernbereich: zeigt lernen/regelwerk-lernversion.md (mdToHtml, showLearn, learn, peek), Bild-Zoom.
+   Zeile [[cheatsheet]] in der Datei: Cheat Sheet mit allen Mustern (js/ui/cheat-sheet.js, 27.12.2026).
    Aufgeteilt aus index.html am 26.11.2026 (Lenny). */
 // ---- 5) Lernbereich: zeigt lernen/regelwerk-lernversion.md (die menschenlesbare Fassung des Regelwerks) 1:1 als Seite.
 // Die Markdown-Datei ist die Quelle: Text nur dort ändern, die Seite liest sie bei jedem Öffnen neu.
@@ -56,7 +57,7 @@ function mdToHtml(md){
  const ueben=()=>{const e=chap&&UEBEN.find(([p])=>cm(p)),q=chap&&QUIZKAP.find(([p])=>cm(p));
   if(e||q)out.push('<p class="ueben">'+(e?e[1].map(k=>'<button class="p" data-ueben="'+k+'" data-kap="lk-'+toc.length+'">'+t('Jetzt üben')+(e[1].length>1?': '+tx(PAT[k].title):'')+'</button>').join(''):'')+
    (e?'<button data-blitz="'+e[0]+'" data-kap="lk-'+toc.length+'">'+t('Blitz-Training')+'</button>':'')+(e?'<button class="p" data-progn="'+e[1].join(',')+'" data-kap="lk-'+toc.length+'">'+t('Prognose üben')+'</button>':'')+(q?'<button data-quiz="'+esc(q[1])+'">'+t('Kapitel abfragen')+'</button>':'')+'</p>')};
- const isBlock=l=>/^(#{1,3} |\||!\[|- |\d+\. )/.test(l);
+ const isBlock=l=>/^(#{1,3} |\[\[|\||!\[|- |\d+\. )/.test(l);
  while(i<L.length){const l=L[i];
   if(!l.trim()){i++;continue}
   const h=l.match(/^(#{1,3}) (.*)/);
@@ -65,6 +66,7 @@ function mdToHtml(md){
    else if(h[1].length===1)title='<h1>'+inl(h[2])+'</h1>'; // Titel steht über dem Inhaltsverzeichnis
    else out.push('<h3>'+inl(h[2])+'</h3>');
    continue}
+  if(l.trim()==='[[cheatsheet]]'){i++;out.push(csHtml());continue}
   if(l.startsWith('|')){const rows=[],cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
    while(i<L.length&&L[i].startsWith('|'))rows.push(L[i++]);
    out.push('<table><thead><tr>'+cells(rows[0]).map(c=>'<th>'+inl(c)+'</th>').join('')+'</tr></thead><tbody>'+
@@ -107,7 +109,7 @@ async function showLearn(kap){pathMark('learn');const v=$('#view');
  tocWatch(v); // aktiver Reiter folgt dem Kapitel, das man gerade liest
  v.querySelectorAll('[data-j]').forEach(a=>a.onclick=e=>{e.preventDefault();$('#lk-'+a.dataset.j).scrollIntoView({behavior:'smooth'})});
  v.querySelectorAll('[data-go],[data-up]').forEach(a=>a.onclick=e=>{e.preventDefault();learnGo(a.dataset.up?'inhalt':a.dataset.go)});
- v.querySelectorAll('.learn figure img').forEach(im=>im.onclick=()=>zoom(im));
+ v.querySelectorAll('.learn figure img').forEach(im=>im.onclick=()=>zoom(im));csBind(v);
  jumpTo(kap); // z. B. direkt zum Kapitel des Musters, von dem man kam
  v.querySelectorAll('[data-ueben]').forEach(b=>b.onclick=()=>{LEARN=PEEK=null;$('#menu').hidden=false;$('#tolearn').hidden=false;$('#tolearn').dataset.kap=b.dataset.kap;window.scrollTo(0,0);count(PAT[b.dataset.ueben])});
  v.querySelectorAll('[data-quiz]').forEach(b=>b.onclick=()=>quizStart(b.dataset.quiz,true));

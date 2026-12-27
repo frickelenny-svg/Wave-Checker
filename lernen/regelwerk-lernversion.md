@@ -55,19 +55,7 @@ Mit diesen Begriffen arbeitet das ganze Regelwerk:
 
 Elliott-Wellen bestehen aus Bewegungen mit dem Trend (Impulse, Diagonalen) und Korrekturen gegen ihn.
 
-| Muster | Aufbau (Teile je Welle) | Wo es vorkommt |
-| --- | --- | --- |
-| Impuls | 1, 3, 5 fünfteilig, 2 und 4 dreiteilig | Welle 1, 3, 5 und C, Welle A nur im Zigzag (in Flats ist A dreiteilig) |
-| Zigzag | A und C fünfteilig, B dreiteilig | Welle 2, 4, A, B, W, X, Y, X, Z, jeder Dreieckswelle und jeder Welle einer Diagonale |
-| Regular Flat | 3-3-5 | Welle 2, 4, A, B, W, X, Y, X, Z und jeder Dreieckswelle |
-| Expanded Flat | 3-3-5 | Welle 2, 4, A, B, W, X, Y, X, Z und jeder Dreieckswelle |
-| Running Flat | 3-3-5 | Welle 2, 4, A, B, W, X, Y, X, Z und jeder Dreieckswelle |
-| Dreieck | 5 Wellen A-B-C-D-E, jede dreiteilig | oft Welle 4, auch B und X, selten Y und Z; nie 2, C, W |
-| Leading Diagonale | 5-3-5-3-5 oder 3-3-3-3-3 | nur Welle 1 |
-| Beendende Diagonale | 3-3-3-3-3 | nur Welle 5 und C |
-| Expandierende Diagonale | 3-3-3-3-3 | nur Welle 1, 5 und C (äußerst selten) |
-| Double Zigzag | W-X-Y | Welle 2, 4, A, B, W, X, Y, X, Z und jeder Dreieckswelle |
-| Dreifache Form | W-X-Y-X-Z | Welle 2 und 4, Welle B von Flats |
+[[cheatsheet]]
 
 ## Der Impuls (1-2-3-4-5)
 

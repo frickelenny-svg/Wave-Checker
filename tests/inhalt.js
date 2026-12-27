@@ -2,7 +2,8 @@
 // Aufruf: NODE_PATH=<Ordner mit node_modules> PWCH=msedge node tests/inhalt.js
 // Prüft: Inhaltsverzeichnis steht direkt nach „Was sind Elliott-Wellen?“, enthält alle Kapitel (##) und eingerückt alle Unterkapitel (**fett**-Zeilen)
 // aus der Markdown-Datei; jeder Eintrag springt sanft (mehrere Zwischenschritte) zum Ziel, das knapp unter der mitlaufenden Kapitelleiste steht
-// (nicht verdeckt); „↑ Inhalt“ am Ende jedes Kapitels nach dem Verzeichnis führt zurück; Tabelle „Alle Muster auf einen Blick“ (Dreifache Form).
+// (nicht verdeckt); „↑ Inhalt“ am Ende jedes Kapitels nach dem Verzeichnis führt zurück; Kapitel „Alle Muster auf einen Blick“ mit Einleitungssatz und
+// Cheat Sheet statt Tabelle (12 Muster in drei Gruppen, Dreifache Form; Einzelheiten: tests/cheat-sheet.js).
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), PORT = 8815;
@@ -47,8 +48,12 @@ const SUBN = MD.filter((l, i) => /^\*\*[^*]+\*\*\s*$/.test(l) && MD.slice(0, i).
       ok(subs.some(s => s[0] === 'Die Regeln des Impulses') && subs.some(s => s[0] === 'Welle Z'), 'Unterkapitel fehlen');
       const ups = await page.$$eval('.lup a', a => a.length);
       ok(ups === CH.length - 1, '„↑ Inhalt“: ' + ups + ' statt ' + (CH.length - 1));
-      const tb = await page.$$eval('.learn table tr', r => r.map(x => x.textContent));
-      ok(tb.some(r => r.includes('Dreifache Form') && r.includes('Welle 2 und 4, Welle B von Flats') && !r.includes('Diagonalen')), 'Tabelle Dreifache Form: ' + tb.find(r => r.includes('Dreifache Form')));
+      const cs = await page.evaluate(() => { const h = [...document.querySelectorAll('.learn h2')].find(x => x.textContent === 'Alle Muster auf einen Blick'), p = h.nextElementSibling, c = p.nextElementSibling;
+        const vis = q => [...c.querySelectorAll(q)].filter(e => e.getClientRects().length); return { ein: p.textContent, csh: c.className, tab: !!c.querySelector('table'), g: vis('h3').map(e => e.textContent).join('|'), k: vis('.csk').length, r: vis('.csc').length,
+          tz: c.querySelector('[data-csc="tz"]').textContent, roh: document.querySelector('.learn').textContent.includes('[[') }; });
+      ok(/^Elliott-Wellen bestehen aus Bewegungen mit dem Trend/.test(cs.ein) && cs.csh === 'csh' && !cs.tab && !cs.roh, 'Kapitel „Alle Muster auf einen Blick“: ' + JSON.stringify(cs));
+      ok(cs.g === 'Mit dem Trend|Einfache Korrekturen|Dreiecke und komplexe Korrekturen' && (name === 'Handy' ? cs.k === 12 && !cs.r : cs.r === 12 && !cs.k), 'Cheat Sheet: ' + cs.g + ', ' + cs.k + ' Kacheln, ' + cs.r + ' Karten');
+      ok(cs.tz.includes('Dreifache Form') && cs.tz.includes('Welle 2 und 4, auch in Diagonalen, und Welle B von Flats'), 'Karte Dreifache Form: ' + cs.tz);
       // Sprünge mit echten Tipps: Kapitel und Unterkapitel, jeweils zurück über „↑ Inhalt“
       const targets = [CH[5], CH[CH.length - 1], 'Welle 3', 'Welle Z'];
       for (const t of targets) {
