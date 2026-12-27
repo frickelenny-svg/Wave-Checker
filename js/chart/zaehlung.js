@@ -62,7 +62,7 @@ function zlSvg(D,o){const sx=o.sx||o.s,sy=o.sy||o.s,W=o.W,H=o.H,X=t=>o.ox+(t+.5)
  const U={};P.forEach(q=>{if(!q.i||!(vis[q.c]||err[q.id]))return;const qx=X(q.t),qy=Y(q.p);if(qx<-6||qx>W+6||qy<-6||qy>H+6)return; // außerhalb der Ansicht: kein Label
   const k=key(q),t=pgTxt(q.lev,pgLab(PGZL[q.z],q.i)),c=pgCirc(q.lev);
   const w=c?24:t.length*7.6;(U[k]=U[k]||[]).push({x:Math.max(w/2+4,Math.min(W-w/2-4,qx)),py:qy,t,c,lev:q.lev,er:!!err[q.id],w})}); // am Rand nach innen, vor der Prüfung auf Überlappung
- const done=[],hit=a=>done.some(b=>Math.abs(b.x-a.x)<(a.w+b.w)/2+10&&Math.abs(b.y-a.y)<(a.c||b.c?24:22)),lo=16,hi=H-4;
+ const done=[],hit=a=>done.some(b=>Math.abs(b.x-a.x)<(a.w+b.w)/2+10&&Math.abs(b.y-a.y)<(a.c||b.c?24:22)),lo=16,hi=H-8; // Kreis reicht 6 px unter die Grundlinie, dazu der Rand (27.12.2026, vorher unten angeschnitten)
  Object.keys(U).map(k=>({k,A:U[k].sort((a,b)=>b.lev-a.lev)})).sort((a,b)=>a.A[a.A.length-1].lev-b.A[b.A.length-1].lev).forEach(({k,A})=>{
   const up=upK[k]?upK[k].up:true,lay=(B,sh)=>labFit(B[0].py+(up?-sh:sh),up,B.map((a,i)=>i?(a.c||B[i-1].c?24:22):(a.c?(up?14:22):(up?12:20))),lo,hi);
   for(;;){let ok=-1,pv=null;const nm=A.some(a=>a.lev>1)?3:8;for(let n=0;n<nm;n++){ // Subwellen weichen höchstens 30 px aus (sonst stehen sie weit weg vom Punkt)

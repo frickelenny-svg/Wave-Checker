@@ -19,7 +19,7 @@ Kein Spielmodus (keine Punkte, Serie, Ränge, Tutorials), ohne KI und ohne Serve
 | Nachzeichnen | `ocApply(S)` | Strich ersetzt nur die gezeichneten Spalten (`man` = 1); ein Strich = ein Schritt für Rückgängig |
 | Prüfen | `imgVerify()`, `frCheck`, `ocSub`/`ocZig`/`ocFit` | Regeln (rot), Warnsignale/Faustregeln, Unterteilung per ZigZag (orange „Prüfe die Subwellen“, „Automatisch erkannt“, nie harte Regel); Befunde zu selbst gezählten Unterteilungen: Welle rot hinterlegt (`.pgeb`), Punkte markiert. Unterteilungen nur mit Start werden nicht geprüft (26.11.2026) |
 | Prüfen gesperrt | `ocWhy()` | konkreter Grund unter dem Knopf (`#pgwhy`) |
-| Export | `ocPng()`, `ocSave`, `ocShare` | PNG mit Bild, Labels, Linien, Fazit |
+| Export | `ocPng()`, `ocSave`, `ocShare` | PNG mit Bild, Labels, Linien, Fazit. Label-Stapel am Rand wachsen nach außen statt über den Punkt, das Bild bekommt dafür oben bzw. unten mehr Platz (`EXR`, seit 27.12.2026; vorher abgeschnitten). In App und Vorschauen bleiben sie nach innen geschoben, seitlich rücken Stapel überall nach innen |
 
 Testzugriff: `PGS.img`, `PGS.res`, `PGS.ocG()`, `PGS.snapAt`, `PGS.X/Y`, `PGS.Tof/Pof`, `PGS.view()`, `PGS.zoom()`, `PGS.lastPng`.
 
@@ -230,6 +230,7 @@ Tests (alle Playwright, `NODE_PATH` und `PWCH=msedge` siehe Memory bzw. CLAUDE.m
 | `tests/eigener-chart.js [Runden]` | Zufallsbilder (Generator `MK`: Kerzen/OHLC/Linie, hell/dunkel, Foto, Legende, Labels, Zeichnungen): Verlauf, Einrasten, Ziehen, Nachzeichnen, Prüfen, Export |
 | `tests/struktur.js` | Unterteilungsprüfung: Fehlalarme, Erkennung dreiteiliger Welle 3 |
 | `tests/subwellen.js` | Warnsignal-Texte, Überschrift, Hervorhebung |
+| `tests/label-rand.js` | vier Labels übereinander ganz unten bzw. oben: vollständig im geteilten Bild, in der App, in Vorschauen und Vollbild |
 | `tests/ergebnis-doppelt.js` | derselbe Verstoß nur einmal, Musternamen, Kurztext, gespeicherte Zeilen, Nummern im Chart |
 | `tests/unterteilung-muster.js` | automatische Prüfung mit allen erlaubten Mustern: Screenshot-Fall (Expandierendes Dreieck, (b) genau auf dem Start), Zigzag/Flat/Dreieck ohne Warnsignal, Texte mit Ebene und Musterliste, Farben |
 | `tests/unterteilung-richtung.js` | Zählung aus dem Discord-Screenshot (W-X-Y mit Unterteilungen, angefangene Unterteilungen nur mit Start): keine falsche Richtungsmeldung; Gegenprobe mit Text und Hervorhebung |

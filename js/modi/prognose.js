@@ -301,6 +301,7 @@ function progn(arg,lvl){
  const wantOf=(c,i)=>{const a=FR.pts.filter(q=>q.c===c).sort((x,y)=>x.i-y.i),k=i===undefined?a.length:a.findIndex(q=>q.i===i);if(k<0)return null;
   const p1=a[k-1],p2=a[k-2],n1=a[k+1];if(p1&&p2&&p1.p!==p2.p)return p1.p>p2.p?'l':'h';if(p1&&!p2&&p1.hl)return p1.hl==='h'?'L':'H'; /* nach dem Start: war er ein Tief, kommt eher ein Hoch (Großbuchstabe = nur bevorzugt, nicht erzwungen) */if(i!==undefined&&p1&&a[k].p!==p1.p)return a[k].p>p1.p?'h':'l';if(i!==undefined&&n1&&a[k].p!==n1.p)return a[k].p>n1.p?'h':'l';return null};
  const buzz=()=>{try{if(navigator.vibrate)navigator.vibrate(8)}catch(_){}}; // kurze Vibration beim Einrasten (Handy, falls verfügbar)
+ let EXR=[0,0]; // Export: oberster und unterster Rand aller Labels (27.12.2026)
  let SNAPR=null,EXP=false; // EXP: Zeichnen für den Bild-Export (Eigenen Chart prüfen) // Vorschau beim Ziehen: Stelle, an der der Punkt einrasten wird (kleiner Ring)
  // Zeitachse: Abstand der Beschriftung je Zeiteinheit (in Stunden), Datum bzw. Uhrzeit in deutscher Schreibweise (Zeiten in UTC, ohne Sommerzeit)
  const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],p2=n=>(n<10?'0':'')+n;
@@ -354,13 +355,16 @@ function progn(arg,lvl){
    const units=ord.map(k=>U[k].sort((a,b)=>a.rank-b.rank)).sort((A,B)=>(B.some(a=>a.c)?1:0)-(A.some(a=>a.c)?1:0));
    const wOf=a=>a.c?24:String(a.t).replace(/<[^>]*>/g,'').length*7.6;
    // y-Werte eines Stapels in Richtung up, um sh weiter nach außen geschoben
-   const yLo=16,yHi=IMG?H-6:H-BP-4,lay=(A,up,sh)=>labFit(A[0].py+(up?-sh:sh),up,A.map((a,i)=>{const g=a.gap||(a.c?[14,22]:[10,18]);return i?(a.c||A[i-1].c?19:15):(up?g[0]:g[1])}),yLo,yHi); // gemeinsame Funktion (03.12.2026): Seite und Reihenfolge bleiben, am Rand nach innen geschoben
+   // Bild-Export (27.12.2026, Lenny): Stapel dürfen über den Rand hinaus, ocPng vergrößert dann das Bild (EXR); sonst deckten sie den Punkt zu bzw. wurden abgeschnitten
+   EXR=[H,0];const yLo=EXP?-1e4:16,yHi=EXP?1e4:IMG?H-7:H-BP-4,lay=(A,up,sh)=>labFit(A[0].py+(up?-sh:sh),up,A.map((a,i)=>{const g=a.gap||(a.c?[14,22]:[10,18]);return i?(a.c||A[i-1].c?(EXP?24:19):EXP?22:15):(up?g[0]:g[1])}),yLo,yHi); // gemeinsame Funktion (03.12.2026): Seite und Reihenfolge bleiben, am Rand nach innen geschoben
+   // Eigenes Bild: Stapel nahe am linken bzw. rechten Rand rückt als Ganzes nach innen (27.12.2026, vorher seitlich angeschnitten), nur wenn sein Punkt zu sehen ist
+   if(IMG)units.forEach(A=>{const x=A[0].x,h=Math.max(...A.map(a=>wOf(a)))/2+5;if(x>=-1&&x<=W+1)A.forEach(a=>a.x=Math.max(h,Math.min(W-h,x)))});
    units.forEach(A0=>{let A=A0;const big=A[A.length-1];let up=big.up;
     for(let tries=0;tries<2;tries++){
      let ys,ok=-1,pv=null;for(let n=0;n<8;n++){const y2=lay(A,up,15*n);if(n&&y2[0]===pv)break;pv=y2[0];if(!A.some((a,i)=>hit({x:a.x,y:y2[i],c:a.c},wOf(a)))){ok=n;break}}
      if(ok<0&&A.some(a=>!a.c)){if(!A.some(a=>a.c))return;A=A.filter(a=>a.c);continue} // kleine Labels weglassen, große bleiben
      ys=lay(A,up,Math.max(0,ok));
-     A.forEach((a,i)=>{a.y=ys[i];a.w=wOf(a);done.push(a);const hs=a.id!==undefined&&FR&&FR.sel===a.id&&!FR.done; // gewähltes Label hervorgehoben
+     A.forEach((a,i)=>{a.y=ys[i];a.w=wOf(a);done.push(a);EXR=[Math.min(EXR[0],a.y-15),Math.max(EXR[1],a.y+6)];const hs=a.id!==undefined&&FR&&FR.sel===a.id&&!FR.done; // gewähltes Label hervorgehoben
       if(a.id!==undefined)LBX.push({id:a.id,x:a.x,y:a.y-4,w:Math.max(20,a.w),h:a.c?20:16});
       if(a.c)s+='<circle class="pgc1'+(a.lv?' wlv'+a.lv:'')+(hs?' pgls':'')+'" cx="'+a.x+'" cy="'+(a.y-4)+'" r="10"/>';else{if(a.lv)s+='<rect class="wlv'+a.lv+'" x="'+(a.x-a.w/2-4)+'" y="'+(a.y-15)+'" width="'+(a.w+8)+'" height="20" rx="6"/>';else if(IMG)s+='<rect class="pglbg" x="'+(a.x-a.w/2-4)+'" y="'+(a.y-15)+'" width="'+(a.w+8)+'" height="20" rx="6"/>';if(hs)s+='<rect class="pglsr" x="'+(a.x-a.w/2-4)+'" y="'+(a.y-15)+'" width="'+(a.w+8)+'" height="20" rx="6"/>'}s+='<text class="lab'+(a.c?' l1':'')+(a.lv?' wt'+a.lv:'')+'"'+(a.st?' style="'+a.st+'"':'')+' x="'+a.x+'" y="'+a.y+'">'+a.t+'</text>'});break}})};
   const upAt=(i,list)=>{const p=list[i].p,a=list[i-1],b=list[i+1];return a?p>=a.p:(b?p>b.p:true)};
@@ -942,10 +946,11 @@ function progn(arg,lvl){
   const sv0=tmp.firstChild,PR=['fill','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-linejoin','stroke-linecap','opacity','font-family','font-size','font-weight','text-anchor','paint-order'];
   sv0.querySelectorAll('*').forEach(el=>{const cs=getComputedStyle(el);el.setAttribute('style',PR.map(p=>p+':'+cs.getPropertyValue(p)).join(';'))});
   sv0.setAttribute('xmlns','http://www.w3.org/2000/svg');sv0.removeAttribute('class');sv0.removeAttribute('id');
-  const xml=new XMLSerializer().serializeToString(sv0);tmp.remove();
+  tmp.remove();
   const x0=X(-.5),y0=Y(IMG.h),iw=IMG.w*BW,ih=Y(0)-y0;BW=sv.BW;sc=sv.sc;yr=sv.yr;SNAPR=sv.SNAPR;
   // Ausschnitt: nur das Bild mit etwas Rand für Labels (ohne den Streifen mit Werkzeugen und Zoom)
-  const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n).trim(),k0=Math.max(2,Math.min(3,IMG.w/iw)),T0=Math.max(0,Math.floor(y0-44)),PH=Math.min(H,Math.ceil(y0+ih+14))-T0; // unten 14 px Rand: das unterste Label war sonst angeschnitten (23.12.2026)
+  const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n).trim(),k0=Math.max(2,Math.min(3,IMG.w/iw)),T0=Math.floor(Math.min(Math.max(0,y0-44),EXR[0]-5)),PH=Math.ceil(Math.max(Math.min(H,y0+ih+14),EXR[1]+5))-T0; // mindestens 44 px oben und 14 px unten, bei Label-Stapeln am Rand mehr (27.12.2026)
+  sv0.setAttribute('viewBox','0 '+T0+' '+W+' '+PH);sv0.setAttribute('height',PH);const xml=new XMLSerializer().serializeToString(sv0);
   let cv=document.createElement('canvas'),g=cv.getContext('2d');const F='"DM Sans",system-ui,sans-serif';
   // Fazit umbrechen (Breite W − 32)
   const wrap=(t,f,mw)=>{g.font=f;const out=[];let ln='';t.split(' ').forEach(wd=>{const s=ln?ln+' '+wd:wd;if(g.measureText(s).width>(mw||W-32)&&ln){out.push(ln);ln=wd}else ln=s});if(ln)out.push(ln);return out};
@@ -957,7 +962,7 @@ function progn(arg,lvl){
   const disc=!IMG.res?[]:wrap(t('Prüfung nach dem Regelwerk, keine Kursprognose oder Anlageempfehlung.'),'11px '+F),FH=18+head.length*21+6+body.length*20+14+disc.length*15+24;
   const paint=(im,k)=>{cv=document.createElement('canvas');g=cv.getContext('2d');cv.width=Math.round(W*k);cv.height=Math.round((PH+FH)*k);g.scale(k,k);g.fillStyle=col('--surface');g.fillRect(0,0,W,PH+FH);
   g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.translate(0,-T0);g.drawImage(IMG.cv,x0,y0,iw,ih);g.globalAlpha=IMG.fade;g.fillStyle='#FFFFFF';g.fillRect(x0,y0,iw,ih);g.restore();if(IMG.fade>=1){g.fillStyle='#FFFFFF';g.fillRect(0,0,W,PH)}
-   g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.translate(0,-T0);g.drawImage(im,0,0,W,H);g.restore();g.fillStyle=col('--line');g.fillRect(0,PH,W,1);
+   g.save();g.beginPath();g.rect(0,0,W,PH);g.clip();g.drawImage(im,0,0,W,PH);g.restore();g.fillStyle=col('--line');g.fillRect(0,PH,W,1);
    let y=PH+18;g.textBaseline='alphabetic';g.font='700 16px '+F;g.fillStyle=rst==='ok'?col('--ok'):rst==='warn'?col('--warn-text'):col('--bad');head.forEach(t=>{y+=21;g.fillText(t,16,y)});y+=6;
    body.forEach(b=>{y+=20;if(b.x){g.fillStyle=b.x.c;g.beginPath();g.arc(25,y-5,8.5,0,7);g.fill();g.font='700 11px '+F;g.textAlign='center';g.fillStyle=b.x.tc;g.fillText(String(b.x.n),25,y-1);g.textAlign='left'}
     g.font='14px '+F;g.fillStyle=col('--text');g.fillText(b.ln,b.m?16:40,y)});y+=14;
