@@ -59,6 +59,9 @@ function sprSub(core,dp){if(!/^Teilwelle \(?\w+\)?/.test(core))return null;const
  return v.replace(/\b([Ww])ave (\w+)/g,(x,W,n)=>{const m=M[n];if(!m)return x;const r=(W==='W'?'Subwave ':'subwave ')+m.l+(m.w?' in wave '+m.w:'');m.w='';return r})}
 // Text übersetzen (exakt, sonst Muster; Einsätze werden selbst übersetzt). null = nicht gefunden
 function sprTr(core,dp){if(!SPR_ON||!core)return null;const e=SPR.ex.get(core);if(e!=null)return e;const u=sprSub(core,dp);if(u!=null)return u;if((dp|0)>2)return null;
+ // Ganz in Anführungszeichen („Welle 2 unter dem Start von Welle 1“): erst das Innere übersetzen, sonst zerteilt es ein allgemeines Muster wie
+ // „{0} von {1}“ (halb deutsch in „Muster erkennen“, 27.12.2026, Lenny)
+ const q=core.match(/^„([^„“]+)“$/),qi=q&&sprTr(q[1].trim(),(dp|0)+1);if(qi!=null)return '“'+qi+'”';
  const ws=core.match(/[A-Za-zÄÖÜäöüß]{2,}/g);let L=[];if(ws){const s=new Set(ws.map(w=>w.toLowerCase()));s.forEach(w=>{const l=SPR.pat.get(w);if(l)L=L.concat(l)})}
  L=L.concat(SPR.pat0);if(L.length>1)L.sort((x,y)=>y.len-x.len);
  for(const p of L){const m=core.match(p.re);if(!m)continue;const cap=[];p.ids.forEach((id,i)=>{cap[id]=m[i+1]});

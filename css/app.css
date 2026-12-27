@@ -273,6 +273,14 @@ button.isl:hover{border-color:var(--accent)}
 .tutbtn.pulse{animation:tutpulse 1.2s ease-out .4s 2}
 @keyframes tutpulse{0%{box-shadow:0 0 0 0 var(--accent)}75%,100%{box-shadow:0 0 0 12px rgba(30,94,255,0)}}
 body.tut-on .tutbtn{visibility:hidden}
+/* Blatt mit Clip vor dem Tutorial (27.12.2026, Lenny; DESIGN.md „Tutorial“): Handy unten, ab 700 px mittig. --tk = Höhe von allem außer dem Clip, damit Clip und Knöpfe ohne Scrollen passen */
+.tutb{z-index:60;--tk:300px}.tutb .cmsh-in{gap:10px;padding-top:16px}.tutb p{line-height:1.4}
+.tutb canvas{display:block;flex:none;align-self:center;width:min(100%,520px,(100vh - var(--tk) - var(--tmh,0px))*1.5238);width:min(100%,520px,(100svh - var(--tk) - var(--tmh,0px))*1.5238);aspect-ratio:640/420;border-radius:18px;background:#1E5EFF}
+.tutbk{display:grid;gap:8px}.tutbk button{min-height:48px;border-radius:14px;font-weight:700}
+@media(min-width:480px){.tutb{--tk:236px}.tutbk{grid-template-columns:1fr 1fr}}
+@media(min-width:700px){.tutb{align-items:center;padding:16px}.tutb .cmsh-in{border-radius:24px;padding:20px}}
+.bzp .bzc>*{visibility:hidden} /* Blitz: Chart verdeckt, solange das Blatt offen ist */
+#view:has(>.tutown){position:relative}#view:has(>.tutown)>.kick{min-height:40px;display:flex;align-items:center;padding-right:132px}
 .tut{position:fixed;inset:0;z-index:70;pointer-events:none}
 .tut-spot{position:fixed;border-radius:14px;box-shadow:0 0 0 200vmax rgba(11,27,58,.32);border:2px solid var(--accent);pointer-events:none}
 .tut-bub{pointer-events:auto;z-index:2}.tut-bub .tut-h{margin:0 0 4px;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-text)}

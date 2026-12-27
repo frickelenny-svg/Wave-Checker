@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const { makeDb } = require('./community/pg');
 const { attach } = require('./community/browser');
-const ROOT = path.resolve(__dirname, '..'), PORT = 8846;
+const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.PORT || 8846;
 const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
   const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); }
   s.writeHead(200, { 'Content-Type': require('./typ')(p), 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(s); });
@@ -83,6 +83,9 @@ const SCR = [['Startseite', 'home()'], ['Spielmodi', 'modes()'], ['Auswahl Durch
         if (k === 'Quiz') ok(await p.evaluate(() => !document.querySelector('#view .sprnote') && !!document.querySelector('#view [translate="no"][lang="en"] b')), name + ': Quizfrage nicht englisch bzw. mit altem Hinweis');
       }
       checks++; found.forEach((k, t) => fail(name + ' deutsch sichtbar in ' + k + ': „' + t + '“'));
+      // Jeder Text auch in „…“ ganz übersetzt (27.12.2026: „Welle 2 unter dem Start von Welle 1“ blieb halb deutsch)
+      const zit = await p.evaluate(() => [...SPR.ex].filter(([k, v]) => k && !/[„“]/.test(k) && tx('„' + k + '“') !== '“' + v + '”').map(x => x[0])); checks++;
+      zit.slice(0, 10).forEach(t => fail(name + ' in Anführungszeichen nicht ganz übersetzt: „' + t.slice(0, 140) + '“'));
       const miss = await p.evaluate(() => [...SPR_MISS]); checks++; miss.slice(0, 20).forEach(t => fail(name + ' fehlende Übersetzung: „' + t.slice(0, 140) + '“'));
       // „Fehler finden“ Schwer mit englischen Antworten (frisch geladen: die zufälligen Tipps oben können eine Blase offen lassen)
       await p.reload(); await p.waitForSelector('#rkb');

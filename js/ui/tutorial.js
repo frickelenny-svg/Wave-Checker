@@ -1,6 +1,7 @@
 /* js/ui/tutorial.js – Kurz-Tutorials „So geht's“ (TUTDEF, tutStart, tutTick, tutEnd), Texte aus tutorials.json. Siehe CLAUDE.md.
    Aufgeteilt aus index.html am 26.11.2026 (Lenny). */
 // ---- Kurz-Tutorials „So geht's“ (18.11.2026, Lenny; DESIGN.md „Tutorial“). Texte: tutorials.json, hier nur die Technik.
+// Seit 27.12.2026 (Lenny) kommt davor ein Blatt mit kurzem Clip (tutBlatt).
 // Startet nie von selbst, nur über den Knopf „So geht's“ oben rechts im Spielbildschirm jedes Modus (beim ersten Besuch pulsiert er einmal,
 // gemerkt in waveChecker.tutSeen). Jeder Schritt zeigt auf ein echtes Element der App (TUTDEF). Fehlt es, wird der Schritt übersprungen.
 // Schritte mit Handlung (done/click) zeigen einmal eine Hand und warten, bis der Spieler es selbst gemacht hat.
@@ -121,11 +122,48 @@ function tutBtn(){const v=$('#view'),c=TUTCTX,d=c&&TUTDEF[c.key],pre=!!(d&&c.pre
  v.classList.toggle('tutok',ok&&!pre&&!d.anchor);if(!ok||TUT)return;
  const host=pre?$('#view .tutpre'):d.anchor?$(d.anchor):v;if(!host||[...host.children].some(e=>e.classList.contains('tutbtn')))return;
  const b=document.createElement('button');b.type='button';b.className='tutbtn'+(pre?' tpre':'');b.title='Kurz-Tutorial zu diesem Modus';
- b.innerHTML=TUTICO+'<span>'+esc(tutTxt('knopf'))+'</span>';b.onclick=tutStart;
+ b.innerHTML=TUTICO+'<span>'+esc(tutTxt('knopf'))+'</span>';b.onclick=()=>tutBlatt(b);
  if(d.anchor&&!pre)host.insertBefore(b,host.querySelector('#bzx'));else host.insertBefore(b,host.firstChild);
  let s={};try{s=JSON.parse(localStorage.getItem(TUTKEY))||{}}catch(_){} // beim ersten Besuch des Modus einmal pulsieren
  if(!s[c.key]){s[c.key]=1;try{localStorage.setItem(TUTKEY,JSON.stringify(s))}catch(_){}b.classList.add('pulse')}}
 new MutationObserver(tutBtn).observe($('#view'),{childList:true});
+// ---- Blatt mit Clip vor dem Tutorial (27.12.2026, Lenny): „So geht's“ öffnet zuerst dieses Blatt (Titel, Clip in Schleife aus js/ui/tutorial-animationen.js,
+// ein Satz, zwei Knöpfe). „Selbst ausprobieren“ startet die Übungsrunde (tutStart), „Überspringen“, Esc und die Zurück-Geste schließen es; die laufende Runde
+// bleibt stehen, wie sie ist (Blitz hält seine Uhr an, bzPause). „Eigenen Chart prüfen“ hat keine Übungsrunde: tutOwn. Speichert und zählt nichts.
+const TUTKURZ={count:'Setz die Punkte an die Wendepunkte und lass deine Zählung prüfen.',find:'Eine Welle verstößt gegen eine Regel. Finde sie und nenne die Regel.',
+ recog:'Sieh dir den Chart an und wähle das passende Muster.',daily:'Jeden Tag derselbe Chart für alle. Drei Versuche, eine Serie.',sub:'Erst die großen Wellen, dann ihr Innenleben.',
+ blitz:'Der Chart ist nur ein paar Sekunden zu sehen.',progn:'Plane die fehlenden Wellen so, dass keine Regel bricht.',quiz:'Fünf Fragen zum Regelwerk, mit kurzer Erklärung.',
+ own:'Screenshot hochladen, Zählung setzen, Regeln prüfen lassen.'};
+const tutClip=k=>k.replace('-schwer',''); // Schwer nutzt denselben Clip
+let TUTB=null; // offenes Blatt
+async function tutBlatt(von){if(TUT||TUTB||!TUTCTX)return;const k=TUTCTX.key;
+ if(!await tutLoad()||!TUTJ.modi||!TUTJ.modi[k])return toast(esc(tutTxt('fehler_laden')));
+ if(!TUT&&!TUTB&&TUTCTX&&TUTCTX.key===k)tutZeig(k,von,TUTJ.modi[k].titel||'',t('Selbst ausprobieren'),tutTxt('ueberspringen'),()=>tutZu(tutStart))}
+// Startansicht von „Eigenen Chart prüfen“. Der Tipp auf das Dateifeld muss sofort kommen: Safari öffnet die Auswahl nur direkt aus dem Tipp heraus
+function tutOwn(von){if(!TUT&&!TUTB)tutZeig('own',von,t('Eigenen Chart prüfen'),t('Eigenen Chart hochladen'),t('Schließen'),()=>{const f=$('#ocfile');if(f)f.click();tutZu()})}
+const tutOwnBtn=()=>'<button type="button" class="tutbtn tpre tutown" onclick="tutOwn(this)">'+TUTICO+'<span>'+esc(tutTxt('knopf'))+'</span></button>'; // .tpre: zählt nicht als Spielbildschirm
+function tutZeig(key,von,titel,ja,nein,start){const k=tutClip(key),s=t(TUTKURZ[k]),o=document.createElement('div'),t0=performance.now();
+ o.className='cmsheet tutb';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','tutbh');o.dataset.clip=k;
+ o.innerHTML='<div class="cmsh-in"'+SPRLRN+'><h2 id="tutbh">'+esc(titel)+'</h2><canvas width="640" height="420" role="img" aria-label="'+esc(s)+'"></canvas><p>'+esc(s)+'</p>'+
+  '<div class="tutbk"><button type="button" class="p" data-tb="ja">'+esc(ja)+'</button><button type="button" data-tb="nein">'+esc(nein)+'</button></div></div>';
+ const B=TUTB={o,von,y:window.scrollY,clip:null,hist:false,zu:false,weiter:$('#view #bz')?bzPause():null};
+ o.querySelector('[data-tb="ja"]').onclick=start;o.querySelector('[data-tb="nein"]').onclick=()=>tutZu();
+ o.onclick=e=>{if(e.target===o&&performance.now()-t0>400)tutZu()}; // Tipp daneben schließt (wie beim Rang-Blatt), ein Doppeltipp auf „So geht's“ nicht
+ B.key=e=>{e.stopPropagation(); // Tasten erreichen die Runde dahinter nicht
+  if(e.key==='Escape'){e.preventDefault();tutZu()}
+  else if(e.key==='Tab'){const L=[...o.querySelectorAll('button')],a=document.activeElement,z=e.shiftKey?L[0]:L[L.length-1];if(a===z||!o.contains(a)){e.preventDefault();(e.shiftKey?L[L.length-1]:L[0]).focus()}}};
+ B.pop=()=>{if(!B.zu)tutWeg(B);if(B.fertig)B.fertig();else tutNach(B)};
+ addEventListener('keydown',B.key,true);addEventListener('popstate',B.pop);
+ document.body.appendChild(o);document.documentElement.classList.add('fbo-on');o.querySelector('[data-tb="ja"]').focus({preventScroll:true});
+ // Eintrag im Verlauf für die Zurück-Geste (wie im Cheat Sheet); „manual“, damit der Browser beim Zurück nicht selbst scrollt
+ try{B.sr=history.scrollRestoration;history.scrollRestoration='manual';history.pushState({...(history.state||{}),tb:1},'');B.hist=true}catch(_){}
+ const los=()=>{if(TUTB===B&&!B.zu&&!B.clip)B.clip=TA.play(o.querySelector('canvas'),k,LANG)}; // erst die Schriften, sonst springt der Text (höchstens 1,5 s warten)
+ Promise.race([Promise.all(['800 27px "Bricolage Grotesque"','700 22px "DM Sans"'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,1500))]).then(los,los)}
+// Schließen: Clip stoppen und Blatt sofort weg, dann den Verlaufseintrag zurücknehmen und erst danach weiter (then: Übungsrunde, sonst zurück zur Runde)
+function tutWeg(B){B.zu=true;if(B.clip)B.clip.stop();removeEventListener('keydown',B.key,true);B.o.remove();document.documentElement.classList.remove('fbo-on')}
+function tutNach(B,then){if(TUTB!==B)return;TUTB=null;clearTimeout(B.to);removeEventListener('popstate',B.pop);try{if(B.sr)history.scrollRestoration=B.sr}catch(_){}
+ window.scrollTo(0,B.y);if(then)return then();if(B.weiter)B.weiter();const b=document.contains(B.von)?B.von:$('#view .tutbtn');if(b)b.focus({preventScroll:true})}
+function tutZu(then){const B=TUTB;if(!B||B.zu)return;tutWeg(B);B.fertig=()=>tutNach(B,then);if(!B.hist)return B.fertig();history.back();B.to=setTimeout(B.fertig,600)}
 async function tutStart(){if(TUT||!TUTCTX)return;const ctx=TUTCTX,d=TUTDEF[ctx.key];
  if(!await tutLoad()||!TUTJ.modi||!TUTJ.modi[ctx.key])return toast(esc(tutTxt('fehler_laden')));
  const J=TUTJ.modi[ctx.key],snap=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);snap.push([k,localStorage.getItem(k)])}}catch(_){}

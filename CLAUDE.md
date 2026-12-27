@@ -19,7 +19,7 @@ Testzugriffe und welche Tests nach welcher Änderung laufen. Funktion gesucht: `
 | Spielstand, Ränge (Logik) | `js/speicher.js` |
 | Gemeinsame Bausteine (`keepView`, `stepAt`, `chTouch`, Icons) | `js/ui/bausteine.js` |
 | Startseite, Spielmodi-Ordner, Musterwahl, Kopfzeile | `js/ui/startseite.js`, `spielmodi.js`, `menue.js`, `kopfzeile.js` |
-| Erster Besuch, Einführung, Kurz-Tutorials | `js/ui/einstieg.js`, `wegfuehrer.js`, `tutorial.js` |
+| Erster Besuch, Einführung, Kurz-Tutorials (Clips davor) | `js/ui/einstieg.js`, `wegfuehrer.js`, `tutorial.js` (`tutorial-animationen.js`) |
 | Rang-Blatt mit Konto, Seite „Meine Ränge“ | `js/ui/raenge.js`, `meine-raenge.js` |
 | Lernbereich, Cheat Sheet, „Warum? Regel ansehen“ | `js/ui/lernen.js`, `cheat-sheet.js`, `warum.js`, `regel-anker.json` |
 | Rechtliches, Feedback und `?chart=`, Bild teilen, Bildansicht | `js/ui/rechtliches.js`, `feedback.js`, `bild-teilen.js`, `bildansicht.js` |

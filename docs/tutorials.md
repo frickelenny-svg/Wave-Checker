@@ -11,6 +11,16 @@
 - Je Spielbildschirm und Vorstufe ein Knopf „So geht's“ (oben rechts, `.tutbtn`), startet nie von selbst. Beim ersten Besuch eines Modus pulsiert er
   einmal (`localStorage` `waveChecker.tutSeen`). Elf Tutorials: `count`, `find`, `find-schwer`, `recog`, `recog-schwer`, `daily`, `sub`,
   `blitz`, `progn`, `progn-schwer`, `quiz` (Schlüssel je nach Schwierigkeit). Gestaltung: DESIGN.md, Abschnitt „Tutorial“.
+- **Blatt mit Clip davor (seit 27.12.2026, Lenny):** Der Tipp auf „So geht's“ öffnet zuerst ein Blatt (`tutBlatt` → `tutZeig`, Zustand `TUTB`, Klasse `.tutb`): Titel des
+  Modus (aus `tutorials.json`), Clip in Schleife, ein Satz (`TUTKURZ`, übersetzt in `lang/`), „Selbst ausprobieren“ (startet `tutStart`, die Übungsrunde wie bisher) und
+  „Überspringen“. Schließen auch mit Esc, Zurück-Geste (Eintrag im Verlauf wie im Cheat Sheet, `tb`) und Tipp daneben. Es speichert und zählt nichts.
+  · Clips: `js/ui/tutorial-animationen.js` (`TA.play(canvas, schlüssel, LANG)` → `{stop, restart}`, live gezeichnet, keine Videos, Texte DE/EN in der Datei). Schwer nutzt
+    denselben Clip (`tutClip`). `tutWeg` stoppt ihn beim Schließen; gestartet wird er erst, wenn die Schriften geladen sind (höchstens 1,5 s). Reduzierte Bewegung: Standbild (macht `TA`).
+  · Die laufende Runde bleibt, wie sie ist. **Blitz hat eine Uhr:** `bzPause` (`js/modi/blitz.js`) hält sie an und verdeckt den Chart. Neue Zeitgeber in Blitz deshalb nur über
+    `bzWait`, Zeitmessung nur mit `bzNow`. Ein neuer Modus mit Uhr braucht dasselbe (`weiter` in `tutZeig`).
+  · „Eigenen Chart prüfen“ (Startansicht): `tutOwnBtn`/`tutOwn`, keine Übungsrunde, Hauptknopf „Eigenen Chart hochladen“ öffnet die Dateiauswahl (direkt im Tipp, sonst sperrt Safari),
+    daneben „Schließen“. Der Knopf trägt `.tpre` (gilt nicht als Spielbildschirm) und pulsiert nicht (würde einen neuen Wert in `tutSeen` speichern).
+  · Test: `node tests/tutorial-blatt.js` (360 × 664, 390 × 664, iPad, PC, je Deutsch/hell und Englisch/dunkel, gleichzeitig, rund 1,5 min, `NUR=Gerät`, `BILD=Ordner` für Bilder).
 - Texte nur in `tutorials.json` (Anleitung oben in der Datei): je Modus `titel` und `schritte` (`id` + `text`, höchstens zwei Sätze, du,
   keine Regel-IDs). Reihenfolge und Auswahl der Schritte kommen aus der Datei, unbekannte ids werden übersprungen.
 - Technik in `js/ui/tutorial.js` (bis 26.11.2026 Block „Kurz-Tutorials“ in `index.html`): Jeder Spielbildschirm meldet sich mit
@@ -36,9 +46,9 @@
   Handy nur darunter/darüber. Beim ersten Zeigen (und erneut, falls ein Neuaufbau verschiebt) scrollt die Seite, bis Element und Blase zusammen passen
   (`body.tut-on` hat dafür unten Platz; die Blase darf die feste Leiste `.dock` überdecken, das Element nicht). Zu hohes Element: Blase am Rand, nie
   über dem Tipp-Punkt der Hand. Ziel darf auch ein Rechteck sein (`tutZone`).
-- Neuer Modus: `tutCtx` im Spielbildschirm aufrufen, Eintrag in `TUTDEF` und in `tutorials.json`, Öffner in `tests/tutorial.js` (`OPEN`, Vorstufe
+- Neuer Modus: `tutCtx` im Spielbildschirm aufrufen, Eintrag in `TUTDEF`, in `tutorials.json` und in `TUTKURZ` samt Clip in `TA`, Öffner in `tests/tutorial.js` (`OPEN`, Vorstufe
   `PRE`); in der Vorstufe `tutPre`, Einstellung mit `tutSet`, Fall in `tutNorm`/`TUTMODE`, „Nächster Chart“ über `tutNext`.
-- Test: `node tests/tutorial.js [Durchläufe]` (Playwright, Handy 390 × 664/iPad/PC, `NUR=Gerät`, rund 4,5 min): Knopf und Puls in Vorstufe und
+- Test: `node tests/tutorial.js [Durchläufe]` (Playwright, Handy 390 × 664/iPad/PC, `NUR=Gerät`, rund 4,5 min; Geräte gleichzeitig mit je eigenem `PORT`): Knopf und Puls in Vorstufe und
   Spielbildschirm, jedes Tutorial ab der Vorstufe bis zum Ende mit echten Tipps an die Stelle der Hand, alle Pflichtschritte, Blase im Bild und weder
   über ihrem Element noch über dem Tipp-Punkt, danach offene Runde mit Punkten bzw. normale Runde mit der zuletzt gewählten Einstellung, Spielstand
   unverändert, Überspringen zurück in die Vorstufe, Neustart, Weiterzählen in „Wie geht es weiter?“, Datei-Prüfung (zwei Sätze, keine Regel-IDs).

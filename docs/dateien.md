@@ -51,13 +51,14 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Bild im Vollbild mit Zoom für Bilder in Privatchats und Beiträgen (`bvOpen`, `bvClose`, `bvKey`, Testzugriff `BV`; seit 07.12.2026, Test `node tests/bildansicht.js`, rund 20 s) | `js/ui/bildansicht.js` |
 | Cheat Sheet „Alle Muster auf einen Blick“ (seit 27.12.2026): Daten `CSL`, Zeichnungen `csGeo`/`csSvg`, Kapitel `csHtml`/`csBind`, Detailansicht am Handy `csOpen`/`csZu` (Zustand `CSD`), Poster `csPng`/`csBild`; Test `tests/cheat-sheet.js` | `js/ui/cheat-sheet.js` |
 | „Warum? Regel ansehen →“: Link an Befunden (`whyLink`), Sprung ins Regelwerk mit Hervorhebung (`whyGo`, `whyFind`, `whyHL`), Community-Frage (`whyAsk`, `whyTitle`), Chart als Bild (`chartPng`); Zuordnung Regel-ID → Stelle | `js/ui/warum.js`, `regel-anker.json` |
-| Kurz-Tutorials (`TUTDEF`, `tutCtx`, `tutStart`, `tutTick`, `tutEnd`), Vorstufen und Weiterspielen (`tutPre`, `tutSet`, `tutNorm`, `tutNext`), Lage der Blase (`tutFit`, `tutPlace`) | `js/ui/tutorial.js` |
+| Kurz-Tutorials (`TUTDEF`, `tutCtx`, `tutStart`, `tutTick`, `tutEnd`), Vorstufen und Weiterspielen (`tutPre`, `tutSet`, `tutNorm`, `tutNext`), Lage der Blase (`tutFit`, `tutPlace`); Blatt mit Clip davor (`tutBlatt`, `tutOwn`, `tutZeig`, `tutZu`, seit 27.12.2026, Test `tests/tutorial-blatt.js`) | `js/ui/tutorial.js` |
+| Clips der Kurz-Tutorials mit dem W-Gesicht (`TA.play`, `TA.draw`; seit 27.12.2026) | `js/ui/tutorial-animationen.js` |
 | „Chart durchzählen“ (`count`) | `js/modi/durchzaehlen.js` |
 | „Muster erkennen“ Leicht/Schwer (`recogNormal`, `recogHard`, `fitPts`) | `js/modi/muster-erkennen.js` |
 | „Subwellen zählen“ (`sub`, `pickSub`, `drawS` mit Ansicht `vw`, Geometrie `SUBG`) | `js/modi/subwellen.js` |
 | „Fehler finden“ (`find`, `findSub`, `FFPS`, `ffInv`, `roundFails`, `findOk`, `fehlerTexte`, Schritt-Knopf `goUpd`, `FFTASK`), Admin „Gemeldete Wertungen“ (`ffAdmHtml`, `ffAdmLoad`, `ffAdmSet`, `ffAdmCopy`) | `js/modi/fehler-finden.js` |
 | Freitext-Prüfung „Fehler finden“ Schwer (`FFT`, Block FFT-START … FFT-END) | `js/modi/fehler-text.js` |
-| „Blitz“ (`blitz`, `BZLV`, `blitzKap`) | `js/modi/blitz.js` |
+| „Blitz“ (`blitz`, `BZLV`, `blitzKap`), Uhr anhalten (`bzWait`, `bzPause`, `bzNow`) | `js/modi/blitz.js` |
 | Tagesaufgabe (`daily`, `seeded`, `dailyKey`, `dailyRound`, Kalender, Teilen) | `js/modi/tagesaufgabe.js` |
 | Quiz (`quizMenu`, `quizStart`, `quizAsk`), Rechenfragen (`qCalc`, `QCALC`), Reihenfolge (`qPick`, `qKey`, `QGAP`), Testzugriff `QZNOW` | `js/modi/quiz.js` |
 | „Wie geht es weiter?“ und Zählen/Prüfen in „Eigenen Chart prüfen“ (`progn`) | `js/modi/prognose.js` |

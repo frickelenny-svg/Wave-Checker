@@ -14,6 +14,13 @@ const bzSave=o=>{try{localStorage.setItem(BZKEY,JSON.stringify(o))}catch(_){}};
 function bzAgain(q,forced,i,key,rnd,n){n=n||BZN;const free=j=>j>i+1&&j<n&&!forced.has(j)&&q[j-1]!==key&&q[j+1]!==key,d=[2,3,4,5,6,7].map(x=>i+x);
  for(let k=d.length-1;k>0;k--){const j=Math.floor(rnd()*(k+1));[d[k],d[j]]=[d[j],d[k]]}
  for(let n=1+(rnd()<.5?1:0);n>0;n--){const s=d.find(free);if(s!==undefined){q[s]=key;forced.add(s)}}}
+// Uhr der Runde (27.12.2026, Lenny): Solange das Blatt „So geht's“ offen ist (js/ui/tutorial.js), steht sie still und der Chart ist verdeckt, damit niemand
+// länger hinschauen kann. bzPause() gibt die Funktion zum Weiterlaufen zurück; bzNow ist die Zeit ohne Pausen (Antwortzeit).
+let BZT=null,BZPZ=0;const bzNow=()=>performance.now()-BZPZ;
+function bzWait(fn,ms){const T=BZT={ms};T.go=()=>{T.t0=performance.now();T.id=setTimeout(()=>{if(BZT===T)BZT=null;fn()},T.ms)};T.go()}
+function bzPause(){const T=BZT,p0=performance.now(),b=$('#bz'),i=$('.bztime i');if(T){clearTimeout(T.id);T.ms=Math.max(0,T.ms-(p0-T.t0))}
+ if(i){const w=getComputedStyle(i).width;i.style.transition='none';i.style.width=w}b.classList.add('bzp');
+ return()=>{BZPZ+=performance.now()-p0;b.classList.remove('bzp');if(!T)return;if(i){void i.offsetWidth;i.style.transition='width '+T.ms/1000+'s linear';i.style.width='0%'}T.go()}}
 let BZ=0; // Nummer der laufenden Runde: alte Zeitgeber erkennen daran, dass sie nicht mehr gelten
 // opt: {id: Art der Runde (Bestleistung), name, keys: Muster, mt: EW-Marathon}
 // EW-Marathon (seit 09.12.2026 abends, Lenny: „1 Runde“ = ein ganzer Durchgang wie im normalen Modus): opt.mt = {X (Runde aus mtGen), end(sels, html)}.
@@ -48,11 +55,11 @@ function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
    '<div class="bzans"'+stepAt(m,'c'+m.i)+'><p class="mut">Schau genau hin …</p></div>'; // Schritt-Fokus: Chart und Antworten zusammen im Bild (17.12.2026)
   if(!MT)$('#bzx').onclick=()=>{BZ++;resDrop();home()};
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const t=$('.bztime i');if(t)t.style.width='0%'})); // Zeitbalken läuft ab
-  setTimeout(()=>{if(!alive())return;
+  bzWait(()=>{if(!alive())return;
    $('.bzc').innerHTML='<div class="bzq">?</div>';$('.bztime').style.visibility='hidden';
    $('.bzans').innerHTML=ans.map(k=>'<button class="p" data-bz="'+k+'">'+(MT?t(PAT[k].title):PAT[k].title)+'</button>').join('');
-   stepFocus($('.bzans'));const t0=performance.now();
-   document.querySelectorAll('[data-bz]').forEach(b=>b.onclick=()=>answer(P,R,b.dataset.bz,(performance.now()-t0)/1000));},m.dur*1000);
+   stepFocus($('.bzans'));const t0=bzNow();
+   document.querySelectorAll('[data-bz]').forEach(b=>b.onclick=()=>answer(P,R,b.dataset.bz,(bzNow()-t0)/1000));},m.dur*1000);
  };
  const answer=(P,R,sel,t)=>{if(!alive())return;
   const ok=sel===P.key||!misfit(PAT[sel],R),fast=ok&&t<2,gain=ok&&!MT?BZPTS+(fast?BZFAST:0):0;m.times.push(t);if(MT)m.sels.push(sel);
@@ -66,7 +73,7 @@ function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
    $('.bzc').innerHTML=draw(R,[],true,P.tri?R.piv:null)+'<div class="bzq bad bzover">✗ Richtig wäre: '+P.title+'</div>';}
   m.minDur=Math.min(m.minDur,m.dur);
   const next=()=>{if(!alive())return;if(++m.i<NB)show();else if(MT)mtEnd();else end()};
-  if(LV.fb)setTimeout(next,LV.fb*1000); // Rückmeldung kurz stehen lassen
+  if(LV.fb)bzWait(next,LV.fb*1000); // Rückmeldung kurz stehen lassen
   else{$('.bzans').insertAdjacentHTML('beforeend','<button class="p" id="bzn">Weiter</button>');$('#bzn').onclick=next;lockTap($('#bzn'));stepFocus($('#bzn'))} // Leicht: bleibt, bis man tippt
  };
  // Bestleistung: zuerst die Zahl der richtigen Antworten, bei gleicher Zahl entscheiden die Punkte (also das Tempo)

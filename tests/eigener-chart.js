@@ -16,7 +16,7 @@
 //  5) „Bild blasser“, Labels mit Hintergrund, Ergebnis als Bild (PNG-Download mit Fazit und „Wave Checker“), keine Fehler in der Konsole.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..'), PORT = 8797, N = +process.argv[2] || 4;
+const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.PORT || 8797, N = +process.argv[2] || 4;
 const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
   const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); }
   s.writeHead(200, { 'Content-Type': require('./typ')(p), 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(s); });

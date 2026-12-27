@@ -29,7 +29,8 @@ Glossar: [glossar-de-en.md](glossar-de-en.md). Prüfliste mit 20 Regelsätzen De
   kaum angefasst werden.
 - **Muster mit Platzhaltern:** Schlüssel mit `{0}`, `{1}` … passen auf beliebigen Text, z. B. `"{0} regelkonform! +{1} Punkte": "{0}
   rule-compliant! +{1} points"`. Die eingesetzten Stücke werden selbst wieder übersetzt (bis Tiefe 2), Zahlen bekommen englisches Format (`1.234,5` → `1,234.5`).
-- `t('Text', a, b)` für Texte, die nicht im DOM landen (Meldungen, `confirm`, Canvas, Export-Bild); `tx(s)` übersetzt einen fertigen String.
+- `t('Text', a, b)` für Texte, die nicht im DOM landen (Meldungen, `confirm`, Canvas, Export-Bild); `tx(s)` übersetzt einen fertigen String. Steht ein Text ganz in „…“, übersetzt `sprTr` zuerst das Innere
+  (sonst zerteilt ihn ein Muster wie „{0} von {1}“, 27.12.2026; Prüfung in `tests/sprache.js`).
 - Datumsformat: `LOC` (`de-DE` bzw. `en-US`) in `toLocaleDateString`.
 - `<html lang>` wird auf `de` bzw. `en` gesetzt.
 

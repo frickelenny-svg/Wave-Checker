@@ -12,9 +12,11 @@
 //     In beiden Fällen sind Punkte, Serie und localStorage wie vorher (die Übungsschritte zählen nicht).
 //  4) Überspringen aus der Vorstufe führt zurück in die Vorstufe; aus dem Spielbildschirm in eine normale Runde; Esc (PC) bzw. Überspringen beendet sauber.
 //  5) Keine Fehler in der Konsole.
+// Seit 27.12.2026 (Lenny) öffnet „So geht's“ zuerst das Blatt mit dem Clip; der Test tippt dort „Selbst ausprobieren“ (los). Das Blatt selbst: tests/tutorial-blatt.js.
+// Mehrere Geräte gleichzeitig: je Aufruf NUR=Gerät und ein eigener PORT.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..'), PORT = 8797, N = +process.argv[2] || 1;
+const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.PORT || 8797, N = +process.argv[2] || 1;
 const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
   const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); }
   s.writeHead(200, { 'Content-Type': require('./typ')(p), 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(s); });
@@ -67,6 +69,10 @@ const TJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'tutorials.json'), 'utf8')
       return { inView: r.left >= 0 && r.top >= (v ? v.offsetTop : 0) - 1 && r.right <= document.documentElement.clientWidth + 1 && r.bottom <= (v ? v.offsetTop + vh : innerHeight) + 1,
         cover: Math.round(ox * oy), fits: sp.height - 12 + r.height + 14 + 24 <= vh - (inDock ? k.offsetHeight : 0),
         hand: h ? h.x > r.left - 2 && h.x < r.right + 2 && h.y > r.top - 2 && h.y < r.bottom + 2 : false, sp: [Math.round(sp.top), Math.round(sp.height)], bub: [Math.round(r.top), Math.round(r.height)], vh }; });
+    // „So geht's“ tippen, im Blatt „Selbst ausprobieren“
+    const los = async k => { await tapSel('.tutbtn'); const c = await page.waitForSelector('.tutb', { timeout: 15000 }).then(() => page.evaluate(() => document.querySelector('.tutb').dataset.clip)).catch(() => null);
+      if (c !== k.replace('-schwer', '')) fail(k + ': falsches oder kein Blatt (' + c + ')'); if (await S()) fail(k + ': Übungsrunde läuft schon hinter dem Blatt');
+      await page.waitForTimeout(200); await tapSel('.tutb [data-tb="ja"]'); };
     const keys = Object.keys(OPEN);
     for (const k of keys) for (let run = 0; run < N; run++) {
       runs++; const pre = !!PRE[k];
@@ -82,7 +88,7 @@ const TJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'tutorials.json'), 'utf8')
       if (pre && (kb.cr - kb.right > 24 || kb.top - kb.ct > 24)) fail(k + ': Knopf in der Vorstufe nicht oben rechts (' + JSON.stringify(kb) + ')');
       const before = await store();
       // 2) Durchspielen ab der Vorstufe
-      await tapSel('.tutbtn'); await page.waitForFunction(() => TUTS(), null, { timeout: 15000 }).catch(() => fail(k + ': Tutorial startet nicht'));
+      await los(k); await page.waitForFunction(() => TUTS(), null, { timeout: 15000 }).catch(() => fail(k + ': Tutorial startet nicht'));
       const all = (await S() || { steps: [] }).steps, req = TJ.modi[k].schritte.map(s => s.id).filter(id => all.includes(id) && !(OPT[k] || []).includes(id));
       let n = 0, last = '', same = 0, lastHint = null, ptsEnd = null, checked = {};
       while (n++ < 120) { await seen(); const s = await S(); if (!s) break;
@@ -127,7 +133,7 @@ const TJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'tutorials.json'), 'utf8')
       const after = await store(); if (after !== before) fail(k + ': Übungsrunde hat Spielstand oder Speicher verändert\n    vorher:  ' + before.slice(0, 600) + '\n    nachher: ' + after.slice(0, 600));
       // 4) Überspringen und neu starten (aus der Vorstufe zurück dorthin)
       if (pre) await open(k, pre);
-      await tapSel('.tutbtn'); await page.waitForFunction(() => TUTS() && TUTS().seen, null, { timeout: 15000 }).catch(() => fail(k + ': Neustart klappt nicht'));
+      await los(k); await page.waitForFunction(() => TUTS() && TUTS().seen, null, { timeout: 15000 }).catch(() => fail(k + ': Neustart klappt nicht'));
       const s1 = await S(); if (s1 && s1.i !== 0 && TJ.modi[k].schritte[0].id === s1.steps[0]) fail(k + ': Neustart beginnt nicht beim ersten Schritt');
       if (s1 && !s1.act) { await tapSel('.tut .gd-next'); await seen(); }
       if (!touch) await page.keyboard.press('Escape'); else await tapSel('.tut .gd-skip');
@@ -142,7 +148,7 @@ const TJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'tutorials.json'), 'utf8')
     { let guard = 0;
       // Fortgesetzte Runde „Wie geht es weiter?“: nach dem Tutorial eine Prognose-Kerze mehr setzen, dann zählt sie wie normal (kein Übungs-Text mehr)
       await page.evaluate(() => { localStorage.setItem('waveChecker.tutLast', JSON.stringify({ progn: { a: null, l: 'leicht' } })); progn(); }); await btnWait('progn', true).catch(() => {});
-      await tapSel('.tutbtn'); guard = 0;
+      await los('progn'); await page.waitForFunction(() => TUTS(), null, { timeout: 15000 }).catch(() => {}); guard = 0;
       while (guard++ < 40) { await seen(); const s = await S(); if (!s) break; if (!s.act) { await tapSel('.tut .gd-next'); await page.waitForTimeout(250); continue; } if (s.done) { await page.waitForTimeout(250); continue; }
         if (s.hand) await tap(s.hand.x, s.hand.y); await page.waitForTimeout(touch ? 700 : 450); }
       const c2 = await page.evaluate(() => ({ cont: window.TUTCONT, n: PGS.m.pts.length, tut: document.body.classList.contains('tut-on') }));

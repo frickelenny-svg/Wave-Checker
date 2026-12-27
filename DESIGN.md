@@ -537,6 +537,9 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
   neben „Abbrechen“. Die Modus-Zeile hält rechts immer Platz frei, damit nichts verrutscht.
 - Seit 05.12.2026 (Lenny) derselbe Knopf schon in jeder Vorstufe (Muster- bzw. Schwierigkeitswahl): oben rechts in der Karte (14 px vom Rand,
   `.tutpre .tutbtn.tpre`), die Überschrift der Karte hält rechts Platz frei.
+- Seit 27.12.2026 (Lenny) öffnet der Knopf zuerst ein Blatt: Titel (Bricolage 800), Clip 640:420 mit Ecken 18 px in voller Breite (höchstens 520 px), ein Satz, Knopf
+  „Selbst ausprobieren“ (gefüllt) und „Überspringen“ (Rand), je mindestens 48 px hoch. Handy: von unten, Knöpfe untereinander; ab 480 px nebeneinander, ab 700 px Blatt mittig mit
+  Ecken 24 px. Clip und Knöpfe passen immer ohne Scrollen, dafür wird der Clip kleiner. „Eigenen Chart prüfen“: gleicher Knopf oben rechts, im Blatt „Eigenen Chart hochladen“ und „Schließen“.
 - Erster Besuch eines Modus: Der Knopf pulsiert zweimal kurz (Ring in `--accent`), danach nie wieder. Kein Pop-up, kein Abdunkeln,
   solange man das Tutorial nicht selbst startet. Bei reduzierter Bewegung: kurz blau hinterlegt statt Puls.
 - Während des Tutorials: Rest des Bildschirms leicht abgedunkelt (Navy 32 %, heller als der Wegführer), Ziel-Element mit blauem Rahmen
@@ -551,6 +554,11 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
 - Hand: Strich-Icon mit weißer Füllung (Oberfläche) und Schatten, gleitet einmal zur Tipp-Stelle, tippt (kleiner Ring in `--accent`)
   und verblasst (2 s). Bei reduzierter Bewegung steht sie kurz still da.
 - Nur die Sprechblase und bei Handlungen das Ziel sind bedienbar. Esc = Überspringen, Enter = Weiter.
+
+## Markenzeichen: das W-Gesicht (seit 27.12.2026, Lenny)
+- Gelber Punkt `#FFD24A` mit zwei Augen und einem W als Mund (W wie Wave), Gesicht in Navy `#0B1B3A`. Führt durch die Clips der Kurz-Tutorials (`js/ui/tutorial-animationen.js`).
+- Stimmungen: normal; lacht bei Erfolg (Augen als Bögen, W breiter); Mund umgedreht bei einem Fehlversuch.
+- Der Mund bleibt immer ein klares W, nie ein runder Smiley-Mund.
 
 ## Cheat Sheet im Regelwerk (seit 27.12.2026, Lenny)
 - Drei Gruppen mit je vier Mustern. Handy: Kacheln in 2 Spalten (Ecken 16 px, Name 14 px fett, Aufbau 12 px `--muted`). iPad/PC: Karten (Ecken 18 px, Name 20 px Bricolage 800,
