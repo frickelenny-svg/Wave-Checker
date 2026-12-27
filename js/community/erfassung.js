@@ -21,7 +21,7 @@ const NS_DEV='waveChecker.statDev',NS_DAY='waveChecker.statDay',NS_Q='waveChecke
 // Suchmaschinen, Vorschau- und Testprogramme, die sich selbst zu erkennen geben (23.12.2026); „Cubot“ ist eine Handymarke
 const NS_BOT=!!navigator.webdriver||/bot\b|crawl|spider|slurp|headless|lighthouse|bingpreview|facebookexternalhit|vercel/i.test(navigator.userAgent.replace(/cubot/gi,''));
 const NS_ON=()=>!!(!TM.on&&APP_CFG.statistik&&CM_CFG.url&&(window.NS_TEST||!NS_BOT&&!/^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname)));
-const NS={ch:null,join:false,on:false,online:null,sync:null,t:0,uid:'',tok:null,offU:null,seen:false}; // Presence-Kanal, verbunden, dieses Gerät (dieser Tab) angemeldet, Anzahl online, Rückruf der Statistik-Seite, Zeitgeber, Anmeldung, gemeldete Gast-Anmeldung
+const NS={ch:null,join:false,on:false,online:null,sync:null,t:0,uid:'',tok:null,offU:null,seen:false,lauf:null,neu:false}; // Presence-Kanal, verbunden, dieses Gerät (dieser Tab) angemeldet, Anzahl online, Rückruf der Statistik-Seite, Zeitgeber, Anmeldung, gemeldete Gast-Anmeldung, laufendes Senden, Seite lädt gleich neu
 // war die Seite schon einmal sichtbar? Vorher zählt sie nicht als Gast (23.12.2026)
 const nsSeen=()=>NS.seen||(NS.seen=document.visibilityState==='visible');
 // Gerätevermerk „nicht zählen“: nsOff() = an; nsOffSet('1'|'0') von Hand, nsOffAuto() nur, solange nichts gesetzt ist (eine Wahl von Hand bleibt)
@@ -39,18 +39,24 @@ const nsQ=()=>{try{const q=JSON.parse(localStorage.getItem(NS_Q)||'{}');return q
 function nsHit(k){if(!NS_ON()||document.body.classList.contains('tut-on'))return;if(k.startsWith('r:'))nsVonHit('vonr');const q=nsQ();q[k]=Math.min((q[k]||0)+1,200);
  try{localStorage.setItem(NS_Q,JSON.stringify(q))}catch(_){}clearTimeout(NS.t);NS.t=setTimeout(nsSend,2e4)}
 // schicken: „aktiv“ (falls heute bzw. mit dieser Anmeldung noch nicht) und gesammelte Zähler; bei Fehler bleiben die Zähler für den nächsten Versuch
-async function nsSend(keep){if(!NS_ON()||!nsSeen())return false;clearTimeout(NS.t);
+// keep: true = beim Verlassen (keepalive, Antwort egal), 'neu' = vor dem Neuladen (keepalive, Antwort wird gelesen)
+function nsSend(keep){const p=nsSend1(keep);NS.lauf=Promise.allSettled([NS.lauf,p]);return p}
+// Vor dem Neuladen nach einem Sprachwechsel (27.12.2026, Lenny; sprSet in js/sprache.js): laufendes Senden abwarten und den Rest schicken, höchstens 2 s.
+// Sonst bricht das Neuladen eine Anfrage ab, die der Server schon gezählt hat, und die neue Seite schickt dieselben Zähler noch einmal.
+async function nsVorNeu(){if(!NS_ON())return;try{await Promise.race([(async()=>{await NS.lauf;await nsSend('neu')})(),new Promise(r=>setTimeout(r,2000))])}catch(_){}NS.neu=true}
+async function nsSend1(keep){if(!NS_ON()||!nsSeen())return false;clearTimeout(NS.t);
  const q=nsQ(),von=nsVonW(),hits={...q};von.forEach(x=>hits[x]=1);const has=Object.keys(hits).length,day=nsToday();let mk=null;try{mk=JSON.parse(localStorage.getItem(NS_DAY)||'null')}catch(_){}
  const need=!mk||mk.d!==day||mk.a!==NS.uid;if(!has&&!need)return true;
  try{localStorage.removeItem(NS_Q)}catch(_){}nsVonW([]);
  const args={p_dev:nsDev(),p_typ:nsTyp(),p_hits:has?hits:null};if(nsOff())args.p_off=true; // Server zählt dann nichts (außer ein anderes, normales Konto ist angemeldet)
  try{let a=null;if(window.CM_FAKE_SB){const r=await window.CM_FAKE_SB.rpc('stat_ping',args);if(r.error)throw new Error(r.error.message);a=r.data}
   else if(keep||!CMSB){const H={apikey:CM_CFG.key,'Content-Type':'application/json'},tk=cmTok()||NS.tok;if(tk)H.Authorization='Bearer '+tk;
-   const r=await fetch(CM_CFG.url+'/rest/v1/rpc/stat_ping',{method:'POST',headers:H,body:JSON.stringify(args),keepalive:!!keep});if(!r.ok)throw new Error('http '+r.status);if(!keep)try{a=await r.json()}catch(_){}}
+   const r=await fetch(CM_CFG.url+'/rest/v1/rpc/stat_ping',{method:'POST',headers:H,body:JSON.stringify(args),keepalive:!!keep});if(!r.ok)throw new Error('http '+r.status);if(keep!==true)try{a=await r.json()}catch(_){}}
   else{const r=await CMSB.rpc('stat_ping',args);if(r.error)throw new Error(r.error.message);a=r.data}
   if(a&&(a.adm||a.dev))nsOffAuto(); // Admin-Konto bzw. dem Server bekanntes Admin-Gerät: ab jetzt nicht zählen (eine Wahl von Hand bleibt)
   try{localStorage.setItem(NS_DAY,JSON.stringify({d:day,a:NS.uid}))}catch(_){}return true}
- catch(e){const b=nsQ();Object.keys(q).forEach(k=>b[k]=Math.min((b[k]||0)+q[k],200));try{localStorage.setItem(NS_Q,JSON.stringify(b))}catch(_){}if(von.length)nsVonW([...new Set([...nsVonW(),...von])]);return false}}
+ catch(e){if(NS.neu)return false; // beim Neuladen abgebrochen: könnte schon gezählt sein, nicht noch einmal schicken
+  const b=nsQ();Object.keys(q).forEach(k=>b[k]=Math.min((b[k]||0)+q[k],200));try{localStorage.setItem(NS_Q,JSON.stringify(b))}catch(_){}if(von.length)nsVonW([...new Set([...nsVonW(),...von])]);return false}}
 // Anmeldung prüfen (supabase-js frischt eine abgelaufene Sitzung dabei auf) und „aktiv“ schicken; auch nach Anmelden/Abmelden (cmMeSave)
 async function nsPing(){if(!NS_ON())return;try{const s=await cmSession();NS.uid=s&&s.user&&!s.user.is_anonymous?s.user.id:'';NS.tok=s&&s.access_token||null}catch(_){}return nsSend()}
 // Gast-Anmeldung auf einem Gerät mit „nicht zählen“ dem Server melden (vor dem Start eines Marathons bzw. Gast-Schreiben), damit deren Zähler entfallen

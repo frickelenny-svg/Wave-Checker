@@ -351,6 +351,9 @@ die Füllung des Labels).
 - Am Handy (unter 700 px) wird Hauptmenü neben Zurück zum Haus-Symbol (`aria-label` „Hauptmenü“), damit die Kopfzeile eine Zeile bleibt.
   Seit 19.12.2026 (Lenny: Haus war zusammengequetscht) sind Haus, Feedback und Hell/Dunkel gleich große runde Knöpfe 44 × 44 px; links schrumpft nichts.
   Reicht der Platz nicht, schrumpft nur das Rang-Symbol: @Name mit „…“, unter rund 32 px ganz weg (Medaille + „Lv 51“ bleiben). Unter 380 px etwas weniger Abstand.
+- Sprachumschalter „DE | EN“ (`.sprhd`, seit 27.12.2026, Lenny), nur Einstufungsfrage und Startseite, erstes Element rechts: Pille mit zwei Hälften, Rand `--line`, aktive Sprache
+  `--accent` mit weißer Schrift (800), andere `--surface`; keine Flaggen. Je Hälfte 44 px breit, Tippfläche 44 px hoch (sichtbar 40 px, am Handy 44). `role="group"` „Sprache“,
+  Knöpfe „Deutsch“/„English“ mit `aria-pressed`. Unter 500 px Breite zeigt das Logo dort nur das Wellen-Symbol.
 - Knöpfe in der Leiste unten heißen für „letzten Punkt entfernen“ immer „Rückgängig“, nie „Zurück“ (Verwechslung mit der Navigation).
 - Seit 03.12.2026 höchstens zwei Zurück-Knöpfe: „← Hauptmenü“ und ein kontextbezogenes „← <Ziel>“. Hat die Seite selbst eine Zurück-Pille (Klasse `.bk`,
   z. B. „← Chats“), entfällt `#back` in der Kopfzeile.

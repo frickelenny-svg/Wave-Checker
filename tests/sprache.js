@@ -102,7 +102,7 @@ const SCR = [['Startseite', 'home()'], ['Spielmodi', 'modes()'], ['Auswahl Durch
     const H = await dev(HANDY, '/'), hp = H.page;
     ok(await hp.evaluate(() => LANG === 'de' && document.documentElement.lang === 'de' && !SPR_ON), 'Ohne Wahl nicht Deutsch');
     const mail = 'lang' + Date.now() + '@x.de', uid = await hp.evaluate(m => CM_FAKE_SB.__login(m), mail); await hp.evaluate(() => community()); await hp.waitForSelector('.cmw'); await hp.waitForTimeout(2500);
-    await hp.evaluate(() => rkOpen()); await H.tap('[data-lang="en"]'); await hp.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 15000 }).catch(() => {});
+    await hp.evaluate(() => rkOpen()); await H.tap('.sprsw [data-lang="en"]'); await hp.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 15000 }).catch(() => {});
     await hp.waitForSelector('#rkb');
     ok(await hp.evaluate(() => LANG === 'en' && /What's on today|DAILY|Daily/i.test(document.body.innerText)), 'Handy: nach dem Tipp auf English nicht Englisch');
     await hp.reload(); await hp.waitForSelector('#rkb'); ok(await hp.evaluate(() => LANG === 'en'), 'Handy: Wahl übersteht Neuladen nicht');
@@ -112,7 +112,7 @@ const SCR = [['Startseite', 'home()'], ['Spielmodi', 'modes()'], ['Auswahl Durch
     await pp.evaluate(m => CM_FAKE_SB.__login(m), mail); await pp.evaluate(() => community());
     await pp.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 20000 }).catch(() => {});
     ok(await pp.evaluate(() => typeof LANG !== 'undefined' && LANG === 'en'), 'PC: Englisch vom Konto kommt nicht an');
-    await pp.waitForSelector('#rkb'); await pp.evaluate(() => rkOpen()); await P.tap('[data-lang="de"]');
+    await pp.waitForSelector('#rkb'); await pp.evaluate(() => rkOpen()); await P.tap('.sprsw [data-lang="de"]');
     await pp.waitForFunction(() => document.documentElement.lang === 'de', null, { timeout: 15000 }).catch(() => {}); await pp.waitForSelector('#rkb');
     ok(await pp.evaluate(() => LANG === 'de' && document.title === 'Wave Checker – Elliott-Wellen trainieren'), 'PC: zurück auf Deutsch geht nicht');
     d = await srv(); ok(d.lang && d.lang.de > d.lang.en, 'Wahl Deutsch nicht im Konto');

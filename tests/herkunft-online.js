@@ -158,6 +158,8 @@ const HANDY = ['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true,
       { const c = await browser.newContext({ ...opt, javaScriptEnabled: false }), p = await c.newPage(); await p.goto(URL0 + '/x'); ok(await wait(() => p.url() === URL0 + '/?von=x-profil'), name + ': ohne JavaScript ' + p.url()); await c.close(); } });
 
     // ---------------- Seite „Statistik“
+    // Handy und PC laufen gleichzeitig im selben Browser und teilen sich die Zwischenablage: Kopieren und Auslesen nacheinander (27.12.2026)
+    let ablage = Promise.resolve(); const kopiert = (d, p, sel) => ablage = ablage.catch(() => {}).then(async () => { await tap(d, p, sel); return p.evaluate(() => navigator.clipboard.readText()); });
     if (will('seite')) for (const [name, opt] of [HANDY, PC]) job('seite ' + name, async () => { const D = await makeDb(), q1 = q1of(D);
       for (const lang of ['de', 'en']) { const d = await dev(D, opt, name + ' ' + lang, { init: "localStorage.setItem('waveChecker.guide','1')" }); await d.ctx.grantPermissions(['clipboard-read', 'clipboard-write']); const p = await d.open('/?lang=' + lang), T = s => lang === 'en' ? EN[s] : s;
         const len = await p.evaluate(() => CM_FAKE_SB.__login('lenny@x.de')); await D.rpc(len, 'community_me'); await q1('update public.profiles set is_admin = true where id = $1', [len]);
@@ -169,8 +171,8 @@ const HANDY = ['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true,
         ok(s.h === T('Herkunft') && s.n === 3 && s.on === T('nutzen die Seite gerade') && s.tx.includes(T('Gezählt werden nur Besuche über diese Links, nicht alle Besuche.')), name + ' ' + lang + ': Texte ' + JSON.stringify(s));
         ok(JSON.stringify(s.r) === JSON.stringify(['8|2|25 %', '20|2|10 %', '20|2|10 %']) && s.leer === '–', name + ' ' + lang + ': Zahlen ' + JSON.stringify(s.r)); ok(s.w <= 0 && !s.tw && s.bh >= 40, name + ' ' + lang + ': Breite/Knopf ' + JSON.stringify([s.w, s.tw, s.bh]));
         if (lang === 'en') ok(!/[äöüß]|Beitrag|Antwort|Besuch/.test(s.tx), name + ': Deutsch im englischen Abschnitt: ' + s.tx);
-        await tap(d, p, '#nsvon [data-von="x-post"] .pill'); const c = await p.evaluate(() => navigator.clipboard.readText()); ok(c === URL0 + (lang === 'en' ? '/en/' : '/') + '?von=x-post', name + ' ' + lang + ': kopiert ' + c);
-        await tap(d, p, '#nsvon [data-von="x-profil"] .pill'); const kx = await p.evaluate(() => navigator.clipboard.readText()), sx = await p.evaluate(() => [...document.querySelectorAll('#nsvon .nsvn .nsnote')].map(x => x.textContent.replace(location.host, '')));
+        const c = await kopiert(d, p, '#nsvon [data-von="x-post"] .pill'); ok(c === URL0 + (lang === 'en' ? '/en/' : '/') + '?von=x-post', name + ' ' + lang + ': kopiert ' + c);
+        const kx = await kopiert(d, p, '#nsvon [data-von="x-profil"] .pill'), sx = await p.evaluate(() => [...document.querySelectorAll('#nsvon .nsvn .nsnote')].map(x => x.textContent.replace(location.host, '')));
         const v = lang === 'en' ? '/en/' : '/'; ok(kx === URL0 + '/x' && JSON.stringify(sx) === JSON.stringify(['/x', v + '?von=x-post', v + '?von=x-antwort']), name + ' ' + lang + ': kurze Adresse ' + kx + ' ' + JSON.stringify(sx));
         ok((await p.evaluate(() => document.querySelector('#toast').textContent)).includes(T('Link kopiert.')), name + ' ' + lang + ': Meldung');
         if (process.env.SHOTS) { await p.waitForTimeout(300); await p.locator('#nsvon').screenshot({ path: path.join(process.env.SHOTS, 'herkunft-' + name + '-' + lang + '.png') }); }

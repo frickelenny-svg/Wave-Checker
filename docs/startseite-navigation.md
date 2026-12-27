@@ -46,6 +46,9 @@
 - Test: `node tests/zurueck.js` (Playwright, Handy/iPad/PC, rund 50 s): Ziel je Bildschirm mit echtem Tipp, nur ein Knopf bei gleichem Ziel, Größe,
   Kopfzeile einzeilig, Rückgängig, Rechtliches aus einer Runde, Community-Ziele. Nach Änderungen an Kopfzeile oder Navigation laufen lassen.
 - Seiten mit eigener Zurück-Pille (Klasse `.bk`) blenden `#back` aus (`backSync`); höchstens „← Hauptmenü“ + ein „← <Ziel>“ (seit 03.12.2026).
+- Sprachumschalter „DE | EN“ (`#sprhd`, `sprHdSync` in `js/ui/kopfzeile.js`, 27.12.2026, Lenny): nur auf der Einstufungsfrage und der Startseite (voll und reduziert). Umschalten lädt neu,
+  deshalb nicht in Runden, Marathon, beim Zählen im eigenen Chart, auf der Karte nach der ersten Runde und auf allen anderen Seiten. Unter 500 px Breite weicht dort der Name
+  „Wave Checker“ (Symbol bleibt), damit die Kopfzeile einzeilig bleibt. Test: `node tests/sprachwahl.js`.
 
 ## Rang-Symbol = Konto (seit 02.12.2026, Lenny)
 - **Rang-Symbol = Konto:** angemeldet Medaille + @Name + „Lv 54“, Gäste Medaille + „Lv 54“ (`rkBtn`). Das Konto kommt aus `waveChecker.commMe`
@@ -54,6 +57,7 @@
   angemeldet vom Logo nur das Symbol (Kopfzeile einzeilig). Rang-Blatt darunter „Konto“ (`rkAcctHtml`): @Name ändern (`cmGo('handle')`, 30-Tage-Regel,
   Knopf bis dahin gesperrt), E-Mail, Abmelden (`cmLogout`), Konto löschen (`cmAcctDelete`, Rückfrage, `account_delete` in schema.sql); Gäste „Anmelden“
   (`cmGo('login')` = Community mit Anmelde-Blatt). Der Namens-Knopf `.cmme` in der Community ist weg, „Als Gast · Anmelden“ gibt es nicht mehr.
+- Die Sprachwahl „Deutsch / English“ im Rang-Blatt bleibt (auf jeder Seite erreichbar), auch seit es „DE | EN“ in der Kopfzeile gibt (27.12.2026).
 - Test: `node tests/konto.js` (Playwright, Handy/iPad/PC, rund 50 s, Supabase-Attrappe wie `tests/community.js`).
 
 ## Erster Besuch: Einstufung, erste Runde, reduzierte Startseite (seit 20.12.2026, Lenny; Vorlage „Erster Besuch · Einstufung (klickbar)“ auf dem Design-Canvas, project/Einstieg.dc.html)
@@ -64,6 +68,8 @@ Ohne das: alles im Browser geht, die Statistik zeigt „noch nicht eingerichtet�
   außer `lang` und seit 24.12.2026 `von` (Herkunft, [community.md](community.md)), jeder #Anker): statt der Startseite die Frage „Wie gut kennst du Elliott-Wellen?“. Ein Tipp startet sofort die erste Runde: A Chart durchzählen · Impuls,
   B Muster erkennen · Einsteiger (`recogNormal(liste)`, nur 5 Muster), C Blitz-Erkennen · Mittel als kurze Runde (5 Charts, `blitz({…, n})`), D EW-Marathon (gleich Etappe 1;
   geht das nicht: Muster erkennen · Schwer). „Erst mal umschauen“ = reduzierte Startseite. Kein Knopf zum Ändern; `einLvl` hebt die Empfehlung mit dem Lernstand an.
+- Sprache umschalten (seit 27.12.2026, „DE | EN“ in der Kopfzeile): dieselbe Frage in der neuen Sprache; Gast, Besuch, Herkunft und „Frage angezeigt“ zählen dabei nicht noch
+  einmal (`o.q`, sessionStorage, `nsVorNeu`; siehe [sprache.md](sprache.md)).
 - Erste Runde geschafft (`einDone`): abgefangen „Nächster Chart“ (`#nxt`, Klick in der Capture-Phase), Ende der Blitz-Runde (`blitz.js`), im Marathon die Bereit-Seite nach Etappe 1 (`ewmReady` → `einMtReady`).
 - Reduzierte Startseite bis zum 3. Besuch bzw. bis zur Anmeldung (`EIN_CFG`), Besuch = Tab-Sitzung. Community-Karte und -Insel erst ab dem 2. Besuch.
   „Fehler finden“ hat keine Stufe Mittel: für C steht in „Oder probier“ „Fehler finden · Leicht“ mit Flats, Dreiecken und Diagonalen.

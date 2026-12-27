@@ -48,9 +48,13 @@ Glossar: [glossar-de-en.md](glossar-de-en.md). Prüfliste mit 20 Regelsätzen De
 
 ## Sprachwahl
 
-- localStorage `waveChecker.lang` = `{de: Zeitpunkt, en: Zeitpunkt}`, die jüngere Wahl gilt. Ohne Wahl: Browsersprache (`en…` → Englisch,
-  sonst Deutsch); automatisierte Browser (`navigator.webdriver`, alle Tests) starten Deutsch. `?lang=en` bzw. `?lang=de` setzt die Wahl.
+- localStorage `waveChecker.lang` = `{de: Zeitpunkt, en: Zeitpunkt}`, die jüngere Wahl gilt. Ohne Wahl (seit 27.12.2026, Lenny): `navigator.languages` der Reihe nach,
+  die erste Sprache, die Deutsch oder Englisch ist (auch de-AT, de-CH, en-GB), sonst Englisch; gilt auch für bisherige Nutzer ohne eigene Wahl. Automatisierte Browser (`navigator.webdriver`, alle Tests) starten Deutsch. `?lang=en` bzw. `?lang=de` setzt die Wahl.
 - Umschalter „Deutsch / English“ im Rang-Blatt (`sprPickHtml`, `sprPickBind`), Wechsel lädt die Seite neu.
+- Umschalter „DE | EN“ in der Kopfzeile (`#sprhd`, `sprHdHtml`, seit 27.12.2026, Lenny): nur auf der Einstufungsfrage und der Startseite (voll und reduziert), siehe
+  [startseite-navigation.md](startseite-navigation.md). Gleiche Umschaltung (`sprSet`).
+- Vor dem Neuladen wartet `sprSet` auf `nsVorNeu` (`js/community/erfassung.js`, höchstens 2 s): laufendes Senden der Statistik abwarten, Rest schicken. Sonst bricht das Neuladen
+  eine Anfrage ab, die der Server schon gezählt hat, und die neue Seite schickt dieselben Zähler (Herkunft, „Frage angezeigt“) noch einmal.
 - Konten: `lang` steht in `FSKEYS` (`js/community/fortschritt.js`) und wird mit dem Fortschritt abgeglichen (`progress_save`). Bringt das Konto
   eine andere Wahl mit, lädt die Seite einmal neu. **Dafür muss schema.sql erneut laufen** (`lang` in der Liste erlaubter Schlüssel von
   `progress_save`); ohne das bleibt die Wahl nur auf dem Gerät.
@@ -109,6 +113,9 @@ neben den deutschen in denselben Gruppen (rund 1.400). Neue Formulierungen dort 
 - `node tests/sprache.js` (Playwright, Handy 390/iPad/PC, rund 3,5 min): 32 Bereiche in Englisch ohne deutschen Text, nichts breiter als
   390 px, Hinweise Lerninhalte/Rechtliches, Community-Regeln übersetzt, „Fehler finden“ Schwer mit englischen Antworten (IMP-3,
   „no new low/high“ bei FR-3, W4-3), Umschalter mit echtem Tipp, Neuladen, Konto, zweites Gerät.
+- `node tests/sprachwahl.js` (Playwright, Handy 360/390, iPad, PC, rund 6 min, seit 27.12.2026): neue Geräte je Browsersprache, Vorrang von gespeicherter Wahl und `?lang=`,
+  Umschalten bei der Einstufungsfrage in beide Richtungen (/, /x, /?von=…, auch während gesendet wird) mit Zählern, Kopfzeile, Tastatur, Seiten ohne Umschalter
+  (`TEIL=sprache|wechsel|knopf`). Nach Änderungen an Sprachwahl, Kopfzeile oder Statistik-Versand.
 - `node tests/sprache-saetze.js` (Playwright, Handy 390/PC gleichzeitig, rund 20 s, seit 23.12.2026): „Eigenen Chart prüfen“ und „Wie geht es weiter?“ Schwer auf
   Englisch: gemeldeter Fall (1-2-3-4-5, nur 3 und 4) mit echten Tipps, alle Zählweisen, sechs Größen, Teil-Zählungen, Auswahl, Löschen, 260 Prüfergebnisse
   samt Kurzfassung und Bild-Texten, Tipps 1–3, alle Regeltexte in beiden Richtungen; schlägt bei jedem deutschen Wort an (Wörter aus `lang/de.json`, die in

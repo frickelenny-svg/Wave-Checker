@@ -34,5 +34,9 @@ function backTarget(){
  return null}
 // Seit 05.12.2026 (Lenny): Ziel Spielmodi-Ordner heißt „← Spielmodi“ (ersetzt die Pille unten in den Vorstufen), sonst „← Zurück“.
 function backSync(){const b=$('#back');if(!b)return;const f=backTarget(),on=!$('#menu').hidden&&$('#tolearn').hidden&&!$('#view .bk')&&!!f;if(b.hidden===on)b.hidden=!on;
- const t=f===modes?'← Spielmodi':'← Zurück';if(b.textContent!==t)b.textContent=t}
+ const t=f===modes?'← Spielmodi':'← Zurück';if(b.textContent!==t)b.textContent=t;sprHdSync()}
+// Sprachumschalter „DE | EN“ (27.12.2026, Lenny): nur auf der Einstufungsfrage und der Startseite (voll und reduziert). Umschalten lädt neu (sprSet, js/sprache.js),
+// deshalb nirgends, wo etwas offen ist: Runden, Marathon, Zählen im eigenen Chart, Karte nach der ersten Runde. Sonst Sprachwahl im Rang-Blatt.
+function sprHdSync(){const s=$('#sprhd');if(!s)return;const on=$('#menu').hidden&&!(typeof EWM!=='undefined'&&EWM.on)&&!!$('#view .einq,#view .einh0,#view .hstart,#view .home');if(s.hidden===on)s.hidden=!on}
+{const s=$('#sprhd');if(s){s.setAttribute('aria-label',LANG==='en'?'Language':'Sprache');s.innerHTML=sprHdHtml();sprPickBind(s.parentNode)}}
 $('#back').onclick=()=>{const f=backTarget();if(f){window.scrollTo(0,0);f()}};

@@ -1259,3 +1259,13 @@ html.tm .lb .lbx{top:calc(env(safe-area-inset-top) + var(--tmh) + 12px)}
 @media(max-width:699px){html.tm .cmcw,html.tm .cmdm{top:calc(var(--cvt,0px) + var(--tmh));height:calc(var(--cvh,100vh) - var(--tmh));height:calc(var(--cvh,100dvh) - var(--tmh))}}
 button.tmopt{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:60px;padding:10px 16px;border:2px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);text-align:left}
 .tmopt span{color:var(--muted);font-size:14px;font-weight:400}
+/* Sprachumschalter „DE | EN“ in der Kopfzeile (27.12.2026, Lenny): zwei Hälften, aktive Sprache blau gefüllt; Tippfläche 44 px hoch (am PC und iPad über ::after).
+   Nur auf Einstufungsfrage und Startseite (sprHdSync, js/ui/kopfzeile.js). Am Handy weicht dafür der Name „Wave Checker“ wie bei Angemeldeten, das Symbol bleibt */
+.sprhd{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:999px;background:var(--surface)}.sprhd[hidden]{display:none}
+.sprhd button{position:relative;box-sizing:border-box;min-width:44px;height:38px;min-height:0;margin:0;padding:0 8px;border:0;border-radius:0 999px 999px 0;background:transparent;color:var(--text);font:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
+.sprhd button:first-child{border-radius:999px 0 0 999px}.sprhd button+button{border-left:1px solid var(--line)}.sprhd button::after{content:"";position:absolute;inset:-4px 0}
+.sprhd button[aria-pressed="true"]{background:var(--accent);color:#fff;font-weight:800;cursor:default}.sprhd button[aria-pressed="false"]:hover{background:var(--surface-hover);color:var(--text)}
+.sprhd button:focus-visible{z-index:1}
+@media(max-width:699px){.sprhd button{height:42px;padding:0 6px}.sprhd button::after{inset:-1px 0}}
+@media(max-width:499px){header:has(#sprhd:not([hidden])) .logo{font-size:0;gap:0}}
+@media(max-width:345px){.sprhd button{min-width:36px;padding:0 4px}}

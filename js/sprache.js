@@ -8,7 +8,8 @@
      und ein MutationObserver als Netz): je Textknoten der ganze Text bzw. ein Muster aus lang/en.json („Noch {0} Wellen“). Werte in der Logik
      (Musternamen, Regel-IDs, gespeicherte Daten) bleiben deutsch, übersetzt wird nur die Anzeige. Elemente mit translate="no" bleiben
      unverändert (Beiträge, Namen, Lerninhalte, Impressum/Datenschutz).
-   · Wahl: localStorage waveChecker.lang = {de: Zeitpunkt, en: Zeitpunkt}, die jüngere gilt; ohne Wahl die Browsersprache (en → English).
+   · Wahl: localStorage waveChecker.lang = {de: Zeitpunkt, en: Zeitpunkt}, die jüngere gilt; ohne Wahl die erste Browsersprache, die Deutsch oder
+     Englisch ist (auch de-AT, en-GB), sonst English (seit 27.12.2026, Lenny; vorher sonst Deutsch).
      Angemeldet über den Fortschritt im Konto abgeglichen (FSKEYS 'lang', js/community/fortschritt.js), so gilt sie auf allen Geräten.
      ?lang=en bzw. ?lang=de setzt die Wahl. Automatisierte Browser (navigator.webdriver, die Tests) starten ohne Wahl auf Deutsch.
    Nicht übersetzte deutsche Texte sammelt SPR_MISS (Testzugriff, tests/sprache.js). */
@@ -19,7 +20,8 @@ const LANG=(()=>{let q=null;try{q=new URLSearchParams(location.search).get('lang
  if(q==='en'||q==='de'){const o=sprLoad();o[q]=Date.now();try{localStorage.setItem(SPR_KEY,JSON.stringify(o))}catch(_){}}
  const w=sprWahl(sprLoad());if(w)return w;
  if(navigator.webdriver)return 'de';
- const l=String((navigator.languages&&navigator.languages[0])||navigator.language||'');return /^en\b/i.test(l)?'en':'de'})();
+ const N=navigator.languages&&navigator.languages.length?[...navigator.languages]:[navigator.language||''];
+ for(const l of N){const m=/^(de|en)(?![a-z])/i.exec(l);if(m)return m[1].toLowerCase()}return 'en'})(); // 27.12.2026 (Lenny): weder Deutsch noch Englisch → Englisch
 const LOC=LANG==='en'?'en-US':'de-DE'; // für toLocaleDateString usw.
 document.documentElement.lang=LANG;
 // Titel, Beschreibung, Vorschau-Texte und Manifest auf Englisch (09.12.2026). Vorschau-Dienste lesen kein JavaScript: für sie gibt es en/index.html
@@ -122,11 +124,14 @@ const sprNoteLegal=()=>LANG==='en'?'<p class="sprnote" lang="en">Legal notice in
 const SPRDE=' translate="no" lang="de"';
 // Lerninhalte (Lernversion, Quiz, Tutorials, seit 08.12.2026): kommen schon in der gewählten Sprache aus eigener Datei, werden nie nachgeschlagen
 const SPRLRN=LANG==='en'?' translate="no" lang="en"':SPRDE;
-// ---- Umschalter „Deutsch / English“ (Rang-Blatt, js/ui/raenge.js). Wahl speichern, angemeldet sofort ins Konto, dann neu laden
+// ---- Umschalter „Deutsch / English“ (Rang-Blatt, js/ui/raenge.js) und „DE | EN“ (Kopfzeile, js/ui/kopfzeile.js, 27.12.2026). Wahl speichern,
+// angemeldet sofort ins Konto, offene Zähler der Statistik abschicken (nsVorNeu, sonst zählt das Neuladen doppelt), dann neu laden
 const sprPickHtml=()=>'<div class="sprpick" translate="no"><p class="rkh">'+(LANG==='en'?'Language':'Sprache')+'</p><div class="sprsw" role="group" aria-label="'+(LANG==='en'?'Language':'Sprache')+'">'+
  [['de','Deutsch'],['en','English']].map(([l,n])=>'<button type="button" data-lang="'+l+'" lang="'+l+'" aria-pressed="'+(LANG===l)+'">'+n+'</button>').join('')+'</div></div>';
+const sprHdHtml=()=>[['de','Deutsch'],['en','English']].map(([l,n])=>'<button type="button" data-lang="'+l+'" lang="'+l+'" aria-label="'+n+'" title="'+n+'" aria-pressed="'+(LANG===l)+'">'+l.toUpperCase()+'</button>').join('');
 async function sprSet(l){if(l!=='de'&&l!=='en')return;const o=sprLoad();o[l]=Date.now();try{localStorage.setItem(SPR_KEY,JSON.stringify(o))}catch(_){}
  if(typeof fsRun==='function'){try{await Promise.race([fsRun('save'),new Promise(r=>setTimeout(r,3000))])}catch(_){}}
- if(l!==LANG){const u=new URL(location.href);if(u.searchParams.has('lang')){u.searchParams.delete('lang');location.replace(u.pathname+u.search+u.hash)}else location.reload()}}
-function sprPickBind(o){o.querySelectorAll('.sprsw [data-lang]').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;
- o.querySelectorAll('.sprsw [data-lang]').forEach(x=>x.disabled=true);sprSet(b.dataset.lang)})}
+ if(l!==LANG){if(typeof nsVorNeu==='function')await nsVorNeu();const u=new URL(location.href);if(u.searchParams.has('lang')){u.searchParams.delete('lang');location.replace(u.pathname+u.search+u.hash)}else location.reload()}}
+const SPRBT='.sprsw [data-lang],.sprhd [data-lang]';
+function sprPickBind(o){o.querySelectorAll(SPRBT).forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;
+ o.querySelectorAll(SPRBT).forEach(x=>x.disabled=true);sprSet(b.dataset.lang)})}

@@ -20,7 +20,7 @@ sind in allen anderen sichtbar, Knöpfe rufen Funktionen per `onclick="home()"` 
 | Gerüst (Kopfzeile, `#view`), Design sofort setzen, Liste der Skripte | `index.html` |
 | Admin-Testmodus (seit 21.12.2026), allererstes Skript: Ersatzspeicher (`tmStore`), Umleitung aller Serveraufrufe (`tmFetch`, `TMFN`), Balken, Start/Ende (`TM`, `tmBtn`, `tmSheetHtml`, `tmStart`, `tmEnd`) | `js/testmodus.js` |
 | Schalter der App (`APP_CFG`, z. B. `feedback` für Tally), Werte „Mein Lernstand“ (`LS_CFG`); zweites Skript, nach `js/testmodus.js` | `js/konfig.js` |
-| Sprache (seit 08.12.2026): `LANG`, `LOC`, `t()`, `tx()`, Übersetzung beim Einfügen ins Dokument, Nutzertexte `SPR_USER`, nicht übersetzen `SPRDE`, Lerninhalte `SPRLRN`, Hinweis `sprNoteLegal`, Umschalter `sprPickHtml`; Texte in `lang/en.json` (Schlüssel = deutscher Text), drittes Skript | `js/sprache.js`, `lang/` |
+| Sprache (seit 08.12.2026): `LANG`, `LOC`, `t()`, `tx()`, Übersetzung beim Einfügen ins Dokument, Nutzertexte `SPR_USER`, nicht übersetzen `SPRDE`, Lerninhalte `SPRLRN`, Hinweis `sprNoteLegal`, Umschalter `sprPickHtml` (Rang-Blatt) und `sprHdHtml` (Kopfzeile, `sprHdSync`); Texte in `lang/en.json` (Schlüssel = deutscher Text), drittes Skript | `js/sprache.js`, `lang/` |
 | Schriften (woff2, Latin, OFL-Lizenz), `@font-face` oben in `css/app.css` | `fonts/` |
 | Impressum, Datenschutz, Community-Regeln (`RECHT`, `recht`, `rechtBack`, `rechtFuss`, `rechtA`) | `js/ui/rechtliches.js` |
 | Feedback (Tally), Zufall mit Startwert, `?chart=` (`fbOpen`, `fbData`, `fbRound`, `fbReg`, `fbLoad`, `FBRND`) | `js/ui/feedback.js` |
