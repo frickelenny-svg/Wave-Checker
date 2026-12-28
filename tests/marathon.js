@@ -52,7 +52,8 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
   const mk = async (opt, who, lang) => { const ctx = await browser.newContext(opt), page = await ctx.newPage();
     page.on('pageerror', e => errs.push(who + ': ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/fake\.storage|favicon/.test(m.text())) errs.push(who + ': ' + m.text()); });
     await attach(page, D, IMG, null, fn);
-    await page.addInitScript(() => { localStorage.setItem('waveChecker.guide', '1'); sessionStorage.setItem('waveChecker.intro', '1'); window.NS_TEST = false; });
+    await page.addInitScript(() => { localStorage.setItem('waveChecker.guide', '1'); sessionStorage.setItem('waveChecker.intro', '1'); window.NS_TEST = false;
+      window.__why = 0; addEventListener('DOMContentLoaded', () => new MutationObserver(() => { if (typeof EWM !== 'undefined' && EWM.on) window.__why += document.querySelectorAll('button.why').length; }).observe(document.body, { childList: true, subtree: true })); }); // Regel-Links im Marathon (28.12.2026)
     await page.goto('http://localhost:' + PORT + '/' + (lang === 'en' ? '?lang=en' : '')); await page.waitForSelector('#view');
     const d = { ctx, page, touch: !!opt.hasTouch, who }; LASTD = d; return d; };
   const tap = async (d, sel) => { const l = d.page.locator(sel).first(); await l.waitFor({ state: 'visible', timeout: 8000 }); await l.evaluate(e => e.scrollIntoView({ block: 'center' })); await d.page.waitForTimeout(80); const b = await l.boundingBox();
@@ -147,6 +148,7 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
           await tap(d, '[data-pk="' + (how === 'meinteF' ? opts.find(o => o !== X.G.id) : X.G.id) + '"]'); } } }
     await d.page.waitForSelector('#ewmnx', { timeout: 10000 });
     const s = await d.page.evaluate(i => EWM.s.run.rounds[i], i);
+    ok(!(await d.page.evaluate(() => window.__why)), d.who + ': „Warum? Regel ansehen“ im Marathon (Runde ' + i + ')');
     return s; };
   // seit 14.12.2026: Ergebnis-Leiste bei jedem Rundenende (nur Punkte, optional Verlauf, ein Weiter; Leiste des Modus ganz weg, nichts überlappt)
   const next = async d => { await d.page.waitForTimeout(300); const LP = await leisteCheck(d.page, true); ok(!LP.length, d.who + ': Ergebnis-Leiste Runde ' + (await d.page.evaluate(() => EWM.i)) + ': ' + LP.join('; '));
@@ -182,7 +184,7 @@ const plain = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'bigint' 
     await tap(G, '#ewmstay'); ok(await G.page.locator('.ewmdlg').count() === 0 && await G.page.locator('.ffw [data-w]').count() > 0, 'Weiterspielen: Runde bleibt');
     if (await G.page.locator('#back:not([hidden])').count()) { await tap(G, '#back'); ok(await G.page.locator('.ewmdlg').count() === 1, 'Dialog auch bei „← Zurück“'); await tap(G, '#ewmstay'); }
     pts.push((await round(G, 5, 'meinte')).p); ok(pts[5] === 75, '„Das meinte ich“ + richtige Regel: halbe Punktzahl ' + pts[5]);
-    ok(/Gesucht war|Die Regel in einfachen Worten/.test(await txt(G)), 'danach Lösung sichtbar');
+    ok(!/Die Regel in einfachen Worten/.test(await txt(G)), 'richtige Regel: Erklärung zu'); await tap(G, '.ewmwhy summary'); ok(/Die Regel in einfachen Worten/.test(await txt(G)), 'aufgeklappt: Lösung sichtbar');
     await next(G);
     // Neuladen mitten in Runde 7 (Etappe 2): Runde zählt falsch, weiter mit Runde 8
     await G.page.waitForSelector('.ffw [data-w]'); await G.page.waitForTimeout(400);

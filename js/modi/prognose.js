@@ -1181,8 +1181,16 @@ function progn(arg,lvl){
   const o=(PGLINE[Q.key]||[]).filter(z=>z.w>CNT.cut&&z.w<mp.length).map(z=>{const p=z.j!==undefined?mp[z.j]:z.f(v)===null?null:mp[0]+s*z.f(v);if(p===null)return null;
    const t=z.j!==undefined?tOf(z.j):tOf(z.w-1),d=Math.sign(mp[z.w]-mp[z.w-1]);return{t,p,txt:mt(z.t),below:d<0}}).filter(Boolean);FLIP=fl;return o};
  const redoBtn=g=>'<button class="p" id="redo" data-k="'+g.k+'">Welle '+wn(g.k)+' neu zeichnen</button>';
- const tipUI=x=>{const lines=['Die Planung ist noch nicht regelkonform.'],r=x.r,w=r.g?wn(r.g.k):'';let extra='';
-  if(r.kind==='unt'){const al=[...new Set(fam().flatMap(Q=>PGSUB[Q.key].filter(V=>fitsK(V,CNT.vk)).flatMap(V=>V[r.g.k-1].map(d=>PGKOF[d]))))].map(k=>PGK[k].t);
+ // EW-Marathon, letzter Fehlversuch: Rückmeldung als „Kurze Erklärung“ (28.12.2026, Lenny)
+ const mtF=h=>MT?ewmFailWhy(h):h;
+ const untAl=r=>[...new Set(fam().flatMap(Q=>PGSUB[Q.key].filter(V=>fitsK(V,CNT.vk)).flatMap(V=>V[r.g.k-1].map(d=>PGKOF[d]))))].map(k=>PGK[k].t); // erlaubte Zählweisen der Welle
+ const mtTip=x=>{const r=x.r,w=r.g?wn(r.g.k):'',p=(...l)=>l.map(s=>'<p>'+s+'</p>').join('');
+  if(r.kind==='unt'){const al=untAl(r);return p(satz('Welle {0} kann sich hier nicht als {1} unterteilen.',w,PGK[r.g.kind].t),satz(al.length>1?'Für Welle {0} sind diese Zählweisen möglich: {1}.':'Für Welle {0} ist nur diese Zählweise möglich: {1}.',w,satzKette(al,', ')))}
+  if(r.kind==='alt')return p(satz('Es geht um die Regel „{0}“.','Welle 2 und Welle 4 bilden dasselbe Korrekturmuster aus'),t('Welle 4 muss ein anderes Korrekturmuster ausbilden als Welle 2 derselben Wellenebene.'));
+  return r.kind==='sub'?ewmRegel(r.D.rules[r.id],w):ewmRegel(x.Q.rules[r.id])};
+ const tipUI=x=>{if(MT&&ewmLast())return render('<p class="bad">Noch nicht ganz.</p>'+ewmWhy(mtTip(x),true));
+  const lines=['Die Planung ist noch nicht regelkonform.'],r=x.r,w=r.g?wn(r.g.k):'';let extra='';
+  if(r.kind==='unt'){const al=untAl(r);
    if(m.tips>=1)lines.push('Tipp 1: Überlege, wie sich Welle '+w+' unterteilen darf. Läuft sie mit der Bewegung des Musters oder dagegen?');
    if(m.tips>=2)lines.push('Tipp 2: '+stufe('regel')+'Welle '+w+' kann sich hier nicht als '+PGK[r.g.kind].t+' unterteilen.');
    if(m.tips>=3)lines.push('Tipp 3: Regelwerk. Für Welle '+w+' '+(al.length>1?'sind diese Zählweisen möglich: ':'ist nur diese Zählweise möglich: ')+al.join(', ')+'.');
@@ -1210,6 +1218,9 @@ function progn(arg,lvl){
   const fb='<p class="bad">'+(MT?t('Übersprungen · 0 Punkte'):t('Musterlösung · 0 Punkte'))+'</p><p>'+(MT?t('So geht es weiter: {0}. Die Runde zählt als falsch.',t(P.title)):t('So geht es weiter: {0}. Deine Serie ist unterbrochen.',t(P.title)))+'</p><p class="mut">'+(MT?t('Gleich geht es weiter.'):t('Gleich kommt der nächste Chart.'))+'</p>';
   if(FR)frRender(fb);else render(fb);
   if(!MT)setTimeout(()=>{const b=$('#nxt');if(PGS&&PGS.m===m&&b)b.click()},IDKMS)};
+ // dritter Satz der „Kurzen Erklärung“ im EW-Marathon: ein Hinweis aus einem Satz (Warnsignal vor Faustregel), sonst die Legende der gestrichelten Linien
+ const mtNote=(h,Q)=>{const l=(h.match(/<p class="rnote [wf]">[\s\S]*?<\/p>/g)||[]).map(x=>x.replace(/\(Regelwerk[^)]*\)\s*/,'')).filter(x=>(x.replace(/<[^>]+>/g,'').match(/[.!?](?=\s|$)/g)||[]).length<2);
+  return l.find(x=>x.includes('rnote w'))||l[0]||(m.lines.length?'<p class="mut">Gestrichelte Linien: Grenzen aus den harten Regeln des Musters „'+Q.title+'“.</p>':'')};
  const verify=()=>{const gs=segs(),mp=mainP(),res=fam().map(Q=>({Q,r:evalQ(Q,gs,mp)})),ok=res.filter(x=>!x.r);m.lines=[];
   if(MT)MT.tryR({ch:{...m.ch},pts:m.pts.map(q=>({x:q.x,p:q.p}))},m.tips,ok.length>0); // EW-Marathon: der Server prüft dieselbe Planung (pgLeichtOk)
   if(!ok.length){ // Befund des Musters, das am weitesten kommt (bei Gleichstand das generierte)
@@ -1217,15 +1228,16 @@ function progn(arg,lvl){
    { const rid=r.kind==='unt'?'SUB-K':r.kind==='alt'?'W4-3':r.id||null; // Lernstand (05.12.2026): Unterteilung je Welle (Welle aus r.g), Muster = generiertes
     lsFail(m,{p:P.key,x:rid?[rid]:null,w:r.g?wn(r.g.k):rid?lsWave(rid,x.Q.key):null,c:lsMini(R.c.slice(0,c0+1),R.mp.slice(0,cut0+1),P.labels)});}
    if(r.kind==='unt')m.chErr=true;
-   if(r.kind==='struct')return render('<p class="bad">Noch nicht ganz.</p><p>'+(x.Q.structMsg||'Die Hauptwellen wechseln von Welle zu Welle die Richtung. Prüfe, wo deine Wellen enden.')+'</p>');
-   if(r.kind==='dir'||(r.kind==='sub'&&!r.id)){render('<p class="bad">Noch nicht ganz.</p><p>Welle '+wn(r.g.k)+' als '+PGK[r.g.kind].t+': Die erste Subwelle läuft in dieselbe Richtung wie Welle '+wn(r.g.k)+' selbst, danach wechselt die Richtung von Punkt zu Punkt. Prüfe die Richtung deiner Punkte.</p>'+redoBtn(r.g));return bindRedo()}
+   if(r.kind==='struct')return render(mtF('<p class="bad">Noch nicht ganz.</p><p>'+(x.Q.structMsg||'Die Hauptwellen wechseln von Welle zu Welle die Richtung. Prüfe, wo deine Wellen enden.')+'</p>'));
+   if(r.kind==='dir'||(r.kind==='sub'&&!r.id)){render(mtF('<p class="bad">Noch nicht ganz.</p><p>Welle '+wn(r.g.k)+' als '+PGK[r.g.kind].t+': Die erste Subwelle läuft in dieselbe Richtung wie Welle '+wn(r.g.k)+' selbst, danach wechselt die Richtung von Punkt zu Punkt. Prüfe die Richtung deiner Punkte.</p>'+redoBtn(r.g)));return bindRedo()}
    return tipUI({Q:x.Q,r,plan:r.kind==='main'?plan(x.Q,v):''})}
   // angenommen: das Muster, zu dem die Planung passt (das generierte, wenn es passt). Die Grenzlinien gehören zu diesem Muster.
   const Q=(ok.find(x=>x.Q===P)||ok[0]).Q,v=norm(Q,mp);m.lines=lines(Q,mp,gs);
   const h=hints(Q,v,gs),gain=Math.max(4,10-3*m.tips)-(m.failed?2:0),bF=h.inR?5:0,bC=m.chErr?0:5;
-  if(MT){m.done=true;lsOk(m,{p:P.key});return render('<p class="ok">'+t('Regelkonform!')+'</p><p>Deine Fortsetzung passt zum Muster <b>'+Q.title+'</b>. Generiert wurde übrigens: '+P.title+'.</p>'+h.html+plan(Q,v)+(m.lines.length?'<p class="mut">Gestrichelte Linien: Grenzen aus den harten Regeln des Musters „'+Q.title+'“.</p>':''))} // EW-Marathon: Punkte vom Server; sonst wie im normalen Modus
+  const passt=satz('Deine Fortsetzung passt zum Muster {0}.','<b>'+t(Q.title)+'</b>')+' '+satz('Generiert wurde übrigens: {0}.',P.title); // ganze Sätze (28.12.2026): der zweite blieb auf Englisch deutsch
+  if(MT){m.done=true;lsOk(m,{p:P.key});return render('<p class="ok">'+t('Regelkonform!')+'</p>'+ewmWhy('<p>'+passt+'</p>'+mtNote(h.html,Q),false))} // EW-Marathon: Punkte vom Server; sonst wie im normalen Modus
   m.done=true;if(!m.failed)st.streak++;st.pts+=gain+bF+bC;stats();exSolved(key,m.tips);lsOk(m,{p:P.key});pathMark('progn'); // zählt für die Ränge und den Lernstand
-  render('<p class="ok">Regelkonform! +'+gain+' Punkte</p><p>Deine Fortsetzung passt zum Muster <b>'+Q.title+'</b>. Generiert wurde übrigens: '+P.title+'.</p>'+
+  render('<p class="ok">Regelkonform! +'+gain+' Punkte</p><p>'+passt+'</p>'+
    (bF?'<p class="ok">Bonus +5: Keine Warnsignale, alle gezeichneten Wellen liegen in den Faustregel-Bereichen.</p>':'')+(bC?'<p class="ok">Bonus +5: Zählweise aller Wellen beim ersten Versuch passend.</p>':'')+
    h.html+plan(Q,v)+(m.lines.length?'<p class="mut">Gestrichelte Linien: Grenzen aus den harten Regeln des Musters „'+Q.title+'“.</p>':''));
  };

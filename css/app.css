@@ -1134,7 +1134,11 @@ button.trb:disabled{color:var(--muted);text-decoration:none;cursor:default}
 .ewmlink{background:none;border:0;color:var(--accent-text);text-decoration:underline;padding:6px 0;min-height:44px}
 .ewmwk{display:grid;width:100%;text-align:left;gap:2px;margin:0 0 8px;border-radius:14px}.ewmtop{font-size:.88rem}.ewmtop .ewmpl{width:20px;height:20px;font-size:.72rem}
 .ewmres{border-color:var(--accent)}.ewmres .ewmp{font-size:1.15rem;font-weight:700;margin:0 0 4px}
-#view.ewmlock .chart,#view.ewmlock .card:not(.ewmres){pointer-events:none}#view.ewmlock .dock{display:none} /* seit 14.12.2026 ganz weg statt verblasst, unten nur #ewmbar */
+#view.ewmlock .chart,#view.ewmlock .card:not(.ewmres){pointer-events:none}#view.ewmlock .ewmwhy{pointer-events:auto}#view.ewmlock .dock{display:none} /* seit 14.12.2026 ganz weg statt verblasst, unten nur #ewmbar */
+/* „Kurze Erklärung“ (28.12.2026, Lenny) */
+.ewmwhy{margin:8px 0 0;border:1px solid var(--line-soft);border-radius:14px;background:var(--bg)}.ewmwhy summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 14px;font-weight:600;color:var(--accent-text)}
+.ewmwhy summary::-webkit-details-marker{display:none}.ewmwhy summary::after{content:"";flex:none;width:8px;height:8px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.ewmwhy[open] summary::after{margin-top:4px;transform:rotate(-135deg)}
+.ewmwhy summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:14px}.ewmwhy>div{padding:0 14px 12px}.ewmwhy>div p{margin:0 0 6px}.ewmwhy>div p:last-child{margin:0}
 .ewmbar .ewmp{margin:0;font-size:1.05rem;font-weight:700}
 body.ewm-on .tutbtn{display:none!important}
 .ffopt button{display:block;width:100%;text-align:left;margin:0 0 8px}

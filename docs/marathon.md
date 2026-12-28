@@ -21,6 +21,19 @@ Wöchentlicher Wettbewerb mit Rangliste. Vorlage: Artboard „EW-Marathon“ auf
 - Technik: Blitz `mtBzQ`/`mtBzChart`/`mtBzPlay`, Wiederholungen `bzAgain`; Knöpfe „Überspringen“ `#idk` (Muster erkennen, Wie geht es weiter?) und `#dk` (Fehler finden) schicken
   `try {skip:true}`, danach nach `EWMAUTO` (5 s) von selbst weiter. Kein „← Zurück“ (`backTarget`), Verlassen nur über den Dialog.
 
+## „Kurze Erklärung“ statt Regel-Link (28.12.2026, Lenny)
+- Im Marathon gibt es „Warum? Regel ansehen →“ nirgends: `whyLink` liefert bei `EWM.on` nichts (auch nicht in Tipps und Hinweisen). Nichts verlässt den Wettbewerb.
+- Stattdessen in der Ergebnis-Karte `#fb` „Kurze Erklärung“ / „Short explanation“ (`ewmWhy(html, open)`, `<details class="ewmwhy">`): höchstens drei Sätze, erst was in diesem
+  Chart passiert, dann was die Regel sagt. Ohne „Anders gesagt“ und ohne „(Regelwerk, Abschnitt …)“. Nach richtiger Antwort zu, nach falscher oder übersprungener offen.
+  Überschrift und eigene Antwort stehen immer darüber.
+  · Fehler finden (`mtWhy`): „Im Chart“ und „Die Regel in einfachen Worten“, nur dort. „Falsch erkannt“ + richtige Regel (75 Punkte) zählt als richtig, also zu.
+  · Muster erkennen: Musterfrage mit anderem Muster als dem generierten (falsch: offen, passt auch: zu) und nach dem dritten Fehlversuch. Wie geht es weiter?: nach
+    „Regelkonform!“ (zu; dritter Satz `mtNote`: ein kurzer Hinweis, sonst die Legende der gestrichelten Linien) und nach dem dritten Fehlversuch. Texte: vorhandene
+    Rückmeldungen (`ewmFailWhy`) bzw. Regelname und Regeltext (`ewmRegel`). „Überspringen“ in diesen beiden Etappen zeigt wie bisher nur die Musterlösung. Blitz: keine.
+- Ein Tipp auf „Kurze Erklärung“ (auf- oder zuklappen) hält das automatische Weiter (`EWMAUTO`) an (`EWM.hold`), „Gleich geht es weiter.“ (`.ewmauto`) verschwindet.
+- `ewmLock` sperrt nur `button`, `textarea`, `input`; `summary` bleibt bedienbar (`#view.ewmlock .ewmwhy` mit `pointer-events:auto`).
+- Zeit: Die Runde endet auf dem Server mit der Antwort (`close`), die nächste beginnt erst nach „Weiter“ (`open` in `ewmPlay`). Lesen kostet keine Zeit.
+
 ## Punkte (nur in `MT_CFG`, `js/marathon/wertung.js`)
 Muster erkennen 100, Fehler finden 150, Blitz 200, Wie geht es weiter? 80, höchstens 1390. Abzüge wie gewohnt (`mtPts`): Muster erkennen
 `100 × (max(8, 20 − 6 × Tipps) − 4 bei Fehlversuch + 10 bei richtig bestimmtem Muster) / 30` (Zählweise mit nur einem Muster: die 10 sind sicher;
@@ -92,6 +105,8 @@ Abzeichen erscheinen). Zurück: `select public.marathon_shift(0);`. Die Function
   vier Antworten; Zählweisen, Prüfen, vorgegebene Zählung über den ganzen Verlauf in einer Größe), Kasten auf der Startseite, Start, Bereit-Seiten, alle 12 Runden mit
   echten Tipps, Fehler finden (erkannt, nicht erkannt + richtige bzw. falsche Auswahl, vorher keine Lösung), Neuladen in Etappe 2, Dialog, zweiter Versuch,
   Gast mit gestrichelter Zeile und Eintrag nach der Anmeldung, Beenden, Teilen, Wochenwechsel mit Archiv und Abzeichen.
+- `node tests/marathon-erklaerung.js` (Playwright, Handy 360/390 Deutsch und PC Englisch gleichzeitig, rund 45 s, 383 Prüfungen): „Kurze Erklärung“ je Etappe (auf/zu, Tastatur,
+  höchstens drei Sätze, Anhalten, „Weiter“, Sperre, Punkte, Zeit), kein Regel-Link; danach außerhalb: Link springt nach richtiger und falscher Antwort zur Stelle.
 - `node tests/marathon-name.js` (Playwright, Handy Deutsch und PC Englisch gleichzeitig, rund 25 s, 116 Prüfungen): Gast → Anmelden → Name wählen, dasselbe mit
   „Später“, Startseite, Konto mit Namen, Vorwoche, Anzeigenamen „Start“/„Impuls“ in Rangliste, Community, Freunden, Chat, Reaktionen und Moderation.
 - `node tests/startseite-marathon.js` (Playwright, PC/Handy × Deutsch/Englisch × offen/gespielt, rund 14 s): ein Kasten, Lage, getrennte Zeilen, Texte.

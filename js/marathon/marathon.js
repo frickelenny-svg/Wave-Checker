@@ -3,7 +3,7 @@
    progn mit {mt}, blitz mit opt.mt; seit 09.12.2026 abends auch Blitz und die Musterfrage wie im normalen Modus), Ergebnis mit Rangliste, Archiv, Dialog beim Verlassen, Fortsetzen nach Neuladen, Gast nach der Anmeldung
    eintragen, Ergebnis teilen. Wertung nur auf dem Server (Edge Function marathon, Logik js/marathon/wertung.js); hier werden Punkte nur angezeigt.
    localStorage waveChecker.marathon: {week, act (Lauf offen), claim (Gast), pts, time, fin, claimed, go (nach der Anmeldung öffnen)}. */
-const EWM={s:null,on:false,i:-1,X:null,q:Promise.resolve(),err:null,fails:0,last:null,lastTry:null,board:null,busy:false};
+const EWM={s:null,on:false,i:-1,X:null,q:Promise.resolve(),err:null,fails:0,last:null,lastTry:null,board:null,busy:false,wx:null,hold:false,auto:0};
 const EWMKEY='waveChecker.marathon';
 const ewmLoc=()=>{try{return JSON.parse(localStorage.getItem(EWMKEY))||{}}catch(_){return{}}};
 const ewmLocSet=o=>{try{localStorage.setItem(EWMKEY,JSON.stringify({...ewmLoc(),...o}))}catch(_){}};
@@ -81,7 +81,7 @@ function ewmReady(){if(typeof einMtReady==='function'&&einMtReady())return; // e
 
 // ---- Runde i spielen: beim Server öffnen (Zeit läuft), dann den Modus mit der Runde aus dem Wochen-Seed starten
 function ewmPlay(i){ewmUnlock(); // neue Runde immer bedienbar, auch wenn ein spätes Rundenende der vorigen gesperrt hätte (14.12.2026)
- const d=EWM.s;EWM.i=i;EWM.fails=0;EWM.last=null;EWM.err=null;EWM.q=Promise.resolve();EWM.X=mtGen(d.week,i);const X=EWM.X;
+ const d=EWM.s;EWM.i=i;EWM.fails=0;EWM.wx=null;EWM.hold=false;clearTimeout(EWM.auto);EWM.last=null;EWM.err=null;EWM.q=Promise.resolve();EWM.X=mtGen(d.week,i);const X=EWM.X;
  if(EWM.ns!==d.week+':'+i){EWM.ns=d.week+':'+i;nsHit('r:marathon')} // Nutzungsstatistik: eine Marathon-Runde (18.12.2026; Neuversuch nach Fehler zählt nicht doppelt)
  ewmApi('open',{i}).then(()=>{if(EWM.i!==i)return;
   if(X.m==='recog')recogHard({mt:{tryR:ewmTry},P:X.P,R:X.R,no:0,tries:0,tips:0,z:null,sel:[],fb:'',save(){},solvedNow(){},finish(){}});
@@ -99,6 +99,22 @@ function ewmTry(a,tips,okLocal,more,end){const i=EWM.i,body={i,a,tips:tips|0};EW
  EWM.q=EWM.q.then(()=>ewmApi('try',body)).then(d=>{EWM.last=d.verdict;ewmPts()},e=>{EWM.err=e});
  const fin=end||(okLocal?!more:MT_LIST[i].m==='blitz'||++EWM.fails>=MT_CFG.versuche);if(fin)setTimeout(()=>ewmRoundEnd(i,okLocal,'',end?EWMAUTO:0),0)}
 const EWMAUTO=5000;
+// ---- „Kurze Erklärung“ in der Ergebnis-Karte (28.12.2026, Lenny): statt „Warum? Regel ansehen →“, ausklappbar auf derselben Seite, höchstens drei Sätze:
+// was in diesem Chart passiert, was die Regel sagt. Nach richtiger Antwort zu, nach falscher bzw. übersprungener offen (open). Blitz hat keine.
+// <details>/<summary>: Tastatur und Screenreader ohne Zusatz, ewmLock sperrt es nicht. EWM.wx = vom Spieler gewählter Zustand (bleibt beim Neuzeichnen).
+const ewmWhy=(h,open)=>h?'<details class="ewmwhy"'+(open?' open':'')+'><summary>'+t('Kurze Erklärung')+'</summary><div>'+h+'</div></details>':'';
+// letzter Fehlversuch der Runde? (Muster erkennen, Wie geht es weiter?; nach ewmTry)
+const ewmLast=()=>EWM.fails>=MT_CFG.versuche;
+// vorhandene Rückmeldung nach dem letzten Fehlversuch: Überschrift bleibt, der Text darunter wird die Erklärung (ohne Knöpfe)
+const ewmFailWhy=h=>ewmLast()?String(h).replace(/^(<p class="bad">[\s\S]*?<\/p>)([\s\S]+)$/,(_,a,b)=>a+ewmWhy(b.replace(/<button[\s\S]*?<\/button>/g,''),true)):h;
+// die ersten n Sätze eines (schon übersetzten) Texts
+const ewmKurz=(s,n)=>(String(s).match(/[\s\S]*?[.!?](?=\s+[A-ZÄÖÜ(]|\s*$)/g)||[String(s)]).slice(0,n).join('');
+// Regel nennen und mit ihrem vorhandenen Text erklären; w = Welle, wenn es um deren Subwellen geht
+const ewmRegel=(r,w)=>'<p>'+(w?satz('In den Subwellen von Welle {0} geht es um die Regel „{1}“.',w,mt(r.name)):satz('Es geht um die Regel „{0}“.',mt(r.name)))+'</p><p>'+esc(ewmKurz(tx(mt(r.ex)),2))+'</p>';
+// Tipp auf „Kurze Erklärung“: Zustand merken, automatisches Weiter anhalten (dann nur noch über „Weiter“), Text ins Bild holen
+document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('.ewmwhy>summary');if(!s)return;
+ EWM.hold=true;clearTimeout(EWM.auto);document.querySelectorAll('#view .ewmauto').forEach(x=>x.remove());
+ setTimeout(()=>{const d=s.parentNode,f=$('#view #fb');EWM.wx=d.open;if(f)STEP.fb=f.innerHTML;if(d.open)stepFocus(d,{chart:false,force:true})},0)});
 const ewmPts=()=>{const b=$('#ewmpts');if(b&&EWM.s.run)b.textContent=ewmFmt(EWM.s.run.points)};
 // Rundenende: auf den Server warten, Ergebnis unter den Chart, Bedienung sperren, „Weiter“
 async function ewmRoundEnd(i,okLocal,html,auto){await EWM.q;if(EWM.i!==i)return;
@@ -118,14 +134,14 @@ async function ewmRoundEnd(i,okLocal,html,auto){await EWM.q;if(EWM.i!==i)return;
  ewmBar((ok?'<p class="ok ewmp">'+t('+{0} Punkte',ewmFmt(v.p))+'</p>':'<p class="bad ewmp">'+t('Nicht gelöst · 0 Punkte')+'</p>')+gen+
   (real?'<button id="ewmreal">'+t('Tatsächlichen Verlauf zeigen')+'</button>':'')+ewmNextBtn());
  stepTrim();ewmLock();ewmPts();$('#ewmnx').onclick=ewmNext; // stepTrim: kein leerer Platz unter dem Ergebnis (17.12.2026)
- if(real)$('#ewmreal').onclick=()=>{const r=$('#view #real');$('#ewmreal').disabled=true;if(r){r.disabled=false;r.click()}};
- if(auto){const nb=$('#ewmnx');setTimeout(()=>{if(nb.isConnected&&!nb.disabled)nb.click()},auto)}if(box)setTimeout(()=>stepFocus(box),60)} // zentrale Hilfe (17.12.2026)
+ if(real)$('#ewmreal').onclick=()=>{const r=$('#view #real');$('#ewmreal').disabled=true;if(r){r.disabled=false;r.click();const w=$('#view .ewmwhy');if(w&&EWM.wx!==null)w.open=EWM.wx}};
+ if(auto&&!EWM.hold){const nb=$('#ewmnx');EWM.auto=setTimeout(()=>{if(nb.isConnected&&!nb.disabled)nb.click()},auto)}if(box)setTimeout(()=>stepFocus(box),60)} // zentrale Hilfe (17.12.2026)
 function ewmBar(h){let b=$('#ewmbar');if(!b){($('main')||document.body).insertAdjacentHTML('beforeend','<div class="dock ewmbar" id="ewmbar" role="status"></div>');b=$('#ewmbar')}b.innerHTML=h;return b}
 function ewmResBox(){let b=$('#ewmres');if(!b){$('#view').insertAdjacentHTML('beforeend','<div class="card ewmres" id="ewmres" role="status"></div>');b=$('#ewmres')}return b}
 // „Weiter“: nächste Runde, nächste Etappe (Bereit-Seite) oder Ergebnis
 function ewmNextBtn(){const run=EWM.s.run;return '<button class="p ewmgo" id="ewmnx">'+(run.state!=='run'?t('Zum Ergebnis'):!run.ready?t('Weiter zur nächsten Etappe'):t('Weiter'))+'</button>'}
 function ewmNext(){ewmUnlock();ewmShow()}
-// Bedienung der Runde sperren (Chart, Leisten, Knöpfe), Ergebnis-Karte bleibt bedienbar
+// Bedienung der Runde sperren (Chart, Leisten, Knöpfe), Ergebnis-Karte und „Kurze Erklärung“ (summary, kein button) bleiben bedienbar
 function ewmLock(){const v=$('#view');v.classList.add('ewmlock');v.querySelectorAll('button,textarea,input').forEach(b=>{if(!b.closest('#ewmres'))b.disabled=true})}
 const ewmUnlock=()=>{$('#view').classList.remove('ewmlock');const b=$('#ewmbar');if(b)b.remove()};
 

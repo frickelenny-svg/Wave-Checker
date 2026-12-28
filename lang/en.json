@@ -2643,5 +2643,13 @@
  "Der Chart ist nur ein paar Sekunden zu sehen.": "The chart is only visible for a few seconds.",
  "Plane die fehlenden Wellen so, dass keine Regel bricht.": "Plan the missing waves so that no rule is violated.",
  "Fünf Fragen zum Regelwerk, mit kurzer Erklärung.": "Five questions about the rulebook, with short explanations.",
- "Screenshot hochladen, Zählung setzen, Regeln prüfen lassen.": "Upload a screenshot, place your count, have the rules checked."
+ "Screenshot hochladen, Zählung setzen, Regeln prüfen lassen.": "Upload a screenshot, place your count, have the rules checked.",
+ "Kurze Erklärung": "Short explanation",
+ "Es geht um die Regel „{0}“.": "It's about the rule “{0}”.",
+ "In den Subwellen von Welle {0} geht es um die Regel „{1}“.": "In the subwaves of wave {0}, it's about the rule “{1}”.",
+ "Welle {0} kann sich hier nicht als {1} unterteilen.": "Wave {0} cannot subdivide as a {1} here.",
+ "Für Welle {0} sind diese Zählweisen möglich: {1}.": "These count types are possible for wave {0}: {1}.",
+ "Für Welle {0} ist nur diese Zählweise möglich: {1}.": "Only this count type is possible for wave {0}: {1}.",
+ "Welle 4 muss ein anderes Korrekturmuster ausbilden als Welle 2 derselben Wellenebene.": "Wave 4 must form a different corrective pattern than wave 2 of the same degree.",
+ "Deine Fortsetzung passt zum Muster {0}.": "Your continuation fits the pattern {0}."
 }

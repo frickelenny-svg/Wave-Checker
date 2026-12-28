@@ -7,7 +7,8 @@ const WHYF=LANG==='en'?'regel-anker.en.json':'regel-anker.json';let WHYA=null; /
 const whyLoad=()=>WHYA?Promise.resolve(WHYA):fetch(WHYF,{cache:'no-cache'}).then(r=>r.json()).then(j=>WHYA=j.regeln||{}).catch(()=>WHYA={});
 // Link hinter einem Befund. lv: r = Regel, w = Warnsignal, f = Faustregel (dezenter). from: 'post' = aus einem Beitrag (ohne eigene Zählung)
 const whyKey=Q=>Q?Object.keys(PAT).find(k=>PAT[k]===Q):'';
-const whyLink=(id,o)=>{const ok=x=>/^[A-Za-z0-9:-]{1,24}$/.test(String(x||''));if(!ok(id))return '';o=o||{};if(o.Q&&!o.p)o.p=whyKey(o.Q);if(o.p&&!ok(o.p))o.p='';return ' <button type="button" class="why'+(o.lv==='f'?' f':'')+'" data-why="'+id+'"'+(o.p?' data-pat="'+o.p+'"':'')+' data-lv="'+(o.lv||'r')+'"'+(o.from?' data-from="'+o.from+'"':'')+'>Warum? Regel ansehen →</button>'};
+// Im EW-Marathon nirgends (28.12.2026, Lenny): Wettbewerb, nichts verlässt ihn; dort „Kurze Erklärung“ (ewmWhy, js/marathon/marathon.js)
+const whyLink=(id,o)=>{if(typeof EWM!=='undefined'&&EWM.on)return '';const ok=x=>/^[A-Za-z0-9:-]{1,24}$/.test(String(x||''));if(!ok(id))return '';o=o||{};if(o.Q&&!o.p)o.p=whyKey(o.Q);if(o.p&&!ok(o.p))o.p='';return ' <button type="button" class="why'+(o.lv==='f'?' f':'')+'" data-why="'+id+'"'+(o.p?' data-pat="'+o.p+'"':'')+' data-lv="'+(o.lv||'r')+'"'+(o.from?' data-from="'+o.from+'"':'')+'>Warum? Regel ansehen →</button>'};
 // Stelle zu einer Regel: zuerst die Abweichung je Muster, s:… ohne eigene Stelle wie die Regel ohne s:
 const whyAnc=(id,p)=>{const A=WHYA||{};let a=A[id]||(id.startsWith('s:')?A[id.slice(2)]:null);if(a&&p&&a.je_muster&&a.je_muster[p])a={...a,...a.je_muster[p]};return a};
 // Chart der laufenden Runde als Bild (für die Community-Frage). Muss beim Tipp passieren, solange der Chart noch im Dokument steht
@@ -24,7 +25,8 @@ function chartPng(svg){if(!svg)return Promise.resolve(null);
 function whyShot(){try{const p=$('#view #pgc')&&typeof PGS!=='undefined'&&PGS.share?PGS.share():null;if(p)return p; // „Eigenen Chart prüfen“ nach dem Prüfen: wie „In Community teilen“
   const s=$('#view #pgc svg')||$('#view .chart svg')||$('#view svg');return s?chartPng(s).then(b=>b&&{blob:b}):Promise.resolve(null)}catch(_){return Promise.resolve(null)}}
 // Tipp auf den Link: Zählung aufheben, Lernseite öffnen, Stelle hervorheben
-async function whyGo(id,o){o=o||{};const shot=o.from==='post'||o.from==='ls'?null:whyShot(); // Lernstand (05.12.2026): kein Chart anhängenawait whyLoad();
+async function whyGo(id,o){o=o||{};const shot=o.from==='post'||o.from==='ls'?null:whyShot(); // Lernstand (05.12.2026): kein Chart anhängen
+ await whyLoad(); // eigene Zeile (28.12.2026): stand versehentlich im Kommentar, der Link sprang nicht zur Stelle
  const v=$('#view'),f=document.createDocumentFragment();while(v.firstChild)f.appendChild(v.firstChild);
  PEEK={f,y:window.scrollY,why:{id,p:o.p,lv:o.lv||'r',from:o.from,shot}};if(!LEARN)LEARN={f:document.createDocumentFragment(),menu:false,tolearn:true,y:0,why:1}; // showLearn braucht LEARN
  const a=whyAnc(id,o.p);await showLearn();if(!PEEK||!PEEK.why)return;whyHL(a)}

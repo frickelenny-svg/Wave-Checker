@@ -300,7 +300,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
   const goUpd=()=>{const c=canGo();go.textContent=t(c?'Auswerten':!m.w?'Welle wählen ↓':hard?'Fehler beschreiben ↓':'Regel wählen ↓');go.dataset.step=c?'go':!m.w?'w':'2';
    const b2=$('#view .ffw2');if(b2){b2.classList.toggle('now',!!m.w&&!c);$('#view .ffw').classList.toggle('now',!m.w)}};goUpd();
   const step=()=>{if(!m.w)return toBox('.ffw');if(hard){const ta=$('#fft');toBox('.ffw2');ta.focus({preventScroll:true});return}toBox('.ffw2')};
-  $('#dk').onclick=()=>{if(MT){$('#dk').disabled=true;return MT.send({skip:true}).then(()=>{lsF('f');render('<p class="bad">'+t('Übersprungen · 0 Punkte')+'</p><p>'+hsol()+'</p><p class="mut">'+t('Gleich geht es weiter.')+'</p>');ewmFindEnd('',EWMAUTO)},()=>{$('#dk').disabled=false;toast(esc(t('Keine Verbindung. Prüfe dein Internet und versuche es erneut.')))})}
+  $('#dk').onclick=()=>{if(MT){$('#dk').disabled=true;return MT.send({skip:true}).then(()=>{lsF('f');render('<p class="bad">'+t('Übersprungen · 0 Punkte')+'</p><p class="mut ewmauto">'+t('Gleich geht es weiter.')+'</p>'+mtWhy(true));ewmFindEnd('',EWMAUTO)},()=>{$('#dk').disabled=false;toast(esc(t('Keine Verbindung. Prüfe dein Internet und versuche es erneut.')))})}
    pathMark('find');lsF('f');render('<p class="mut">Kein Problem, hier die Auflösung (keine Punkte, deine Serie bleibt).</p><p>'+(hard?hsol():solution())+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>findSub(key,lvl));};
   if(hard){const ta=$('#fft');if(!m.w){go.onclick=step;return}
    const upd=()=>{m.txt=ta.value;goUpd();const g=$('#fftgo');if(g)g.disabled=!canGo()};upd();
@@ -321,6 +321,8 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  const anders=()=>{if(inv.length<2)return'';const h=m.w===wv,t=FFT.anders(FFJ,id,h?'haupt':'partner',LANG);
   return t?'<p class="mut">Anders gesagt: '+esc(t.split('{welle}').join(wv).split('{partner}').join(h?inv.slice(1).join(LANG==='en'?' or ':' bzw. '):m.w))+'</p>':''};
  const hsol=()=>konH+'Gesucht war Welle '+wtxt()+'. <b>'+esc(einf())+'</b>'+tagIn({rules:SR},id,' <span class="mut">(',')</span>')+whyLink(id,{Q:P})+'';
+ // EW-Marathon (28.12.2026, Lenny): Lösung nur in der „Kurzen Erklärung“: 1. was im Chart passiert, 2. die Regel in einfachen Worten; ohne Fundstelle, ohne „Anders gesagt“
+ const mtWhy=open=>ewmWhy('<p>'+(kon?'<b>'+t('Im Chart:')+'</b> '+esc(kon):t('Gesucht war Welle {0}.',tx(wtxt())))+'</p><p>'+t('Die Regel in einfachen Worten:')+' <b>'+esc(einf())+'</b></p>',open);
  function goHard(){
   const txt=(m.txt||'').trim();if(!txt||!m.w)return;pathMark('find');if(document.activeElement)document.activeElement.blur();
   const {wOk,ok}=ffHardOk(G,m.w,txt),you='<p class="mut">Deine Antwort: „'+esc(txt)+'“</p>',nx='<button class="p" id="nxt">Nächster Chart</button>';
@@ -343,20 +345,20 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  // EW-Marathon: der Server entscheidet (gleiche Prüfung ffHardOk). Erkannt: Punkte und Lösung. Nicht erkannt: keine Lösung, kein „Im Chart“, kein
  // „Gesucht war“, nur „Nicht erkannt“ und „Das meinte ich“; danach drei Regeln (richtige + zwei falsche); erst nach der Auswahl die Lösung.
  // Seit 11.12.2026 (Lenny) heißt der Knopf im Marathon „Falsch erkannt“ (ohne gezeigte Lösung ergibt „Das meinte ich“ keinen Sinn); außerhalb bleibt „Das meinte ich“.
- function ffMarathon(txt){const you='<p class="mut">'+t('Deine Antwort: „{0}“',esc(txt))+'</p>',sol=()=>'<p>'+hsol()+'</p>';
+ function ffMarathon(txt){const you='<p class="mut">'+t('Deine Antwort: „{0}“',esc(txt))+'</p>';
   const busy=b=>{document.querySelectorAll('#go,#fftgo,#dk,#ffy,#ffn,[data-pk]').forEach(x=>x.disabled=b)};busy(true);
   const net=()=>{busy(false);toast(esc(t('Keine Verbindung. Prüfe dein Internet und versuche es erneut.')))};
   MT.send({w:m.w,txt}).then(v=>{
-   if(v.ok){lsF('e');render('<p class="ok">'+t('Richtig erkannt!')+'</p>'+you+konH+'<p>'+t('Die Regel in einfachen Worten:')+' <b>'+esc(einf())+'</b>'+tagIn({rules:SR},id,' <span class="mut">(',')</span>')+whyLink(id,{Q:P})+'</p>'+anders());return ewmFindEnd('')} // wie im normalen Modus, mit „Anders gesagt“ (09.12.2026 abends)
+   if(v.ok){lsF('e');render('<p class="ok">'+t('Richtig erkannt!')+'</p>'+you+mtWhy(false));return ewmFindEnd('')}
    m.mtHide=true; // Musternamen an den Wellen erst nach der Auswahl (sie verraten sonst die Lösung)
    render('<p class="bad">'+t('Nicht erkannt')+'</p>'+you+'<p class="ffb"><button class="p" id="ffy">'+t('Falsch erkannt')+'</button><button id="ffn">'+t('Lag daneben')+'</button></p>');
    // „Lag daneben“ wie im normalen Modus (seit 09.12.2026 abends): 0 Punkte, gleich die Lösung
-   $('#ffn').onclick=()=>{busy(true);$('#ffn').disabled=true;MT.send({skip:true}).then(()=>{lsF('f');m.mtHide=false;render('<p class="bad">'+t('Nicht erkannt')+'</p>'+you+'<p class="mut">'+t('Keine Punkte. Schau dir die Regel noch einmal an.')+'</p>'+sol());ewmFindEnd('')},()=>{$('#ffn').disabled=false;net()})};
+   $('#ffn').onclick=()=>{busy(true);$('#ffn').disabled=true;MT.send({skip:true}).then(()=>{lsF('f');m.mtHide=false;render('<p class="bad">'+t('Nicht erkannt')+'</p>'+you+'<p class="mut">'+t('Keine Punkte. Schau dir die Regel noch einmal an.')+'</p>'+mtWhy(true));ewmFindEnd('')},()=>{$('#ffn').disabled=false;net()})};
    $('#ffy').onclick=()=>{const opts=(v.opts||[]).filter(x=>SR[x]);
     render('<p class="bad">'+t('Nicht erkannt')+'</p>'+you+'<p><b>'+t('Welche Regel meintest du?')+'</b></p><p class="ffopt">'+opts.map(x=>'<button data-pk="'+esc(x)+'">'+mt(SR[x].name)+'</button>').join('')+'</p>');
     document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const pk=b.dataset.pk;busy(true);
      MT.send({pick:pk}).then(w=>{lsF(w.ok?'t':'f');m.mtHide=false;render('<p class="'+(w.ok?'ok':'bad')+'">'+(w.ok?t('Richtig mit Hilfe: halbe Punktzahl'):t('Leider falsch'))+'</p>'+you+
-      '<p class="ffopt">'+opts.map(x=>'<button disabled class="'+(x===id?'qok':x===pk?'qbad':'')+'">'+mt(SR[x].name)+'</button>').join('')+'</p>'+sol());ewmFindEnd('')},net)})};
+      '<p class="ffopt">'+opts.map(x=>'<button disabled class="'+(x===id?'qok':x===pk?'qbad':'')+'">'+mt(SR[x].name)+'</button>').join('')+'</p>'+mtWhy(!w.ok));ewmFindEnd('')},net)})};
   },net)}
  window.FFS={id,wv,inv,hard,P,R,o,tries};tutCtx(hard?'find-schwer':'find',()=>findSub(key,lvl)); // Testzugriff (tests/fehler-schwer-ui.js): gesuchte Regel und Welle der laufenden Runde
  fbReg({k:key,get:()=>({w:m.w,r:m.r}),set:a=>{m.w=a.w;m.r=a.r;render()},txt:()=>m.w?'Welle '+m.w+' gewählt'+(m.r?', Regel '+m.r:''):''}); // Feedback (30.11.2026): Freitext wird nicht mitgeschickt

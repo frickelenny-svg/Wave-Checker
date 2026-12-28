@@ -79,7 +79,7 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
  const keys=Object.keys(PAT).filter(k=>!PAT[k].noRecog),P=D?D.P:PAT[typeof k0==='string'&&PAT[k0]?k0:keys[Math.floor(Math.random()*keys.length)]],R=D?D.R:makeRound(P,null),
   m={z:D&&D.z!=null?D.z:null,sel:D&&D.sel?D.sel.slice():[],tips:D?D.tips:0,failed:D?D.tries>0:false,done:false};
  const Z=()=>ZW[m.z],pic=()=>draw({...R,P:{labels:Z()?Z().labels:[]}},m.sel,false,null);if(!(D&&D.mt))tutCtx(D?'daily':'recog-schwer',D?daily:()=>recogHard(),{R,m,P}); // nackter Chart, Beschriftung nur an gesetzten Punkten
- const fail=(html,o)=>{m.failed=true;m.sig=JSON.stringify([m.z,m.sel]);if(st.streak&&!(D&&D.mt))st.streak=0,stats();if(D){D.tries++;D.save()}lsFail(m,{p:P.key,c:lsMini(R.pr,R.piv,P.labels),...o});return html}; // Lernstand (05.12.2026) // m.sig: Prüfen bleibt gesperrt, bis sich etwas ändert (Doppeltipp kostet keinen Versuch) // Tagesaufgabe: jeder Fehlversuch zählt
+ const fail=(html,o)=>{m.failed=true;m.sig=JSON.stringify([m.z,m.sel]);if(st.streak&&!(D&&D.mt))st.streak=0,stats();if(D){D.tries++;D.save()}lsFail(m,{p:P.key,c:lsMini(R.pr,R.piv,P.labels),...o});return D&&D.mt?ewmFailWhy(html):html}; // Lernstand (05.12.2026) // m.sig: Prüfen bleibt gesperrt, bis sich etwas ändert (Doppeltipp kostet keinen Versuch) // Tagesaufgabe: jeder Fehlversuch zählt
  const render=fb=>keepView(m,()=>render0(fb)),render0=(fb)=>{ // keepView: kein Verrutschen beim Punktsetzen (26.11.2026)
   const z=Z(),n=z?z.labels.length:0;
   if(D&&!m.done){D.z=m.z;D.sel=m.sel.slice();D.fb=(fb||'').replace(/<button id="tip">[^<]*<\/button>/,'');D.save()} // Stand der Tagesaufgabe merken
@@ -124,7 +124,9 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
   if(!m.failed)st.streak++;st.pts+=gain;stats();exSolved(P.key,m.tips,true);lsOk(m,{p:P.key});if(!D)pathMark('recog'); // Rang: Schwer bzw. Tagesaufgabe; Lernstand
   bonus('<p class="ok">Regelkonform! +'+gain+' Punkte</p>');
  };
+ const mtFit=(Q,r)=>fitWhy(Q,r,P).replace(/ \((Regelwerk|rulebook)[^)]*\)/gi,''); // EW-Marathon: ohne Fundstelle (28.12.2026; fitWhy selbst steckt im Bündel der Edge Function)
  const tipUI=({Q,r})=>{const z=Z();
+  if(D&&D.mt&&ewmLast())return render('<p class="bad">Noch nicht ganz.</p>'+ewmWhy(r.kind==='rules'?ewmRegel(Q.rules[r.f[0]]):'<p>'+(r.kind==='struct'&&Q.structMsg||mtFit(Q,r))+'</p>',true)); // letzter Versuch: „Kurze Erklärung“ (28.12.2026)
   if(r.kind==='struct')return render('<p class="bad">Noch nicht ganz.</p><p>'+(Q.structMsg||'Prüfe die Richtung deiner Punkte.')+'</p>');
   const lines=['Die Zählung ist noch nicht regelkonform.'];
   if(r.kind==='subs'){
@@ -149,7 +151,8 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
    if(MT){document.querySelectorAll('[data-b]').forEach(x=>x.disabled=true);MT.tryR({z:m.z,sel:m.sel.slice(),b:Q.key},m.tips,true)}
    else if(ok){st.pts+=10;stats()}
    if(!ok)lsRec({id:m.ls,p:P.key,g:Q.key}); // Lernstand: falsche Bonus-Antwort ist eine Verwechslung
-   const gen=Q===P?'':'<p>'+(ok?t('Deine Zählung passt zu {0}, generiert wurde {1}.',t(Q.title),t(P.title))+' '+diffMsg(P,Q):fitWhy(Q,fitPts(Q,R,m.sel),P))+'</p>';
+   let gen=Q===P?'':'<p>'+(ok?t('Deine Zählung passt zu {0}, generiert wurde {1}.',t(Q.title),t(P.title))+' '+(MT&&!(P.ctx&&Q.ctx)?'':diffMsg(P,Q)):(MT?mtFit:fitWhy)(Q,fitPts(Q,R,m.sel),P))+'</p>'; // ohne ctx verweist diffMsg auf Beschreibungen, die es im Marathon nicht gibt
+   if(MT)gen=ewmWhy(gen,!ok);
    end(head+(MT?(ok?'<p class="ok">'+t('Muster richtig bestimmt: {0}',t(Q===P?P.title:Q.title))+'</p>'+gen:'<p class="bad">'+t('Muster leider falsch: {0} passt nicht, generiert wurde {1}.',t(Q.title),t(P.title))+'</p>'+gen):
     ok?'<p class="ok">'+t('Muster richtig bestimmt: {0} · Bonus +10 Punkte',t(Q.title))+'</p>'+gen:'<p class="bad">'+t('Muster leider falsch: {0} passt nicht, generiert wurde {1}.',t(Q.title),t(P.title))+'</p>'+gen),ok);});
  };

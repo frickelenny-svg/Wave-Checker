@@ -2643,5 +2643,13 @@
  "Der Chart ist nur ein paar Sekunden zu sehen.": "Der Chart ist nur ein paar Sekunden zu sehen.",
  "Plane die fehlenden Wellen so, dass keine Regel bricht.": "Plane die fehlenden Wellen so, dass keine Regel bricht.",
  "Fünf Fragen zum Regelwerk, mit kurzer Erklärung.": "Fünf Fragen zum Regelwerk, mit kurzer Erklärung.",
- "Screenshot hochladen, Zählung setzen, Regeln prüfen lassen.": "Screenshot hochladen, Zählung setzen, Regeln prüfen lassen."
+ "Screenshot hochladen, Zählung setzen, Regeln prüfen lassen.": "Screenshot hochladen, Zählung setzen, Regeln prüfen lassen.",
+ "Kurze Erklärung": "Kurze Erklärung",
+ "Es geht um die Regel „{0}“.": "Es geht um die Regel „{0}“.",
+ "In den Subwellen von Welle {0} geht es um die Regel „{1}“.": "In den Subwellen von Welle {0} geht es um die Regel „{1}“.",
+ "Welle {0} kann sich hier nicht als {1} unterteilen.": "Welle {0} kann sich hier nicht als {1} unterteilen.",
+ "Für Welle {0} sind diese Zählweisen möglich: {1}.": "Für Welle {0} sind diese Zählweisen möglich: {1}.",
+ "Für Welle {0} ist nur diese Zählweise möglich: {1}.": "Für Welle {0} ist nur diese Zählweise möglich: {1}.",
+ "Welle 4 muss ein anderes Korrekturmuster ausbilden als Welle 2 derselben Wellenebene.": "Welle 4 muss ein anderes Korrekturmuster ausbilden als Welle 2 derselben Wellenebene.",
+ "Deine Fortsetzung passt zum Muster {0}.": "Deine Fortsetzung passt zum Muster {0}."
 }

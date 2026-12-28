@@ -83,7 +83,7 @@ die Füllung des Labels).
 - Auf dem Chart: senkrecht wischen scrollt die Seite, waagerecht bleibt für den Modus (Chart verschieben bzw. Punkt ziehen), kurzer Tipp setzt Punkte, ein
   gegriffener Punkt und zwei Finger gehören ganz dem Chart. „Eigenen Chart prüfen“ bleibt wie bisher (ein Finger verschiebt in alle Richtungen).
 - Ergebnis „Muster erkennen – Schwer“: „✓ Muster richtig bestimmt: Zigzag“ bzw. „Deine Zählung passt zu Expanded Flat, generiert wurde Running Flat.“ in der
-  Ergebnis-Box, kein eigenes Feld „Generiert wurde“ (im Marathon nur bei falscher Antwort, klein in der Ergebnis-Leiste).
+  Ergebnis-Box, kein eigenes Feld „Generiert wurde“ (im Marathon nur bei falscher Antwort, klein in der Ergebnis-Leiste; der Satz „Deine Zählung passt zu …“ steht dort in „Kurze Erklärung“).
 
 ## 11. Chart in „Wie geht es weiter?“
 - Groß, länger als der Bildschirm, seitlich verschiebbar, zoombar (zwei Finger, Strg+Mausrad, −/+).
@@ -504,6 +504,8 @@ Ablauf und Daten: docs/lernstand.md. Breite wie die Community-Seiten, oben Kicke
   weiße Schrift), siehe „Startseite“. Die eigene Kachel `.ewmtile` (ohne CSS, Zeilen klebten aneinander: „1.390 Punkteendet in 4 Tagen“) entfällt.
 - Dialog beim Verlassen (`.ewmdlg`): Karte mittig, „Weiterspielen“ (primär, Fokus) und „Beenden“.
 - Während einer Runde ist „So geht's“ ausgeblendet, nach dem Rundenende Chart und Leiste gesperrt (`.ewmlock`), Ergebnis-Karte mit „Weiter“.
+- „Kurze Erklärung“ (28.12.2026, Lenny; `.ewmwhy`): Kasten in der Ergebnis-Karte (`--bg`, Rand `--line-soft`, Ecken 14 px), Kopfzeile 44 px hoch in `--accent-text`, 600, Pfeil
+  rechts dreht sich beim Aufklappen. Höchstens drei kurze Sätze, kein Link.
 
 ## Übersetzen (seit 09.12.2026, Lenny)
 - Unter einem fremdsprachigen Beitrag, Kommentar bzw. in der Sprechblase einer Privatnachricht eine kleine Zeile `.trw`: Text-Knopf `.trb` in `--accent-text`,

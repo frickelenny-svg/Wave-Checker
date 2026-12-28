@@ -31,6 +31,9 @@ Englische Lerninhalte: [sprache.md](sprache.md). Quiz: [quiz-grundbegriffe-neu.m
   Leicht/Schwer, alle Befunde in „Eigenen Chart prüfen“ (Fehler mit `e.id` bzw. `e.rid`, Warnsignale, Unterteilung). Nicht beim ersten „Noch nicht ganz“
   (sonst verrät der Link die Regel vor den Tipps). Geteilte Zählungen: Zeilen `IMG.res.rows` bzw. `ocData().res.rows` tragen `r` (Regel) und `p` (Muster),
   `cmCheckCard` hängt den Link an (`from:'post'`); IDs aus der Datenbank nur `[A-Za-z0-9:-]`.
+- Im EW-Marathon nirgends (28.12.2026, Lenny): `whyLink` liefert bei `EWM.on` nichts, dort gibt es „Kurze Erklärung“ (docs/marathon.md).
+- `whyGo` lädt die Zuordnung selbst (`await whyLoad()`). Seit 05.12.2026 stand der Aufruf versehentlich in einem Kommentar, der Link öffnete nur den Anfang der Lernseite;
+  behoben am 28.12.2026. `tests/warum.js` lädt sie vorab und merkt das nicht, `tests/marathon-erklaerung.js` prüft es frisch geladen.
 - Tipp (ein Klick-Weg für alle, Capture auf `[data-why]`): Ansicht wie `peek` als DOM aufheben (`PEEK.why`, Runde bleibt unverändert, nichts wird neu
   aufgebaut), `showLearn`, Stelle suchen, hervorheben, mit `learnGo` hinscrollen. „← Zurück zu meiner Zählung“ (aus einem Beitrag „← Zurück zum Beitrag“)
   = `learnBack`. Darunter „Noch unklar? Frag die Community“ (nur `CM_ON`): „Neuer Beitrag“ in `lernen-fragen` mit Titel aus Regel und Welle, Text leer;
