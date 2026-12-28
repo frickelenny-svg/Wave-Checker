@@ -121,6 +121,8 @@
    "kapitel": "Diagonals (1-2-3-4-5)",
    "text": "Wave 3 ends above the end of wave 1, and wave 5"
   },
+    "DL-1": { "kapitel": "Diagonals (1-2-3-4-5)", "abschnitt": "Leading Diagonal", "text": "Occurs only in wave 1" },
+    "DB-1": { "kapitel": "Diagonals (1-2-3-4-5)", "abschnitt": "Ending Diagonal", "text": "Occurs only in wave 5 and wave C" },
   "DL-4": {
    "kapitel": "Diagonals (1-2-3-4-5)",
    "abschnitt": "Leading Diagonal",

@@ -15,6 +15,10 @@ const flach = (W, a = 0) => [W[0][0] + a].concat(...W.map(w => w.slice(1).map(v 
 const IN1 = [flach(L), [130, 60], [60, 330], [330, 220], [220, 380]], IN5 = [[0, 100], [100, 50], [50, 250], [250, 200], flach(L, 200)];
 const IN15 = [flach(L), [130, 60], [60, 330], [330, 220], flach(L, 220)], IN3 = [[0, 60], [60, 30], flach(L, 30), [160, 100], [100, 200]];
 const INC = [[200, 80], [80, 140], flach(L.map(w => w.map(v => -v)), 140)]; // Zigzag abwärts, Diagonale in Welle C
+// Impuls als Unterteilung (5-3-5-3-5); diagonale Punkte bei 0,5,6,11,12,17
+const im = ([a, b]) => [.35, .2, .8, .65].reduce((l, f) => l.concat(a + (b - a) * f), [a]).concat(b), LI = L.map((w, i) => i % 2 ? w : im(w));
+const sub = o => [['N', [0, 5, 6, 11, 12, 17].map(i => i + o)], ['N', [0, 1, 2, 3, 4, 5].map(i => i + o)], ['N', [6, 7, 8, 9, 10, 11].map(i => i + o)], ['N', [12, 13, 14, 15, 16, 17].map(i => i + o)]];
+const FALSCH = { db: [/Beendende Diagonale gibt es nur in Welle 5 und C/, /Ending Diagonal only occurs in waves 5 and C/], dl: [/Leading Diagonale gibt es nur in Welle 1/, /Leading Diagonal only occurs in wave 1/] };
 // z: Zählungen [Zählweise, Welle der ersten]; art = erwartete Arten; w = Welle davor bei mehreren
 const F = {
   allein: { ch: L, z: [['N', 0]], art: ['dlb'] },
@@ -25,6 +29,9 @@ const F = {
   expandierend: { ch: E, z: [['N', 0]], art: ['de'] },
   dreieckW4: { ch: D, z: [['N', 0], ['TRI', 4]], art: ['db'] },
   befund: { ch: L.map((w, i) => i === 1 ? [100, 85, 93, 65, 75, 40] : w), z: [['N', 0], ['N', 2]], art: ['dlb'] },
+  dreieckInWelle1: { ch: [flach(D), [130, 60], [60, 330], [330, 220], [220, 380]], z: [['N', 0], ['N', [0, 1, 2, 3, 8, 9]], ['TRI', [3, 4, 5, 6, 7, 8]]], art: [], falsch: 'db' },
+  impulseWelle1: { ch: [flach(LI), [130, 60], [60, 330], [330, 220], [220, 380]], z: [['N', 0], ...sub(0)], art: ['dl'] },
+  impulseWelle5: { ch: [[0, 100], [100, 50], [50, 250], [250, 200], flach(LI, 200)], z: [['N', 0], ...sub(4)], art: [], falsch: 'dl' },
   impuls: { ch: [[0, 40], [40, 20], [20, 100], [100, 70], [70, 120]], z: [['N', 0]], art: [] },
   welle3: { ch: IN3, z: [['N', 0], ['N', 3]], art: [] },
   hart: { ch: [[0, 100], [100, 40], [40, 120], [120, 70], [70, 180]], z: [['N', 0]], art: [] }, // Welle 5 länger als Welle 3, Welle 3 < 1
@@ -53,7 +60,7 @@ const MK = W => { const P = [W[0][0]], main = [0]; W.forEach(w => { w.slice(1).f
       await page.evaluate(() => ownChart()); await page.waitForSelector('#ocfile', { state: 'attached' });
       await page.setInputFiles('#ocfile', { name: 'chart.png', mimeType: 'image/png', buffer: Buffer.from(G.url.split(',')[1], 'base64') });
       await page.waitForSelector('#occv'); await page.waitForTimeout(80); await page.click('#ocall'); await page.click('#ocok'); await page.waitForSelector('#svg.pgsvg');
-      for (const [z, w] of C.z) { const w0 = w ? G.main[w - 1] : 0, idx = w ? Array.from({ length: G.main[w] - w0 + 1 }, (_, i) => w0 + i) : G.main;
+      for (const [z, w] of C.z) { const w0 = w ? G.main[w - 1] : 0, idx = Array.isArray(w) ? w : w ? Array.from({ length: G.main[w] - w0 + 1 }, (_, i) => w0 + i) : G.main;
         await page.evaluate(([z, pts]) => { const I = PGS.img, P = I.path; pts.forEach((q, j) => { const x0 = Math.round(q.x * I.crop.f); let b = null;
           for (let x = Math.max(0, x0 - 3); x <= Math.min(I.w - 1, x0 + 3); x++) { const v = q.hl === 'h' ? P.hi[x] : P.lo[x]; if (v < 0) continue; if (!b || (q.hl === 'h' ? v < b.v : v > b.v)) b = { x, v }; }
           if (b) PGS.fadd(z, j, b.x, I.h - b.v - .5, j ? undefined : 'neu'); }); }, [z, idx.map(i => G.all[i])]); }
@@ -61,6 +68,10 @@ const MK = W => { const P = [W[0][0]], main = [0]; W.forEach(w => { w.slice(1).f
         return { art: PGS.res.dia, warn: PGS.res.warn, nw: PGS.res.F.filter(x => x.k !== 'bad').length, bad: PGS.res.F.filter(x => x.k === 'bad').map(x => x.txt), after: !!box && box.previousElementSibling.classList.contains('ocsum'),
           p: box ? [...box.querySelectorAll('p')].map(p => [p.querySelector('b').innerText.trim(), p.querySelector(':scope>span').innerText.trim()]) : [], share: PGS.res.share() }; });
       const T = TXT[lg];
+      const m = await page.evaluate(() => PGS.data().res.rows.map(x => x.m));
+      if (C.falsch) ok(r.bad.some(x => FALSCH[C.falsch][lg === 'de' ? 0 : 1].test(x)), Dn + ': Verstoß fehlt: ' + r.bad.join(' | '));
+      else ok(!r.bad.some(x => Object.values(FALSCH).some(f => f.some(re => re.test(x)))), Dn + ': Verstoß zu viel: ' + r.bad.join(' | '));
+      if (key === 'welle5' || key === 'welleC') ok(m.some(x => x.startsWith('Beendende')) && !m.some(x => x.startsWith('Leading')), Dn + ': Muster ' + m);
       ok(JSON.stringify(r.art) === JSON.stringify(C.art), Dn + ': Art ' + JSON.stringify(r.art) + ' statt ' + JSON.stringify(C.art) + ' | ' + r.bad.join(' | '));
       ok(r.p.length === C.art.length && C.art.every((a, i) => { const [t, s] = r.p[i] || ['', '']; return (C.art.length > 1 ? T.p.test(t) && t.endsWith(T[a]) : t === T[a]) && T.s.test(s); }), Dn + ': Text ' + JSON.stringify(r.p));
       if (C.art.length) ok(r.after, Dn + ': steht nicht direkt unter der Zusammenfassung');

@@ -742,6 +742,9 @@ function progn(arg,lvl){
  // Im eigenen Bild seit 24.12.2026 (Lenny): e.more = weitere Befunde derselben Zählung (jede Unterteilung einzeln, vorher nur der erste). Verletzt eine
  // Unterteilung schon für sich eine harte Regel (frOwn), meldet sie das selbst; hier entfällt die zweite Meldung „Welle X, innen“ für dieselben Punkte.
  const frOwn=(C,all)=>{if(!C.chk)C.chk={e:frCheck(C,all)};return C.chk.e},frOwnBad=(C,all)=>{const e=IMG&&frOwn(C,all);return!!e&&e.st<=3};
+ // Diagonalen, die an der Stelle von S erlaubt sind (Welle pk der Zählung darüber); null ohne Welle darüber. Regelwerk: Leading nur in Welle 1,
+ // Beendende nur in Welle 5 und C, Expandierende in 1, 5 und C (28.12.2026, Lenny)
+ const frDiaAl=S=>S.par?Object.keys(PAT).filter(p=>PAT[p].labels.join()===frSeq(S.par.z).join()).flatMap(p=>PGCHK[p].flatMap(V=>V[S.pk-1]||[])).filter(d=>/^d[lbe]$/.test(d)):null;
  const frCheck=(S,all)=>{const lab=frSeq(S.z),n=lab.length-1,nm=j=>frHtml(S.lev,S.z,j);
   if(S.bad)return{st:0,pid:S.bad.b.id,msg:satz('In einer Zählung folgt auf {0} nicht {1}, sondern {2}. Benenne den Punkt um, setze das fehlende Label oder beginne eine neue Zählung (Zählweise antippen).',nm(S.bad.a.i),nm(S.bad.a.i+1),nm(S.bad.b.i))};
   if(!S.ps){const f=S.pts[0];return{st:0,pid:f.id,msg:f.i>1?satz('Die Zählung beginnt mit {0}, davor fehlt {1}. Eine Zählung beginnt mit ihrem Startpunkt oder mit {2}.',nm(f.i),nm(f.i-1),nm(1)):satz('Vor {0} fehlt der Startpunkt: Setze den Start (Label „Start“ in der Leiste), oder unterteile damit eine Welle einer größeren Zählung (Welle antippen, dann Zählweise).',nm(1))}}
@@ -769,6 +772,11 @@ function progn(arg,lvl){
    if(k<=last&&!x.complete){const lp=x.C.pts[x.C.pts.length-1],nC=frSeq(z).length-1,miss=[];for(let j=lp.i+1;j<=nC;j++)miss.push(frHtml(x.C.lev,z,j));
     if(lp.t>=at(k).t-1e-6&&miss.length)return{st:4,pid:lp.id,sh:satz('unvollständig, noch offen: {0}',miss.join(', ')),msg:satz(lp.t>at(k).t+1e-6?(miss.length>1?'Die Unterteilung von Welle {0} läuft über das Ende dieser Welle hinaus und ist noch nicht vollständig: Es fehlen Welle {1} und {2}.':'Die Unterteilung von Welle {0} läuft über das Ende dieser Welle hinaus und ist noch nicht vollständig: Es fehlt Welle {2}.'):
       miss.length>1?'Welle {0} endet hier, ihre Unterteilung braucht noch Welle {1} und {2}.':'Welle {0} endet hier, ihre Unterteilung braucht noch Welle {2}.',wn2,miss.slice(0,-1).join(', '),miss[miss.length-1])+' '+satz('Eine Welle, die als {0} gezählt wird, ist erst mit dem letzten Label fertig.',PGK[z].t),...hl,pid:lp.id}}
+   // Diagonale an der falschen Stelle (28.12.2026, Lenny; nur im Bild): Nach ihren Unterteilungen bleibt nur eine Art, die es in dieser Welle nicht gibt.
+   // Stellen ganz ohne Diagonale (z. B. Welle 3) meldet die Prüfung darunter wie bisher.
+   if(IMG&&z==='N'){frOwn(x.C,all);const d=x.C.dia,al=V[k-1].filter(a=>/^d[lbe]$/.test(a));
+    if(d&&al.length&&!d.some(a=>al.includes(a))){const lead=d.includes('dl');return{st:4,pid,msg:satz(lead?'Welle {0} ist hier eine Leading Diagonale. Die gibt es nur in Welle 1.':'Welle {0} ist hier eine Beendende Diagonale. Die gibt es nur in Welle 5 und C.',wn2),
+     sh:satz(lead?'Eine Leading Diagonale gibt es nur in Welle 1':'Eine Beendende Diagonale gibt es nur in Welle 5 und C'),rid:lead?'DL-1':'DB-1',...hl}}}
    const dia=/^d[lbe]$/.test(Q.key)&&k%2; // Diagonale, Welle 1/3/5: Double Zigzag nur, wenn W-X-Y gezählt ist (ein A-B-C mit zu kurzem C bleibt ein Fehler)
    const lk=fp.length-1,cands=V[k-1].filter(d=>PGKOF[d]===z||(z==='ABC'&&PGKOF[d]==='WXY'&&!dia)),why=cands.map(d=>{const D=PAT[d],u=norm(D,fp),f=Object.keys(D.rules).find(id=>{const r=D.rules[id],mx=pgRuleMax(r);return r.hard&&(x.complete||mx<=lk?!r.ok(u):!pgCanHold(r,u,lk,mx))});return{t:D.title,f:f?subRule(D,fp,f,S.lev,wn2):null,fs:f?subRule(D,fp,f,S.lev,wn2,1):null}}),good=why.some(q=>!q.f);
    if(!good&&!frOwnBad(x.C,all))return{st:4,pid,msg:satz('Die Unterteilung von Welle {0} als {1} verletzt eine harte Regel des Teilmusters: {2}.',wn2,PGK[z].t,satzKette(why.map(q=>satz('als {0} nicht ({1})',q.t,q.f)),'; ')),sh:(why.find(q=>q.fs)||{}).fs,...hl}; // seit 26.11.2026 jedes erlaubte Muster mit Grund
@@ -793,8 +801,9 @@ function progn(arg,lvl){
   // (Diagonale statt Impuls, Flat statt Zigzag, Expandierendes statt Kontrahierendes Dreieck), gilt dieses, bei mehreren das mit den wenigsten Befunden
   // (28.12.2026, Lenny; vorher „Impuls: Welle 4 überschneidet Welle 1“ bei jeder Diagonale mit einem Befund in einer Unterteilung). Verletzen alle Muster
   // eine harte Regel, steht das Muster nicht fest: Dann zählen nur Befunde zu Unterteilungen, die bei jedem Muster dieser Zählweise bleiben
-  if(fits.length){S.fitQ=fits[0];S.dia=fits.map(Q=>Q.key);return null}
-  if(IMG){let R0=runs.find(r=>r.Q===Q0);if(R0.hard)R0=runs.filter(r=>!r.hard).sort((a,b)=>a.l.length-b.l.length)[0]||R0;const l=R0.hard?[R0.hard,...R0.L.filter(y=>runs.every(r=>r.L.some(z=>z.sub===y.sub)))]:R0.l;// S.dia: Diagonalen mit denselben Befunden wie das gewählte Muster, nur wenn die Hauptwellen ihre harten Regeln erfüllen
+  const al=frDiaAl(S),fehl=Q=>al&&/^d[lbe]$/.test(Q.key)&&!al.includes(Q.key)?1:0; // bei mehreren passenden zuerst die, die es an der Stelle gibt
+  if(fits.length){S.fitQ=fits.find(Q=>!fehl(Q))||fits[0];S.dia=fits.map(Q=>Q.key);return null}
+  if(IMG){let R0=runs.find(r=>r.Q===Q0);if(R0.hard)R0=runs.filter(r=>!r.hard).sort((a,b)=>a.l.length-b.l.length||fehl(a.Q)-fehl(b.Q))[0]||R0;const l=R0.hard?[R0.hard,...R0.L.filter(y=>runs.every(r=>r.L.some(z=>z.sub===y.sub)))]:R0.l;// S.dia: Diagonalen mit denselben Befunden wie das gewählte Muster, nur wenn die Hauptwellen ihre harten Regeln erfüllen
    const sig=r=>r.l.map(y=>y.st+':'+(y.sub?y.sub.c:'')+':'+(y.k||'')).join();
    if(!R0.hard&&/^d[lbe]$/.test(R0.Q.key))S.dia=[...new Set(runs.filter(r=>!r.hard&&/^d[lbe]$/.test(r.Q.key)&&sig(r)===sig(R0)).map(r=>r.Q.key))];
    return{...l[0],more:l.slice(1)}}
@@ -868,10 +877,9 @@ function progn(arg,lvl){
   FLIP=fl;return out};
  // Hinweis „Diagonale erkannt“ (28.12.2026, Lenny): jede Zählung 1-2-3-4-5 mit gesetzter Welle 5, die als Diagonale geprüft wurde (S.dia aus frCheck).
  // Kein Warnsignal, nicht im Bild zum Teilen und nicht in der Kurzfassung. Die Lage (Welle darüber) entscheidet zwischen Leading und Beendender
- // Diagonale; lässt die Lage keine Diagonale zu (z. B. Welle 3), gibt es keinen Hinweis. Passt nach den Unterteilungen nur eine Art, gilt diese.
+ // Diagonale. Gibt es die Art in dieser Welle nicht (Verstoß, siehe frCheck, bzw. Welle 3), gibt es keinen Hinweis.
  const frDia=all=>all.filter(S=>S.z==='N'&&S.dia&&!S.o&&S.ps&&S.ps.length===6&&S.pts[S.pts.length-1].i===5).map(S=>{let k=S.dia;
-   if(S.par){const al=Object.keys(PAT).filter(p=>PAT[p].labels.join()===frSeq(S.par.z).join()).flatMap(p=>PGCHK[p].flatMap(V=>V[S.pk-1]||[])).filter(d=>/^d[lbe]$/.test(d));
-    if(!al.length)return null;const b=k.filter(d=>al.includes(d));if(b.length)k=b}
+   const al=frDiaAl(S);if(al){k=k.filter(d=>al.includes(d));if(!k.length)return null}
    return{S,art:k.includes('de')?'de':k.includes('dl')&&k.includes('db')?'dlb':k[0]}}).filter(Boolean).sort((a,b)=>a.S.lev-b.S.lev||a.S.pts[0].t-b.S.pts[0].t);
  const FRDIA={dl:'Leading Diagonale erkannt',db:'Beendende Diagonale erkannt',dlb:'Diagonale erkannt (Leading oder Beendende)',de:'Expandierende Diagonale erkannt'};
  const frDiaH=D=>D.length?'<div class="ocdia" role="note">'+D.map((x,i)=>{const S=x.S,w=j=>frTxt(S.lev,S.z,j),ti=satz(FRDIA[x.art]);
