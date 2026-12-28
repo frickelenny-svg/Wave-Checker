@@ -108,6 +108,14 @@ Weitere Filter (26.11.2026): Farbsaum (Kerzenpixel, umgeben von mehr als dreimal
 - Die alten Sätze („Die Zählungen {0} ({1}) und …“) bleiben in `lang/`: gespeicherte Ergebnisse und das Spiel brauchen sie.
 - Test: `node tests/ergebnis-doppelt.js` (Handy, iPad, PC × Deutsch/Englisch, rund 20 s je Gerät; mit `NUR` und `PORT` gleichzeitig).
 
+## Hinweis „Diagonale erkannt“, schmale Leiste (seit 28.12.2026, Lenny)
+
+- **Hinweis (`frDia`/`frDiaH`, `.ocdia`):** direkt unter der Zusammenfassung für jede Zählung 1-2-3-4-5 mit gesetzter Welle 5, die als Diagonale geprüft wurde (`S.dia` aus `frCheck`: alle Diagonalen mit denselben Befunden; nicht bei verletzter harter Regel der Hauptwellen). Kein Warnsignal, nicht im Bild und nicht in der Kurzfassung.
+- **Art:** die Welle darüber entscheidet (Welle 1 → Leading, Welle 5 bzw. C → Beendende, ohne Welle darüber und kontrahierend „Leading oder Beendende“). Passt nach den Unterteilungen nur eine Art (z. B. Dreieck in Welle 4), gilt diese. Lässt die Welle darüber keine Diagonale zu, gibt es keinen Hinweis. Testzugriff `PGS.res.dia`.
+- **Offen:** Eine Diagonale mit Dreieck in Welle 4 in Welle 1 (bzw. eine mit Impulsen in 1, 3, 5 in Welle 5) beanstandet die Prüfung nicht; der Hinweis nennt dann die Art nach den Unterteilungen.
+- **Leiste:** unter 500 px steht „Ändern“ statt „Zählung ändern“ (`.ocel`/`.ocek`), weniger Innenabstand; bei 130 % Schrift und 360 px ganz lesbar.
+- Test: `node tests/diagonale-hinweis.js` (Handy/PC × Deutsch/Englisch, rund 2 min).
+
 ## Markierungen, unsichere Subwellen-Erkennung, Leiste, Wischen (seit 20.12.2026, Lenny)
 
 - **Markierungen (`ocBadges`):** Die Kreise ①②③ sahen aus wie Teil der Zählung. Jetzt Fähnchen (abgerundetes Rechteck `OCMW` × `OCMH` mit Spitze nach unten,

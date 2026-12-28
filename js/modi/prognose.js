@@ -757,7 +757,7 @@ function progn(arg,lvl){
   // keine erste Teilwelle, die Richtungsprüfung meldete trotzdem „falsche Richtung“)
   const kids=k=>all.filter(C=>C.par===S&&C.pk===k&&C.ps&&C.ps.length>=2&&at(k-1)&&C.ps[0].t===at(k-1).t).map(C=>({C,full:C.ps,complete:C.ps.length===frSeq(C.z).length}));
   const okKind=(V,k,z)=>V[k-1].some(d=>PGKOF[d]===z||(z==='ABC'&&PGKOF[d]==='WXY')||(z==='WXY'&&PGKOF[d]==='ABC'));
-  const fam=Object.keys(PAT).filter(k=>PAT[k].labels.join()===lab.join()).map(k=>PAT[k]),Q0=PAT[PGZL[S.z]],runs=[];let best=null,prim=null;
+  const fam=Object.keys(PAT).filter(k=>PAT[k].labels.join()===lab.join()).map(k=>PAT[k]),Q0=PAT[PGZL[S.z]],runs=[],fits=[];let best=null,prim=null;S.dia=null;
   // Befund zu einer selbst gezählten Unterteilung x der Welle k (Variante V des Musters), null = passt
   const kidErr=(Q,V,k,x)=>{const z=x.C.z,fp=x.full.map(q=>q.p),dk=k<=last?Math.sign(pr[k]-pr[k-1]):(last>o?-Math.sign(pr[last]-pr[last-1]):0);
    const wn2=nm(k),pid=x.C.pts[0].id,hl={S,k,sub:x.C,pids:x.C.pts.map(q=>q.id)}; // hl: Welle k von S und ihre Teilwellen im Chart hervorheben (26.11.2026)
@@ -787,12 +787,17 @@ function progn(arg,lvl){
     if(!e&&Q.key==='imp'){const a=kids(2).find(x=>x.complete),b=kids(4).find(x=>x.complete);
      if(a&&b){const r2=reads(V[1],a.C.z,a.full.map(q=>q.p)).filter(x=>x.s&&!x.f.length),r4=reads(V[3],b.C.z,b.full.map(q=>q.p)).filter(x=>x.s&&!x.f.length);
       if(r2.length&&r4.length&&!r2.some(p=>r4.some(q=>p.D!==q.D)))e={st:5,pid:b.C.pts[0].id,msg:satz('Alternation: Welle {0} bildet dasselbe Korrekturmuster wie Welle {1}. Welle 4 muss ein anderes Muster sein.',nm(4),nm(2)),sh:satz('Alternation: Welle 4 bildet dasselbe Korrekturmuster wie Welle 2'),rid:'W4-3',S,nq:Q}}}
-    if(!e&&!L.length){S.fitQ=Q;return null}if(IMG){runs.push({Q,L,l:hard?null:e?[...L,e]:L,hard});continue}if(Q===Q0&&(!prim||e.st>prim.st))prim=e;if(!best||e.st>best.st)best=e}}
+    // Im Bild weiter prüfen, wenn eine Diagonale passt: Für den Hinweis „Diagonale erkannt“ zählen alle, die passen (28.12.2026, Lenny)
+    if(!e&&!L.length){if(IMG&&/^d[lbe]$/.test(Q.key)){fits.push(Q);break}if(!fits.length){S.fitQ=Q;return null}continue}if(IMG){runs.push({Q,L,l:hard?null:e?[...L,e]:L,hard});continue}if(Q===Q0&&(!prim||e.st>prim.st))prim=e;if(!best||e.st>best.st)best=e}}
   // Bild: Befunde gegen das Muster der Zählweise (Q0). Verletzt die Zählung selbst dessen harte Regeln, ein anderes Muster derselben Zählweise aber nicht
   // (Diagonale statt Impuls, Flat statt Zigzag, Expandierendes statt Kontrahierendes Dreieck), gilt dieses, bei mehreren das mit den wenigsten Befunden
   // (28.12.2026, Lenny; vorher „Impuls: Welle 4 überschneidet Welle 1“ bei jeder Diagonale mit einem Befund in einer Unterteilung). Verletzen alle Muster
   // eine harte Regel, steht das Muster nicht fest: Dann zählen nur Befunde zu Unterteilungen, die bei jedem Muster dieser Zählweise bleiben
-  if(IMG){let R0=runs.find(r=>r.Q===Q0);if(R0.hard)R0=runs.filter(r=>!r.hard).sort((a,b)=>a.l.length-b.l.length)[0]||R0;const l=R0.hard?[R0.hard,...R0.L.filter(y=>runs.every(r=>r.L.some(z=>z.sub===y.sub)))]:R0.l;return{...l[0],more:l.slice(1)}}
+  if(fits.length){S.fitQ=fits[0];S.dia=fits.map(Q=>Q.key);return null}
+  if(IMG){let R0=runs.find(r=>r.Q===Q0);if(R0.hard)R0=runs.filter(r=>!r.hard).sort((a,b)=>a.l.length-b.l.length)[0]||R0;const l=R0.hard?[R0.hard,...R0.L.filter(y=>runs.every(r=>r.L.some(z=>z.sub===y.sub)))]:R0.l;// S.dia: Diagonalen mit denselben Befunden wie das gewählte Muster, nur wenn die Hauptwellen ihre harten Regeln erfüllen
+   const sig=r=>r.l.map(y=>y.st+':'+(y.sub?y.sub.c:'')+':'+(y.k||'')).join();
+   if(!R0.hard&&/^d[lbe]$/.test(R0.Q.key))S.dia=[...new Set(runs.filter(r=>!r.hard&&/^d[lbe]$/.test(r.Q.key)&&sig(r)===sig(R0)).map(r=>r.Q.key))];
+   return{...l[0],more:l.slice(1)}}
   return prim||best};
  // Grenzlinien zu einem Regelbefund (Muster Q, Welle w) aus PGLINE
  const frLines=e=>{const S=e.S,o=frO(S),ps=S.ps,at=j=>ps[j-o],PV=IMG?frPv(S,e.Q):null,pr=PV?PV.pr:ps.map(q=>q.p),v=PV?PV.v:norm(e.Q,pr),s=PV?PV.s:e.Q.sign(pr),base=PV?PV.base:pr[0],fl=FLIP;FLIP=s<0;
@@ -861,6 +866,16 @@ function progn(arg,lvl){
    try{p=z.j!==undefined?pr[z.j]:(z.f(v)===null?null:P.base+s*z.f(v))}catch(_){}if(p===null||p===undefined||isNaN(p))return null;
    return{t:at(j).t,p,txt:mt(z.t),below:dn(z.w),lev:S.lev,lab:frTxt(S.lev,S.z,z.w)}}).filter(Boolean);
   FLIP=fl;return out};
+ // Hinweis „Diagonale erkannt“ (28.12.2026, Lenny): jede Zählung 1-2-3-4-5 mit gesetzter Welle 5, die als Diagonale geprüft wurde (S.dia aus frCheck).
+ // Kein Warnsignal, nicht im Bild zum Teilen und nicht in der Kurzfassung. Die Lage (Welle darüber) entscheidet zwischen Leading und Beendender
+ // Diagonale; lässt die Lage keine Diagonale zu (z. B. Welle 3), gibt es keinen Hinweis. Passt nach den Unterteilungen nur eine Art, gilt diese.
+ const frDia=all=>all.filter(S=>S.z==='N'&&S.dia&&!S.o&&S.ps&&S.ps.length===6&&S.pts[S.pts.length-1].i===5).map(S=>{let k=S.dia;
+   if(S.par){const al=Object.keys(PAT).filter(p=>PAT[p].labels.join()===frSeq(S.par.z).join()).flatMap(p=>PGCHK[p].flatMap(V=>V[S.pk-1]||[])).filter(d=>/^d[lbe]$/.test(d));
+    if(!al.length)return null;const b=k.filter(d=>al.includes(d));if(b.length)k=b}
+   return{S,art:k.includes('de')?'de':k.includes('dl')&&k.includes('db')?'dlb':k[0]}}).filter(Boolean).sort((a,b)=>a.S.lev-b.S.lev||a.S.pts[0].t-b.S.pts[0].t);
+ const FRDIA={dl:'Leading Diagonale erkannt',db:'Beendende Diagonale erkannt',dlb:'Diagonale erkannt (Leading oder Beendende)',de:'Expandierende Diagonale erkannt'};
+ const frDiaH=D=>D.length?'<div class="ocdia" role="note">'+D.map((x,i)=>{const S=x.S,w=j=>frTxt(S.lev,S.z,j),ti=satz(FRDIA[x.art]);
+   return'<p><b>'+(D.length<2?ti:S.par?satz('Welle {0}: {1}',frPath(S,S.nd||1),ti):satz('Nr. {0}: {1}',i+1,ti))+'</b><span>'+satz('Welle {0} überschneidet Welle {1}. Bei einer Diagonale ist das erlaubt.',w(4),w(1))+'</span></p>'}).join('')+'</div>':'';
  const imgVerify=()=>{const all=frSeries(),errs=frErrs(all);FR.err={};m.lines=[];m.ew=[];m.zz=[];m.zzw=[];m.hf=null;IMG.trace=false;IMG.subJ=0;
   const fam=S=>Object.keys(PAT).filter(k=>PAT[k].labels.join()===frSeq(S.z).join()).length;
   const band=(S,w)=>{if(!S||!S.ps||!w)return null;const o=frO(S),a=S.ps[w-1-o],b=S.ps[w-o];return a&&b?[a.t,b.t]:null};
@@ -913,7 +928,8 @@ function progn(arg,lvl){
   IMG.res={rows,ok,state,sum:sumP,head:(ok?'✓ ':'✗ ')+sumP.join(' · '),
    lines:F.map(x=>x.n+'. '+(x.who?ocPlain(x.who)+': ':'')+ocPlain(x.txt)),
    F:F.map(x=>({n:x.n,k:x.k,c:x.c,tc:x.tc,who:ocPlain(x.who),txt:ocPlain(x.txt),kz:x.kz,lev:x.lev}))};
-  PGS.res={hint:hintF.map(x=>({c:x.S.c,k:x.k})),ok,state,errs:errs.map(e=>e.id||'msg'),notes:subF.length+warnF.length+faust.length,warn:subF.length+warnF.length,faust:faust.length,na:na.length,lines:m.lines.length,sub,subJ:IMG.subJ,
+  const dia=frDia(all);
+  PGS.res={dia:dia.map(x=>x.art),hint:hintF.map(x=>({c:x.S.c,k:x.k})),ok,state,errs:errs.map(e=>e.id||'msg'),notes:subF.length+warnF.length+faust.length,warn:subF.length+warnF.length,faust:faust.length,na:na.length,lines:m.lines.length,sub,subJ:IMG.subJ,
    F:IMG.res.F,share:()=>ocShareText()};
   FR.done=true;FR.sel=null;FR.pw=null;if(ST)return;pathMark('own');
   // Lernstand (05.12.2026): je geprüfter Zählung ein Eintrag mit Gewicht LS_CFG.gewichtEigen; erneutes Prüfen ersetzt ihn (gleiche ID je Zählung)
@@ -931,7 +947,7 @@ function progn(arg,lvl){
   // Neutraler Hinweis (20.12.2026, Lenny): nicht nummeriert, nicht im Chart, nicht im Bild und nicht in der Kurzfassung; „Nachzeichnen“ startet es sofort
   m.hint=hintF.map(x=>({t0:x.t0,t1:x.t1}));
   const hintH=hintF.map((x,i)=>'<p class="ochint" role="note"><span>'+t('Teilstruktur von Welle {0} nicht sicher erkennbar. Zum Prüfen nachzeichnen?',x.w)+'</span> <button class="ochb" data-ocnz="'+i+'">Nachzeichnen</button></p>').join('');
-  frRender(sumH+(F.length?'<ol class="ocfl" aria-label="Befunde">'+F.map(li).join('')+'</ol>':'')+hintH+glH+
+  frRender(sumH+frDiaH(dia)+(F.length?'<ol class="ocfl" aria-label="Befunde">'+F.map(li).join('')+'</ol>':'')+hintH+glH+
    (det?'<details class="ocdet"><summary>Details (Faustregeln)</summary>'+det+'</details>':'')+OCNOTE+(IMG.gal?'':'<p class="ocnewp"><button id="ocnew">Neues Bild</button></p>'))};
  // Kurzfassung zum Teilen (20.12.2026, Lenny): in der Sprache der App, ohne Link und Regel-IDs, höchstens rund 250 Zeichen
  const ocNotChk=()=>t('Elliott-Wellen-Zählung, noch nicht geprüft');
@@ -949,7 +965,7 @@ function progn(arg,lvl){
   const menu=(id,lab,it,p)=>it.length===1?'<button class="'+p+'" id="'+it[0][0]+'" aria-label="'+it[0][1]+'">'+lab+'</button>':
    '<span class="ocmw"><button class="'+p+' ocmb" id="'+id+'" aria-haspopup="menu" aria-expanded="false" aria-controls="'+id+'p"><span>'+lab+'</span> <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
    '<span class="ocpop" id="'+id+'p" role="menu" hidden>'+it.map(x=>'<button role="menuitem" id="'+x[0]+'">'+x[1]+'</button>').join('')+'</span></span>';
-  return menu('ocsvm','Speichern',sv,'p')+menu('ocshm','Teilen',sh,'')+'<button id="ocedit">Zählung ändern</button>'};
+  return menu('ocsvm','Speichern',sv,'p')+menu('ocshm','Teilen',sh,'')+'<button id="ocedit"><span class="ocel">Zählung ändern</span><span class="ocek">Ändern</span></button>'}; // schmal nur „Ändern“ (CSS, 28.12.2026)
  // Auswahl öffnen/schließen: Tipp auf den Knopf, Tipp daneben, Esc; Pfeiltasten wandern durch die Einträge
  const ocMenuBind=()=>{const close=()=>{document.querySelectorAll('.ocmb[aria-expanded="true"]').forEach(b=>{b.setAttribute('aria-expanded','false');const p=$('#'+b.getAttribute('aria-controls'));if(p)p.hidden=true});document.removeEventListener('pointerdown',out,true);document.removeEventListener('keydown',key,true)},
    out=e=>{if(!e.target.closest('.ocmw'))close()},key=e=>{if(e.key==='Escape'){const b=document.querySelector('.ocmb[aria-expanded="true"]');close();if(b)b.focus();e.preventDefault();e.stopPropagation()}

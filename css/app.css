@@ -1194,6 +1194,8 @@ body:has(#view .dock) #toast{bottom:calc(96px + env(safe-area-inset-bottom))}bod
 /* Eigenen Chart prüfen: kurzes Ergebnis (20.12.2026, Lenny). Zusammenfassung, nummerierte Befunde in eigener Farbe (Regelverstoß Rot, Warnsignal Orange/Gelb;
    Farbe kommt aus OCFB/OCFW in js/modi/prognose.js), dieselbe Nummer im Chart, Faustregeln eingeklappt, Grenzlinien dünn und je Wellengröße */
 .ocsum{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:0 0 8px;font-weight:700;font-size:1.05rem}.ocsum.y .ocsm{color:var(--ok)}.ocsum.n .ocsm{color:var(--bad)}.ocsum.n>span:nth-child(2){color:var(--bad)}.ocsw{color:var(--warn-text)}
+/* Hinweis „Diagonale erkannt“ (28.12.2026, Lenny): neutral und ruhig, ohne Nummer, kein Warnsignal */
+.ocdia{margin:0 0 8px;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--chip);color:var(--text);font-size:.95rem;line-height:1.4}.ocdia p{margin:0}.ocdia p+p{margin-top:8px}.ocdia p>b,.ocdia p>span{display:block}
 .ocfl{list-style:none;margin:0;padding:0}.ocf{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;cursor:pointer;margin:6px 0;border-color:var(--bad)}.ocf.w{border-color:var(--warn-line)}
 .ocf:hover,.ocf:focus-visible,.ocf.on{box-shadow:0 0 0 2px var(--accent-soft);border-color:var(--accent)}.ocf.blink{animation:whyhl 1.6s ease-out}.ocft{flex:1;min-width:0;line-height:1.4}
 .ocfn{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-weight:700;font-size:13px;border:1.5px solid #FFFFFF;box-shadow:0 0 0 1px var(--line)}
@@ -1250,6 +1252,8 @@ body:has(#view .dock) #toast{bottom:calc(96px + env(safe-area-inset-bottom))}bod
 /* Eigenen Chart prüfen (20.12.2026, Lenny): Leiste nach dem Prüfen in einer Zeile, „Speichern“ und „Teilen“ mit Auswahl, Hinweis „nicht sicher erkennbar“, Markierungen */
 .dock.ocdock{flex-wrap:nowrap;gap:8px}.ocdock>button,.ocdock>.ocmw{flex:1 1 auto;min-width:0}
 @media(max-width:839px){.dock.ocdock{padding-left:12px;padding-right:12px}}.ocdock button{font-size:.95rem;min-height:48px;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}.ocdock button.p{min-height:48px;font-size:.95rem}
+/* Schmal (28.12.2026, Lenny: Android mit großer Schrift schnitt „Speichern“, „Teilen“, „Zählung ändern“ ab): „Ändern“ und weniger Innenabstand */
+.ocek{display:none}@media(max-width:499px){.ocel{display:none}.ocek{display:inline}.dock.ocdock{gap:6px}.ocdock>button,.ocdock .ocmb{padding-left:6px;padding-right:6px}.ocdock .ocmb{gap:4px}}
 .ocmw{position:relative;display:flex}.ocmw>.ocmb{flex:1 1 auto;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px}.ocmb svg{width:12px;height:12px;flex:none}.ocmb>span{overflow:hidden;text-overflow:ellipsis}.ocmb[aria-expanded="true"] svg{transform:rotate(180deg)}
 .ocpop{position:absolute;bottom:calc(100% + 10px);left:0;min-width:236px;max-width:calc(100vw - 32px);background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(11,27,58,.22);padding:6px;display:flex;flex-direction:column;gap:2px;z-index:40}
 .ocpop[hidden]{display:none}.ocdock .ocpop button{border:0;border-radius:11px;background:none;color:var(--text);text-align:left;justify-content:flex-start;min-height:46px;padding:0 14px;font-weight:600;white-space:normal}

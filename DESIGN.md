@@ -157,7 +157,7 @@ die Füllung des Labels).
   je über der Stelle, bei Überlappung seitlich auseinander (gleiche Höhe). Dünne gestrichelte Linie (1,25 px, „4 3“) in der Linienfarbe des Befunds senkrecht zur Welle;
   die Welle bleibt hinterlegt. Gewählt: Ring um das Fähnchen, Linie 2 px. Gilt auch im Bild zum Teilen.
 - **Unsichere Erkennung:** neutraler Kasten `.ochint` (gestrichelter Rand, `--chip`), kein Warnsignal, keine Nummer, Knopf „Nachzeichnen“ mit Akzentfarbe.
-- **Leiste nach dem Prüfen:** eine Zeile mit höchstens 3 Knöpfen (Handy: Schrift 0,95 rem, Rand 12 px): „Speichern ▾“ (primär), „Teilen ▾“, „Zählung ändern“.
+- **Leiste nach dem Prüfen:** eine Zeile mit höchstens 3 Knöpfen (Handy: Schrift 0,95 rem, Rand 12 px): „Speichern ▾“ (primär), „Teilen ▾“, „Zählung ändern“ (unter 500 px „Ändern“).
   Auswahl als Karte über dem Knopf (`.ocpop`, Radius 16, Schatten, Einträge 46 px hoch). „Neues Bild“ unter dem Ergebnis, nur bei ungespeichertem Chart.
 - **Kurzes Ergebnis (seit 20.12.2026, Lenny; ersetzt Überschrift, Hinweise und Reihenfolge oben):** oben eine Zeile `.ocsum` („✓ Keine Regel verletzt · 2 Warnsignale“
   bzw. „✗ 1 Regelverstoß · 1 Warnsignal“, ✓ in `--ok`, ✗ und Verstöße in `--bad`, Warnsignale in `--warn-text`), darunter nur Regelverstöße und Warnsignale als
