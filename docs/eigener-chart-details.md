@@ -204,7 +204,7 @@ Kein Spielmodus: keine Punkte, keine Serie, keine Ränge, kein Tutorial. Ohne KI
 ## Unterteilung prüfen, Ergebnis-Überschrift
 - Unterteilung prüfen (seit 23.11.2026, `ocSub`, in `imgVerify` für jede regelkonforme Zählung): Für jede Welle ohne eigene Unterteilung
   sucht ein ZigZag-Filter (`ocZig`, Schwelle 4 % der Wellenlänge) die Wendepunkte im Verlauf. `ocFit` sucht daraus eine Unterteilung, die
-  die Welle laut `PGSUB` haben darf (Vereinigung über alle Muster der Zählweise, deren harte Regeln die Zählung erfüllt) und die die harten
+  die Welle laut `PGCHK` haben darf (Vereinigung über alle Muster der Zählweise, deren harte Regeln die Zählung erfüllt) und die die harten
   Regeln des Teilmusters erfüllt: abwechselnd Hoch/Tief, jede Teilwelle ≥ 8 % der Welle, jeder Wendepunkt Extrem seiner Teilwellen (bis 3 %),
   eine Größenordnung (jede nicht gewählte Gegenbewegung innerhalb einer Teilwelle höchstens `OCF` = 1,5 × die kleinste gewählte Korrektur).
   Ergibt außerdem der ZigZag bei einer der Schwellen 5–35 % (`OCZZ`) genau eine regelkonforme Unterteilung, gilt die Welle ebenfalls als passend.
@@ -223,9 +223,22 @@ Kein Spielmodus: keine Punkte, keine Serie, keine Ränge, kein Tutorial. Ohne KI
   Regular Flat verlangt „unter“, Expanded Flat „über“ dem Start, beide scheiterten, gemeldet wurde FR-2. Meldungen nennen Teilwellen mit Ebene
   (`subRule`: „Teilwelle (b) in Welle B überschreitet den Start von Teilwelle (a)“) und jedes erlaubte Muster mit seinem Grund („Geprüft: als Zigzag nicht
   (…); als Regular Flat nicht (…)“; bei nur einem Muster mit Regelbruch ohne Liste), Feld `tried` = [{key, t, why}]. Selbst gezählte Unterteilungen
-  (`frCheck`): „verletzt eine harte Regel des Teilmusters: als … nicht (…); …“. Geprüft werden immer alle Muster, die `PGSUB` an der Stelle erlaubt.
+  (`frCheck`): „verletzt eine harte Regel des Teilmusters: als … nicht (…); …“. Geprüft werden immer alle Muster, die `PGCHK` an der Stelle erlaubt.
   Test: `node tests/unterteilung-muster.js` (Playwright, Handy/iPad/PC, rund 20 s): der Screenshot-Fall, Expanded Flat in B, Zigzag in 2, Regular Flat
   und kontrahierendes Dreieck in 4 ohne Warnsignal; Welle 3 mit Regelbruch (Text mit Ebene), Welle 1 dreiteilig (Musterliste); Farben der Wellengrößen.
+- **Welches Muster gilt (28.12.2026, Lenny; Ende von `frCheck`, nur Bild):** Erfüllt das Grundmuster der Zählweise (`Q0`: Impuls, Zigzag, Kontrahierendes Dreieck) seine
+  harten Regeln, bleibt es dabei. Verletzt es sie, ein anderes Muster derselben Zählweise aber nicht (Diagonale, Flat, Expandierendes Dreieck), gilt dieses, bei mehreren das mit
+  den wenigsten Befunden, bei Gleichstand die Reihenfolge in `PAT`. Verletzen alle eine harte Regel: wie vorher Befund des Grundmusters plus Unterteilungs-Befunde, die bei jedem
+  Muster bleiben. Anlass: Diagonale mit einem Befund in einer Unterteilung meldete „Impuls: Welle 4 überschneidet Welle 1“. Name und gespeicherte Zeile (`rows[].m`) über `nq`.
+- **Double Zigzag in Diagonalen (28.12.2026, Lenny):** W-X-Y ist in Welle 1, 3 und 5 erlaubt, bei der Leading Diagonale nur in der Form 3-3-3-3-3, W-X-Y-X-Z dort nie.
+  - Prüfung über `PGCHK` (oben in `js/modi/prognose.js`: `PGSUB` plus `dz`) in `frCheck`, `ocSub` und „Wie geht es weiter?“ Leicht (`pgMitWXY` für `evalQ`, `untAl`).
+    **`PGSUB` nicht erweitern:** Es steuert den Generator und steckt im Bündel der Edge Function `marathon`.
+  - **EW-Marathon wertet weiter nach `PGSUB`** (Browser wie Server). Soll W-X-Y dort auch gelten: Prüfung im Bündel erweitern, `tools/marathon-logik.js`, Function neu deployen.
+  - Nur als W-X-Y gezählt: Ein A-B-C mit zu kurzem C geht in Welle 1, 3, 5 nicht als Double Zigzag durch (`dia` in `kidErr`).
+  - Faustregel (`frWxy`, Text `pgWxyTxt`) unter „Details (Faustregeln)“ und nach der Lösung im Spiel, nur bei selbst gezähltem, vollständigem W-X-Y, nicht bei automatisch erkanntem.
+    Leading: „Zigzag oder ein Impuls“, sonst „einfaches Zigzag“ (auch wenn die Diagonale in Welle 5 oder C liegt, dort gibt es keine Leading Diagonale).
+  - Leading und Beendende Diagonale haben rechnerisch dieselben harten Regeln; „Beendende“ erscheint nur, wenn eine Unterteilung sie verlangt (Dreieck in Welle 4).
+  - Test: `node tests/diagonale-muster.js` (Playwright, `NUR=PC|Handy`, `EN=1`, `SHOTS`, rund 30 s): beide Punkte auf- und abwärts, Flat, Dreieck, Leicht, Schwer, Marathon.
 - Ergebnis-Überschrift (seit 23.11.2026, `PGS.res.state`): harter Regelverstoß rot (Vorrang), sonst bei Warnsignalen zur Unterteilung orange
   mit Warn-Icon „Prüfe die Subwellen“ und „Die Hauptwellen sind regelkonform, aber in Welle 1 und 3 passt die innere Struktur nicht sicher.“,
   nur ohne sie grün „Deine Zählung ist regelkonform“ (Export-Bild ebenso). Hinweise immer sortiert: harte Fehler → Warnsignale zur

@@ -147,7 +147,7 @@ Weitere Filter (26.11.2026): Farbsaum (Kerzenpixel, umgeben von mehr als dreimal
 ## Prüfung von Unterteilungen (Stand 26.11.2026)
 
 - **Selbst gezählt (`frCheck`):** Unterteilungen, die nur aus dem Start bestehen (Welle antippen + Zählweise, dann nichts), werden nicht geprüft; vorher meldeten sie „beginnt in die falsche Richtung“. Text der Richtungsprüfung: „Die erste Teilwelle läuft gegen die Welle. Sie muss in dieselbe Richtung laufen wie die Welle selbst.“ Befunde markieren die Welle rot (`.pgeb`, `m.ew`) und alle Punkte der Unterteilung. Bei einem Regelbruch werden alle erlaubten Teilmuster mit Grund genannt.
-- **Automatisch (`ocSub`/`ocFit`):** immer alle Muster, die `PGSUB` an der Stelle erlaubt; nur Warnsignal („Automatisch erkannt, kein Regelverstoß“), nie harte Regel. Messtoleranz `OCTOL` = 1,5 px (`ocFails`): Ein Muster passt auch mit einem Wendepunkt bis 1,5 px höher bzw. tiefer. Anlass: (b) pixelgenau auf dem Start, Regular und Expanded Flat scheiterten beide.
+- **Automatisch (`ocSub`/`ocFit`):** immer alle Muster, die `PGCHK` (`PGSUB` plus Double Zigzag in Diagonalen) an der Stelle erlaubt; nur Warnsignal („Automatisch erkannt, kein Regelverstoß“), nie harte Regel. Messtoleranz `OCTOL` = 1,5 px (`ocFails`): Ein Muster passt auch mit einem Wendepunkt bis 1,5 px höher bzw. tiefer. Anlass: (b) pixelgenau auf dem Start, Regular und Expanded Flat scheiterten beide.
 - **Meldungen:** Teilwellen mit Ebene (`subRule`: „Teilwelle (b) in Welle B überschreitet den Start von Teilwelle (a)“), Liste „Geprüft: als Zigzag nicht (…); als Regular Flat nicht (…)“ (Feld `tried`; bei nur einem Muster mit Regelbruch ohne Liste).
 - Korrekturwellen finden fast immer ein erlaubtes Muster (oft Double Zigzag), Warnsignale dort sind selten; das ist nach dem Regelwerk richtig.
 
@@ -232,6 +232,7 @@ Tests (alle Playwright, `NODE_PATH` und `PWCH=msedge` siehe Memory bzw. CLAUDE.m
 | `tests/subwellen.js` | Warnsignal-Texte, Überschrift, Hervorhebung |
 | `tests/label-rand.js` | vier Labels übereinander ganz unten bzw. oben: vollständig im geteilten Bild, in der App, in Vorschauen und Vollbild |
 | `tests/ergebnis-doppelt.js` | derselbe Verstoß nur einmal, Musternamen, Kurztext, gespeicherte Zeilen, Nummern im Chart |
+| `tests/diagonale-muster.js` | richtiges Muster bei Diagonale, Flat, Dreieck; Double Zigzag in Welle 1, 3, 5 einer Diagonale |
 | `tests/unterteilung-muster.js` | automatische Prüfung mit allen erlaubten Mustern: Screenshot-Fall (Expandierendes Dreieck, (b) genau auf dem Start), Zigzag/Flat/Dreieck ohne Warnsignal, Texte mit Ebene und Musterliste, Farben |
 | `tests/unterteilung-richtung.js` | Zählung aus dem Discord-Screenshot (W-X-Y mit Unterteilungen, angefangene Unterteilungen nur mit Start): keine falsche Richtungsmeldung; Gegenprobe mit Text und Hervorhebung |
 | `tests/verlauf-kerzen.js` | Kerzen 1:1: jede Kerze einmal, Anzahl bei Zoom/Strecken gleich, deckungsgleich mit bekannten Kerzen, höchstens 10 Spalten je Kerze (dicht 4), Wendepunkte als Hoch/Tief einer Kerze, Rückfall mit fester Breite |

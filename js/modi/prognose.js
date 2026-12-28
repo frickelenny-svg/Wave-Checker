@@ -5,6 +5,13 @@
    Zählen (frAdd, frStartSub, frTap, frDel), Oberfläche (frRender, toolBar, tipUI, verify).
    Dazu Gestenzustand (PGS = Testzugriff, PGTAPT, GEST).
    Aufgeteilt aus index.html am 26.11.2026 (Lenny). */
+// Erlaubte Unterteilungen beim PRÜFEN (28.12.2026, Lenny): wie PGSUB, dazu Double Zigzag (W-X-Y) in Welle 1, 3 und 5 der Diagonalen (Leading nur in der Form
+// 3-3-3-3-3), nie die Dreifache Form. PGSUB selbst bleibt unverändert: Es steuert den Generator (soll die seltene Form nicht erzeugen) und steckt im Bündel
+// der Edge Function marathon. PGSUB.dlW/dbW/deW (mit PGTER): dieselbe Tabelle für evalQ, das über den Musterschlüssel nachschlägt (pgMitWXY).
+const PGCHK=(()=>{const w=V=>V.map((l,i)=>i%2||!l.includes('zig')?l:[...l,'dz']),o={...PGSUB};['dl','db','de'].forEach(k=>{o[k]=PGSUB[k].map(w);PGSUB[k+'W']=o[k];PGTER[k+'W']=PGTER[k]});return o})();
+const pgMitWXY=Q=>PGSUB[Q.key+'W']?{...Q,key:Q.key+'W'}:Q;
+// Faustregel dazu: Welle w (Label) ist selbst als W-X-Y gezählt und regelkonform; imp = im Muster ist dort auch ein Impuls üblich (Leading Diagonale)
+const pgWxyTxt=(w,imp)=>satz(imp?'Welle {0} ist hier ein Double Zigzag. Das ist erlaubt, aber selten. Üblich ist ein Zigzag oder ein Impuls.':'Welle {0} ist hier ein Double Zigzag. Das ist erlaubt, aber selten. Üblich ist ein einfaches Zigzag.',w);
 let PGS=null; // Stand der laufenden Runde (liest der automatische Dauertest)
 let PGTAPT=-1e9; // Zeitpunkt des letzten Touch-Tipps im Prognose-Chart. Der Browser schickt danach noch einen Click an das Element, das dann
 // unter dem Finger liegt; nach dem Neuaufbau der Seite kann das ein Knopf sein. Solche Clicks (bis 400 ms danach, außerhalb des Charts) werden verschluckt.
@@ -242,7 +249,7 @@ function progn(arg,lvl){
    return Object.keys(Q.rules).every(id=>{const r=Q.rules[id];if(!r.hard)return true;return frRule(r,P)!=='bad'})});
   for(let k=o+1;k<=last;k++){
    if(all.some(C=>C.par===S&&C.pk===k&&C.ps&&C.ps.length>=2))continue; // selbst unterteilt: das prüft frCheck (nur der Start gesetzt zählt nicht, 26.11.2026)
-   const allow=[...new Set(fams.flatMap(Q=>PGSUB[Q.key].flatMap(V=>V[k-1]||[])))];if(!allow.length)continue;
+   const allow=[...new Set(fams.flatMap(Q=>PGCHK[Q.key].flatMap(V=>V[k-1]||[])))];if(!allow.length)continue;
    const a=ps[k-1-o],b=ps[k-o],ta=Math.round(a.t),tb=Math.round(b.t),d=Math.sign(b.p-a.p);if(tb-ta<8||!d)continue;
    const L=Math.abs(b.p-a.p),zf=ocZig(ta,tb,a.p,b.p,.04*L);if(zf.length-1<3)continue; /* ohne Gegenbewegung: nicht beurteilen */IMG.subJ++;
    if(ocFit(zf,allow,d,.08*L))continue;
@@ -752,7 +759,7 @@ function progn(arg,lvl){
   const okKind=(V,k,z)=>V[k-1].some(d=>PGKOF[d]===z||(z==='ABC'&&PGKOF[d]==='WXY')||(z==='WXY'&&PGKOF[d]==='ABC'));
   const fam=Object.keys(PAT).filter(k=>PAT[k].labels.join()===lab.join()).map(k=>PAT[k]),Q0=PAT[PGZL[S.z]],runs=[];let best=null,prim=null;
   // Befund zu einer selbst gezählten Unterteilung x der Welle k (Variante V des Musters), null = passt
-  const kidErr=(V,k,x)=>{const z=x.C.z,fp=x.full.map(q=>q.p),dk=k<=last?Math.sign(pr[k]-pr[k-1]):(last>o?-Math.sign(pr[last]-pr[last-1]):0);
+  const kidErr=(Q,V,k,x)=>{const z=x.C.z,fp=x.full.map(q=>q.p),dk=k<=last?Math.sign(pr[k]-pr[k-1]):(last>o?-Math.sign(pr[last]-pr[last-1]):0);
    const wn2=nm(k),pid=x.C.pts[0].id,hl={S,k,sub:x.C,pids:x.C.pts.map(q=>q.id)}; // hl: Welle k von S und ihre Teilwellen im Chart hervorheben (26.11.2026)
    if(!okKind(V,k,z))return{st:4,pid,msg:satz('Welle {0} kann sich nicht als {1} unterteilen.',wn2,PGK[z].t),sh:satz('Unterteilung als {0} nicht möglich',PGK[z].t),rid:'SUB-K',unt:z,...hl}
    if(dk&&Math.sign(fp[1]-fp[0])!==dk)return{st:4,pid,msg:satz('Die Unterteilung von Welle {0} beginnt in die falsche Richtung: Die erste Teilwelle läuft gegen die Welle. Sie muss in dieselbe Richtung laufen wie die Welle selbst.',wn2),sh:satz('beginnt in die falsche Richtung'),rid:'IMP-4',...hl}
@@ -762,11 +769,12 @@ function progn(arg,lvl){
    if(k<=last&&!x.complete){const lp=x.C.pts[x.C.pts.length-1],nC=frSeq(z).length-1,miss=[];for(let j=lp.i+1;j<=nC;j++)miss.push(frHtml(x.C.lev,z,j));
     if(lp.t>=at(k).t-1e-6&&miss.length)return{st:4,pid:lp.id,sh:satz('unvollständig, noch offen: {0}',miss.join(', ')),msg:satz(lp.t>at(k).t+1e-6?(miss.length>1?'Die Unterteilung von Welle {0} läuft über das Ende dieser Welle hinaus und ist noch nicht vollständig: Es fehlen Welle {1} und {2}.':'Die Unterteilung von Welle {0} läuft über das Ende dieser Welle hinaus und ist noch nicht vollständig: Es fehlt Welle {2}.'):
       miss.length>1?'Welle {0} endet hier, ihre Unterteilung braucht noch Welle {1} und {2}.':'Welle {0} endet hier, ihre Unterteilung braucht noch Welle {2}.',wn2,miss.slice(0,-1).join(', '),miss[miss.length-1])+' '+satz('Eine Welle, die als {0} gezählt wird, ist erst mit dem letzten Label fertig.',PGK[z].t),...hl,pid:lp.id}}
-   const lk=fp.length-1,cands=V[k-1].filter(d=>PGKOF[d]===z||(z==='ABC'&&PGKOF[d]==='WXY')),why=cands.map(d=>{const D=PAT[d],u=norm(D,fp),f=Object.keys(D.rules).find(id=>{const r=D.rules[id],mx=pgRuleMax(r);return r.hard&&(x.complete||mx<=lk?!r.ok(u):!pgCanHold(r,u,lk,mx))});return{t:D.title,f:f?subRule(D,fp,f,S.lev,wn2):null,fs:f?subRule(D,fp,f,S.lev,wn2,1):null}}),good=why.some(q=>!q.f);
+   const dia=/^d[lbe]$/.test(Q.key)&&k%2; // Diagonale, Welle 1/3/5: Double Zigzag nur, wenn W-X-Y gezählt ist (ein A-B-C mit zu kurzem C bleibt ein Fehler)
+   const lk=fp.length-1,cands=V[k-1].filter(d=>PGKOF[d]===z||(z==='ABC'&&PGKOF[d]==='WXY'&&!dia)),why=cands.map(d=>{const D=PAT[d],u=norm(D,fp),f=Object.keys(D.rules).find(id=>{const r=D.rules[id],mx=pgRuleMax(r);return r.hard&&(x.complete||mx<=lk?!r.ok(u):!pgCanHold(r,u,lk,mx))});return{t:D.title,f:f?subRule(D,fp,f,S.lev,wn2):null,fs:f?subRule(D,fp,f,S.lev,wn2,1):null}}),good=why.some(q=>!q.f);
    if(!good&&!frOwnBad(x.C,all))return{st:4,pid,msg:satz('Die Unterteilung von Welle {0} als {1} verletzt eine harte Regel des Teilmusters: {2}.',wn2,PGK[z].t,satzKette(why.map(q=>satz('als {0} nicht ({1})',q.t,q.f)),'; ')),sh:(why.find(q=>q.fs)||{}).fs,...hl}; // seit 26.11.2026 jedes erlaubte Muster mit Grund
    return null};
   for(const Q of fam){const PV=IMG?frPv(S,Q):null,v=PV?PV.v:norm(Q,pr),s=PV?PV.s:Q.sign(pr);
-   for(const V of PGSUB[Q.key]){let e=null;
+   for(const V of PGCHK[Q.key]){let e=null;
     const f=Object.keys(Q.rules).filter(id=>{const r=Q.rules[id];if(!r.hard)return false;if(PV)return frRule(r,PV)==='bad';const mx=pgRuleMax(r);return mx<=last?!r.ok(v):!pgCanHold(r,v,last,mx)});
     if(f.length){const w=Math.min(last,Q.waves.indexOf(Q.rules[f[0]].wave)+1||last);e={st:3,pid:idOf(w),Q,id:f[0],w,S}}
     if(!e)for(const [w,b,id,must] of PGTER[Q.key]||[]){if(w>last||w-1<o||b<o)continue;const d=Math.sign(pr[w]-pr[w-1]);let ext;
@@ -774,15 +782,17 @@ function progn(arg,lvl){
      else{const pts=[pr[w-1],pr[w]].concat(...kids(w).map(x=>x.full.map(q=>q.p)));ext=d>0?Math.max(...pts):Math.min(...pts)}
      if(!pgTerOk(Math.sign(v[w]-v[w-1]),s*(ext-(PV?PV.base:pr[0])),v[b],must)){e={st:3,pid:idOf(w),Q,id,w,S};break}}
     // Unterteilungen: im Spiel der erste Befund, im Bild alle (L), auch neben einem Regelverstoß der Zählung selbst
-    const L=[];if(IMG||!e)for(let k=o+1;k<=Math.min(n,last+1)&&(IMG||!L.length);k++)for(const x of kids(k)){const y=kidErr(V,k,x);if(y){L.push({...y,nq:Q});if(!IMG)break}}
+    const L=[];if(IMG||!e)for(let k=o+1;k<=Math.min(n,last+1)&&(IMG||!L.length);k++)for(const x of kids(k)){const y=kidErr(Q,V,k,x);if(y){L.push({...y,nq:Q});if(!IMG)break}}
     const hard=e;if(!IMG&&!e&&L.length)e=L[0];
     if(!e&&Q.key==='imp'){const a=kids(2).find(x=>x.complete),b=kids(4).find(x=>x.complete);
      if(a&&b){const r2=reads(V[1],a.C.z,a.full.map(q=>q.p)).filter(x=>x.s&&!x.f.length),r4=reads(V[3],b.C.z,b.full.map(q=>q.p)).filter(x=>x.s&&!x.f.length);
       if(r2.length&&r4.length&&!r2.some(p=>r4.some(q=>p.D!==q.D)))e={st:5,pid:b.C.pts[0].id,msg:satz('Alternation: Welle {0} bildet dasselbe Korrekturmuster wie Welle {1}. Welle 4 muss ein anderes Muster sein.',nm(4),nm(2)),sh:satz('Alternation: Welle 4 bildet dasselbe Korrekturmuster wie Welle 2'),rid:'W4-3',S,nq:Q}}}
     if(!e&&!L.length){S.fitQ=Q;return null}if(IMG){runs.push({Q,L,l:hard?null:e?[...L,e]:L,hard});continue}if(Q===Q0&&(!prim||e.st>prim.st))prim=e;if(!best||e.st>best.st)best=e}}
-  // Bild: Befunde gegen das Muster der Zählweise. Verletzt die Zählung selbst eine harte Regel, steht das Muster nicht sicher fest: Dann zählen nur
-  // Befunde zu Unterteilungen, die bei jedem Muster dieser Zählweise bleiben
-  if(IMG){const R0=runs.find(r=>r.Q===Q0),l=R0.hard?[R0.hard,...R0.L.filter(y=>runs.every(r=>r.L.some(z=>z.sub===y.sub)))]:R0.l;return{...l[0],more:l.slice(1)}}
+  // Bild: Befunde gegen das Muster der Zählweise (Q0). Verletzt die Zählung selbst dessen harte Regeln, ein anderes Muster derselben Zählweise aber nicht
+  // (Diagonale statt Impuls, Flat statt Zigzag, Expandierendes statt Kontrahierendes Dreieck), gilt dieses, bei mehreren das mit den wenigsten Befunden
+  // (28.12.2026, Lenny; vorher „Impuls: Welle 4 überschneidet Welle 1“ bei jeder Diagonale mit einem Befund in einer Unterteilung). Verletzen alle Muster
+  // eine harte Regel, steht das Muster nicht fest: Dann zählen nur Befunde zu Unterteilungen, die bei jedem Muster dieser Zählweise bleiben
+  if(IMG){let R0=runs.find(r=>r.Q===Q0);if(R0.hard)R0=runs.filter(r=>!r.hard).sort((a,b)=>a.l.length-b.l.length)[0]||R0;const l=R0.hard?[R0.hard,...R0.L.filter(y=>runs.every(r=>r.L.some(z=>z.sub===y.sub)))]:R0.l;return{...l[0],more:l.slice(1)}}
   return prim||best};
  // Grenzlinien zu einem Regelbefund (Muster Q, Welle w) aus PGLINE
  const frLines=e=>{const S=e.S,o=frO(S),ps=S.ps,at=j=>ps[j-o],PV=IMG?frPv(S,e.Q):null,pr=PV?PV.pr:ps.map(q=>q.p),v=PV?PV.v:norm(e.Q,pr),s=PV?PV.s:e.Q.sign(pr),base=PV?PV.base:pr[0],fl=FLIP;FLIP=s<0;
@@ -790,6 +800,11 @@ function progn(arg,lvl){
    if(p===null||p===undefined||isNaN(p)||!at(j))return null;return{t:at(j).t,p,txt:mt(z.t),below:Math.sign(pr[z.w]-pr[z.w-1])<0,lev:S.lev,lab:frTxt(S.lev,S.z,z.w)}}).filter(Boolean);
   FLIP=fl;return out};
  const frLab=S=>{const a=S.pts[0],b=S.pts[S.pts.length-1];return frHtml(S.lev,S.z,a.i)+(b!==a?'–'+frHtml(S.lev,S.z,b.i):'')};
+ // Faustregel „Double Zigzag in Welle 1, 3 oder 5 einer Diagonale ist selten“ (28.12.2026, Lenny): Texte zu jeder selbst gezählten, vollständigen und
+ // regelkonformen W-X-Y-Unterteilung. Liegt die Diagonale in einer Welle, in der keine Leading Diagonale stehen kann (5, C), ist dort nur ein Zigzag üblich.
+ const frWxy=(S,all)=>{const Q=S.fitQ;if(!Q||!/^d[lbe]$/.test(Q.key))return[];
+  const imp=Q.key==='dl'&&(!S.par||Object.keys(PGCHK).some(k=>PAT[k].labels.join()===frSeq(S.par.z).join()&&PGCHK[k].some(V=>(V[S.pk-1]||[]).includes('dl'))));
+  return all.filter(C=>C.par===S&&C.pk%2&&C.z==='WXY'&&C.ps&&C.ps.length===4&&C.fitQ).sort((a,b)=>a.pk-b.pk).map(C=>pgWxyTxt(frHtml(S.lev,S.z,C.pk),imp))};
  // Name einer Zählung (24.12.2026, Lenny): im eigenen Bild der Name des geprüften Musters („Impuls“ statt „Start–5“), S.nm aus frNames. Teil-Zählungen
  // („2–4“) und „Wie geht es weiter?“ behalten die Labels. frZw = vor dem Prüfen: das Muster steht noch nicht fest, daher die Zählweise („1-2-3-4-5“).
  const frName=S=>S.nm||frLab(S),frZw=S=>IMG&&!S.pts[0].i?PGK[S.z].t:frLab(S);
@@ -822,7 +837,7 @@ function progn(arg,lvl){
   const lv=new Set(all.map(S=>S.lev)).size,gain=Math.min(40,4+FR.pts.length+3*(lv-1))-(m.failed?3:0);
   m.done=FR.done=true;if(!m.failed)st.streak++;st.pts+=gain;stats();exSolved(key,FR.tips||0);m.ls=lsRec({id:m.ls,p:P.key,r:m.failed||FR.tips?'t':'e',fin:true})||m.ls;pathMark('progn');
   frRender('<p class="ok">'+satz('Regelkonform! +{0} Punkte',gain)+'</p><p>'+satz(FR.pts.length===1?'Deine Zählung: 1 Punkt in einer Wellengröße.':lv>1?'Deine Zählung: {0} Punkte in {1} Wellengrößen.':'Deine Zählung: {0} Punkte in einer Wellengröße.',FR.pts.length,lv)+' '+
-   satz('Mehr korrekt gezählte Wellen und feinere Unterteilungen geben mehr Punkte.')+' '+satz('Generiert wurde übrigens: {0}.','<b>'+P.title+'</b>')+'</p>')};
+   satz('Mehr korrekt gezählte Wellen und feinere Unterteilungen geben mehr Punkte.')+' '+satz('Generiert wurde übrigens: {0}.','<b>'+P.title+'</b>')+'</p>'+all.flatMap(S=>frWxy(S,all)).map(x=>'<p class="rnote f">'+stufe('faust')+'<span>'+x+'</span></p>').join(''))};
  // ---- Eigenen Chart prüfen (20.11.2026, Lenny): alle Befunde auf einmal, ohne Tipps, Punkte, Serie oder Ränge. Formulierung: regelkonform bzw.
  // verstößt gegen, nie „richtige Zählung“.
  // Neu am 20.12.2026 (Lenny: zum Prüfen fremder Zählungen auf X war das Ergebnis zu lang, z. B. Gold mit Double Zigzag: 7 Zeilen „verletzt keine harte
@@ -869,6 +884,7 @@ function progn(arg,lvl){
     else{const wi=Q.waves.indexOf(r.wave)+1;warnF.push({k:'warn',who:frWho(S,mt(r.name)),txt:mt(r.name),rid:id,Q,lv:'w',band:band(S,wi),pids:[],lev:S.lev,S})}});
    Object.keys(miss).forEach(w=>na.push({S,w,list:miss[w]}));
    imgFaust(Q,P.v,P.last).forEach(t=>faust.push({S,txt:t}));
+   frWxy(S,all.filter(C=>okS.includes(C))).forEach(t=>faust.push({S,txt:t}));
    FLIP=fl;m.lines.push(...imgLines(S,Q));
    ocSub(S,all).forEach(x=>x.uns?hintF.push({S,k:x.k,t0:x.t0,t1:x.t1,w:frTxt(S.lev,S.z,x.k)}):subF.push({k:'warn',auto:true,who:inner(S,x.k),ik:x.k,txt:x.sh,rid:x.kind==='regel'&&x.rule?x.rule:x.need===3?'SUB-3':'SUB-5',lv:'w',band:[x.t0,x.t1],zz:x.pts,pids:[],lev:S.lev,S,
     sub:{c:S.c,k:x.k,need:x.need,n:x.n,kind:x.kind,rule:x.rule,txt:ocPlain(x.txt)},subW:{h:frHtml(S.lev,S.z,x.k),p:frTxt(S.lev,S.z,x.k)}}))});
@@ -889,7 +905,7 @@ function progn(arg,lvl){
   // Je Zählung eine Zeile (03.12.2026, Lenny): für die Ergebnis-Karte geteilter Zählungen in der Community; m = Muster der Zählung (Titel in „Meine Charts“, 20.12.2026)
   const rows=all.filter(S=>S.pts.some(q=>q.i>0)).sort((a,b)=>a.lev-b.lev||a.pts[0].t-b.pts[0].t).map(S=>{const a=S.pts[0],b=S.pts[S.pts.length-1],
     n=satz('Welle {0} ({1})',frTxt(S.lev,S.z,Math.max(1,a.i))+(b.i>Math.max(1,a.i)?'–'+frTxt(S.lev,S.z,b.i):''),SIZE[S.lev]).de, // gespeichert wird deutsch (.de), übersetzt wird beim Leser
-    e=errs.find(e=>e.S===S)||errs.find(e=>(e.pids||[e.pid]).some(id=>S.pts.some(q=>q.id===id))),mm=e&&e.Q?e.Q.title:S.fitQ?S.fitQ.title:PAT[PGZL[S.z]].title;
+    e=errs.find(e=>e.S===S)||errs.find(e=>(e.pids||[e.pid]).some(id=>S.pts.some(q=>q.id===id))),mm=e&&(e.Q||e.S===S&&e.nq)?(e.Q||e.nq).title:S.fitQ?S.fitQ.title:PAT[PGZL[S.z]].title;
    if(e){let t;if(e.Q){const fl=FLIP;FLIP=frPv(e.S,e.Q).s<0;t=satz('verstößt gegen „{0}“',mt(e.Q.rules[e.id].name)).de;FLIP=fl}else t=satzDe(e.sh||e.rt||e.msg);
     return{n,s:'bad',t:ocPlain(t).slice(0,300),r:e.id||e.rid||'',p:e.Q?whyKey(e.Q):'',m:mm}}
    const w=sub.filter(x=>x.c===S.c);if(w.length)return{n,s:'warn',t:wl([...new Set(w.map(x=>frTxt(S.lev,S.z,x.k)))]),r:w[0].kind==='regel'&&w[0].rule?w[0].rule:w[0].need===3?'SUB-3':'SUB-5',m:mm};
@@ -1171,6 +1187,7 @@ function progn(arg,lvl){
    if(key==='imp'&&k===5){const r=L(v,5)/Math.abs(v[3]-v[0]);if(r<.382){inR=false;out.push('<p class="rnote w">'+stufe('warn')+'Welle 5 erreicht nur '+pc(r)+' (gemessen über Start von Welle 1 bis Ende von Welle 3), sie sollte mindestens 38,2 % erreichen.</p>')}
     fr(r>=.618-.02&&r<=2.618+.02,'Welle 5 erreicht '+pc(r)+' (gemessen über Start von Welle 1 bis Ende von Welle 3). Am häufigsten sind 61,8 % bis 261,8 % (Faustregel).')}
    if(key==='zig'&&k===3){const r=L(v,3)/L(v,1);fr(r>=.618-.02&&r<=1.618+.02,'Welle C erreicht '+pc(r)+' von Welle A. Üblich sind 61,8 % bis 161,8 %, am häufigsten 100 % (Faustregel).')}});
+  if(/^d[lbe]$/.test(key))gs.forEach(g=>{if(g.k%2&&g.kind==='WXY')fr(false,pgWxyTxt(wn(g.k),key==='dl')+'')}); // Double Zigzag in Welle 1, 3, 5 einer Diagonale (28.12.2026)
   if(key!=='imp')warns(Q,v).forEach(id=>{inR=false;out.push(lvlNote(Q,id))}); // übrige Muster: Warnsignale und Faustregeln aus den Regeltabellen
   const al=altInfo(Q,mainP(),gs);if(al.note){inR=false;out.push('<p class="rnote w">'+stufe('warn')+al.note+'</p>')}
   return{html:out.join(''),inR}};
@@ -1183,7 +1200,7 @@ function progn(arg,lvl){
  const redoBtn=g=>'<button class="p" id="redo" data-k="'+g.k+'">Welle '+wn(g.k)+' neu zeichnen</button>';
  // EW-Marathon, letzter Fehlversuch: Rückmeldung als „Kurze Erklärung“ (28.12.2026, Lenny)
  const mtF=h=>MT?ewmFailWhy(h):h;
- const untAl=r=>[...new Set(fam().flatMap(Q=>PGSUB[Q.key].filter(V=>fitsK(V,CNT.vk)).flatMap(V=>V[r.g.k-1].map(d=>PGKOF[d]))))].map(k=>PGK[k].t); // erlaubte Zählweisen der Welle
+ const untAl=r=>[...new Set(fam().flatMap(Q=>(MT?PGSUB:PGCHK)[Q.key].filter(V=>fitsK(V,CNT.vk)).flatMap(V=>V[r.g.k-1].map(d=>PGKOF[d]))))].map(k=>PGK[k].t); // erlaubte Zählweisen der Welle
  const mtTip=x=>{const r=x.r,w=r.g?wn(r.g.k):'',p=(...l)=>l.map(s=>'<p>'+s+'</p>').join('');
   if(r.kind==='unt'){const al=untAl(r);return p(satz('Welle {0} kann sich hier nicht als {1} unterteilen.',w,PGK[r.g.kind].t),satz(al.length>1?'Für Welle {0} sind diese Zählweisen möglich: {1}.':'Für Welle {0} ist nur diese Zählweise möglich: {1}.',w,satzKette(al,', ')))}
   if(r.kind==='alt')return p(satz('Es geht um die Regel „{0}“.','Welle 2 und Welle 4 bilden dasselbe Korrekturmuster aus'),t('Welle 4 muss ein anderes Korrekturmuster ausbilden als Welle 2 derselben Wellenebene.'));
@@ -1221,7 +1238,8 @@ function progn(arg,lvl){
  // dritter Satz der „Kurzen Erklärung“ im EW-Marathon: ein Hinweis aus einem Satz (Warnsignal vor Faustregel), sonst die Legende der gestrichelten Linien
  const mtNote=(h,Q)=>{const l=(h.match(/<p class="rnote [wf]">[\s\S]*?<\/p>/g)||[]).map(x=>x.replace(/\(Regelwerk[^)]*\)\s*/,'')).filter(x=>(x.replace(/<[^>]+>/g,'').match(/[.!?](?=\s|$)/g)||[]).length<2);
   return l.find(x=>x.includes('rnote w'))||l[0]||(m.lines.length?'<p class="mut">Gestrichelte Linien: Grenzen aus den harten Regeln des Musters „'+Q.title+'“.</p>':'')};
- const verify=()=>{const gs=segs(),mp=mainP(),res=fam().map(Q=>({Q,r:evalQ(Q,gs,mp)})),ok=res.filter(x=>!x.r);m.lines=[];
+ const verify=()=>{const gs=segs(),mp=mainP(),res=fam().map(Q=>({Q,r:evalQ(MT?Q:pgMitWXY(Q),gs,mp)})),ok=res.filter(x=>!x.r);m.lines=[];
+  // EW-Marathon: weiter ohne W-X-Y in Diagonalen, weil die Edge Function so wertet (28.12.2026)
   if(MT)MT.tryR({ch:{...m.ch},pts:m.pts.map(q=>({x:q.x,p:q.p}))},m.tips,ok.length>0); // EW-Marathon: der Server prüft dieselbe Planung (pgLeichtOk)
   if(!ok.length){ // Befund des Musters, das am weitesten kommt (bei Gleichstand das generierte)
    const x=res.sort((a,b)=>(b.r.st+(b.Q===P?.5:0))-(a.r.st+(a.Q===P?.5:0)))[0],r=x.r,v=norm(x.Q,mp);fail();

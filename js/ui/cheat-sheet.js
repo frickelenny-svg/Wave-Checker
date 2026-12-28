@@ -15,7 +15,7 @@ const CSL={
   regeln:['Welle 1 länger als 3, Welle 3 länger als 5','Welle 3 endet über 1, Welle 5 über 3','Welle 2 und 4 sind kein Dreieck'],
   orient:'Welle 2 und 4 laufen am häufigsten 61,8 % zurück',vor:'nur Welle 1'},
  db:{p:[0,0,24,44,38,18,62,57,74,33,96,66],teile:'33333',bau:'3-3-3-3-3',merk:'Keil am Ende. Alle fünf Wellen sind dreiteilig.',
-  regeln:['Welle 1 länger als 3, Welle 3 länger als 5','Welle 3 endet über 1, Welle 5 über 3','Wellen 1, 3 und 5 sind Zigzags'],
+  regeln:['Welle 1 länger als 3, Welle 3 länger als 5','Welle 3 endet über 1, Welle 5 über 3','Wellen 1, 3 und 5 sind Zigzags, selten Double Zigzags'],
   orient:'Welle 4 läuft häufig 61,8 % zurück',vor:'nur Welle 5 und C'},
  de:{p:[0,0,20,24,34,9,58,42,72,22,96,62],teile:'33333',bau:'3-3-3-3-3',merk:'Der Keil öffnet sich. Äußerst selten.',
   regeln:['Welle 1 kürzer als 3, Welle 3 kürzer als 5','Welle 3 endet über 1, Welle 5 über 3','Welle 4 läuft höchstens 99,9 % von Welle 3 zurück'],
@@ -40,7 +40,7 @@ const CSL={
   orient:'Kommt häufig in Welle 4 vor',vor:'Welle 4, B und X, selten Y und Z, nie 2, C und W'},
  dz:{p:[0,92,34,52,56,74,96,26],teile:'333',bau:'W-X-Y',merk:'Zwei Korrekturen, verbunden durch X.',
   regeln:['Welle X läuft weniger als 100 % von W zurück','W, X und Y sind selbst Korrekturen','Welle W ist kein Dreieck'],
-  orient:'Welle X sollte zwischen 38,2 % und 88,7 % zurücklaufen',vor:'Welle 2, 4, A, B, W, X, Y, Z und in Dreiecken'},
+  orient:'Welle X sollte zwischen 38,2 % und 88,7 % zurücklaufen',vor:'Welle 2, 4, A, B, W, X, Y, Z, in Dreiecken und Diagonalen'},
  tz:{p:[0,94,22,66,38,82,60,46,74,64,96,24],teile:'33333',bau:'W-X-Y-X-Z',merk:'Drei Korrekturen, verbunden durch zwei X.',
   regeln:['Jede Welle X läuft weniger als 100 % zurück','Y und Z dürfen nicht beide ohne neues Tief enden','Welle W ist kein Dreieck'],
   orient:'Y sollte unter W enden, Z unter Y',vor:'Welle 2 und 4, auch in Diagonalen, und Welle B von Flats'}};

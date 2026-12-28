@@ -197,7 +197,7 @@ Diagonalen sind fünfteilige Bewegungen mit dem Trend, aber anders gebaut als de
 **Leading Diagonale**
 
 - Kommt **nur in Welle 1** vor und ersetzt dort den Impuls.
-- Aufbau: 5-3-5-3-5 oder 3-3-3-3-3. Die Subwellen von 1, 3 und 5 sind Zigzags oder klassische Impulse.
+- Aufbau: 5-3-5-3-5 oder 3-3-3-3-3. Die Subwellen von 1, 3 und 5 sind Zigzags oder klassische Impulse. In der Form 3-3-3-3-3 ist auch ein Double Zigzag erlaubt, aber selten.
 - Regel: Welle 1 ist die längste der trendgebenden Wellen 1, 3 und 5. Welle 3 ist nie die kürzeste. Welle 5 ist **kürzer als Welle 3**, gleich lang reicht nicht.
 - Regel: Welle 2 und Welle 4 dürfen jedes Korrekturmuster sein, **außer einem Dreieck**.
 - Faustregel: Retracements und Expansionen liegen meist bei 61,8 %.
@@ -205,10 +205,10 @@ Diagonalen sind fünfteilige Bewegungen mit dem Trend, aber anders gebaut als de
 **Beendende Diagonale** (auch Ending Diagonale)
 
 - Kommt **nur in Welle 5 und Welle C** vor.
-- Aufbau: 3-3-3-3-3. Die Wellen 1, 3 und 5 sind jeweils ein Zigzag.
+- Aufbau: 3-3-3-3-3. Die Wellen 1, 3 und 5 sind jeweils ein Zigzag. Auch ein Double Zigzag ist erlaubt, aber selten.
 - Regel: Die Überlappung von Welle 1 und 4 ist auch hier Pflicht.
 - Regel: Welle 3 ist **kürzer als Welle 1**, aber nie die kürzeste Welle.
-- Regel: Welle 5 ist ein Zigzag und **nicht länger als Welle 3** (höchstens 99,9 % davon).
+- Regel: Welle 5 ist **nicht länger als Welle 3** (höchstens 99,9 % davon).
 - Regel: Welle 2 darf jedes Korrekturmuster außer einem Dreieck sein. Welle 4 darf jedes Korrekturmuster sein, auch ein Dreieck.
 - Faustregel: Welle 1 ist meistens die längste der fünf Wellen.
 - Faustregel: Welle 4 läuft oft 61,8 % zurück.
@@ -220,7 +220,7 @@ Diagonalen sind fünfteilige Bewegungen mit dem Trend, aber anders gebaut als de
 **Expandierende Diagonale**
 
 - Kommt **äußerst selten** vor, und nur in Welle 1, 5 und C.
-- Aufbau: immer 3-3-3-3-3. Die Wellen 1, 3 und 5 müssen Zigzags sein.
+- Aufbau: immer 3-3-3-3-3. Die Wellen 1, 3 und 5 sind jeweils ein Zigzag. Auch ein Double Zigzag ist erlaubt, aber selten.
 - Regel: Die Wellen werden **immer länger**: Welle 1 ist kürzer als Welle 3, Welle 3 kürzer als Welle 5.
 - Regel: Welle 2 darf jedes Korrekturmuster außer einem Dreieck sein. Welle 4 darf jedes Korrekturmuster sein.
 - Regel: Welle 4 läuft **höchstens 99,9 %** von Welle 3 zurück (Retracement über Start und Ende von Welle 3). Faustregel: meist 50 % bis 88,7 %, am häufigsten 61,8 %.

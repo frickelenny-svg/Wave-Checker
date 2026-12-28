@@ -197,7 +197,7 @@ Diagonals are five-part moves with the trend, but built differently from the imp
 **Leading Diagonal**
 
 - Occurs **only in wave 1** and replaces the impulse there.
-- Structure: 5-3-5-3-5 or 3-3-3-3-3. The subwaves of 1, 3 and 5 are zigzags or classic impulses.
+- Structure: 5-3-5-3-5 or 3-3-3-3-3. The subwaves of 1, 3 and 5 are zigzags or classic impulses. In the 3-3-3-3-3 form a Double Zigzag is also allowed, but rare.
 - Rule: Wave 1 is the longest of the trend waves 1, 3 and 5. Wave 3 is never the shortest. Wave 5 is **shorter than wave 3**, equal length is not enough.
 - Rule: Wave 2 and wave 4 may be any corrective pattern **except a triangle**.
 - Rule of thumb: Retracements and extensions are mostly around 61.8 %.
@@ -205,10 +205,10 @@ Diagonals are five-part moves with the trend, but built differently from the imp
 **Ending Diagonal**
 
 - Occurs **only in wave 5 and wave C**.
-- Structure: 3-3-3-3-3. Waves 1, 3 and 5 are each a zigzag.
+- Structure: 3-3-3-3-3. Waves 1, 3 and 5 are each a zigzag. A Double Zigzag is also allowed, but rare.
 - Rule: The overlap of wave 1 and 4 is mandatory here too.
 - Rule: Wave 3 is **shorter than wave 1**, but never the shortest wave.
-- Rule: Wave 5 is a zigzag and **not longer than wave 3** (at most 99.9 % of it).
+- Rule: Wave 5 is **not longer than wave 3** (at most 99.9 % of it).
 - Rule: Wave 2 may be any corrective pattern except a triangle. Wave 4 may be any corrective pattern, including a triangle.
 - Rule of thumb: Wave 1 is mostly the longest of the five waves.
 - Rule of thumb: Wave 4 often retraces 61.8 %.
@@ -220,7 +220,7 @@ Diagonals are five-part moves with the trend, but built differently from the imp
 **Expanding Diagonal**
 
 - Occurs **extremely rarely**, and only in wave 1, 5 and C.
-- Structure: always 3-3-3-3-3. Waves 1, 3 and 5 must be zigzags.
+- Structure: always 3-3-3-3-3. Waves 1, 3 and 5 are each a zigzag. A Double Zigzag is also allowed, but rare.
 - Rule: The waves get **longer and longer**: Wave 1 is shorter than wave 3, wave 3 shorter than wave 5.
 - Rule: Wave 2 may be any corrective pattern except a triangle. Wave 4 may be any corrective pattern.
 - Rule: Wave 4 retraces **at most 99.9 %** of wave 3 (retracement over the start and end of wave 3). Rule of thumb: mostly 50 % to 88.7 %, most often 61.8 %.
