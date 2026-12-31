@@ -77,10 +77,10 @@ function lsDueHtml(){const d=lsDueList();if(!d.length)return '';const s=d.slice(
 function lsDueStart(){const d=lsDueList().slice(0,LS_CFG.faelligMax);if(!d.length)return lernstand();if(typeof RKS!=='undefined'&&RKS)rkClose();lsuStart(null,d.map(x=>x.p))}
 // ---- „Deine Woche“ (Teil 2): seit Montag, mit Vorwoche; Hinweis auf die Mitteilung am Sonntagabend (nur Konten)
 function lsWeekHtml(){const w=lsWeek(),c=(v,t,s)=>'<div><b class="lstv">'+v+'</b><span>'+t+'</span>'+(s?'<span class="mut">'+s+'</span>':'')+'</div>';
- const lv=a=>a.map(x=>'<b>'+esc(lsTitle(x.p))+'</b> ('+LSLV[x.lvl].t+')').join(', ');
+ const lv=a=>a.map(x=>'<b>'+esc(lsTitle(x.p))+'</b> ('+t(LSLV[x.lvl].t)+')').join(', '); // ganze Sätze (31.12.2026, Lenny, Großtest: blieb auf Englisch deutsch)
  return '<div class="card lswk"><h2>Deine Woche</h2><p class="mut">Seit Montag'+(w.days?', an '+(w.days===1?'1 Tag':w.days+' Tagen')+' geübt':'')+'</p>'+
   '<div class="lswg">'+c(String(w.n),w.n===1?'Runde':'Runden','Vorwoche: '+w.prev)+c(w.pct==null?'–':w.pct+' %','beim 1. Versuch richtig')+c(w.top?esc(lsTitle(w.top.p)):'–','am meisten geübt',w.top?lsRunden(w.top.n):'')+'</div>'+
-  (w.up.length?'<p class="lswu">'+ico(LSTR.up[1])+'Aufgestiegen: '+lv(w.up)+'</p>':'')+(w.down.length?'<p class="lswd">'+ico(LSTR.down[1])+'Abgerutscht: '+lv(w.down)+'</p>':'')+
+  (w.up.length?'<p class="lswu">'+ico(LSTR.up[1])+satz('Aufgestiegen: {0}',lv(w.up))+'</p>':'')+(w.down.length?'<p class="lswd">'+ico(LSTR.down[1])+satz('Abgerutscht: {0}',lv(w.down))+'</p>':'')+
   (!w.n?'<p class="mut">Diese Woche noch keine Runde. Schon eine Runde am Tag hält dein Wissen frisch.</p>':'')+
   (typeof CM_ON!=='undefined'&&CM_ON&&rkAcct()?'<p class="mut lswh">Jeden Sonntagabend als Mitteilung: Rang-Symbol → Mitteilungen → „Wochenrückblick“.</p>':'')+'</div>'}
 // ---- „Gezielt üben“: abwechselnd „Chart durchzählen“ und „Fehler finden“ (mit der häufigsten Fehler-Regel), LS_CFG.serie Runden
