@@ -67,7 +67,7 @@ function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
   document.querySelectorAll('[data-bz]').forEach(b=>{b.disabled=true;if(b.dataset.bz===sel)b.classList.add(ok?'qok':'qbad');if(b.dataset.bz===P.key)b.classList.add('qok')});
   if(ok){m.ok++;m.pts+=gain;if(!MT){st.streak++;st.pts+=gain;stats();exSolved(P.key,0)} // zählt für die Ränge (nicht im EW-Marathon)
    if(++m.row>=3){m.row=0;m.dur=Math.max(LV.min,m.dur-.5)}
-   $('.bzc').innerHTML='<div class="bzq ok">✓ Richtig'+(sel!==P.key?'<br><small>Alternativ passt auch: '+P.title+'</small>':'')+(MT?'':'<br><small>+'+gain+(fast?' · schnell!':'')+'</small>')+'</div>';}
+   $('.bzc').innerHTML='<div class="bzq ok">✓ Richtig'+(sel!==P.key?'<br><small>Alternativ passt auch: '+P.title+'</small>':'')+(MT?'':'<br><small>+'+gain+(fast?' <span>· schnell!</span>':'')+'</small>')+'</div>';}
   else{if(!MT){st.streak=0;stats()}m.row=0;m.dur=Math.min(LV.max,m.dur+.5);const c=P.key+'>'+sel;m.conf[c]=(m.conf[c]||{n:0,k:P.key});m.conf[c].n++;
    bzAgain(q,m.forced,m.i,P.key,MT?mtRng(MT.X.seed+' Wiederholung '+m.i):Math.random,NB); // falsch erkanntes Muster kommt 1–2 Mal wieder
    $('.bzc').innerHTML=draw(R,[],true,P.tri?R.piv:null)+'<div class="bzq bad bzover">✗ Richtig wäre: '+P.title+'</div>';}

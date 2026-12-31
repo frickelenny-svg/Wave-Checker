@@ -18,4 +18,11 @@ const DEV = [['360 hell', 360, 640, 'light'], ['390 dunkel', 390, 844, 'dark'], 
     ok(Math.max(...Y.slice(1)) - Math.min(...Y.slice(1)) <= 8, name + ': Seite rutscht weiter (' + Y.join(', ') + ')');
     const T = await p.evaluate(() => { const o = dLoad(), z = s => { o.day = { date: berlinDate(), done: true, solved: s }; dSave(o); return einTiles('B')[0][2]; }; return [z(false), z(true)]; });
     ok(/nicht gelöst/.test(T[0]), name + ': nicht gelöste Tagesaufgabe steht als „' + T[0] + '“'); ok(T[1] === '✓ Heute gelöst', name + ': gelöste Tagesaufgabe steht als „' + T[1] + '“'); }));
+  { // Englisch: schnelle richtige Antwort („+8 · fast!“, vorher „· schnell!“) und falsche Antwort ohne deutsche Wörter
+    const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US' })).newPage(); await p.route(/supabase\.co|tally/, r => r.abort());
+    await p.addInitScript(() => { localStorage.setItem('waveChecker.guide', '1'); sessionStorage.setItem('waveChecker.intro', '1'); localStorage.setItem('waveChecker.tutSeen', JSON.stringify({ blitz: 1 })); });
+    await p.goto('http://localhost:' + PORT + '/?lang=en'); await p.waitForSelector('#rkb'); await p.evaluate(() => blitz('easy', 'leicht'));
+    for (let i = 0; i < 4; i++) { await p.waitForSelector('[data-bz]:not([disabled])'); const T = await p.evaluate(async i => { const B = [...document.querySelectorAll('[data-bz]')], k = FBREG.k; (i < 3 ? B.find(x => x.dataset.bz === k) : B.find(x => x.dataset.bz !== k)).click();
+        await new Promise(r => setTimeout(r, 120)); return document.querySelector('.bzc').innerText.replace(/\s+/g, ' ') + ' | ' + document.querySelector('.bzans').innerText; }, i);
+      ok(!/schnell|[Rr]ichtig|wäre|Weiter|passt/.test(T) && (i < 3 ? /fast!/.test(T) : true), 'Englisch Chart ' + (i + 1) + ': ' + T); await p.waitForTimeout(700); await p.click('#bzn'); } }
   await b.close(); server.close(); console.log((bad ? bad + ' Fehler' : 'Alles in Ordnung') + ' (' + n + ' Prüfungen, ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s)'); process.exit(bad ? 1 : 0); })();
