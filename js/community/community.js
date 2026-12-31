@@ -52,7 +52,9 @@ async function cmGo(what){if(what==='login'){CMS.sheet={t:'acct',o:{},msg:''};re
 async function cmLogout(){try{await pushLeave()}catch(_){} // Push-Abo dieses Geräts löschen (02.12.2026), solange die Sitzung noch gilt
  try{const sb=await cmSb();await sb.auth.signOut()}catch(_){}
  pushHereOff();pushAskDone();
- CMS.me=null;CMS.sheet=null;dmStop();dmBadgeSet(0);cmMeSave(null);if(/^(friends|dm|handle|admin|stats)$/.test(CMS.v))CMS.v='list';if($('#view .cmw'))cmRender();toast('Abgemeldet')}
+ CMS.me=null;CMS.sheet=null;dmStop();dmBadgeSet(0);cmMeSave(null);if(/^(friends|dm|handle|admin|stats)$/.test(CMS.v))CMS.v='list';if($('#view .cmw'))cmRender();
+ // „Meine Charts“ und „Prognosen“ gehören zum Konto: sofort neu laden (31.12.2026, Lenny, Großtest: private Prognosen blieben bis zum nächsten Reiterwechsel sichtbar)
+ else if($('#view .glw'))charts();else if($('#view .fplw'))prognosen();toast('Abgemeldet')}
 // Konto löschen: eigene Bilder im Storage (Ordner <Nutzer-ID>/) über die Storage-API, dann account_delete (löscht Nutzer, Profil, Beiträge, Chats)
 async function cmAcctDelete(){if(!confirm('Konto wirklich löschen? Deine Beiträge, Kommentare, Gegenzählungen, gespeicherten Charts, Freunde und Privatchats werden gelöscht. Das lässt sich nicht rückgängig machen. Dein Spielstand in der App bleibt.'))return false;
  try{const sb=await cmSb(),s=await cmSession();if(!s)throw new Error('not_signed_in');
@@ -106,12 +108,12 @@ function cmChk(s,big){if(!s)return '';const t=s==='ok'?'✓ Zählung regelkonfor
 // ---------------------------------------------------------------- Zeichnen
 function cmRender(){const v=$('#view');if(!v)return;if($('#view .recht')){CMS.stale=true;return} // Rechtliches offen: nach „← Zurück“ neu zeichnen (rechtBack)
  CMS.stale=false;
- const h=CMS.v==='feed'?cmFeedHtml():CMS.v==='post'?cmPostHtml():CMS.v==='create'?cmCreateHtml():CMS.v==='admin'?cmAdminHtml():CMS.v==='friends'?dmFriendsHtml():CMS.v==='dm'?dmChatHtml():CMS.v==='handle'?dmHandleHtml():CMS.v==='stats'?nsHtml():cmListHtml(); // Statistik (05.12.2026, js/community/statistik.js)
- v.innerHTML='<div class="cmw">'+pushAskIn(h)+'</div>'+cmSheetHtml();cmBind();const mn=mf&&$('#cmmail');if(mn){mn.focus({preventScroll:true});const x=mn.value;mn.value='';mn.value=x} // Schreibmarke ans Ende
- zlFill(v);if(CMS.v==='stats')nsLineBind();rxScan()} // rxScan: Emoji-Reaktionen der sichtbaren Inhalte laden (07.12.2026) // pushAskIn: Hinweis „Mitteilungen bei neuen Nachrichten?“ (02.12.2026)
  // Getippte E-Mail-Adresse behalten, auch wenn während des Tippens neu gezeichnet wird, z. B. weil die Chats fertig laden (31.12.2026, Lenny, Großtest:
  // bei langsamem Netz war das Feld plötzlich leer und die Tastatur zu)
  const mi=$('#cmmail'),mf=mi&&document.activeElement===mi;if(mi&&CMS.sheet)CMS.sheet.mail=mi.value;
+ const h=CMS.v==='feed'?cmFeedHtml():CMS.v==='post'?cmPostHtml():CMS.v==='create'?cmCreateHtml():CMS.v==='admin'?cmAdminHtml():CMS.v==='friends'?dmFriendsHtml():CMS.v==='dm'?dmChatHtml():CMS.v==='handle'?dmHandleHtml():CMS.v==='stats'?nsHtml():cmListHtml(); // Statistik (05.12.2026, js/community/statistik.js)
+ v.innerHTML='<div class="cmw">'+pushAskIn(h)+'</div>'+cmSheetHtml();cmBind();const mn=mf&&$('#cmmail');if(mn){mn.focus({preventScroll:true});const x=mn.value;mn.value='';mn.value=x} // Schreibmarke ans Ende
+ zlFill(v);if(CMS.v==='stats')nsLineBind();rxScan()} // rxScan: Emoji-Reaktionen der sichtbaren Inhalte laden (07.12.2026) // pushAskIn: Hinweis „Mitteilungen bei neuen Nachrichten?“ (02.12.2026)
 const cmErrBox=()=>CMS.err?'<p class="cmerr" role="alert">'+esc(CMS.err)+'</p>':'';
 const cmLoading='<p class="mut cmload">Lädt …</p>';
 
