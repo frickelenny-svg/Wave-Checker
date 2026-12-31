@@ -34,7 +34,7 @@ const MODI = (process.env.MODI ? process.env.MODI.split(',') : null) || ['recog-
     const settle = () => page.waitForTimeout(touch ? 750 : 450); // sanftes Scrollen abwarten
     // Ziel im Bild? (zwischen 0 und Oberkante der festen Leiste unten; stepBottom aus der App)
     const inView = (sel, y) => page.evaluate(([sel, y]) => { const b = stepBottom(); if (sel === null) return y >= 4 && y <= b - 4;
-      const e = typeof sel === 'string' ? document.querySelector(sel) : null; if (!e) return null; const r = e.getBoundingClientRect(); if (e.closest('.dock,#ewmbar') && getComputedStyle(e.closest('.dock,#ewmbar')).position === 'fixed') return r.bottom <= innerHeight + 1 && r.height > 0; return r.top >= -1 && r.bottom <= b + 1 && r.height > 0; }, [sel, y]);
+      const e = typeof sel === 'string' ? document.querySelector(sel) : null; if (!e) return null; const r = e.getBoundingClientRect(); if (e.closest('.dock,.bzans,#ewmbar') && getComputedStyle(e.closest('.dock,.bzans,#ewmbar')).position === 'fixed') return r.bottom <= innerHeight + 1 && r.height > 0; return r.top >= -1 && r.bottom <= b + 1 && r.height > 0; }, [sel, y]);
     const need = async (sel, what) => { await settle(); steps++; const v = await inView(sel); if (v === null) return false;
       if (!v) { manual++; log.push(what); await page.evaluate(s => document.querySelector(s).scrollIntoView({ block: 'center' }), sel); await page.waitForTimeout(150); } return true; };
     const tapXY = async (x, y) => { if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await page.waitForTimeout(120); };
