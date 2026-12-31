@@ -50,7 +50,9 @@ const ZZR={ // Zigzag: Punkte 0, A, B, C (Abwärtskorrektur, im Aufwärtsfall sp
 let FLIP=false;
 const MSW=[['unterschreiten','überschreiten'],['unterschreitet','überschreitet'],['unterhalb','oberhalb'],['unter','über'],['Tiefs','Hochs'],['Tief','Hoch'],
  ['tiefer','höher'],['darunter','darüber'],['fallenden','steigenden'],['fallende','steigende'],['Abwärtstrend','Aufwärtstrend'],['abwärts','aufwärts']];
-const MRX=new RegExp('(?<![\\wäöüÄÖÜß])('+MSW.flat().join('|')+')(?![\\wäöüÄÖÜß])','g'),MMAP=Object.fromEntries(MSW.flatMap(([a,b])=>[[a,b],[b,a]]));
+// Vor einer Zahl nie tauschen (31.12.2026, Lenny, Großtest): „unter 100 %“, „über 88,7 %“ sind Größen, keine Richtungen. Vorher stand bei steigendem W-X-Y
+// „Welle X muss über 100 % der vorangegangenen Welle bleiben“, das Gegenteil der Regel. Ebenso „Expansion über den Start …“ (Messpunkt, keine Richtung).
+const MRX=new RegExp('(?<!(?:Expansion|expansion) )(?<![\\wäöüÄÖÜß])('+MSW.flat().join('|')+')(?![\\wäöüÄÖÜß])(?!\\s*\\d)','g'),MMAP=Object.fromEntries(MSW.flatMap(([a,b])=>[[a,b],[b,a]]));
 const mt=s=>{if(typeof s!=='string')return s;
  s=s.replace(/ ?\((?:im (?:Abwärts|Aufwärts)trend|bei (?:steigenden|fallenden) Preisen)[^)]*\)/g,'');
  return FLIP?s.replace(MRX,w=>MMAP[w]):s};
@@ -59,7 +61,7 @@ const PAT={
  imp:{key:'imp',title:'Impuls',labels:['0','1','2','3','4','5'],waves:['1','2','3','4','5'],rules:IMPR,viol:['IMP-1','IMP-2','IMP-3'],
   sign:p=>p[1]>=p[0]?1:-1, // Richtung: Welle 1 bestimmt den Trend
   endMsg:'Der Chart endet im Extrem von Welle 5. Setze Punkt 5 an das letzte Hoch (im Abwärtstrend: Tief) des Charts.',
-  info:v=>'<p class="mut">Orientierung: Welle 2 lief '+pct(L(v,2)/L(v,1))+' zurück (häufig 50, 61,8 oder 78,6 %), Welle 4 '+pct(L(v,4)/L(v,3))+' (häufig 38,2 oder 50 %).'+(v[5]<v[3]?' Welle 5 endet unter dem Hoch von Welle 3: eine Truncation, die in echten Charts selten vorkommt.':'')+'</p>'},
+  info:v=>'<p class="mut">Orientierung: Welle 2 lief '+pct(L(v,2)/L(v,1))+' zurück (häufig 50, 61,8 oder 78,6 %), Welle 4 '+pct(L(v,4)/L(v,3))+' (häufig 38,2 oder 50 %).'+(v[5]<v[3]?mt(' Welle 5 endet unter dem Hoch von Welle 3: eine Truncation, die in echten Charts selten vorkommt.'):'')+'</p>'},
  zig:{key:'zig',title:'Zigzag',labels:['0','A','B','C'],waves:['A','B','C'],rules:ZZR,viol:['ZZ-2','ZZ-3'],
   sign:p=>p[1]<=p[0]?1:-1, // Richtung: Welle A bestimmt die Korrektur
   struct:u=>u[1]<u[0]&&u[2]>u[1]&&u[3]<u[2], // App-Vorgabe: A und C laufen in eine Richtung, B dagegen

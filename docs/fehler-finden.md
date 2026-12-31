@@ -2,6 +2,12 @@
 
 Gestaltung: DESIGN.md, „Fehler finden: Schritte“. Beteiligte Wellen je Regel (`FFPS`, `ffInv`): Tabelle unten.
 
+## Richtung in Regelsätzen (`mt`, seit 31.12.2026, Lenny, Großtest)
+- `mt(text)` (`js/regeln/impuls-zigzag.js`) tauscht bei gespiegeltem Chart (`FLIP`) unter/über, Hoch/Tief usw. **Nie vor einer Zahl** („unter 100 %“ ist ein Maß, keine
+  Richtung; vorher stand bei steigendem W-X-Y „Welle X muss über 100 % … bleiben“) und nicht bei „Expansion über den Start …“ (Messpunkte).
+- Jeder Regelsatz, der zu einem Chart gezeigt wird (`name`, `ex`, `hint`, `recog`), läuft durch `mt`; `P.info` ist schon fertig. Getauschte Sätze brauchen einen eigenen
+  Schlüssel in `lang/`. Test: `node tests/regel-richtung.js` nach jeder Änderung an Regeltexten. `mt` steckt im Marathon-Bündel (danach neu bauen).
+
 ## Grundlagen (Funktion `findSub`), Schwer seit 14.11.2026
 - Im Menü (`pick('find')`) Schwierigkeit wählen: Leicht (Regel aus einer Auswahl) oder Schwer (Freitext), gemerkt in
   `localStorage` `waveChecker.findLvl`. Welle wählen wie in Leicht, dann Textfeld „Was ist falsch?“ (Enter oder Auswerten).
@@ -17,7 +23,7 @@ Gestaltung: DESIGN.md, „Fehler finden: Schritte“. Beteiligte Wellen je Regel
 - Handy/iPad: Beim Tippen bekommt `#view` die Klasse `fft-typing`: Chart höchstens 30 % der sichtbaren Höhe (`--vvh` aus
   `visualViewport`), rückt nach oben, Leiste unten weicht einem Knopf unter dem Feld, damit die Tastatur nichts verdeckt.
 - Tests: `node tests/fehler-text.js` (ohne Browser: je Regel mindestens 5 richtige und 3 falsche Formulierungen, vage Antworten,
-  jede Regel aus `findSub` in der Datei) und `node tests/fehler-schwer-ui.js [Runden]` (Playwright, Handy/iPad/PC, Testzugriff `FFS`
+  jede Regel aus `findSub` in der Datei), `node tests/regel-richtung.js` (ohne Browser, unter 1 s, siehe „Richtung in Regelsätzen“) und `node tests/fehler-schwer-ui.js [Runden]` (Playwright, Handy/iPad/PC, Testzugriff `FFS`
   = gesuchte Regel, Welle, beteiligte Wellen inv, Runde R, Option o, Versuche tries). Nach jeder Änderung an der Begriffsdatei
   `tests/fehler-text.js` laufen lassen.
 
