@@ -47,7 +47,9 @@ const MKC = PV => { const T = [0]; for (let i = 1; i < PV.length; i++) T.push(T[
     // Lernseite: hervorgehobene Stelle, im Bild, enthält den Text aus regel-anker.json
     const atRule = async (id, p, what) => {
       await page.waitForSelector('.learn .whyhl', { timeout: 8000 }).catch(() => {});
-      await page.waitForTimeout(1600); // sanftes Scrollen von learnGo
+      // sanftes Scrollen von learnGo mit Nachführen (lange Wege brauchen über 2 s, 31.12.2026): warten, bis die Seite 600 ms stillsteht, höchstens 7 s
+      for (let y = -1, still = 0, i = 0; i < 35 && still < 3; i++) { await page.waitForTimeout(200); const z = await page.evaluate(() => scrollY); still = z === y ? still + 1 : 0; y = z; }
+      await page.waitForTimeout(500);
       const r = await page.evaluate(([id, p]) => { const el = document.querySelector('.learn .whyhl'), a = whyAnc(id, p); if (!el) return { none: true };
         const b = el.getBoundingClientRect(), n = s => String(s || '').replace(/\s+/g, ' ').replace(/\s*:\s*/g, ': ').trim().toLowerCase();
         let h = el; while (h && h.tagName !== 'H2') h = h.previousElementSibling || (h.parentElement && h.parentElement.closest('.learn') ? h.parentElement : null);
