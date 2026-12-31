@@ -10,6 +10,8 @@ Gilt für alle Spielmodi, auch Marathon, Tagesaufgabe und „Gezielt üben“. G
   eigenes Scrollen per Finger/Mausrad/Taste, `STEPU` 2,5 s; Klick setzt zurück), nicht im Tutorial, reduzierte Bewegung springt. Knöpfe „Welle wählen ↓“ usw.
   rufen `stepGo(sel)` (immer, mit kurzem `.ffping`). Beim Ergebnis entfernt `stepTrim` die Abstandshalter `.kvsp` am Ende (leerer Platz darunter).
   **Neuer Modus bzw. neuer Schritt: das Feld mit `stepAt` markieren, keine eigenen scrollIntoView.**
+  Blitz (31.12.2026, Lenny, Großtest): Die Antwortknöpfe `.bzans` hängen unten fest; `stepBottom` rechnet sie zur Leiste und `stepFocus` holt den Chart ins Bild, sonst rutschte
+  die Seite mit jedem Chart 16 px weiter. Test: `node tests/blitz.js` (Handy 360/390, PC, rund 40 s; auch lesbare Knöpfe nach der Antwort und Kachel „Tagesaufgabe“).
 - **Kein Hinweis im Chart (seit 18.12.2026, Lenny):** Der Hinweis-Kasten `chHint`/`.chhint` (17.12.) und „Tipp auf eine Zahl wählt die Welle“ (`.ffhint`) sind weg.
   Die Anweisung über dem Chart sagt vollständig, was zu tun ist (z. B. „Wähle zuerst die Zählweise und tippe dann auf die Wendepunkte.“, „Finde den einen
   Regelverstoß: Tippe auf die Welle (im Chart oder unten) und beschreibe den Fehler.“). **Alle Anweisungen einer Runde etwa gleich lang halten:** `taskMin` reserviert

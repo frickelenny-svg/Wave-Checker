@@ -45,10 +45,12 @@ addEventListener('keydown',e=>{if(/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End)
 addEventListener('click',()=>{STEP.u=-1e9},true);
 const stepReduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Unterkante des sichtbaren Bereichs: über der festen Leiste unten (.dock, #ewmbar, Tab-Leiste)
-function stepBottom(){let b=innerHeight;document.querySelectorAll('.dock,#ewmbar,#tabs').forEach(d=>{if(!d.offsetHeight||getComputedStyle(d).position!=='fixed')return;const r=d.getBoundingClientRect();if(r.bottom>=innerHeight-2&&r.top<b)b=r.top});return b}
+function stepBottom(){let b=innerHeight;document.querySelectorAll('.dock,.bzans,#ewmbar,#tabs').forEach(d=>{if(!d.offsetHeight||getComputedStyle(d).position!=='fixed')return;const r=d.getBoundingClientRect();if(r.bottom>=innerHeight-2&&r.top<b)b=r.top});return b}
 // el ganz ins Bild, dazu der Chart (o.chart, sonst #view .chart), wenn beides zusammen passt; sonst el ganz und vom Chart der angrenzende Teil.
 // o.force: auch kurz nach eigenem Scrollen (Knopf „… wählen ↓“). Liefert die Verschiebung in px.
 function stepFocus(el,o={}){if(!el||!el.isConnected||!el.getClientRects().length)return 0;
+ // Blitz: Die Antworten kleben unten fest, nur der Chart zählt (31.12.2026, Lenny, Großtest: die Seite rutschte mit jedem Chart 16 px weiter)
+ if(el.closest('.bzans')&&!(el=$('#view .chart')))return 0;
  if(!o.force&&(performance.now()-STEP.u<STEPU||typeof TUT!=='undefined'&&TUT))return 0;
  const top=8+(TM.on?TM.H:0),bot=stepBottom()-8,av=bot-top,r=el.getBoundingClientRect(),c=o.chart===false?null:o.chart||$('#view .chart');
  let a=r.top,b=r.bottom;
