@@ -7,6 +7,8 @@ Englische Lerninhalte: [sprache.md](sprache.md). Quiz: [quiz-grundbegriffe-neu.m
   oder Block; ids `lk-3-2`), eingefügt nach dem ersten Kapitel, „↑ Inhalt“ (`.lup`) am Ende jedes Kapitels danach. `learnGo` scrollt sanft und
   führt bis zu viermal nach, weil Bilder (lazy) beim Vorbeiscrollen den Text verschieben; Tipp/Wischen/Mausrad bricht ab.
 - Test: `node tests/inhalt.js` (Playwright, Handy/iPad/PC, rund 60 s: Lage, alle Kapitel und Unterkapitel, sanfte Sprünge mit echten Tipps, Ziel unter der Kapitelleiste, „↑ Inhalt“, Cheat Sheet).
+- Sprung aus dem Quiz (`jumpTo`, 31.12.2026): zuerst die fette Zwischenüberschrift im Kapitel, sonst der erste Absatz, der so beginnt; Abstand zur Kapitelleiste über `scroll-margin-top`. Test: `node tests/sprungziele.js`
+  (alle Ziele aus `quiz/fragen.json`, Handy/iPad/PC, Deutsch/Englisch, dazu die Balken unter „Meine Ränge“; rund 70 s).
 
 ## Cheat Sheet „Alle Muster auf einen Blick“ (seit 27.12.2026, Lenny; ersetzt die Tabelle)
 - Platz im Text: Zeile `[[cheatsheet]]` in beiden Lernversionen, `mdToHtml` setzt `csHtml()` ein. Überschrift, Einleitungssatz und das Sprungziel `SUB-K` (Einleitungssatz) bleiben.
