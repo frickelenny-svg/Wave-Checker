@@ -31,7 +31,7 @@ const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'
 // Der Text bleibt 1:1: Das Abzeichen zeigt genau das Anfangswort, ein folgender Doppelpunkt bleibt (unsichtbar) erhalten.
 function lvLi(x){const m=x.match(/^(Regel|Warnsignal|Faustregel|Rule of thumb|Warning sign|Rule)(:?)/);if(!m)return '<li>'+inl(x)+'</li>';
  const s={Regel:'regel',Warnsignal:'warn',Faustregel:'faust',Rule:'regel','Warning sign':'warn','Rule of thumb':'faust'}[m[1]];
- return '<li class="lv '+{regel:'r',warn:'w',faust:'f'}[s]+'"><span class="stufe s-'+s+'">'+m[1]+(m[2]?'<span class="c">:</span>':'')+'</span>'+inl(x.slice(m[0].length).replace(/^ /,' '))+'</li>'}
+ return '<li class="lv '+{regel:'r',warn:'w',faust:'f'}[s]+'"><span class="stufe s-'+s+'">'+m[1]+(m[2]?'<span class="c">:</span>':'')+'</span>'+inl(x.slice(m[0].length).replace(/^,? /,' '))+'</li>'} // „Regel, **Alternation:** …“: kein Komma hinter dem Abzeichen (31.12.2026, Lenny, Großtest)
 // Kapitel-Reiter: der Reiter des Kapitels, das gerade oben steht, ist blau
 // Kapitelleiste (Lenny, 26.10.2026): eine Zeile innerhalb der Textkanten. Sichtbar ist ein Fenster aufeinanderfolgender Kapitel,
 // die vollständig hineinpassen; das aktuelle Kapitel ist immer dabei. Beim Scrollen nach unten wandert das Fenster nach rechts.
