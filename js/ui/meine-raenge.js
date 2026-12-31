@@ -19,7 +19,7 @@ function mrCat(c){const o=rLoad(),lv=(o.rank||{})[c]||0,nx=lv<4?rNeeds(c,lv+1):n
  const prog=nx?(nx.or?Math.max(...nx.list.map(r=>Math.min(1,r.have/r.need))):nx.list.reduce((s,r)=>s+Math.min(1,r.have/r.need),0)/nx.list.length):1;
  return{k:'c:'+c,c,lv,t:c,prog,or:!!(nx&&nx.or),open:nx?nx.list.filter(r=>r.have<r.need).map(r=>mrUp(r.txt)):[]}}
 function mrMo(id){const lv=moRank(id),x=(rLoad().mo||{})[id]||{solved:0,noTip:0},q=lv<4?MOREQ[lv+1]:null;
- const prog=q?Math.min(1,(Math.min(1,x.solved/q.n)+(q.t?Math.min(1,x.noTip/q.t):1))/2):1;
+ const prog=q?Math.min(1,(q.t?(Math.min(1,x.solved/q.n)+Math.min(1,x.noTip/q.t))/2:Math.min(1,x.solved/q.n))):1;
  const open=q?[x.solved<q.n?'Noch '+(q.n-x.solved)+' gelöste Runden':null,q.t&&x.noTip<q.t?'Noch '+(q.t-x.noTip)+' Runden ohne Tipp':null].filter(Boolean):[];
  return{k:'mo:'+id,id,lv,t:MONAME[id],prog,or:false,open,x}}
 const mrKey=k=>k.startsWith('mo:')?mrMo(k.slice(3)):mrCat(k.slice(2));
