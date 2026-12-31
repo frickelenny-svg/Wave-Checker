@@ -41,7 +41,7 @@ function recogNormal(k0){ // k0: festes Muster (Tutorial) bzw. Liste von Mustern
    if(ok){st.streak++;st.pts+=10;exSolved(P.key,0)}else st.streak=0;stats(); // Rang: zählt für das generierte Muster
    lsRec({p:P.key,r:ok?'e':'f',g:ok?null:m.sel,c:ok?null:lsMini(R.pr,R.piv,P.labels),fin:true}); // Lernstand (05.12.2026): gewählt vs. richtig
    render({v:same?'<p class="ok">Richtig! +10 Punkte</p>':ok?'<p class="ok">Richtig! +10 Punkte. Alternativ passt auch: '+P.title+'.</p>':'<p class="bad">Nicht ganz. Das war ein '+P.title+'.</p>',
-    d:(same?'':'<p>'+(ok?diffMsg(P,Q):why)+'</p>')+'<p>'+P.recog+'</p>'+(same?'':'<p class="mut">Deine Wahl war: '+Q.recog+'</p>')});
+    d:(same?'':'<p>'+(ok?diffMsg(P,Q):why)+'</p>')+'<p>'+mt(P.recog)+'</p>'+(same?'':'<p class="mut">Deine Wahl war: '+mt(Q.recog)+'</p>')});
    $('#nxt').onclick=()=>tutNext(()=>recogNormal(pool));};
  };
  fbReg({k:P.key,get:()=>m.sel,set:a=>{m.sel=a;render()},txt:()=>m.sel?'gewählt: '+PAT[m.sel].title:''}); // Feedback (30.11.2026)
@@ -160,7 +160,7 @@ function recogHard(D,fb0,k0){ // D: Tagesaufgabe (fester Chart, höchstens 3 Ver
  // Ergebnis-Zeile („Muster richtig bestimmt: Zigzag“ bzw. „… passt nicht, generiert wurde …“), kein eigenes „Generiert wurde“ mehr.
  const end=(html,bonusOk)=>{if(D&&D.mt)return render(html); // EW-Marathon: „Weiter“ zeigt der Marathon
   if(D)return D.finish({solved:true,bonus:bonusOk,tips:m.tips});
-  render(html+'<p class="mut">'+P.recog+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>recogHard())};
+  render(html+'<p class="mut">'+mt(P.recog)+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>recogHard())};
  fbReg({k:P.key,get:()=>({z:m.z,sel:m.sel.slice()}),set:a=>{m.z=a.z;m.sel=a.sel.slice();render()}, // Feedback (30.11.2026)
   txt:()=>m.z==null?'':ZW[m.z].name+': '+m.sel.map((i,k)=>L0(ZW[m.z].labels[k])+' Kerze '+i).join(', ')});
  render(fb0);

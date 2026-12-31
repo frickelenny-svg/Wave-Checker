@@ -47,7 +47,7 @@ function dailyResult(o,P,R,no){const d=o.day,s=dStreak(o,d.date);window.scrollTo
  $('#view').innerHTML='<div class="card daily"><h2>Tagesaufgabe #'+no+'</h2><p class="'+(d.solved?'ok':'bad')+'">'+(d.solved?'Gelöst im '+dAtt(d)+'. Versuch':'Heute nicht gelöst ('+dAtt(d)+' Versuche)')+'</p>'+
   '<p>'+(d.solved?'Bonusfrage: '+(d.bonus===null?'nicht beantwortet':d.bonus?'richtig':'falsch')+' · ':'')+tipTxt(d.tips)+' · Tages-Serie: '+s+(s===1?' Tag':' Tage')+'</p>'+
   '<p><button class="p" id="share">Ergebnis teilen</button></p><p id="shareMsg" class="mut"></p><p>Nächste Aufgabe in <b id="cd">…</b></p></div>'+
-  '<p class="mut">Die Lösung im Chart:</p><div class="chart">'+draw(R,[],true,P.tri?R.piv:null)+'</div><p>Generiert wurde: <b>'+P.title+'</b>. '+P.recog+'</p><p><button class="p" id="dkap">Im Regelwerk nachlesen: '+RCAT[P.key]+'</button></p><div class="card" id="cal"></div>';
+  '<p class="mut">Die Lösung im Chart:</p><div class="chart">'+draw(R,[],true,P.tri?R.piv:null)+'</div><p>Generiert wurde: <b>'+P.title+'</b>. '+mt(P.recog)+'</p><p><button class="p" id="dkap">Im Regelwerk nachlesen: '+RCAT[P.key]+'</button></p><div class="card" id="cal"></div>';
   $('#dkap').onclick=()=>peek(qChap(RCAT[P.key]));$('#share').onclick=()=>shareResult(o,no);countdown(d.date);calendar($('#cal'));}
 // Teilen-Text verrät das Muster nicht. Seit 09.12.2026 in der Sprache des Teilenden, Link auf die Startseite dieser Sprache (shareUrl, js/sprache.js)
 function shareText(o,no){const d=o.day,s=dStreak(o,d.date),b=d.bonus===null?'–':d.bonus?'✅':'❌';

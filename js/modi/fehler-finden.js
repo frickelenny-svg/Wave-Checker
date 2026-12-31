@@ -12,10 +12,10 @@ function find(P){
   if(fb)return;
   document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{m.w=b.dataset.w;render()});
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{m.r=b.dataset.r;render()});
-  $('#dk').onclick=()=>{pathMark('find');render('<p class="mut">Kein Problem, hier die Auflösung (keine Punkte, deine Serie bleibt).</p><p>Gesucht war: Welle '+wv+', Regel „'+mt(rule.name)+'“'+tagIn(P,id,' (',')')+'. '+rule.ex+whyLink(id,{Q:P})+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>find(P));};
+  $('#dk').onclick=()=>{pathMark('find');render('<p class="mut">Kein Problem, hier die Auflösung (keine Punkte, deine Serie bleibt).</p><p>Gesucht war: Welle '+wv+', Regel „'+mt(rule.name)+'“'+tagIn(P,id,' (',')')+'. '+mt(rule.ex)+whyLink(id,{Q:P})+'</p><button class="p" id="nxt">Nächster Chart</button>');$('#nxt').onclick=()=>tutNext(()=>find(P));};
   $('#go').onclick=()=>{pathMark('find');const wOk=m.w===wv||!!(R.alt&&R.alt.includes(m.w)),rOk=m.r===id;
    if(wOk&&rOk){st.streak++;st.pts+=10;exSolved(P.key,0)}else st.streak=0;stats();
-   render('<p class="'+(wOk&&rOk?'ok':'bad')+'">'+(wOk&&rOk?'Richtig! +10 Punkte':wOk?'Die Welle stimmt, die Regel nicht.':rOk?'Die Regel stimmt, die Welle nicht.':'Leider daneben.')+'</p><p>Gesucht war: Welle '+(R.alt?R.alt.join(' oder '):wv)+', Regel „'+mt(rule.name)+'“'+tagIn(P,id,' (',')')+'. '+rule.ex+whyLink(id,{Q:P})+'</p><button class="p" id="nxt">Nächster Chart</button>');
+   render('<p class="'+(wOk&&rOk?'ok':'bad')+'">'+(wOk&&rOk?'Richtig! +10 Punkte':wOk?'Die Welle stimmt, die Regel nicht.':rOk?'Die Regel stimmt, die Welle nicht.':'Leider daneben.')+'</p><p>Gesucht war: Welle '+(R.alt?R.alt.join(' oder '):wv)+', Regel „'+mt(rule.name)+'“'+tagIn(P,id,' (',')')+'. '+mt(rule.ex)+whyLink(id,{Q:P})+'</p><button class="p" id="nxt">Nächster Chart</button>');
    $('#nxt').onclick=()=>tutNext(()=>find(P));};
  };
  render();
@@ -272,7 +272,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  const pts=fb=>{const a=R.mp.map((i,q)=>{const l=fb&&!m.mtHide&&R.lab?labTx(R.lab[q]):P.labels[q],o={i,l,far:true,mk:true};if(!fb&&q&&P.waves.includes(P.labels[q])){o.pk=P.labels[q];o.pon=m.w===o.pk}return o});
   Object.keys(R.spAll).forEach(q=>{const t=R.spAll[q],lab=t.length===5?(R.tri[q]?['(a)','(b)','(c)','(d)','(e)']:['(i)','(ii)','(iii)','(iv)','(v)']):R.wxy[q]?['(w)','(x)','(y)']:['(a)','(b)','(c)'];t.forEach((i,j)=>a.push({i,l:lab[j],sub:true,mk:true}))});return a};
  const kon=ffKonkret(P,R,o,id,wv),konH=kon?'<span class="ffkon"><b>Im Chart:</b> '+esc(kon)+'</span>':''; // konkreter Fehler (07.12.2026)
- const solution=()=>konH+'Gesucht war: Welle '+inv.join(' oder ')+', Regel „'+mt(SR[id].name)+'“'+tagIn({rules:SR},id,' (',')')+'. '+SR[id].ex+whyLink(id,{Q:P});
+ const solution=()=>konH+'Gesucht war: Welle '+inv.join(' oder ')+', Regel „'+mt(SR[id].name)+'“'+tagIn({rules:SR},id,' (',')')+'. '+mt(SR[id].ex)+whyLink(id,{Q:P});
  const FX={}; // aufgefüllte Regelauswahl je Welle
  const render=fb=>{
   let rl=m.w?[...new Set(all.filter(x=>x.wave===m.w||x.wave==='*').map(x=>x.id))]:[];
