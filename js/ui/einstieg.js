@@ -100,7 +100,7 @@ const EINSEC={A:{t:'Muster erkennen · Einsteiger',s:'Sieh dir einen Chart an un
  D:{t:'Fehler finden · Schwer',s:'Beschreibe den Fehler in eigenen Worten.',go:()=>einFind('schwer',EINF2)},
  u:{t:'Chart durchzählen · Impuls',s:'Setz die Wendepunkte, Tipps helfen dir.',go:EINGO.A}};
 // drei kleine Kacheln je Stufe: [data-g, Titel, Zeile, Aktion, Icon]
-function einTiles(k){const today=berlinDate(),o=dLoad(),d=o.day&&o.day.date===today?o.day:null,dt=d&&d.done?'✓ Heute gelöst':'Heute noch offen';
+function einTiles(k){const today=berlinDate(),o=dLoad(),d=o.day&&o.day.date===today?o.day:null,dt=d&&d.done?(d.solved?'✓ Heute gelöst':'✗ Heute nicht gelöst'):'Heute noch offen'; // wie auf der vollen Startseite (31.12.2026)
  const T={rw:['learn','Regelwerk','Impuls',()=>learn('lk-5'),ICON.book],kr:['learn','Lernen','Korrekturen',()=>learn('lk-6'),ICON.book],
   dl:['daily','Tagesaufgabe',dt,()=>daily(),ico('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>')],
   own:['own','Chart prüfen','Eigene Zählung',()=>ownChart(),ICON.scan],ff:['ff','Fehler finden','Schwer',()=>einFind('schwer',EINF2),ICON.pad],
