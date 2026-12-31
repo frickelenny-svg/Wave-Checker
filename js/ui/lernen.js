@@ -16,7 +16,7 @@ const LRN_EN={'Was sind Elliott-Wellen?':'What are Elliott waves?','So liest du 
  'Wo Dreiecke vorkommen':'Where triangles occur','Die zwei Arten':'The two types','Was für alle Diagonalen gilt':'What applies to all diagonals',
  'Leading Diagonale':'Leading Diagonal','Beendende Diagonale':'Ending Diagonal','Expandierende Diagonale':'Expanding Diagonal'};
 // Deutsche Überschrift (ganz oder Anfang, klein geschrieben wie in UEBEN/QUIZKAP) → englische; auf Deutsch unverändert
-const lrnEn=s=>{if(LANG!=='en'||!s)return s;if(LRN_EN[s])return LRN_EN[s];const w=s.match(/^Welle (w)$/);if(w)return 'Wave '+w[1];
+const lrnEn=s=>{if(LANG!=='en'||!s)return s;if(LRN_EN[s])return LRN_EN[s];const w=s.match(/^Welle (\w)$/);if(w)return 'Wave '+w[1];
  const l=s.toLowerCase(),k=Object.keys(LRN_EN).find(x=>x.toLowerCase().startsWith(l));return k?LRN_EN[k]:s};
 
 // „Jetzt üben“ am Ende eines Kapitels: Anfang der Kapitelüberschrift (klein geschrieben) → Muster für „Chart durchzählen“
@@ -133,7 +133,9 @@ function learnGo(id){const el=document.getElementById(id);if(!el)return;const rm
 function jumpTo(kap){let el=kap&&document.getElementById(kap);
  if(kap&&!el){const [c,sub]=kap.split(' › ').map(lrnEn),lc=c.toLowerCase();
   el=[...document.querySelectorAll('.learn h2')].find(h=>h.textContent===c||h.textContent.toLowerCase().startsWith(lc));
-  if(el&&sub)for(let n=el.nextElementSibling;n&&n.tagName!=='H2';n=n.nextElementSibling)if(n.textContent.trim().startsWith(sub)){el=n;break}}
+  // zuerst die fette Zwischenüberschrift, erst dann ein Absatz oder eine Liste, die so beginnt (31.12.2026: „Welle 2“ landete in der Regelliste davor)
+  if(el&&sub){const N=[];for(let n=el.nextElementSibling;n&&n.tagName!=='H2';n=n.nextElementSibling)N.push(n);const st=x=>x&&x.textContent.trim().startsWith(sub);
+   el=N.find(n=>n.tagName==='P'&&st(n.firstElementChild)&&st(n))||N.find(st)||el}}
  el?el.scrollIntoView():window.scrollTo(0,0);}
 // Aus dem Quiz kurz im Regelwerk nachlesen: Quiz-Ansicht aufheben, „← Zurück zum Quiz“ setzt sie wieder ein
 function peek(kap){const v=$('#view'),f=document.createDocumentFragment();while(v.firstChild)f.appendChild(v.firstChild);

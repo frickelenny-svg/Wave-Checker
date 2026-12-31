@@ -728,7 +728,7 @@ button.cmwho{display:inline;min-height:0;margin:0;padding:0;border:0;background:
 .ltoc a:hover{text-decoration:underline}
 .lup{margin:10px 0 0;text-align:right!important}.lup a{display:inline-block;padding:8px 2px;color:var(--accent-text);font-size:.9rem;font-weight:700;text-decoration:none}
 .lup a:hover{text-decoration:underline}
-.learn .lsub{text-align:left}
+.learn .lsub{text-align:left}.learn .lsub,.learn p,.learn ol,.learn ul{scroll-margin-top:64px} /* 31.12.2026: wie h2, sonst liegt die Überschrift nach einem Sprung hinter der Kapitelleiste */
 .learn [tabindex="-1"]:focus{outline:none}
 /* ---- Push-Mitteilungen und „Als App installieren“ (02.12.2026, Lenny; DESIGN.md „Mitteilungen“, js/community/mitteilungen.js) */
 .psask{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:12px 14px;background:var(--surface);border:1px solid var(--line-soft);border-radius:16px;box-shadow:var(--shadow)}
