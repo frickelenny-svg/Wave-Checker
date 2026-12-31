@@ -107,7 +107,11 @@ function cmChk(s,big){if(!s)return '';const t=s==='ok'?'✓ Zählung regelkonfor
 function cmRender(){const v=$('#view');if(!v)return;if($('#view .recht')){CMS.stale=true;return} // Rechtliches offen: nach „← Zurück“ neu zeichnen (rechtBack)
  CMS.stale=false;
  const h=CMS.v==='feed'?cmFeedHtml():CMS.v==='post'?cmPostHtml():CMS.v==='create'?cmCreateHtml():CMS.v==='admin'?cmAdminHtml():CMS.v==='friends'?dmFriendsHtml():CMS.v==='dm'?dmChatHtml():CMS.v==='handle'?dmHandleHtml():CMS.v==='stats'?nsHtml():cmListHtml(); // Statistik (05.12.2026, js/community/statistik.js)
- v.innerHTML='<div class="cmw">'+pushAskIn(h)+'</div>'+cmSheetHtml();cmBind();zlFill(v);if(CMS.v==='stats')nsLineBind();rxScan()} // rxScan: Emoji-Reaktionen der sichtbaren Inhalte laden (07.12.2026) // pushAskIn: Hinweis „Mitteilungen bei neuen Nachrichten?“ (02.12.2026)
+ v.innerHTML='<div class="cmw">'+pushAskIn(h)+'</div>'+cmSheetHtml();cmBind();const mn=mf&&$('#cmmail');if(mn){mn.focus({preventScroll:true});const x=mn.value;mn.value='';mn.value=x} // Schreibmarke ans Ende
+ zlFill(v);if(CMS.v==='stats')nsLineBind();rxScan()} // rxScan: Emoji-Reaktionen der sichtbaren Inhalte laden (07.12.2026) // pushAskIn: Hinweis „Mitteilungen bei neuen Nachrichten?“ (02.12.2026)
+ // Getippte E-Mail-Adresse behalten, auch wenn während des Tippens neu gezeichnet wird, z. B. weil die Chats fertig laden (31.12.2026, Lenny, Großtest:
+ // bei langsamem Netz war das Feld plötzlich leer und die Tastatur zu)
+ const mi=$('#cmmail'),mf=mi&&document.activeElement===mi;if(mi&&CMS.sheet)CMS.sheet.mail=mi.value;
 const cmErrBox=()=>CMS.err?'<p class="cmerr" role="alert">'+esc(CMS.err)+'</p>':'';
 const cmLoading='<p class="mut cmload">Lädt …</p>';
 
