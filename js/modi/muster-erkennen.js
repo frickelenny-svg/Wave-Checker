@@ -16,7 +16,7 @@ function misfit(Q,R){
  return null;
 }
 // Ein Satz, woran man zwei auf dem Chart gleich regelkonforme Muster unterscheidet
-const diffMsg=(P,Q)=>P.ctx&&Q.ctx?'Unterschied: Auf dem Chart allein passen beide, entscheidend ist die Stelle im größeren Trend ('+P.title+': '+P.ctx+'; '+Q.title+': '+Q.ctx+').':'Unterschied: Vergleiche die beiden Beschreibungen unten.';
+const diffMsg=(P,Q)=>P.ctx&&Q.ctx?satz('Unterschied: Auf dem Chart allein passen beide, entscheidend ist die Stelle im größeren Trend ({0}: {1}; {2}: {3}).',t(P.title),t(P.ctx),t(Q.title),t(Q.ctx)):'Unterschied: Vergleiche die beiden Beschreibungen unten.';
 // Muster erkennen: zuerst den Schwierigkeitsgrad wählen
 function recognize(){
  $('#view').innerHTML='<div class="card tutpre"><h2>Muster erkennen</h2><p class="mut">Wähle den Schwierigkeitsgrad.</p>'+

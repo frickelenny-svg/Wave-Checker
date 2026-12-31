@@ -20,6 +20,7 @@ const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.sp
       probe(K + ' Auflösung', '<p>Gesucht war: Welle ' + r.wave + ', Regel „' + mt(r.name) + '“' + tagIn(P, id, ' (', ')') + '. ' + mt(r.ex) + '</p>');
       probe(K + ' verletzt', '<p>' + tx('„' + mt(r.name) + '“' + tagIn(P, id, ' (', ')')) + '</p>'); } FLIP = f; if (P.recog) probe(k + ' recog', '<p>' + mt(P.recog) + '</p>'); } } FLIP = false;
     probe('fertig', '<p>Nächster Punkt: <span class="nextpt">fertig</span></p>'); probe('Verwechselt', '<p>' + bzConf(MRPAT[0] + '>' + MRPAT[1], 1) + '</p>');
+    for (const [a, b] of [['db', 'dl'], ['dl', 'de'], ['de', 'db'], ['imp', 'zig']]) probe('Unterschied ' + a + '/' + b, '<p>' + diffMsg(PAT[a], PAT[b]) + '</p>');
     for (const s of ['· gerade eben', '· vor 16 Min.', '· vor 3 Std.', '· vor 5 Tagen', '· gestern', '# Fragen & Antworten', CM_RL + '', satz('Noch zu wenig Runden ({0} von {1})', 2, 5) + '']) probe(s.slice(0, 30), '<p>' + s + '</p>');
     { const lw = lsWeek; lsWeek = () => ({ n: 3, prev: 1, days: 2, pct: 60, top: { p: 'zig', n: 2 }, up: [{ p: 'imp', lvl: 'sicher' }], down: [{ p: 'zig', lvl: 'lern' }] }); probe('Deine Woche', lsWeekHtml()); lsWeek = lw; }
     n++; d.innerHTML = lvLi('Rule, **alternation:** Wave 4'); if (/^Rule\s*,/.test(d.innerText.trim())) bad.push('Komma hinter dem Stufen-Abzeichen: ' + d.innerText);
