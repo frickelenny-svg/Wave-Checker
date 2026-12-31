@@ -65,7 +65,7 @@ function mrPage(fromLearn,hl,party){const o=rLoad(),R=o.rank||{},gold=MRCROWN.ma
  const S=lsStats(),F=lsFocus(),weak=F&&F.p,tile=(l,x,sub)=>'<div class="card lstile"><span class="lstl">'+l+'</span><b class="lstv">'+x+'</b>'+(sub?'<span class="mut">'+sub+'</span>':'')+'</div>';
  // Kachel „Größte Baustelle“ bzw. „Nächster Schritt“ (lsFocus); Antippen = „Gezielt üben“ für genau dieses Muster
  const fx=F&&F.x,ftile=F?'<button class="card lstile lsfoc" id="lsfoc" data-p="'+F.p+'"><span class="lstl">'+(F.k==='new'?'Nächster Schritt':'Größte Baustelle')+'</span><b class="lstv">'+lsTitle(F.p)+'</b>'+
-  '<span class="mut">'+(F.k==='new'?'noch nicht geübt':fx.lvl==='neu'?LSLV.neu.s+' ('+fx.n+' von '+LS_CFG.neuUnter+')':fx.pct+' % · '+LSLV[fx.lvl].t)+'</span><span class="lsfg">'+ICON.trend+'Gezielt üben</span></button>':tile('Größte Baustelle','–','');
+  '<span class="mut">'+(F.k==='new'?'noch nicht geübt':fx.lvl==='neu'?satz('Noch zu wenig Runden ({0} von {1})',fx.n,LS_CFG.neuUnter):fx.pct+' % · '+LSLV[fx.lvl].t)+'</span><span class="lsfg">'+ICON.trend+'Gezielt üben</span></button>':tile('Größte Baustelle','–','');
  const best=S.best&&!(F&&F.k!=='new'&&F.p===S.best.p)?S.best:null; // nie dasselbe Muster als stärkstes und als Baustelle
  // Vorschlagskarte: dieselbe Logik (lsFocus), Medaille in der Rangfarbe der Kategorie des Musters
  const sg=F?{lv:R[RCAT[F.p]]||0,why:F.k==='new'?'Nächster Schritt · noch nicht geübt':(F.k==='weak'?'Größte Baustelle':'Schwächstes Muster')+' · '+(fx.lvl==='neu'?'erst '+lsRunden(fx.n):fx.pct+' % sicher')}:null;
@@ -124,9 +124,9 @@ function mrOpen(k){if(MRS)mrClose();const n=mrKey(k),mo=k.startsWith('mo:'),isRo
   :'<p class="ok">Höchster Rang erreicht.</p>');
  if(mo){h+='<p class="mut mrsm">'+n.x.solved+' gelöste Runden, '+n.x.noTip+' ohne Tipp</p>';
   const ml=l.filter(e=>MOMAP[e.m]===n.id),fm=ml.length?lsFocus(ml):null,f=fm&&fm.k!=='new'?fm:lsFocus(l),wk=f&&f.p,here=f===fm;
-  h+=sec('Mein Lernstand in diesem Modus',ml.length?'<p>'+lsRunden(ml.length)+(here?' · '+(f.k==='weak'?'größte Baustelle':'schwächstes Muster')+' hier: <b>'+lsTitle(wk)+'</b> ('+mrFocTxt(f)+')':'')+'</p>':'<p class="mut">Noch keine Runden erfasst.</p>')+
+  h+=sec('Mein Lernstand in diesem Modus',ml.length?'<p>'+(here?satz(f.k==='weak'?'{0} · größte Baustelle hier: {1} ({2})':'{0} · schwächstes Muster hier: {1} ({2})',lsRunden(ml.length),'<b>'+tx(lsTitle(wk))+'</b>',mrFocTxt(f)):lsRunden(ml.length))+'</p>':'<p class="mut">Noch keine Runden erfasst.</p>')+
    sec('Häufigste Fehler'+(wk?' · '+lsTitle(wk):''),errs(mrErr((here?ml:l).filter(e=>e.p===wk)),false))+
-   '<div class="mrbtns"><button class="p" id="mrplay">'+esc(MONAME[n.id])+' spielen</button>'+(wk?'<button id="mrgo" data-p="'+wk+'">'+ICON.trend+'Gezielt üben: '+lsTitle(wk)+'</button>':'')+'</div>'}
+   '<div class="mrbtns"><button class="p" id="mrplay">'+satz('{0} spielen',esc(MONAME[n.id]))+'</button>'+(wk?'<button id="mrgo" data-p="'+wk+'">'+ICON.trend+'Gezielt üben: '+lsTitle(wk)+'</button>':'')+'</div>'}
  else if(isRoot){const q=(qLoad().cats||{})[n.c]||{},ql=q.last||[];
   h+='<p class="mut mrsm">Quiz: '+(q.correct||0)+' richtig'+(ql.length?', '+Math.round(ql.reduce((a,b)=>a+b,0)/ql.length*100)+' % der letzten '+ql.length:'')+'. Hier zählt nur das Quiz.</p>'+
    '<div class="mrbtns"><button class="p" data-eq="'+esc(n.c)+'">Quiz: '+esc(n.c)+'</button></div>'}
@@ -135,7 +135,7 @@ function mrOpen(k){if(MRS)mrClose();const n=mrKey(k),mo=k.startsWith('mo:'),isRo
    sec('Mein Lernstand','<div class="lsgrp">'+ps.map(p=>row(lsPat(p,l))).join('')+'</div>')+
    sec('Häufigste Fehler'+(ps.length>1?' · '+lsTitle(wk):''),f.k==='new'?'<p class="mut">'+lsTitle(wk)+': noch nicht geübt.</p>':errs(mrErr(l.filter(x=>x.p===wk)),false))+
    '<div class="mrbtns"><button class="p" id="mrgo" data-p="'+wk+'">'+ICON.trend+'Gezielt üben'+(ps.length>1?': '+lsTitle(wk):'')+'</button></div>'+
-   (ps.length>1?'<p class="mut mrsm">'+(f.k==='weak'?'Größte Baustelle':f.k==='new'?'Nächster Schritt':'Niedrigste Quote')+' in dieser Kategorie: '+lsTitle(wk)+' ('+mrFocTxt(f)+').</p>':'')+
+   (ps.length>1?'<p class="mut mrsm">'+satz('{0} in dieser Kategorie: {1} ({2}).',f.k==='weak'?'Größte Baustelle':f.k==='new'?'Nächster Schritt':'Niedrigste Quote',lsTitle(wk),mrFocTxt(f))+'</p>':'')+
    (n.lv<4?'<details class="mrmore"><summary>Weitere Übungen für diesen Rang</summary><p class="mrbtns"><button data-eq="'+esc(n.c)+'">Quiz: '+esc(n.c)+'</button>'+
     ps.map(p=>'<button data-ec="'+p+'">Chart durchzählen: '+PAT[p].title+'</button>').join('')+(n.lv===3?'<button data-ec="hard">Muster erkennen – Schwer</button>':'')+'</p>'+
     '<p class="mut mrsm">Auch Fehler finden, Muster erkennen, Subwellen zählen und die Tagesaufgabe zählen, wenn der Chart '+(ps.length>1?'eines dieser Muster':'dieses Muster')+' zeigt.'+

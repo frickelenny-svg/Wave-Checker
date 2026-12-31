@@ -57,6 +57,7 @@
  "{0} % sicher": "{0} % solid",
  "{0} % zum Kurs": "{0} % from price",
  "{0} → als {1} erkannt": "{0} → recognized as {1}",
+ "{0} → als {1} erkannt: {2}×": "{0} → recognized as {1}: {2}×",
  "{0} × bei Fehlern beteiligt": "{0} × involved in errors",
  "{0} ab Level {1}": "{0} from level {1}",
  "{0} angemeldet · {1}": "{0} signed in · {1}",
@@ -852,6 +853,7 @@
  "Fehler finden · Schwer": "Spot the error · Hard",
  "Fehler vom {0} vergrößern": "Enlarge error from {0}",
  "Fertig": "Done",
+ "fertig": "done",
  "Feuer": "Fire",
  "Filter": "Filter",
  "Flats": "Flats",
@@ -2663,5 +2665,9 @@
  "Für Welle {0} sind diese Zählweisen möglich: {1}.": "These count types are possible for wave {0}: {1}.",
  "Für Welle {0} ist nur diese Zählweise möglich: {1}.": "Only this count type is possible for wave {0}: {1}.",
  "Welle 4 muss ein anderes Korrekturmuster ausbilden als Welle 2 derselben Wellenebene.": "Wave 4 must form a different corrective pattern than wave 2 of the same degree.",
- "Deine Fortsetzung passt zum Muster {0}.": "Your continuation fits the pattern {0}."
+ "Deine Fortsetzung passt zum Muster {0}.": "Your continuation fits the pattern {0}.",
+ "Noch zu wenig Runden ({0} von {1})": "Not enough rounds yet ({0} of {1})",
+ "{0} · größte Baustelle hier: {1} ({2})": "{0} · biggest weak spot here: {1} ({2})",
+ "{0} · schwächstes Muster hier: {1} ({2})": "{0} · weakest pattern here: {1} ({2})",
+ "{0} spielen": "Play {0}"
 }

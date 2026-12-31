@@ -6,7 +6,7 @@
 let CMS={v:'list',ch:null,chans:null,posts:null,more:false,p:null,me:null,admin:null,sheet:null,busy:false,err:'',chpick:false,
  form:{kind:'text',title:'',body:'',name:'',ch:null},img:null,rep:null,listen:false};
 // Links unter „Chart teilen“ und „Kommentieren“ (30.11.2026)
-const CM_RL='Es gelten die '+rechtA('community-regeln')+' und die '+rechtA('datenschutz')+'.';
+const CM_RL=satz('Es gelten die {0} und die {1}.',rechtA('community-regeln'),rechtA('datenschutz')); // ganzer Satz (31.12.2026, Lenny, Großtest: blieb auf Englisch deutsch)
 let CM_DRAFT=null; // geteilte Zählung {blob, url (fertiges Bild, Rückfall), state, text, raw/rawUrl (Bild ohne Labels), data (Zählung, 03.12.2026)}
 const cmDraftDrop=()=>{if(!CM_DRAFT)return;URL.revokeObjectURL(CM_DRAFT.url);if(CM_DRAFT.rawUrl)URL.revokeObjectURL(CM_DRAFT.rawUrl);delete ZLD.draft;CM_DRAFT=null};
 
@@ -230,7 +230,7 @@ function cmSheetHtml(){const S=CMS.sheet;if(!S)return '';const m=CMS.me;let h=''
  else if(S.t==='acct')h=(S.o.why?'<p class="cminfo dmwhy">'+esc(S.o.why)+'</p>':'')+'<h2>Anmelden</h2><p class="mut">Für Gold+ und Upranken. Dein Level aus der App wird ins Konto übernommen. Kein Passwort nötig.</p>'+
   (S.sent?cmOtpHtml(S):
   '<label class="cmlab" for="cmmail">E-Mail-Adresse</label><input id="cmmail" type="email" autocomplete="email" inputmode="email" value="'+esc(S.mail||'')+'">'+
-  '<button class="p" id="cmmailgo">Anmelde-Mail schicken</button><p class="mut cmsmall">Du bekommst einen Link und einen 6-stelligen Code. Den Code kannst du auf jedem Gerät eingeben, zum Beispiel hier, auch wenn du die Mail woanders liest.</p><p class="mut cmsmall">Mit der Anmeldung akzeptierst du die '+rechtA('community-regeln')+' und die '+rechtA('datenschutz')+'.</p>')+'<button class="cmtx" onclick="cmSheet()">'+(S.sent?'Schließen':'Später')+'</button>';
+  '<button class="p" id="cmmailgo">Anmelde-Mail schicken</button><p class="mut cmsmall">Du bekommst einen Link und einen 6-stelligen Code. Den Code kannst du auf jedem Gerät eingeben, zum Beispiel hier, auch wenn du die Mail woanders liest.</p><p class="mut cmsmall">'+satz('Mit der Anmeldung akzeptierst du die {0} und die {1}.',rechtA('community-regeln'),rechtA('datenschutz'))+'</p>')+'<button class="cmtx" onclick="cmSheet()">'+(S.sent?'Schließen':'Später')+'</button>';
  else if(S.t==='discard')h='<h2>Beitrag verwerfen?</h2><p class="mut">Dein Entwurf geht verloren.</p><div class="cmrow"><button id="cmkeepw" onclick="cmSheet()">Weiter schreiben</button><button class="cmdn p" id="cmdisc" onclick="cmDiscard()">Verwerfen</button></div>';
  else if(S.t==='test')h=tmSheetHtml(S); // Admin-Testmodus (21.12.2026, js/testmodus.js)
  else if(S.t==='dmrep')h=dmSheetHtml(S);

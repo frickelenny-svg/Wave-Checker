@@ -72,6 +72,8 @@ Glossar: [glossar-de-en.md](glossar-de-en.md). Prüfliste mit 20 Regelsätzen De
    `<span translate="no">`. Ergebnis ist ein Objekt: für String-Methoden vorher `String(…)`.
    Gespeicherte Prüfergebnisse (`IMG.res.rows`, `count.res.rows`) sind immer deutsch und werden beim Leser übersetzt; „Teilwelle (4) überschneidet
    Teilwelle (1)“ leitet `sprSub` aus dem Satz über Wellen ab.
+   Seit 31.12.2026 (Lenny, Großtest): `sprTeile` zerlegt aneinandergesetzte Texte („Tipp 3: Regelwerk, Abschnitt Diagonale. Welle 4 …“, „(Regelwerk, Abschnitt …) …“,
+   „„Regel“ (Regelwerk, …)“, „· vor 5 Min.“, „# Kanal“) und übersetzt jeden Teil einzeln; vorher blieb der ganze Satz halb deutsch. Fehlt ein Teil, bleibt alles wie bisher.
 3. `node tests/sprache.js` meldet jeden noch deutschen sichtbaren Text (Umlaute, „„“ oder typische deutsche Wörter, `SPR_DE`) und jeden
    Text, für den kein Eintrag gefunden wurde (`SPR_MISS`, im Browser abrufbar).
 4. Musternamen und Begriffe nach dem Glossar.
@@ -131,7 +133,10 @@ neben den deutschen in denselben Gruppen (rund 1.400). Neue Formulierungen dort 
   rund 2 s), `node tests/uebersetzen.js` (Playwright, Handy 390/PC, rund 20 s), `node tests/sprache-teilen.js` (Playwright, Handy 390/PC je Deutsch/Englisch,
   rund 17 s: Kopf und Vorschau, Teilen-Texte, Formate im Prognose-Kasten, Feedback mit `sprache`, Rechtliches mit Hinweis, Anmelde-Fehler).
 
-- Wann: nach neuen Texten bzw. Begriffen `sprache.js`, `lerninhalte-en.js`, `fehler-text-en.js`; nach Textänderungen in „Eigenen Chart prüfen“ oder „Wie geht es weiter?“ Schwer `sprache-saetze.js`; vor jedem Commit `sprache-schluessel.js`.
+- `node tests/sprache-regelsaetze.js` (Playwright, rund 10 s, seit 31.12.2026): jeder Regelsatz aller 12 Muster in beiden Richtungen so zusammengesetzt wie in den Modi
+  (Tipp 1–3, Warnsignal-Kasten, Auflösung, Beschreibung), Stufen in der Musterwahl, Blatt „Mein Lernstand in diesem Modus“, Blitz „Verwechselt“; schlägt bei jedem deutschen Wort an.
+
+- Wann: nach geänderten Regelsätzen (`ex`, `hint`, `name`) oder neuen Bausteinen davor `sprache-regelsaetze.js`; nach neuen Texten bzw. Begriffen `sprache.js`, `lerninhalte-en.js`, `fehler-text-en.js`; nach Textänderungen in „Eigenen Chart prüfen“ oder „Wie geht es weiter?“ Schwer `sprache-saetze.js`; vor jedem Commit `sprache-schluessel.js`.
 
 - `node tests/sprache-schluessel.js` (ohne Browser, unter 1 s) prüft, dass kein Schlüssel nur in einer Sprache existiert: lang/, Tutorials, Quiz, Sprungziele, `einfach`/`anders` in
   `fehler-schluesselwoerter.json`, Platzhalter `{0}`. Läuft bei jedem Testlauf mit (`tests/typ.js`, `tests/community/pg.js` melden Befunde als Warnung).

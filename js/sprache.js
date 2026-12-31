@@ -57,8 +57,21 @@ const SPR_ROM={i:'1',ii:'2',iii:'3',iv:'4',v:'5'};
 function sprSub(core,dp){if(!/^Teilwelle \(?\w+\)?/.test(core))return null;const M={};
  const k=core.replace(/Teilwelle (\(?(\w+)\)?)( in Welle (\S+))?/g,(x,l,c,i,w)=>{const n=SPR_ROM[c]||c.toUpperCase();if(!M[n])M[n]={l,w};return 'Welle '+n}),v=sprTr(k,dp);if(v==null)return null;
  return v.replace(/\b([Ww])ave (\w+)/g,(x,W,n)=>{const m=M[n];if(!m)return x;const r=(W==='W'?'Subwave ':'subwave ')+m.l+(m.w?' in wave '+m.w:'');m.w='';return r})}
+// Aneinandergesetzte Texte („Tipp 3: Regelwerk, Abschnitt Diagonale. Welle 4 …“, „(Regelwerk, Abschnitt …) …“, „· gerade eben“, „# Fragen & Antworten“;
+// 31.12.2026, Lenny, Großtest: sie blieben halb deutsch, weil ein allgemeines Muster wie „{0} am {1}“ den ganzen Text zerteilte). Jeder Teil wird für sich
+// nachgeschlagen; hat ein Teil keinen eigenen Eintrag, null: dann gelten die Muster wie bisher.
+function sprTeile(c){let m;const ein=s=>{const e=SPR.ex.get(s),z=e==null&&SPR.raw.get(s+'{0}');return e!=null?e:z?z.replace('{0}',''):sprTeile(s)},zwei=(x,y,f)=>{const a=ein(x),b=a==null?null:ein(y)||sprTr(y,1);return b==null?null:f(a,b)};
+ if(m=c.match(/^([·#]) (.+)$/)){const a=ein(m[2])||(/^vor \d+ /.test(m[2])?sprTr(m[2],1):null);return a==null?null:m[1]+' '+a}
+ if(m=c.match(/^(.+) ·$/)){const a=ein(m[1]);return a==null?null:a+' ·'}
+ if(m=c.match(/^Tipp (\d):$/))return 'Hint '+m[1]+':'; // danach folgt ein eigenes Element (Stufe „Regel“)
+ if(m=c.match(/^Tipp (\d): (.+)$/)){const a=ein(m[2]);return a==null?null:'Hint '+m[1]+': '+a}
+ if(m=c.match(/^In den Subwellen von Welle (\S+): (.+)$/)){const a=ein(m[2]),k=SPR.raw.get('In den Subwellen von Welle {0}:');return a==null||k==null?null:k.replace('{0}',m[1])+' '+a}
+ if(m=c.match(/^\((Regelwerk, Abschnitt [^()]+)\) (.+)$/))return zwei(m[1],m[2],(a,b)=>'('+a+') '+b);
+ if(m=c.match(/^(Regelwerk, Abschnitt [^.]+)\. (.+)$/))return zwei(m[1],m[2],(a,b)=>a+'. '+b);
+ if(m=c.match(/^„([^„“]+)“ \((Regelwerk, Abschnitt [^()]+)\)$/))return zwei(m[1],m[2],(a,b)=>'“'+a+'” ('+b+')');
+ return null}
 // Text übersetzen (exakt, sonst Muster; Einsätze werden selbst übersetzt). null = nicht gefunden
-function sprTr(core,dp){if(!SPR_ON||!core)return null;const e=SPR.ex.get(core);if(e!=null)return e;const u=sprSub(core,dp);if(u!=null)return u;if((dp|0)>2)return null;
+function sprTr(core,dp){if(!SPR_ON||!core)return null;const e=SPR.ex.get(core);if(e!=null)return e;const u=sprSub(core,dp);if(u!=null)return u;const tl=sprTeile(core);if(tl!=null)return tl;if((dp|0)>2)return null;
  // Ganz in Anführungszeichen („Welle 2 unter dem Start von Welle 1“): erst das Innere übersetzen, sonst zerteilt es ein allgemeines Muster wie
  // „{0} von {1}“ (halb deutsch in „Muster erkennen“, 27.12.2026, Lenny)
  const q=core.match(/^„([^„“]+)“$/),qi=q&&sprTr(q[1].trim(),(dp|0)+1);if(qi!=null)return '“'+qi+'”';

@@ -68,7 +68,7 @@ function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
   if(ok){m.ok++;m.pts+=gain;if(!MT){st.streak++;st.pts+=gain;stats();exSolved(P.key,0)} // zählt für die Ränge (nicht im EW-Marathon)
    if(++m.row>=3){m.row=0;m.dur=Math.max(LV.min,m.dur-.5)}
    $('.bzc').innerHTML='<div class="bzq ok">✓ Richtig'+(sel!==P.key?'<br><small>Alternativ passt auch: '+P.title+'</small>':'')+(MT?'':'<br><small>+'+gain+(fast?' · schnell!':'')+'</small>')+'</div>';}
-  else{if(!MT){st.streak=0;stats()}m.row=0;m.dur=Math.min(LV.max,m.dur+.5);const c=P.title+' → als '+PAT[sel].title+' erkannt';m.conf[c]=(m.conf[c]||{n:0,k:P.key});m.conf[c].n++;
+  else{if(!MT){st.streak=0;stats()}m.row=0;m.dur=Math.min(LV.max,m.dur+.5);const c=P.key+'>'+sel;m.conf[c]=(m.conf[c]||{n:0,k:P.key});m.conf[c].n++;
    bzAgain(q,m.forced,m.i,P.key,MT?mtRng(MT.X.seed+' Wiederholung '+m.i):Math.random,NB); // falsch erkanntes Muster kommt 1–2 Mal wieder
    $('.bzc').innerHTML=draw(R,[],true,P.tri?R.piv:null)+'<div class="bzq bad bzover">✗ Richtig wäre: '+P.title+'</div>';}
   m.minDur=Math.min(m.minDur,m.dur);
@@ -87,7 +87,7 @@ function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
   $('#view').innerHTML='<div class="card"><h2>Blitz-Runde geschafft</h2><p class="'+(acc>=.8?'ok':'')+'">'+m.ok+' von '+NB+' richtig ('+Math.round(acc*100)+' %) · +'+m.pts+' Punkte</p>'+
    '<p>Durchschnittliche Antwortzeit: '+avg.toFixed(1).replace('.',',')+' s · Kürzeste Anzeigedauer: '+String(m.minDur).replace('.',',')+' s</p>'+
    '<p class="'+(isBest&&b?'ok':'mut')+'">'+bestTxt+'</p></div>'+
-   (list.length?'<div class="card"><b>Verwechselt</b>'+list.map(([c,v])=>'<p>'+c+': '+v.n+'× '+(kap(v.k)?'<a href="#" class="qlink" data-kap="'+kap(v.k)+'">Kapitel lesen →</a>':'')+'</p>').join('')+'</div>':'')+
+   (list.length?'<div class="card"><b>Verwechselt</b>'+list.map(([c,v])=>'<p>'+bzConf(c,v.n)+' '+(kap(v.k)?'<a href="#" class="qlink" data-kap="'+kap(v.k)+'">Kapitel lesen →</a>':'')+'</p>').join('')+'</div>':'')+
    '<p><button class="p" id="bzagain">Neue Runde</button><button onclick="home()">Hauptmenü</button></p>';
   document.querySelectorAll('[data-kap]').forEach(a=>a.onclick=e=>{e.preventDefault();learn(a.dataset.kap)});
   $('#bzagain').onclick=()=>blitz(opt,lvl);window.scrollTo(0,0);};
@@ -95,10 +95,13 @@ function blitz(opt,lvl,saved){const MT=opt&&opt.mt||null;
  const mtEnd=()=>{const avg=m.times.reduce((a,c)=>a+c,0)/m.times.length,list=Object.entries(m.conf).sort((a,c)=>c[1].n-a[1].n);
   $('#view').innerHTML='<div id="bz"><div class="card"><h2>'+t('Blitz-Runde geschafft')+'</h2><p class="'+(m.ok/NB>=.8?'ok':'')+'">'+t('{0} von {1} richtig ({2} %)',m.ok,NB,Math.round(m.ok/NB*100))+'</p>'+
    '<p>'+t('Durchschnittliche Antwortzeit: {0} s · Kürzeste Anzeigedauer: {1} s',avg.toLocaleString(LOC,{maximumFractionDigits:1,minimumFractionDigits:1}),m.minDur.toLocaleString(LOC))+'</p></div>'+
-   (list.length?'<div class="card"><b>'+t('Verwechselt')+'</b>'+list.map(([c,v])=>'<p>'+esc(c)+': '+v.n+'×</p>').join('')+'</div>':'')+'</div>';
+   (list.length?'<div class="card"><b>'+t('Verwechselt')+'</b>'+list.map(([c,v])=>'<p>'+bzConf(c,v.n)+'</p>').join('')+'</div>':'')+'</div>';
   window.scrollTo(0,0);MT.end(m.sels.slice())};
  window.scrollTo(0,0);show();
 }
+
+// Zeile unter „Verwechselt“ aus dem Paar „imp>zz“ (31.12.2026, Lenny, Großtest: blieb auf Englisch deutsch). Angefangene Runden von vorher haben noch den Satz.
+function bzConf(c,n){const [a,b]=c.split('>');return esc(PAT[a]&&PAT[b]?t('{0} → als {1} erkannt: {2}×',t(PAT[a].title),t(PAT[b].title),n):c+': '+n+'×')}
 
 // Karte im Hauptmenü mit den Bestleistungen
 function bzCard(){const b=bzLoad().best||{},t=k=>(b[k].ok!==undefined?b[k].ok:Math.round(b[k].acc*BZN))+'/'+BZN;
