@@ -5,6 +5,8 @@ Gestaltung: DESIGN.md, „Fehler finden: Schritte“. Beteiligte Wellen je Regel
 ## Richtung in Regelsätzen (`mt`, seit 31.12.2026, Lenny, Großtest)
 - `mt(text)` (`js/regeln/impuls-zigzag.js`) tauscht bei gespiegeltem Chart (`FLIP`) unter/über, Hoch/Tief usw. **Nie vor einer Zahl** („unter 100 %“ ist ein Maß, keine
   Richtung; vorher stand bei steigendem W-X-Y „Welle X muss über 100 % … bleiben“) und nicht bei „Expansion über den Start …“ (Messpunkte).
+- **Regeltexte zu Subwellen immer über `ffMt(P,R,id,w,text)`** (seit 02.01.2027), nie nur `mt()`: Sie richten sich nach der Welle, in der die Subwellen liegen (w), nicht nach dem ganzen
+  Muster. Zigzag und Flat sind für fallende Kurse geschrieben, die Impulsregeln für steigende. Geprüft in `tests/regel-richtung.js` (Teil 5).
 - Jeder Regelsatz, der zu einem Chart gezeigt wird (`name`, `ex`, `hint`, `recog`), läuft durch `mt`; `P.info` ist schon fertig. Getauschte Sätze brauchen einen eigenen
   Schlüssel in `lang/`. Test: `node tests/regel-richtung.js` nach jeder Änderung an Regeltexten. `mt` steckt im Marathon-Bündel (danach neu bauen).
 
