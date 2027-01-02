@@ -364,7 +364,10 @@
       "thema": "Subwellen: Welle (ii) unter dem Start von Welle (i)",
       "einfach": "Auch in den Subwellen gilt: Welle (ii) darf nie über den Startpunkt von Welle (i) hinauslaufen.",
       "einfach_en": "The subwaves follow the same rule: wave (ii) may never move beyond the start of wave (i).",
-      "wie": "IMP-1"
+      "wie": "IMP-1",
+      "varianten": [
+        {"pflicht": [["2 * mehr als 100", "2 * more than 100", "2 * beyond 100", "2 * über 100", "2 * over 100", "2 * above 100", "2 * exceeds 100"]], "sinn": {"gruppe": 1, "fehler": "bejaht"}}
+      ]
     },
 
     "s:IMP-2": {

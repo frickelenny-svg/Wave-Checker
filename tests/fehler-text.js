@@ -142,8 +142,9 @@ const C = [
   { id: 'W4-3', o: { welle: '4', gewaehlt: '2' },
     ok: ['Alternation verletzt', 'beide Running Flats', 'Welle 2 und 4 identisch', 'selbes Muster wie Welle 4', 'Welle 4 wiederholt das Muster'], no: ['Welle 2 ist anders als Welle 4', 'Alternation eingehalten', 'Welle 2 und 4 sind verschieden'] },
   { id: 's:IMP-1', o: { welle: '3', dir: 'ab' },
-    ok: ['Subwelle 2 geht über den Start von Subwelle 1', 'In Welle 3 unterschreitet die (2) den Anfang der (1)', 'Die zweite Unterwelle läuft über den Beginn der ersten hinaus', 'Welle (2) darf nicht über den Start von (1)', 'Die (2) retraced mehr als 100 % der (1)'],
-    no: ['Die (2) bleibt unter dem Start von (1)', 'Die (4) überlappt die (1)', 'Welle 3 ist dreiteilig'] },
+    ok: ['Subwelle 2 geht über den Start von Subwelle 1', 'In Welle 3 unterschreitet die (2) den Anfang der (1)', 'Die zweite Unterwelle läuft über den Beginn der ersten hinaus', 'Welle (2) darf nicht über den Start von (1)', 'Die (2) retraced mehr als 100 % der (1)',
+      'ii läuft mehr als 100 % zurück', '(ii) retraced über 100 %', 'Subwelle 2 läuft mehr als 100 % zurück'], // 02.01.2027: ohne „von (i)“
+    no: ['Die (2) bleibt unter dem Start von (1)', 'Die (4) überlappt die (1)', 'Welle 3 ist dreiteilig', 'ii läuft weniger als 100 % zurück', 'ii läuft nicht mehr als 100 % zurück', 'iv läuft mehr als 100 % zurück', 'ii ist vollständig in Ordnung', 'ii ist komplett dreiteilig', 'ii ist zu lang'] },
   { id: 's:IMP-2', o: { welle: '1' },
     ok: ['Die Subwelle 3 ist die kürzeste', 'In Welle 1 ist die (3) kürzer als (1) und (5)', 'Die dritte Subwelle ist am kürzesten', 'Die (3) darf nicht die kürzeste sein', 'Unterwelle drei ist zu kurz'],
     no: ['Die (3) ist die längste', 'Die (3) ist nicht die kürzeste', 'Welle 1 ist dreiteilig'] },
