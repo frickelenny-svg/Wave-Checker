@@ -40,7 +40,7 @@ function recogNormal(k0){ // k0: festes Muster (Tutorial) bzw. Liste von Mustern
   $('#go').onclick=()=>{if(!m.sel)return rgStep('.rgk');pathMark('recog');const Q=PAT[m.sel],same=m.sel===P.key,why=same?null:misfit(Q,R),ok=!why;
    if(ok){st.streak++;st.pts+=10;exSolved(P.key,0)}else st.streak=0;stats(); // Rang: zählt für das generierte Muster
    lsRec({p:P.key,r:ok?'e':'f',g:ok?null:m.sel,c:ok?null:lsMini(R.pr,R.piv,P.labels),fin:true}); // Lernstand (05.12.2026): gewählt vs. richtig
-   render({v:same?'<p class="ok">Richtig! +10 Punkte</p>':ok?'<p class="ok">Richtig! +10 Punkte. Alternativ passt auch: '+P.title+'.</p>':'<p class="bad">Nicht ganz. Das war ein '+P.title+'.</p>',
+   render({v:same?'<p class="ok">Richtig! +10 Punkte</p>':ok?'<p class="ok">Richtig! +10 Punkte. Alternativ passt auch: '+P.title+'.</p>':'<p class="bad">Nicht ganz. Das Muster war: '+P.title+'.</p>',
     d:(same?'':'<p>'+(ok?diffMsg(P,Q):why)+'</p>')+'<p>'+mt(P.recog)+'</p>'+(same?'':'<p class="mut">Deine Wahl war: '+mt(Q.recog)+'</p>')});
    $('#nxt').onclick=()=>tutNext(()=>recogNormal(pool));};
  };

@@ -1347,7 +1347,7 @@
  "Neues Bild": "New image",
  "nicht beantwortet": "not answered",
  "Nicht erkannte Antworten": "Unrecognized answers",
- "Nicht ganz. Das war ein {0}.": "Not quite. That was a {0}.",
+ "Nicht ganz. Das Muster war: {0}.": "Not quite. The pattern was: {0}.",
  "nicht gelöst": "not solved",
  "Nicht geprüft": "Not checked",
  "nicht geprüft (zu wenige Punkte)": "not checked (too few points)",
