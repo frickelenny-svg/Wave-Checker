@@ -87,7 +87,7 @@ async function fpSave(){const P=FCP;if(!P||P.busy)return;const F=P.F,x=fcCheckF(
   if(r&&r.error)throw new Error(r.error);FCP=null;FPL.f='open';toast('Prognose privat gespeichert');prognosen()}
  catch(e){P.busy=false;P.err=fcErr(e)||glErr(e);fpRender()}}
 // „Direkt öffentlich teilen“: „Neuer Beitrag“ mit Prognose, Chat, Titel und Notiz als Text (mit Chart als Zählung)
-async function fpPublic(){const P=FCP,F=P.F,ch=P.ch||fpCh(F),title=('Prognose '+fcShort({symbol:F.sym.symbol,market:F.sym.market})+(F.dir==='up'?' ▲ steigt':' ▼ fällt')).slice(0,80);
+async function fpPublic(){const P=FCP,F=P.F,ch=P.ch||fpCh(F),title=t(F.dir==='up'?'Prognose {0} ▲ steigt':'Prognose {0} ▼ fällt',fcShort({symbol:F.sym.symbol,market:F.sym.market})).slice(0,80);
  const fc=Object.assign({},F,{on:true,show:false,tch:{}});
  try{if(P.chart){P.busy=true;fpRender();const g=await cmRpc('chart_get',{p_id:P.chart.id});await glSign([g.image]);const blob=await glBlob(glUrl(g.image));
    cmShareCount(blob,{state:g.check_state},{raw:blob,data:g.count,path:g.path||null})}
@@ -111,9 +111,9 @@ function fpShare(id){const fc=fplById(id);if(!fc)return;
 async function fpToFriend(fc,chat,who){const bs=GLSH?[...GLSH.el.querySelectorAll('button')]:[];bs.forEach(b=>b.disabled=true);glSheetErr('');
  try{await cmRpc('forecast_share_dm',{p_id:fc.id,p_chat:chat});glSheetClose();toast('An '+who+' gesendet')}
  catch(e){bs.forEach(b=>b.disabled=false);glSheetErr(/not_friends|blocked/.test(String(e&&e.message))?'Ihr seid nicht (mehr) befreundet.':glErr(e))}}
-async function fpToPost(fc){const title=('Prognose '+fcShort(fc)+(fc.dir==='up'?' ▲ steigt':' ▼ fällt')).slice(0,80),c=' '+fcCur(fc.symbol,fc.market),
+async function fpToPost(fc){const title=t(fc.dir==='up'?'Prognose {0} ▲ steigt':'Prognose {0} ▼ fällt',fcShort(fc)).slice(0,80),c=' '+fcCur(fc.symbol,fc.market),
   // die Notiz ist „nur für dich“ und kommt nie von selbst in den Beitrag (02.01.2027, Lenny, Großtest)
-  body='Meine Prognose für '+fcShort(fc)+': '+(fc.dir==='up'?'steigt':'fällt')+' auf '+fcFmt(fc.target)+c+', Invalidierung '+fcFmt(fc.inval)+c+', Frist bis '+fcDate(fc.until)+'.',
+  body=t('Meine Prognose für {0}: {1} auf {2}{3}, Invalidierung {4}{5}, Frist bis {6}.',fcShort(fc),tx(fc.dir==='up'?'steigt':'fällt'),fcFmt(fc.target),c,fcFmt(fc.inval),c,fcDate(fc.until)),
   ch=fc.market==='crypto'?'all-crypto':'all-aktien',snap=Object.assign({},fc,{shared_at:new Date().toISOString(),shared_status:fc.status});
  try{if(fc.chart&&fc.chart.image){const g=await cmRpc('chart_get',{p_id:fc.chart.id});await glSign([g.image]);const blob=await glBlob(glUrl(g.image));glSheetClose();
    cmShareCount(blob,{state:g.check_state},{raw:blob,data:g.count,path:g.path||null})}

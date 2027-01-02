@@ -170,6 +170,7 @@ const MKC = PV => { const T = [0]; for (let i = 1; i < PV.length; i++) T.push(T[
       await C.tap('#fpcm'); await C.page.waitForSelector('.cmcw .fcshr', { timeout: 8000 });
       ok(/Diese Prognose wird angehängt/.test(await C.txt('.fcshr')) && /veröffentlicht am/.test(await C.txt('.fcshr')), 'Neuer Beitrag mit angehängter Prognose');
       { const B = await C.page.evaluate(() => [CMS.form.body, document.querySelector('.cmcw').innerHTML + [...document.querySelectorAll('.cmcw textarea')].map(x => x.value).join()]); ok(!/Geheime Notiz/.test(B.join()) && /^Meine Prognose für/.test(B[0]), 'private Notiz steht im Beitrag: ' + B[0]); }
+      ok(await C.page.evaluate(() => { const l = t('Prognose {0} ▲ steigt', 'X'); return l === 'Prognose X ▲ steigt' && /^Prognose .+ [▲▼] (steigt|fällt)$/.test(CMS.form.title) }), 'Titel der geteilten Prognose');
       await C.tap('#cmpub'); await C.page.waitForSelector('.cmart .fcbox', { timeout: 8000 }).catch(() => {});
       const box = await C.txt('.cmart .fcbox');
       ok(/nachträglich geteilt/i.test(box) && /Privat erstellt am .+, veröffentlicht am /.test(box) && /Status beim Veröffentlichen: Ziel erreicht/.test(box) && /Zählt nicht für die öffentliche Trefferquote/.test(box), 'Beitrag zeigt Kennzeichnung: ' + box.replace(/\n/g, ' | '));
