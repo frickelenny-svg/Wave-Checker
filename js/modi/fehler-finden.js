@@ -209,6 +209,9 @@ let FFPRE=null; // vorgegebene Runde für den nächsten Aufruf von findSub (EW-M
 // EW-Marathon (09.12.2026, Lenny): {send(a) → Promise mit dem Urteil des Servers}. Dann wertet der Server; nicht erkannt zeigt keine Lösung,
 // nur „Nicht erkannt“ und „Das meinte ich“, danach drei Regeln; erst nach der Auswahl die Lösung (js/marathon/marathon.js, ewmFind/ewmFindEnd).
 let FFMT=null;
+// Regeltext zu Subwellen in der Richtung IHRER Welle (02.01.2027, Lenny, Großtest): Die Impulsregeln sind für steigende Wellen geschrieben, Zigzag und
+// Flat aber für fallende Kurse. Vorher stand bei fallender Welle C „Welle 2 unter dem Start von Welle 1“, obwohl (ii) darüber lag.
+function ffMt(P,R,id,w,s){const k=P.waves.indexOf(w)+1;if(!/^s:IMP-/.test(id)||k<1)return mt(s);const fl=FLIP;FLIP=R.pr[R.mp[k]]<R.pr[R.mp[k-1]];try{return mt(s)}finally{FLIP=fl}}
 function ffGen(key,want){
  const P=PAT[key],IM=PAT.imp,sub5=['IMP-1','IMP-2','IMP-3'],imp=key==='imp';
  const SR={}; // alle möglichen Regeln: Hauptebene unter der Regel-ID, Teilstruktur mit Präfix „s:“
@@ -265,14 +268,14 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  const {P,SR,all,o,R,tries}=G; // FFPRE: vorgegebene Runde (EW-Marathon)
  const id=o.id,m={w:null,r:null},wv=G.wv,inv=G.inv; // inv: alle beteiligten Wellen, jede zählt als richtig
  // Lernstand (05.12.2026): gefunden = richtig, übersehen (falsch, „Ich weiß nicht“, „Lag daneben“) = falsch mit der gesuchten Regel; „Das meinte ich“ = mit Tipps
- const lsF=r=>lsRec({id:m.ls||(m.ls=lsId()),p:P.key,r,x:r==='e'?null:[id],n:PAT[key].rules[id]?null:{[id]:mt(SR[id].name)},w:r==='e'?null:wv,c:r==='e'?null:lsMini(R.pr,R.mp,P.labels),fin:r!=='?'});
+ const lsF=r=>lsRec({id:m.ls||(m.ls=lsId()),p:P.key,r,x:r==='e'?null:[id],n:PAT[key].rules[id]?null:{[id]:ffMt(P,R,id,wv,SR[id].name)},w:r==='e'?null:wv,c:r==='e'?null:lsMini(R.pr,R.mp,P.labels),fin:r!=='?'});
  // Beschriftung: alle Hauptpunkte (weiter außen) und alle Subpunkte jeder Welle, einschließlich des letzten ((v) bzw. (c)); Subwellen in Größe 4 der Schreibweise (seit 27.11.2026)
  // Musternamen („2 Running Flat“, „W Zigzag“) erst nach dem Auswerten (07.12.2026, Lenny: sie verrieten z. B. die Alternation); vorher nur die Ziffer bzw. der Buchstabe.
  // mk: kleiner Punkt genau auf jedem Wendepunkt, verschobene Labels mit feiner Linie zum Punkt (drawS)
  const pts=fb=>{const a=R.mp.map((i,q)=>{const l=fb&&!m.mtHide&&R.lab?labTx(R.lab[q]):P.labels[q],o={i,l,far:true,mk:true};if(!fb&&q&&P.waves.includes(P.labels[q])){o.pk=P.labels[q];o.pon=m.w===o.pk}return o});
   Object.keys(R.spAll).forEach(q=>{const t=R.spAll[q],lab=t.length===5?(R.tri[q]?['(a)','(b)','(c)','(d)','(e)']:['(i)','(ii)','(iii)','(iv)','(v)']):R.wxy[q]?['(w)','(x)','(y)']:['(a)','(b)','(c)'];t.forEach((i,j)=>a.push({i,l:lab[j],sub:true,mk:true}))});return a};
  const kon=ffKonkret(P,R,o,id,wv),konH=kon?'<span class="ffkon"><b>Im Chart:</b> '+esc(kon)+'</span>':''; // konkreter Fehler (07.12.2026)
- const solution=()=>konH+'Gesucht war: Welle '+inv.join(' oder ')+', Regel „'+mt(SR[id].name)+'“'+tagIn({rules:SR},id,' (',')')+'. '+mt(SR[id].ex)+whyLink(id,{Q:P});
+ const solution=()=>konH+'Gesucht war: Welle '+inv.join(' oder ')+', Regel „'+ffMt(P,R,id,wv,SR[id].name)+'“'+tagIn({rules:SR},id,' (',')')+'. '+ffMt(P,R,id,wv,SR[id].ex)+whyLink(id,{Q:P});
  const FX={}; // aufgefüllte Regelauswahl je Welle
  const render=fb=>{
   let rl=m.w?[...new Set(all.filter(x=>x.wave===m.w||x.wave==='*').map(x=>x.id))]:[];
@@ -285,7 +288,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
   const box=(n,cls,head,body)=>'<div class="card ffs '+cls+(stp===n?' now':'')+(n===2&&!m.w&&!fb?' off':'')+'"'+(stp===n?stepAt(m,'b'+n):'')+'><p class="ffsh"><span class="ffn">'+n+' ·</span> '+head+'</p>'+body+'</div>';
   const w1=box(1,'ffw','<b>Welche Welle?</b>','<div class="ffwb">'+P.waves.map(w=>'<button data-w="'+w+'" class="'+(m.w===w?'on':'')+'" '+(fb?'disabled':'')+' aria-pressed="'+(m.w===w)+'"><span class="ffwl">Welle </span>'+w+'</button>').join('')+'</div>');
   const w2=hard?box(2,'ffw2','<label for="fft"><b>Was ist falsch?</b> <span class="mut">(1–2 Sätze)</span></label>','<textarea id="fft" class="ffta" rows="2" maxlength="280" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" placeholder="Beschreibe den Regelverstoß in eigenen Worten" '+(fb||!m.w?'disabled':'')+'>'+esc(m.txt||'')+'</textarea>'+(fb||!m.w?'':'<div class="fftb"><button class="p fftgo" id="fftgo" type="button">Auswerten</button><button class="fftdk" id="dk2" type="button">'+(MT?'Überspringen':'Ich weiß nicht')+'</button></div>'))
-   :box(2,'ffw2','<b>Welche Regel?</b>'+(m.w?' <span class="mut">'+t('(Regeln zu Welle {0} und ihren Subwellen)',m.w)+'</span>':''),m.w?'<div class="ffrb">'+(rl.length?rl.map(x=>'<button data-r="'+x+'" class="'+(m.r===x?'on':'')+'" '+(fb?'disabled':'')+'>'+mt(SR[x].name)+'</button>').join(''):'<span class="mut">Zu dieser Welle gibt es in diesem Muster keinen Regelverstoß.</span>')+'</div>':'<p class="mut ffpre">Klicke zuerst die Welle an, in der du den Fehler vermutest. Danach siehst du die Regeln zur Auswahl.</p>');
+   :box(2,'ffw2','<b>Welche Regel?</b>'+(m.w?' <span class="mut">'+t('(Regeln zu Welle {0} und ihren Subwellen)',m.w)+'</span>':''),m.w?'<div class="ffrb">'+(rl.length?rl.map(x=>'<button data-r="'+x+'" class="'+(m.r===x?'on':'')+'" '+(fb?'disabled':'')+'>'+ffMt(P,R,x,m.w,SR[x].name)+'</button>').join(''):'<span class="mut">Zu dieser Welle gibt es in diesem Muster keinen Regelverstoß.</span>')+'</div>':'<p class="mut ffpre">Klicke zuerst die Welle an, in der du den Fehler vermutest. Danach siehst du die Regeln zur Auswahl.</p>');
   $('#view').innerHTML='<p class="kick">'+(hard?'Fehler finden · Schwer':'Fehler finden · Leicht')+'</p>'+ffChip(P)+'<p class="task fftask">'+FFTASK(hard)+'</p><div class="chart ffc">'+drawS(R,pts(fb),null,null,{H:ph?(LSU?250:280):0,cw,hl})+
    '</div>'+w1+w2+
    (fb?'<div class="dock"></div>':'<div class="dock"><button class="p" id="go"></button><button id="dk">'+(MT?'Überspringen':'Ich weiß nicht')+'</button></div>')+'<div class="card" id="fb" '+(fb?'':'hidden')+'>'+(fb||'')+'</div>';
@@ -316,7 +319,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
  };
  // Schwer: Freitext prüfen. Richtung der Bezugswelle: Hauptebene = erste Welle des Musters, Subwellen = die Welle, in der sie liegen.
  function canGo(){return hard?!!(m.w&&(m.txt||'').trim().length>=3):!!(m.w&&m.r)}
- const einf=()=>(hard&&FFT.einfach(FFJ,id,LANG))||tx(mt(SR[id].ex)),wtxt=()=>inv.join(' oder ');
+ const einf=()=>(hard&&FFT.einfach(FFJ,id,LANG))||tx(ffMt(P,R,id,wv,SR[id].ex)),wtxt=()=>inv.join(' oder ');
  // „Anders gesagt“ (15.11.2026): derselbe Verstoß aus dem Blickwinkel der anderen beteiligten Welle
  const anders=()=>{if(inv.length<2)return'';const h=m.w===wv,t=FFT.anders(FFJ,id,h?'haupt':'partner',LANG);
   return t?'<p class="mut">Anders gesagt: '+esc(t.split('{welle}').join(wv).split('{partner}').join(h?inv.slice(1).join(LANG==='en'?' or ':' bzw. '):m.w))+'</p>':''};
@@ -335,7 +338,7 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
   const log=ffLogGet(),e={d:new Date().toISOString(),m:P.title,w:m.w,id,th:FFT.thema(FFJ,id)||SR[id].name,t:txt,e:'offen'};log.push(e);ffLogSet(log);
   const mark=v=>{const a=ffLogGet(),x=a.find(q=>q.d===e.d&&q.t===e.t);if(x){x.e=v;ffLogSet(a)}};
   const ask='<p class="bad">Das konnte ich nicht sicher zuordnen.</p>'+you+konH+'<p>Gesucht war in Welle '+wtxt()+': <b>'+esc(einf())+'</b>'+tagIn({rules:SR},id,' <span class="mut">(',')</span>')+whyLink(id,{Q:P})+'</p>';
-  lsRec({id:m.ls||(m.ls=lsId()),p:P.key,r:'f',x:[id],n:PAT[key].rules[id]?null:{[id]:mt(SR[id].name)},w:wv,c:lsMini(R.pr,R.mp,P.labels)}); // vorläufig falsch, bis der Spieler entscheidet
+  lsRec({id:m.ls||(m.ls=lsId()),p:P.key,r:'f',x:[id],n:PAT[key].rules[id]?null:{[id]:ffMt(P,R,id,wv,SR[id].name)},w:wv,c:lsMini(R.pr,R.mp,P.labels)}); // vorläufig falsch, bis der Spieler entscheidet
   render(ask+'<p>Hast du das gemeint?</p><p class="ffb"><button class="p" id="ffy">Das meinte ich</button><button id="ffn">Lag daneben</button></p>');
   // „Das meinte ich“ (seit 07.12.2026, Lenny): richtig mit Hilfe wie ein Lösen mit Tipps: Serie läuft weiter, zählt für die Ränge (ohne Tipp nicht),
   // im Lernstand „mit Tipps“ ohne Regel, Welle und Fehler-Chart (xs, nc), also nie bei „Häufigste Fehler“ oder „Gezielt üben“
@@ -355,10 +358,10 @@ function findSub(key,lvl,want){ // want: gewünschte Regel-ID („Gezielt üben�
    // „Lag daneben“ wie im normalen Modus (seit 09.12.2026 abends): 0 Punkte, gleich die Lösung
    $('#ffn').onclick=()=>{busy(true);$('#ffn').disabled=true;MT.send({skip:true}).then(()=>{lsF('f');m.mtHide=false;render('<p class="bad">'+t('Nicht erkannt')+'</p>'+you+'<p class="mut">'+t('Keine Punkte. Schau dir die Regel noch einmal an.')+'</p>'+mtWhy(true));ewmFindEnd('')},()=>{$('#ffn').disabled=false;net()})};
    $('#ffy').onclick=()=>{const opts=(v.opts||[]).filter(x=>SR[x]);
-    render('<p class="bad">'+t('Nicht erkannt')+'</p>'+you+'<p><b>'+t('Welche Regel meintest du?')+'</b></p><p class="ffopt">'+opts.map(x=>'<button data-pk="'+esc(x)+'">'+mt(SR[x].name)+'</button>').join('')+'</p>');
+    render('<p class="bad">'+t('Nicht erkannt')+'</p>'+you+'<p><b>'+t('Welche Regel meintest du?')+'</b></p><p class="ffopt">'+opts.map(x=>'<button data-pk="'+esc(x)+'">'+ffMt(P,R,x,m.w,SR[x].name)+'</button>').join('')+'</p>');
     document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const pk=b.dataset.pk;busy(true);
      MT.send({pick:pk}).then(w=>{lsF(w.ok?'t':'f');m.mtHide=false;render('<p class="'+(w.ok?'ok':'bad')+'">'+(w.ok?t('Richtig mit Hilfe: halbe Punktzahl'):t('Leider falsch'))+'</p>'+you+
-      '<p class="ffopt">'+opts.map(x=>'<button disabled class="'+(x===id?'qok':x===pk?'qbad':'')+'">'+mt(SR[x].name)+'</button>').join('')+'</p>'+mtWhy(!w.ok));ewmFindEnd('')},net)})};
+      '<p class="ffopt">'+opts.map(x=>'<button disabled class="'+(x===id?'qok':x===pk?'qbad':'')+'">'+ffMt(P,R,x,m.w,SR[x].name)+'</button>').join('')+'</p>'+mtWhy(!w.ok));ewmFindEnd('')},net)})};
   },net)}
  window.FFS={id,wv,inv,hard,P,R,o,tries};tutCtx(hard?'find-schwer':'find',()=>findSub(key,lvl)); // Testzugriff (tests/fehler-schwer-ui.js): gesuchte Regel und Welle der laufenden Runde
  fbReg({k:key,get:()=>({w:m.w,r:m.r}),set:a=>{m.w=a.w;m.r=a.r;render()},txt:()=>m.w?'Welle '+m.w+' gewählt'+(m.r?', Regel '+m.r:''):''}); // Feedback (30.11.2026): Freitext wird nicht mitgeschickt
