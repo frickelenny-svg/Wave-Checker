@@ -461,6 +461,66 @@ end $$;
 -- Zählungsdaten an einen eigenen, frischen Beitrag hängen (03.12.2026, Lenny). Nur Art 'count', nur einmal, höchstens 15 Minuten nach dem Anlegen,
 -- höchstens 16000 Zeichen, keine Links. p_post = 0 prüft nur, ob die Funktion da ist (die App teilt sonst wie früher ein fertiges Bild).
 -- Seit 04.12.2026 optional p_path: erkannter Verlauf und Kerzen (höchstens 200000 Zeichen), damit andere „Eigene Zählung erstellen“ ohne neue Erkennung können.
+-- _count_ok (02.01.2027, Lenny): Aufbau einer geteilten Zählung wie ocData in js/modi/prognose.js, für post_count_set und dm_send. Pflicht sind nur Breite
+-- und Höhe; alles andere darf fehlen (ältere Zählungen: Linien ohne Wellengröße, keine Befunde, res null), muss aber die erwartete Form haben.
+create or replace function public._count_ok(d jsonb) returns boolean
+language plpgsql immutable set search_path = public as $$
+declare k text; x jsonb; y jsonb; n int;
+begin
+  if d is null or jsonb_typeof(d) <> 'object' then return false; end if;
+  foreach k in array array['w','h'] loop
+    if jsonb_typeof(d->k) is distinct from 'number' then return false; end if;
+    if (d->>k)::numeric < 1 or (d->>k)::numeric > 20000 then return false; end if;
+  end loop;
+  foreach k in array array['pts','err','lines','ew','zzw','zz'] loop
+    if jsonb_typeof(coalesce(d->k, 'null')) not in ('array','null') then return false; end if;
+  end loop;
+  foreach k in array array['lev','res'] loop
+    if jsonb_typeof(coalesce(d->k, 'null')) not in ('object','null') then return false; end if;
+  end loop;
+  -- Punkte: [id, Zählung, Zählweise, Label-Index, Zeit, Preis]
+  if jsonb_typeof(d->'pts') = 'array' then
+    for x in select value from jsonb_array_elements(d->'pts') loop
+      if jsonb_typeof(x) <> 'array' then return false; end if;
+      if jsonb_array_length(x) < 6 or jsonb_typeof(x->2) <> 'string' or x->>2 not in ('N','ABC','TRI','WXY','TZ') then return false; end if;
+      foreach n in array array[0,1,3,4,5] loop if jsonb_typeof(x->n) not in ('number','null') then return false; end if; end loop;
+    end loop;
+  end if;
+  if jsonb_typeof(d->'lev') = 'object' then
+    for x in select value from jsonb_each(d->'lev') loop if jsonb_typeof(x) not in ('number','null') then return false; end if; end loop;
+  end if;
+  if jsonb_typeof(d->'err') = 'array' then
+    for x in select value from jsonb_array_elements(d->'err') loop if jsonb_typeof(x) not in ('number','null') then return false; end if; end loop;
+  end if;
+  if jsonb_typeof(d->'lines') = 'array' then
+    for x in select value from jsonb_array_elements(d->'lines') loop if jsonb_typeof(x) <> 'object' then return false; end if; end loop;
+  end if;
+  -- hervorgehobene Wellen: [von, bis]
+  foreach k in array array['ew','zzw'] loop
+    if jsonb_typeof(d->k) = 'array' then
+      for x in select value from jsonb_array_elements(d->k) loop if jsonb_typeof(x) <> 'array' then return false; end if; end loop;
+    end if;
+  end loop;
+  -- gefundene Wendepunkte: je Welle eine Liste aus [Zeit, Preis]
+  if jsonb_typeof(d->'zz') = 'array' then
+    for x in select value from jsonb_array_elements(d->'zz') loop
+      if jsonb_typeof(x) <> 'array' then return false; end if;
+      for y in select value from jsonb_array_elements(x) loop if jsonb_typeof(y) <> 'array' then return false; end if; end loop;
+    end loop;
+  end if;
+  -- Prüfergebnis: Zeilen mit Name und Text
+  if jsonb_typeof(d->'res') = 'object' then
+    if jsonb_typeof(coalesce(d->'res'->'rows', 'null')) not in ('array','null') then return false; end if;
+    if jsonb_typeof(d->'res'->'rows') = 'array' then
+      for x in select value from jsonb_array_elements(d->'res'->'rows') loop
+        if jsonb_typeof(x) <> 'object' then return false; end if;
+        if jsonb_typeof(x->'n') is distinct from 'string' or jsonb_typeof(x->'t') is distinct from 'string' then return false; end if;
+      end loop;
+    end if;
+  end if;
+  return true;
+end $$;
+revoke all on function public._count_ok(jsonb) from public, anon, authenticated;
 drop function if exists public.post_count_set(bigint, jsonb);
 create or replace function public.post_count_set(p_post bigint, p_data jsonb, p_path jsonb default null) returns boolean
 language plpgsql security definer set search_path = public as $$
@@ -473,6 +533,7 @@ begin
   if p_data is null or jsonb_typeof(p_data) <> 'object' or char_length(p_data::text) > 16000 then raise exception 'bad_data'; end if;
   if p_path is not null and (jsonb_typeof(p_path) <> 'object' or char_length(p_path::text) > 200000) then raise exception 'bad_data'; end if;
   if public.has_link(p_data::text) then raise exception 'no_links'; end if;
+  if not public._count_ok(p_data) then raise exception 'bad_data'; end if;
   update public.posts set count_data = p_data, path_data = p_path where id = p_post;
   return true;
 end $$;
@@ -1194,7 +1255,11 @@ begin
     if not exists (select 1 from storage.objects o where o.bucket_id = 'dm' and o.name = p_file_path) then raise exception 'bad_file'; end if;
   end if;
   if p_chart is not null and (p_file_path is null or p_file_type <> 'image' or jsonb_typeof(p_chart) <> 'object'
-      or char_length(p_chart::text) > 250000 or jsonb_typeof(p_chart->'count') <> 'object') then raise exception 'bad_data'; end if;
+      or char_length(p_chart::text) > 250000) then raise exception 'bad_data'; end if;
+  -- Zählung, Prüfstatus und Verlauf wie beim Speichern in der Galerie (02.01.2027); höchstens 60000 Zeichen für die Zählung wie in chart_save
+  if p_chart is not null and (not public._count_ok(p_chart->'count') or char_length((p_chart->'count')::text) > 60000
+      or coalesce(p_chart->>'state', 'ok') not in ('ok','warn','bad') or jsonb_typeof(coalesce(p_chart->'path', 'null')) not in ('object','null'))
+    then raise exception 'bad_data'; end if;
   if (select count(*) from public.dm_messages where sender_id = me.id and created_at > now() - interval '1 minute') >= 60 then
     raise exception 'limit_dm';
   end if;

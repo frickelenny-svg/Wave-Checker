@@ -72,7 +72,7 @@ const cmLock='<svg class="cmlock" role="img" aria-label="Nur lesen" viewBox="0 0
 // seit 02.12.2026 (Lenny): Konto und Anmelden stehen im Rang-Blatt der Kopfzeile (rankSheet, js/ui/raenge.js).
 function cmMeBtn(){return '<span class="cmtopr">'+dmBtn()+'</span>'}
 // Prüfergebnis unter dem Bild (03.12.2026, Lenny): Überschrift und je Zählung eine Zeile (rows aus den Zählungsdaten); alte Beiträge: ihr Text
-function cmCheckCard(st,rows,txt){if(!st)return '';
+function cmCheckCard(st,rows,txt){if(!st)return '';rows=Array.isArray(rows)?rows.filter(r=>r&&typeof r.n==='string'&&typeof r.t==='string').map(r=>({...r,s:String(r.s||'')})):null; // nur vollständige Zeilen (02.01.2027)
  // Alte Beiträge ohne Zählungsdaten (09.12.2026): gespeicherter Satz „Welle 1: …; Welle 3: …“ wird beim Anzeigen wieder in Zeilen zerlegt,
  // jede Zeile ist ein Schlüssel aus lang/en.json und erscheint so in der Sprache des Lesers
  if(!(rows&&rows.length)&&txt){const r=String(txt).replace(/^(Deine Zählung ist regelkonform\.|Deine Zählung verstößt gegen das Regelwerk\.|Prüfe die Subwellen\.)\s*/,'').split('; ').map(x=>{const i=x.indexOf(': ');return i>0&&i<40?{n:x.slice(0,i),t:x.slice(i+2)}:null});
@@ -102,7 +102,7 @@ function cmMineBtns(p,k){const m=CMS.me,D=k?k.count:p.count,by=k?k.handle:p.hand
  let h=(post?glMineBtn('c'+p.id,{...src,kind:'post',id:p.id,D:p.count,by:p.handle||'',post:p.id},true):'')+(mine?'':glMineBtn('p'+p.id+'-'+(k?k.id:0),src));
  if(!h)return '';
  return '<div class="glmbox"><p class="glmh">Siehst du es anders?</p><p class="mut">'+(post?'Übernimm '+(k?'diese':'die')+' Zählung als Vorlage, zähl selbst und poste deine Zählung als Antwort unter diesem Beitrag.':'Übernimm die Zählung als Vorlage und zähl selbst in „Meine Charts“.')+'</p><div class="glmines">'+h+'</div></div>'}
-function cmChk(s,big){if(!s)return '';const t=s==='ok'?'✓ Zählung regelkonform':s==='warn'?ICON.warn+'Subwellen prüfen':s==='none'?'Nicht geprüft':'✗ Regelverstoß'; // Überschriften seit 03.12.2026 ohne „Deine …“
+function cmChk(s,big){if(!s)return '';if(!['ok','warn','bad'].includes(s))s='none';const t=s==='ok'?'✓ Zählung regelkonform':s==='warn'?ICON.warn+'Subwellen prüfen':s==='none'?'Nicht geprüft':'✗ Regelverstoß'; // Überschriften seit 03.12.2026 ohne „Deine …“
  return '<span class="cmchk c-'+s+'">'+t+'</span>'}
 
 // ---------------------------------------------------------------- Zeichnen

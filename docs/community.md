@@ -60,6 +60,10 @@ Beiträge: Titel, Text und entweder ein Bild oder eine geteilte Zählung oder nu
   (`.cmrows`), ohne den Satz doppelt. Alte Beiträge (flaches Bild) werden ganz gezeigt (`object-fit:contain`).
 - Testzugriff auf die Daten `PGS.data()`; die Zeilen `IMG.res.rows` kommen aus `imgVerify`. Stapel der Labels: [chart-bedienung.md](chart-bedienung.md), „Stapelregel“.
 - Dafür muss schema.sql gelaufen sein (`posts.count_data`, `post_count_set`), die Edge Function bleibt unverändert; ohne das wird ein flaches Bild geteilt.
+- **Jeder Chart steht für sich (seit 02.01.2027, Lenny):** `zlFill` und `zlOpen` zeichnen über `zlDraw`: ganz, sonst ohne nachgezeichnete Kerzen, sonst nur das Bild
+  ohne Labels (Maße über `zlDim`). `cmCheckCard` zeigt nur vollständige Zeilen, `cmChk` kennt nur `ok`/`warn`/`bad`, alles andere ist „Nicht geprüft“.
+  Den Aufbau prüft `_count_ok` in schema.sql (für `post_count_set` und `dm_send`): Pflicht sind nur Breite und Höhe, ältere Zählungen bleiben gültig.
+  **Bekommt `ocData` ein neues Feld oder eine neue Zählweise, `_count_ok` mitziehen.** Test: `node tests/chart-robust.js` (rund 20 s).
 
 ## Geteilte Charts besser lesbar (seit 04.12.2026, Lenny, Video: fremde Zeichnungen im Bild überdeckten die Zählung)
 Gilt für Feed, Beitrag, Chat-Karte und Vollbild (alles `zlSvg`/`zlOpen` in `js/chart/zaehlung.js`).

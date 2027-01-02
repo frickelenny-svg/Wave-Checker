@@ -174,7 +174,7 @@ function dmMsgHtml0(m){const f=m.file;let a='';
   '<span class="dmtm">'+dmTime(m.at)+'</span></div></div>'}
 // Geteilter Chart (04.12.2026, Lenny): Karte mit Vorschau (Labels live, zlSvg), Titel und Prüfstatus; Antippen = Vollbild mit Zoom/Wischen,
 // bei fremden Charts „Eigene Zählung erstellen“. Nach dem Löschjob (90 Tage) bleibt nur der Titel.
-function dmChartHtml(m){const f=m.file,C=m.chart,k='dm'+m.id,ok=!C.gone&&C.count&&C.count.w&&f&&f.path&&!f.gone;let a;
+function dmChartHtml(m){const f=m.file,C={...m.chart,title:String(m.chart.title||'Chart')},k='dm'+m.id,ok=!C.gone&&C.count&&C.count.w&&f&&f.path&&!f.gone;let a;
  if(!ok)a='<span class="dmgone">Chart „'+esc(C.title||'Chart')+'“ gelöscht (90 Tage ohne Aktivität)</span>';
  else{const by=CMS.dm&&CMS.dm.user&&CMS.dm.user.handle||'',src={kind:'dm',id:m.id,title:C.title,by,url:dmUrl(f.path),D:C.count,path:C.path||null};
   ZLD[k]={D:C.count,url:dmUrl(f.path),path:C.path||null,title:C.title,act:m.mine?null:{t:'Eigene Zählung erstellen',k}};if(!m.mine)GLSRC[k]=src;

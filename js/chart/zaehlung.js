@@ -74,19 +74,25 @@ function zlSvg(D,o){const sx=o.sx||o.s,sy=o.sy||o.s,W=o.W,H=o.H,X=t=>o.ox+(t+.5)
     else g+='<rect class="'+(a.er?'pglbg':'wlv'+a.lev)+'" x="'+f1(a.x-a.w/2-4)+'" y="'+f1(a.y-15)+'" width="'+f1(a.w+8)+'" height="20" rx="6"/>';
     g+='<text class="lab'+(a.c?' l1':'')+(a.er?'':' wt'+a.lev)+'" style="'+fz+(a.er?'fill:var(--dn);':'')+'" x="'+f1(a.x)+'" y="'+f1(a.y)+'" data-lev="'+a.lev+'">'+esc(a.t)+'</text>'});break}});
  return g+'</svg>'}
+// Charts robuster zeichnen (02.01.2027, Lenny): Jeder Chart steht für sich. Lässt sich eine Zählung nicht zeichnen, bleibt ihr Bild ohne Labels, alle anderen
+// Charts der Seite sind davon unabhängig. zlDraw: ganz → ohne nachgezeichnete Kerzen → nur das Bild. zlDim: Maße des Bilds (ohne brauchbare Maße 16:9).
+const ZLMAXP=3000,zlDim=D=>D&&D.w>0&&D.h>0&&D.w<1e5&&D.h<1e5?D:{w:1600,h:900,pts:[]}; // ZLMAXP: mehr Punkte kann die App nicht speichern
+function zlDraw(D,o){const only={w:D.w,h:D.h,pts:[]};
+ for(const [d,x] of [[Array.isArray(D.pts)&&D.pts.length>ZLMAXP?only:D,o],[D,{...o,path:null}],[only,{...o,path:null}]])try{return zlSvg(d,x)}catch(e){console.warn('[Chart] vereinfacht gezeichnet:',e&&e.message)}
+ return ''}
 // Platzhalter füllen: ganzes Bild, Seitenverhältnis bleibt, oben und unten Platz für Labels; Übersicht höchstens 380 px hoch
 const ZLPAD=26;
 // Vorschau (Feed, Galerie, seit 20.12.2026, Lenny): wie die große Ansicht gezeichnet (Bezugsbreite RW) und als Ganzes verkleinert, damit Labels auf ihren Punkten
 // bleiben und Schrift, Kreise und Linien mitschrumpfen (vorher volle Schriftgröße auf kleiner Fläche: zu groß, überlappend, über den Rand). Nichts ragt hinaus.
-function zlFill(root){(root||document).querySelectorAll('.zl[data-zl]').forEach(el=>{const z=ZLD[el.dataset.zl];if(!z)return;const D=z.D,W=Math.max(120,el.clientWidth||300),big=el.classList.contains('zlbig'),
+function zlFill(root){(root||document).querySelectorAll('.zl[data-zl]').forEach(el=>{const z=ZLD[el.dataset.zl];if(!z)return;const D=zlDim(z.D),W=Math.max(120,el.clientWidth||300),big=el.classList.contains('zlbig'),
   mh=big?Math.max(260,Math.min(innerHeight*.7,760)):el.classList.contains('zlsm')?200:380,s=Math.min(W/D.w,(mh-2*ZLPAD)/D.h),H=Math.round(D.h*s+2*ZLPAD),
   k=big?1:W/Math.max(W,Math.min(720,W*2.2)),RW=W/k,RH=H/k;
- let g=zlSvg(D,{W:RW,H:RH,s:s/k,ox:(RW-D.w*s/k)/2,oy:ZLPAD/k,url:z.url,all:false});
+ let g=zlDraw(D,{W:RW,H:RH,s:s/k,ox:(RW-D.w*s/k)/2,oy:ZLPAD/k,url:z.url,all:false});
  if(k<1)g=g.replace(/^<svg class="zlsvg" width="[^"]*" height="[^"]*"/,'<svg class="zlsvg zlpre" width="'+W+'" height="'+H+'" overflow="hidden"');
  el.innerHTML=g;el.dataset.w=W})}
 addEventListener('resize',()=>{clearTimeout(zlFill.t);zlFill.t=setTimeout(()=>document.querySelectorAll('.zl[data-zl]').forEach(el=>{if(+el.dataset.w!==el.clientWidth)zlFill(el.parentNode)}),150)});
 // Vollbild-Ansicht (nur ansehen, keine Bearbeitung). Steuerung wie „Eigenen Chart prüfen“ (zoomX/zoomAt/clampSc), siehe Kopfkommentar.
-function zlOpen(id){const z=ZLD[id];if(!z)return;zlClose();const D=z.D,ov=document.createElement('div');ov.className='zlv';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Zählung im Vollbild');
+function zlOpen(id){const z=ZLD[id];if(!z)return;zlClose();const D=zlDim(z.D),ov=document.createElement('div');ov.className='zlv';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Zählung im Vollbild');
  const fv=zlFadeGet();
  ov.innerHTML='<div class="zlvbar"><span class="zlvt">'+esc(z.title||'Zählung')+'</span><span class="mut zlvh">Mausrad streckt die Zeitachse, Strg + Mausrad zoomt, Ziehen verschiebt</span>'+
   '<span class="zlvb"><button data-zv="0" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen">'+ICON.reset+'</button><button data-zv="-" aria-label="Herauszoomen">−</button><button data-zv="+" aria-label="Hineinzoomen">+</button><button class="zlvx" data-zv="x" aria-label="Schließen">'+ICON.x+'</button></span>'+
@@ -104,7 +110,7 @@ function zlOpen(id){const z=ZLD[id];if(!z)return;zlClose();const D=z.D,ov=docume
  const np=()=>{const e=ov.querySelector('.zlvnp');if(e)e.hidden=!(V.fade>0)||!!V.path||(!!z.pathLoad&&!V.pd)};
  const ax=ov.querySelector('.zlax'),AXS={last:0};
  const draw=()=>{clamp();c.classList.toggle('zlw',V.fade>=.5);const aw=c.clientWidth;if(+ax.dataset.w!==aw){ax.setAttribute('width',aw);ax.setAttribute('viewBox','0 0 '+aw+' '+ZLAX);ax.innerHTML=axStrip(aw,ZLAX,ZLAX);ax.dataset.w=aw}
-  c.innerHTML=zlSvg(D,{W:c.clientWidth,H:c.clientHeight,sx:V.sx,sy:V.sy,ox:V.ox,oy:V.oy,url:z.url,all:V.sx>V.s0*1.05,lt:true,fade:V.fade,path:V.path})};
+  c.innerHTML=zlDraw(D,{W:c.clientWidth,H:c.clientHeight,sx:V.sx,sy:V.sy,ox:V.ox,oy:V.oy,url:z.url,all:V.sx>V.s0*1.05,lt:true,fade:V.fade,path:V.path})};
  // f = Faktor; ax = nur Zeitachse (Mausrad ohne Taste)
  const zoom=(f,px,py,ax)=>{const x1=Math.max(V.s0,Math.min(V.s0*40,V.sx*f)),kx=x1/V.sx;V.ox=px-(px-V.ox)*kx;V.sx=x1;
   if(!ax){const y1=Math.max(V.s0,Math.min(V.s0*16,V.sy*f)),ky=y1/V.sy;V.oy=py-(py-V.oy)*ky;V.sy=y1}draw()};
