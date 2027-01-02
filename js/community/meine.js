@@ -37,9 +37,9 @@ function fplItem(fc){const st=fc.status||'open',up=fc.dir==='up',c=' '+fcCur(fc.
   '<div class="fplbd">'+(ch&&ch.image?'<span class="zl zlsm fplzl" data-zl="f'+fc.id+'" role="button" tabindex="0" aria-label="Chart „'+esc(ch.title)+'“ öffnen" onclick="glOpen('+ch.id+')" onkeydown="if(event.key===\'Enter\'){glOpen('+ch.id+')}"></span>':'')+
    '<dl class="fcdl"><div><dt>Start</dt><dd>'+v(fc.start)+'</dd></div><div><dt>Ziel</dt><dd>'+v(fc.target)+'</dd></div><div><dt>Invalidierung</dt><dd>'+v(fc.inval)+'</dd></div>'+
    '<div><dt>Frist</dt><dd>'+fplLeft(fc)+'</dd></div></dl></div>'+
-  (st!=='open'&&fc.resolved_at?'<p class="fcres">'+FC_ST[st]+' am '+fcDate(fc.resolved_at)+(fc.resolved_price?' bei '+v(fc.resolved_price):'')+'</p>':'')+
+  (st!=='open'&&fc.resolved_at?'<p class="fcres">'+(fc.resolved_price?t('{0} am {1} bei {2}',tx(FC_ST[st]),fcDate(fc.resolved_at),v(fc.resolved_price)):t('{0} am {1}',tx(FC_ST[st]),fcDate(fc.resolved_at)))+'</p>':'')+
   (fc.note?'<p class="fpnote">'+esc(fc.note)+'</p>':'')+
-  '<p class="cmsmall mut">Erstellt am '+fcDate(fc.created_at)+(fc.shared_at?' · veröffentlicht am '+fcDate(fc.shared_at):'')+'</p>'+
+  '<p class="cmsmall mut">'+t('Erstellt am {0}',fcDate(fc.created_at))+(fc.shared_at?' '+t('· veröffentlicht am {0}',fcDate(fc.shared_at)):'')+'</p>'+
   '<div class="glact">'+(fc.post?'<button onclick="community({post:'+fc.post+'})">Beitrag öffnen</button>':'')+'<button class="fpshare" onclick="fpShare('+fc.id+')">Teilen</button>'+
    (fc.private?'<button class="cmdn fpdel" onclick="fpDel('+fc.id+')" aria-label="Prognose '+esc(fcShort(fc))+' löschen">Löschen</button>':'')+'</div></article>'}
 function fplRender(){const v=$('#view');if(!v)return;const L=FPL.list;

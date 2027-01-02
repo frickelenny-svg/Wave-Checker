@@ -2144,6 +2144,7 @@
  "Zuschneiden.": "Crop.",
  "Zwei Werkzeuge links am Chart:": "Two tools on the left of the chart:",
  "{0} am {1}": "{0} on {1}",
+ "{0} am {1} bei {2}": "{0} on {1} at {2}",
  "Status beim Veröffentlichen: {0}": "Status when published: {0}",
  "Privat erstellt am {0}, geteilt am {1}": "Created privately on {0}, shared on {1}",
  "Erstellt am {0}, geteilt am {1}": "Created on {0}, shared on {1}",
