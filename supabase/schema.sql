@@ -461,7 +461,7 @@ end $$;
 -- Zählungsdaten an einen eigenen, frischen Beitrag hängen (03.12.2026, Lenny). Nur Art 'count', nur einmal, höchstens 15 Minuten nach dem Anlegen,
 -- höchstens 16000 Zeichen, keine Links. p_post = 0 prüft nur, ob die Funktion da ist (die App teilt sonst wie früher ein fertiges Bild).
 -- Seit 04.12.2026 optional p_path: erkannter Verlauf und Kerzen (höchstens 200000 Zeichen), damit andere „Eigene Zählung erstellen“ ohne neue Erkennung können.
--- _count_ok (02.01.2027, Lenny): Aufbau einer geteilten Zählung wie ocData in js/modi/prognose.js, für post_count_set und dm_send. Pflicht sind nur Breite
+-- _count_ok (02.01.2027, Lenny): Aufbau einer geteilten Zählung wie ocData in js/modi/prognose.js, für post_count_set, dm_send, chart_save und counter_set. Pflicht sind nur Breite
 -- und Höhe; alles andere darf fehlen (ältere Zählungen: Linien ohne Wellengröße, keine Befunde, res null), muss aber die erwartete Form haben.
 create or replace function public._count_ok(d jsonb) returns boolean
 language plpgsql immutable set search_path = public as $$
@@ -1885,7 +1885,7 @@ create or replace function public.chart_save(p_id bigint, p_title text, p_image 
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles := public._acct(); c public.charts; n int; t text := left(btrim(coalesce(p_title, '')), 80);
 begin
-  if p_count is null or jsonb_typeof(p_count) <> 'object' or char_length(p_count::text) > 60000 then raise exception 'bad_data'; end if;
+  if p_count is null or not public._count_ok(p_count) or char_length(p_count::text) > 60000 then raise exception 'bad_data'; end if;
   if p_path is not null and (jsonb_typeof(p_path) <> 'object' or char_length(p_path::text) > 200000) then raise exception 'bad_data'; end if;
   if p_state is not null and p_state not in ('ok','warn','bad') then raise exception 'bad_data'; end if;
   if p_id is not null then
@@ -1903,7 +1903,7 @@ begin
   if p_image is null or p_image not like me.id::text || '/%'
      or not exists (select 1 from storage.objects o where o.bucket_id = 'charts' and o.name = p_image)
      or exists (select 1 from public.charts x where x.image_path = p_image) then raise exception 'bad_image'; end if;
-  if p_tmpl is not null and (jsonb_typeof(p_tmpl) <> 'object' or char_length(p_tmpl::text) > 60000) then raise exception 'bad_data'; end if;
+  if p_tmpl is not null and (not public._count_ok(p_tmpl) or char_length(p_tmpl::text) > 60000) then raise exception 'bad_data'; end if;
   if p_origin_kind is not null and p_origin_kind not in ('dm','post','counter') then raise exception 'bad_data'; end if;
   if p_counter_post is not null and not exists (select 1 from public.posts where id = p_counter_post and kind = 'count' and count_data is not null)
     then raise exception 'no_post'; end if;
@@ -1949,7 +1949,7 @@ begin
   if c.counter_post is distinct from p_post then raise exception 'not_allowed'; end if;
   if jsonb_typeof(c.count_data->'pts') <> 'array' or jsonb_array_length(c.count_data->'pts') = 0 then raise exception 'need_points'; end if;
   if (c.count_data->>'w') is distinct from (p.count_data->>'w') or (c.count_data->>'h') is distinct from (p.count_data->>'h') then raise exception 'bad_data'; end if;
-  if char_length(c.count_data::text) > 60000 then raise exception 'bad_data'; end if;
+  if not public._count_ok(c.count_data) or char_length(c.count_data::text) > 60000 then raise exception 'bad_data'; end if; -- Aufbau auch hier: der Chart kann älter sein als die Prüfung in chart_save
   if public.has_link(c.count_data::text) then raise exception 'no_links'; end if;
   if not exists (select 1 from public.post_counts where post_id = p_post and author_id = me.id) then
     perform public._count(me.id, 'comment', 100);

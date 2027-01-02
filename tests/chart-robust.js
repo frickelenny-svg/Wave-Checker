@@ -1,5 +1,5 @@
 // Test „Charts im Chat robuster zeichnen“ (02.01.2027, Lenny). Jeder Chart einer Seite wird für sich gezeichnet; der Aufbau einer geteilten Zählung wird beim
-// Speichern geprüft (_count_ok in schema.sql, für post_count_set und dm_send).
+// Speichern geprüft (_count_ok in schema.sql, für post_count_set, dm_send, chart_save und counter_set).
 //  - Datenbank (PGlite): alte und neue gültige Zählungen werden angenommen (Linien ohne Wellengröße, ungeprüft mit res null, nur das Nötigste), unvollständige nicht
 //  - Browser (Handy, iPad, PC; Deutsch und Englisch): gültige Beiträge aus allen Ständen zeigen Labels, auch wenn daneben ein Chart mit unvollständigen Daten
 //    steht; der zeigt nur sein Bild. Dasselbe im Beitrag, im Vollbild (lässt sich schließen) und im Privatchat; keine Fehler
@@ -45,6 +45,25 @@ const DEV = [['Handy', { viewport: { width: 390, height: 844 }, hasTouch: true, 
   for (const k in OFFEN) { await no(D.rpc(ben, 'post_count_set', { p_post: op, p_data: OFFEN[k] }), 'bad_data', 'Beitrag „' + k + '“'); await no(dm(OFFEN[k]), 'bad_data', 'Privatchat „' + k + '“'); }
   await no(dm(B, { state: 'anders' }), 'bad_data', 'unbekannter Prüfstatus'); await no(dm(B, { path: 5 }), 'bad_data', 'Verlauf ohne Aufbau');
   await no(dm({ ...B, lev: { 1: 1 }, pts: Array.from({ length: 2600 }, (_, i) => [i, 1, 'N', 1, i + .5, i + .5]) }), 'bad_data', 'zu große Zählung');
+
+  // ---- „Meine Charts“ und Gegenzählung (02.01.2027, Lenny)
+  const save = async (count, o) => D.rpc(ben, 'chart_save', { p_id: null, p_title: 'Chart', p_image: await file('charts', ben), p_count: count, p_path: null, p_state: null, ...o });
+  const leer = { v: 1, w: 800, h: 400, pts: [], lev: {} }, gz = (chart, p) => D.rpc(ben, 'counter_set', { p_post: p, p_chart: chart }), ziel = ids['Stand 03.12.'];
+  const kc = (await save(leer, { p_tmpl: { v: 1, w: 800, h: 400, pts: PTS, lev: {} }, p_tmpl_by: 'Anna_EW', p_origin_kind: 'post', p_origin_id: ziel, p_counter_post: ziel })).id, mc = (await save(B)).id;
+  await no(gz(kc, ziel), 'need_points', 'leere Gegenzählung');
+  for (const k in GUT) { const st = GUT[k].res ? GUT[k].res.state : null; ok((await save(GUT[k], { p_state: st }).catch(() => ({}))).id, 'Meine Charts „' + k + '“ abgelehnt');
+    ok((await D.rpc(ben, 'chart_save', { p_id: kc, p_title: '', p_image: null, p_count: GUT[k], p_path: null, p_state: st }).catch(() => ({}))).id === kc, 'Chart ersetzen „' + k + '“ abgelehnt');
+    ok(await gz(kc, ziel).catch(() => 0), 'Gegenzählung „' + k + '“ abgelehnt'); }
+  // jede Zählweise der App (PGZL)
+  for (const z of ['N', 'ABC', 'TRI', 'WXY', 'TZ']) ok((await save({ ...B, pts: PTS.map(p => [p[0], p[1], z, ...p.slice(3)]) }).catch(() => ({}))).id, 'Zählweise ' + z + ' abgelehnt');
+  const stand = JSON.stringify((await D.db.query('select count_data from public.charts where id = $1', [mc])).rows), gzs = JSON.stringify((await D.db.query('select count_data from public.post_counts')).rows);
+  for (const k in OFFEN) { await no(save(OFFEN[k]), 'bad_data', 'Meine Charts „' + k + '“'); await no(D.rpc(ben, 'chart_save', { p_id: mc, p_title: '', p_image: null, p_count: OFFEN[k], p_path: null, p_state: null }), 'bad_data', 'Chart ersetzen „' + k + '“');
+    await no(save(leer, { p_tmpl: OFFEN[k] }), 'bad_data', 'Vorlage „' + k + '“');
+    // Chart, der schon vor der Prüfung gespeichert war
+    await D.db.query('update public.charts set count_data = $1 where id = $2', [JSON.stringify(OFFEN[k]), kc]); checks++;
+    try { await gz(kc, ziel); fail('Gegenzählung „' + k + '“: angenommen'); } catch (e) { if (!/bad_data|need_points/.test(e.message)) fail('Gegenzählung „' + k + '“: ' + e.message); } }
+  ok(JSON.stringify((await D.db.query('select count_data from public.charts where id = $1', [mc])).rows) === stand, 'Chart nach abgelehntem Speichern verändert');
+  ok(JSON.stringify((await D.db.query('select count_data from public.post_counts')).rows) === gzs, 'Gegenzählung nach abgelehntem Posten verändert');
 
   // ---- Browser: unvollständige Daten stehen schon in der Datenbank (vor der Prüfung gespeichert)
   await new Promise(r => server.listen(PORT, r)); const browser = await chromium.launch(process.env.PWCH ? { channel: process.env.PWCH, headless: true } : { headless: true });

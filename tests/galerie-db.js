@@ -112,7 +112,7 @@ const err = async (p, code, m) => { try { await p; ok(false, m + ' (kein Fehler,
   // B: eigene Zählung als Gegenzählung
   await err(rpc(B, 'chart_save', { p_id: null, p_title: 'x', p_image: B + '/k.jpg', p_count: cnt(), p_path: null, p_state: null, p_counter_post: tpost }), 'bad_image', 'Bild fehlt');
   await up(B, 'charts', B + '/k.jpg');
-  await err(rpc(B, 'chart_save', { p_id: null, p_title: 'x', p_image: B + '/k.jpg', p_count: { v: 1 }, p_path: null, p_state: null, p_counter_post: tpost }), 'no_post', 'Gegenzählung zu Textbeitrag');
+  await err(rpc(B, 'chart_save', { p_id: null, p_title: 'x', p_image: B + '/k.jpg', p_count: { v: 1, w: 800, h: 500, pts: [] }, p_path: null, p_state: null, p_counter_post: tpost }), 'no_post', 'Gegenzählung zu Textbeitrag');
   const kc = await rpc(B, 'chart_save', { p_id: null, p_title: 'Meine BTC-Zählung · meine Zählung', p_image: B + '/k.jpg', p_count: { v: 1, w: 800, h: 500, pts: [] }, p_path: { cdl: [[3, 4]] }, p_state: null,
     p_tmpl: cnt(), p_tmpl_by: 'Anna_EW', p_origin_kind: 'post', p_origin_id: post, p_origin_title: 'Meine BTC-Zählung', p_counter_post: post });
   G = await rpc(B, 'chart_get', { p_id: kc.id });

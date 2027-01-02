@@ -62,7 +62,7 @@ Beiträge: Titel, Text und entweder ein Bild oder eine geteilte Zählung oder nu
 - Dafür muss schema.sql gelaufen sein (`posts.count_data`, `post_count_set`), die Edge Function bleibt unverändert; ohne das wird ein flaches Bild geteilt.
 - **Jeder Chart steht für sich (seit 02.01.2027, Lenny):** `zlFill` und `zlOpen` zeichnen über `zlDraw`: ganz, sonst ohne nachgezeichnete Kerzen, sonst nur das Bild
   ohne Labels (Maße über `zlDim`). `cmCheckCard` zeigt nur vollständige Zeilen, `cmChk` kennt nur `ok`/`warn`/`bad`, alles andere ist „Nicht geprüft“.
-  Den Aufbau prüft `_count_ok` in schema.sql (für `post_count_set` und `dm_send`): Pflicht sind nur Breite und Höhe, ältere Zählungen bleiben gültig.
+  Den Aufbau prüft `_count_ok` in schema.sql (für `post_count_set`, `dm_send`, `chart_save` samt Vorlage und `counter_set`): Pflicht sind nur Breite und Höhe, ältere Zählungen bleiben gültig.
   **Bekommt `ocData` ein neues Feld oder eine neue Zählweise, `_count_ok` mitziehen.** Test: `node tests/chart-robust.js` (rund 20 s).
 
 ## Geteilte Charts besser lesbar (seit 04.12.2026, Lenny, Video: fremde Zeichnungen im Bild überdeckten die Zählung)
