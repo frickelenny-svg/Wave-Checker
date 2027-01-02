@@ -66,7 +66,7 @@ function fpRender(){const v=$('#view');if(!v||!FCP)return;const P=FCP,F=P.F,ch=P
  let h='<div class="fpw">'+MC_KICK+'<div class="fplh"><h1 class="cmh1">Neue Prognose</h1></div>'+
   (P.chart?'<p class="fpchart">'+ICON.image+'<span>Chart: <b>'+esc(P.chart.title)+'</b></span></p>':'')+
   '<div class="fcsec on">'+fcFieldsHtml(F)+'</div>'+
-  '<label class="cmlab" for="fpnote">Notiz <span class="mut">(optional, nur für dich)</span></label><textarea id="fpnote" maxlength="500" rows="2" placeholder="Warum erwartest du das? z. B. Welle 4 abgeschlossen">'+esc(P.note)+'</textarea>'+
+  '<label class="cmlab" for="fpnote">Notiz <span class="mut">'+(P.share?'(optional, wird zum Text deines Beitrags)':'(optional, nur für dich)')+'</span></label><textarea id="fpnote" maxlength="500" rows="2" placeholder="Warum erwartest du das? z. B. Welle 4 abgeschlossen">'+esc(P.note)+'</textarea>'+
   '<button class="pssw fcsw fpsw" id="fpshr" role="switch" aria-checked="'+P.share+'"><span><b>Direkt öffentlich teilen</b><span class="mut cmsmall">'+(P.share?'Du postest sie als Beitrag. Sie zählt dann für deine öffentliche Trefferquote.':'Aus: Nur du siehst sie. Sie wird trotzdem automatisch ausgewertet.')+'</span></span><i aria-hidden="true"></i></button>'+
   (P.share?'<div class="fpchs" role="radiogroup" aria-label="Chat">'+[['all-aktien','# Aktien'],['all-crypto','# Crypto']].map(([k,t])=>'<button role="radio" data-fpch="'+k+'" aria-checked="'+(ch===k)+'"'+(ch===k?' class="on"':'')+'>'+t+'</button>').join('')+'</div>':'')+
   (P.err?'<p class="cmerr" role="alert">'+esc(P.err)+'</p>':'')+
@@ -112,7 +112,8 @@ async function fpToFriend(fc,chat,who){const bs=GLSH?[...GLSH.el.querySelectorAl
  try{await cmRpc('forecast_share_dm',{p_id:fc.id,p_chat:chat});glSheetClose();toast('An '+who+' gesendet')}
  catch(e){bs.forEach(b=>b.disabled=false);glSheetErr(/not_friends|blocked/.test(String(e&&e.message))?'Ihr seid nicht (mehr) befreundet.':glErr(e))}}
 async function fpToPost(fc){const title=('Prognose '+fcShort(fc)+(fc.dir==='up'?' ▲ steigt':' ▼ fällt')).slice(0,80),c=' '+fcCur(fc.symbol,fc.market),
-  body=fc.note||('Meine Prognose für '+fcShort(fc)+': '+(fc.dir==='up'?'steigt':'fällt')+' auf '+fcFmt(fc.target)+c+', Invalidierung '+fcFmt(fc.inval)+c+', Frist bis '+fcDate(fc.until)+'.'),
+  // die Notiz ist „nur für dich“ und kommt nie von selbst in den Beitrag (02.01.2027, Lenny, Großtest)
+  body='Meine Prognose für '+fcShort(fc)+': '+(fc.dir==='up'?'steigt':'fällt')+' auf '+fcFmt(fc.target)+c+', Invalidierung '+fcFmt(fc.inval)+c+', Frist bis '+fcDate(fc.until)+'.',
   ch=fc.market==='crypto'?'all-crypto':'all-aktien',snap=Object.assign({},fc,{shared_at:new Date().toISOString(),shared_status:fc.status});
  try{if(fc.chart&&fc.chart.image){const g=await cmRpc('chart_get',{p_id:fc.chart.id});await glSign([g.image]);const blob=await glBlob(glUrl(g.image));glSheetClose();
    cmShareCount(blob,{state:g.check_state},{raw:blob,data:g.count,path:g.path||null})}

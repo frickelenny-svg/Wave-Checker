@@ -165,14 +165,17 @@ const MKC = PV => { const T = [0]; for (let i = 1; i < PV.length; i++) T.push(T[
       await C.tap('[data-fpf="all"]'); await C.wait(() => document.querySelectorAll('.fpli').length === 2, null, 5000);
       ok(await C.page.locator('.fpli').count() === 2, 'Filter alle');
       // ---- 5) Später als Beitrag teilen
+      await q1("update public.forecasts set note = 'Geheime Notiz 4711' where id = $1", [pv2]); await C.page.evaluate(() => fplLoad()); await C.wait(() => /Geheime Notiz/.test(document.querySelector('#view').innerText), null, 5000); // 02.01.2027: Notiz bleibt privat
       await C.tap('.fpli[data-fc="' + pv2 + '"] .fpshare'); await C.page.waitForSelector('#fpcm');
       await C.tap('#fpcm'); await C.page.waitForSelector('.cmcw .fcshr', { timeout: 8000 });
       ok(/Diese Prognose wird angehängt/.test(await C.txt('.fcshr')) && /veröffentlicht am/.test(await C.txt('.fcshr')), 'Neuer Beitrag mit angehängter Prognose');
+      { const B = await C.page.evaluate(() => [CMS.form.body, document.querySelector('.cmcw').innerHTML + [...document.querySelectorAll('.cmcw textarea')].map(x => x.value).join()]); ok(!/Geheime Notiz/.test(B.join()) && /^Meine Prognose für/.test(B[0]), 'private Notiz steht im Beitrag: ' + B[0]); }
       await C.tap('#cmpub'); await C.page.waitForSelector('.cmart .fcbox', { timeout: 8000 }).catch(() => {});
       const box = await C.txt('.cmart .fcbox');
       ok(/nachträglich geteilt/i.test(box) && /Privat erstellt am .+, veröffentlicht am /.test(box) && /Status beim Veröffentlichen: Ziel erreicht/.test(box) && /Zählt nicht für die öffentliche Trefferquote/.test(box), 'Beitrag zeigt Kennzeichnung: ' + box.replace(/\n/g, ' | '));
       await shot(C, 'geteilt');
       r = await fcRow(pv2); ok(r.post_id && r.shared_at && r.shared_status === 'hit', 'Datenbank: geteilt mit Status');
+      ok(!/Geheime Notiz/.test(JSON.stringify((await q1('select * from public.posts where id = $1', [r.post_id]))[0])), 'private Notiz im gespeicherten Beitrag');
       const sp = r.post_id;
       // ---- 6) Dritte: sehen den geteilten Beitrag, keine privaten, öffentliche Quote ohne später geteilte
       await Dd.page.evaluate(() => { community(); return cmFeed('all-crypto'); }); await Dd.page.waitForSelector('#cmnew', { timeout: 8000 });
@@ -205,7 +208,8 @@ const MKC = PV => { const T = [0]; for (let i = 1; i < PV.length; i++) T.push(T[
       // ---- 9) Direkt öffentlich teilen: zählt für die öffentliche Quote
       await C.tap('#fpnew'); await C.page.waitForSelector('.fpw #fcsym'); await C.symbol('BT');
       await C.tap('[data-fcdir="up"]'); await C.type('#fctg', '130000'); await C.type('#fciv', '80000'); await C.type('#fpnote', 'Öffentlich');
-      await C.tap('#fpshr'); ok(await C.page.locator('#fpshr[aria-checked="true"]').count() === 1 && await C.page.locator('[data-fpch="all-crypto"][aria-checked="true"]').count() === 1, 'Schalter öffentlich, Chat Crypto vorgewählt');
+      ok(/nur für dich/.test(await C.txt('label[for="fpnote"]')), 'Notiz privat beschriftet');
+      await C.tap('#fpshr'); ok(/Text deines Beitrags/.test(await C.txt('label[for="fpnote"]')) && !/nur für dich/.test(await C.txt('label[for="fpnote"]')), 'Notiz beim öffentlichen Teilen falsch beschriftet'); ok(await C.page.locator('#fpshr[aria-checked="true"]').count() === 1 && await C.page.locator('[data-fpch="all-crypto"][aria-checked="true"]').count() === 1, 'Schalter öffentlich, Chat Crypto vorgewählt');
       await C.tap('#fpgo'); await C.page.waitForSelector('.cmcw #fcon[aria-checked="true"]', { timeout: 6000 }).catch(() => {});
       ok(await C.page.locator('.cmcw #fcon[aria-checked="true"]').count() === 1 && /BTCUSD/.test(await C.txt('.fcchosen')) && await C.page.locator('#fctg').inputValue().catch(() => '') === '130000', 'Neuer Beitrag mit allem ausgefüllt');
       await C.tap('#cmpub'); await C.page.waitForSelector('.cmart .fcbox', { timeout: 8000 }).catch(() => {});

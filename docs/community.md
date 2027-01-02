@@ -551,7 +551,7 @@ weiter hervorgehoben). Drei Reiter (`mcTabs`, nur mit `CM_ON`): „Chart prüfen
 
 - **Anlegen:** Reiter „Prognosen“ → „+ Neue Prognose“ oder nach dem Prüfen in „Chart prüfen“ „Als Prognose speichern“ (`#ocfc`): der Chart kommt still in „Meine Charts“
   (bzw. der geöffnete wird aktualisiert), das Formular zeigt „Chart: <Titel>“, Abbrechen öffnet den Chart wieder. Gleiche Felder wie im Beitrag plus Notiz (höchstens 500
-  Zeichen, nur für mich). Standard privat (`fcInvoke({action:'create', private:true, …})`, Startkurs vom Server, höchstens 30 private am Tag). Schalter „Direkt öffentlich
+  Zeichen, nur für mich; seit 02.01.2027 kommt sie beim späteren Teilen nicht mehr in den Beitrag, bei „Direkt öffentlich teilen“ sagt das Feld, dass sie der Beitragstext wird). Standard privat (`fcInvoke({action:'create', private:true, …})`, Startkurs vom Server, höchstens 30 private am Tag). Schalter „Direkt öffentlich
   teilen“: Chat # Aktien/# Crypto, dann „Neuer Beitrag“ mit allem ausgefüllt (mit Chart als Zählung); das ist eine normale öffentliche Prognose und zählt öffentlich.
   Danach nichts änderbar.
 - **Auswertung:** derselbe Lauf (`fc_due` nimmt alle offenen, privat oder öffentlich), gleiche Status, gleiche Mitteilung (Ziel `/?prognosen=1`, wenn kein Beitrag).
